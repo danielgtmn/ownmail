@@ -1,0 +1,226 @@
+package store
+
+import (
+	"errors"
+	"time"
+
+	"github.com/danielgtmn/ablage"
+)
+
+// The rows as stored. The mail tables keep the field (column) names they
+// have in ownpanel, so an existing ownpanel installation can be imported
+// row by row later. Times are whole seconds (see Store.now); a time.Time
+// that is not a pointer and is zero means "never".
+
+// adminRow is a person who manages the server. Email is unique, compared
+// after lowercasing (the store keeps it lowercased).
+type adminRow struct {
+	ID           string
+	Email        string `db:",unique"`
+	PasswordHash string
+	CreatedAt    time.Time
+	// PasswordAt is when the password was last set; sessions from before
+	// it end (a password change signs out everywhere else).
+	PasswordAt time.Time
+}
+
+// sessionRow is a signed-in admin. The id is the hex SHA-256 of the cookie
+// value, so the database never holds a usable session.
+type sessionRow struct {
+	ID        string
+	AdminID   string `db:",ref=admins,cascade,index"`
+	CreatedAt time.Time
+	// LastSeenAt is the last request (updated at most once a minute);
+	// sessions idle for too long end.
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
+}
+
+// activityRow: Seq numbers the entries in the order they were written.
+type activityRow struct {
+	ID     string
+	Seq    int64 `db:",unique"`
+	At     time.Time
+	Actor  string
+	Action string
+	Target string
+	Detail string
+}
+
+// settingRow: the id is the key.
+type settingRow struct {
+	ID    string
+	Value string
+}
+
+type organisationRow struct {
+	ID        string
+	Name      string
+	CreatedAt time.Time
+}
+
+// mailDomainRow: the id is the domain.
+type mailDomainRow struct {
+	ID             string
+	Active         bool
+	ActivatedAt    *time.Time
+	CheckedAt      *time.Time
+	CheckError     string
+	CreatedAt      time.Time
+	OrganisationID *string `db:",ref=organisations,setnull,index"`
+	// NoMCP: no mailbox of the domain may be used from AI programs;
+	// false, the default, allows it.
+	NoMCP bool `db:"no_mcp"`
+}
+
+// dkimKeyRow: ActiveDomain holds the domain while the key is active and is
+// nil otherwise; its unique index allows one active key per domain.
+type dkimKeyRow struct {
+	ID           string
+	Domain       string `db:",ref=mail_domains,cascade"`
+	Selector     string
+	PrivateKey   []byte // sealed by internal/control
+	PublicKey    string
+	State        string
+	CreatedAt    time.Time
+	ActiveDomain *string `db:",unique"`
+}
+
+type mailboxRow struct {
+	ID                      string
+	StorageID               string `db:",unique"`
+	Domain                  string `db:",ref=mail_domains,cascade"`
+	LocalPart               string
+	PasswordHash            string
+	QuotaBytes              int64
+	SendPerHour             int
+	SendPerDay              int
+	CreatedAt               time.Time
+	DisplayName             string
+	AppPasswordsOnly        bool
+	Revision                int64
+	AdminPasswordAt         time.Time
+	AdminDisplayNameAt      time.Time
+	AdminAppPasswordsOnlyAt time.Time
+	Kind                    string
+	KeepSentCopy            bool
+	AdminGrantsAt           time.Time
+	// BackupExcluded: the mailbox's mail, calendars and contacts are left
+	// out of every backup (kept from ownpanel for backups later).
+	BackupExcluded bool
+	// NoMCP: the mailbox may not be used from AI programs; false, the
+	// default, allows it.
+	NoMCP bool `db:"no_mcp"`
+	// Booking is the booking policy of a room or equipment as JSON; empty
+	// for other kinds.
+	Booking string
+}
+
+type mailAliasRow struct {
+	ID                string
+	Domain            string `db:",ref=mail_domains,cascade"`
+	LocalPart         string
+	Targets           []string
+	CreatedAt         time.Time
+	SenderPolicy      string
+	HideFromDirectory bool
+}
+
+// pendingDeleteRow: the id is the storage id.
+type pendingDeleteRow struct {
+	ID        string
+	CreatedAt time.Time
+}
+
+type appPasswordRow struct {
+	ID          string
+	MailboxID   string `db:",ref=mailboxes,cascade,index"`
+	Name        string
+	MAC         string `db:"mac"`
+	CreatedAt   time.Time
+	LastUsedAt  *time.Time
+	LastUsedNet string
+}
+
+// grantRow: MailboxID != GranteeID, checked in Go.
+type grantRow struct {
+	ID        string
+	MailboxID string `db:",ref=mailboxes,cascade"`
+	GranteeID string `db:",ref=mailboxes,cascade,index"`
+	Rights    string // names separated by spaces
+	CreatedAt time.Time
+}
+
+type noForwardingRow struct {
+	ID        string
+	MailboxID string `db:",unique,ref=mailboxes,cascade"`
+}
+
+type repos struct {
+	admins       *ablage.Repository[adminRow]
+	sessions     *ablage.Repository[sessionRow]
+	activity     *ablage.Repository[activityRow]
+	settings     *ablage.Repository[settingRow]
+	orgs         *ablage.Repository[organisationRow]
+	mailDomains  *ablage.Repository[mailDomainRow]
+	dkimKeys     *ablage.Repository[dkimKeyRow]
+	mailboxes    *ablage.Repository[mailboxRow]
+	aliases      *ablage.Repository[mailAliasRow]
+	pending      *ablage.Repository[pendingDeleteRow]
+	appPasswords *ablage.Repository[appPasswordRow]
+	grants       *ablage.Repository[grantRow]
+	noForwarding *ablage.Repository[noForwardingRow]
+}
+
+func newRepos(st ablage.Store) (repos, error) {
+	var r repos
+	var errs []error
+	add := func(err error) { errs = append(errs, err) }
+	var err error
+	r.admins, err = ablage.NewRepository[adminRow](st, "admins")
+	add(err)
+	r.sessions, err = ablage.NewRepository[sessionRow](st, "sessions")
+	add(err)
+	r.activity, err = ablage.NewRepository[activityRow](st, "activity")
+	add(err)
+	r.settings, err = ablage.NewRepository[settingRow](st, "settings")
+	add(err)
+	r.orgs, err = ablage.NewRepository[organisationRow](st, "organisations")
+	add(err)
+	r.mailDomains, err = ablage.NewRepository[mailDomainRow](st, "mail_domains")
+	add(err)
+	r.dkimKeys, err = ablage.NewRepository[dkimKeyRow](st, "mail_dkim_keys", ablage.WithUniqueIndex("domain", "selector"))
+	add(err)
+	r.mailboxes, err = ablage.NewRepository[mailboxRow](st, "mailboxes", ablage.WithUniqueIndex("domain", "local_part"))
+	add(err)
+	r.aliases, err = ablage.NewRepository[mailAliasRow](st, "mail_aliases", ablage.WithUniqueIndex("domain", "local_part"))
+	add(err)
+	r.pending, err = ablage.NewRepository[pendingDeleteRow](st, "mail_pending_deletes")
+	add(err)
+	r.appPasswords, err = ablage.NewRepository[appPasswordRow](st, "mailbox_app_passwords")
+	add(err)
+	r.grants, err = ablage.NewRepository[grantRow](st, "mailbox_grants", ablage.WithUniqueIndex("mailbox_id", "grantee_id"))
+	add(err)
+	r.noForwarding, err = ablage.NewRepository[noForwardingRow](st, "mailbox_no_forwarding")
+	add(err)
+	return r, errors.Join(errs...)
+}
+
+// with binds every repository to the transaction tx.
+func (r repos) with(tx ablage.Store) repos {
+	return repos{
+		admins:       r.admins.With(tx),
+		sessions:     r.sessions.With(tx),
+		activity:     r.activity.With(tx),
+		settings:     r.settings.With(tx),
+		orgs:         r.orgs.With(tx),
+		mailDomains:  r.mailDomains.With(tx),
+		dkimKeys:     r.dkimKeys.With(tx),
+		mailboxes:    r.mailboxes.With(tx),
+		aliases:      r.aliases.With(tx),
+		pending:      r.pending.With(tx),
+		appPasswords: r.appPasswords.With(tx),
+		grants:       r.grants.With(tx),
+		noForwarding: r.noForwarding.With(tx),
+	}
+}
