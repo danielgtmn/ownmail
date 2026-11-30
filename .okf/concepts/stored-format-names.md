@@ -3,7 +3,7 @@ type: Core Concept
 title: Stored-format names that keep "ownpanel"
 description: Strings in stored data and client caches that still say ownpanel, why they stay, and which other ownpanel names are only cosmetic.
 tags: [storage-format, compatibility, ownpanel]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T15:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
@@ -42,6 +42,9 @@ sources:
   - id: mailsetup-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mailsetup/mailsetup.go
     title: internal/mailsetup/mailsetup.go (Apple profile identifiers)
+  - id: repo-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/backup/repo/repo.go
+    title: internal/backup/repo/repo.go (the backup format)
 ---
 
 # Rule
@@ -66,6 +69,7 @@ passwords stop working, calendar programs resync everything).[^agents]
 | `-//ownpanel//calendar//EN` | PRODID of generated calendar data | stored objects and client caches differ[^davobj-files] |
 | `"ownpanel self-service session\x00"` | session fingerprint of the mailbox's own account | every mailbox is signed out[^account-go] |
 | purpose strings | sealed secrets | see [Sealed secrets](/concepts/secrets.md) |
+| `ownpanel-backup`, `ownpanel-backup/v1/…`, PAX records `OWNPANEL.ctime`/`.ino`/`.skipped` | the backup format on a target | no backup can be read any more, and ownpanel's targets neither[^repo-go] |
 
 The first nine rows (ten strings) and the purpose strings are listed in
 `AGENTS.md`; the self-service session fingerprint follows the same reasoning.[^agents]
@@ -96,3 +100,4 @@ them is possible, but check what it does first:[^account-go] [^mailsetup-go]
 [^davobj-files]: internal/mail/davobj/files.go (ProdID)
 [^account-go]: internal/mail/account/account.go (self-service cookie and session)
 [^mailsetup-go]: internal/mailsetup/mailsetup.go (Apple profile identifiers)
+[^repo-go]: internal/backup/repo/repo.go (the backup format)

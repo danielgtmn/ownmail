@@ -8,3 +8,4 @@
 * [Certificate sharing on Coolify](coolify-certificate-sharing.md) - On Coolify with Traefik as the proxy, the mail ports use the certificate Traefik already holds, copied by a helper, because Traefik answers every ACME HTTP challenge itself; with Caddy as the proxy this is not needed.
 * [Web paths: /admin for admins, / for mailbox users](web-paths-admin-and-mailbox.md) - The administration is served at /admin/ and everything else is the area for mailbox users; /api stays.
 * [Typed ablage repositories instead of hand-written SQL](ablage-store.md) - The store is typed ablage repositories with string ids, no joins and additive-only schema changes, as in ownpanel.
+* [Backups use ownpanel's format unchanged](backup-format-from-ownpanel.md) - OwnMail writes its backups in ownpanel's encrypted, deduplicated format v1 on depot, with new snapshot parts, so a target written by ownpanel can be read and single mailboxes moved over from it.
