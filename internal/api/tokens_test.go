@@ -1,9 +1,13 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/danielgtmn/ownmail/internal/control"
 )
 
 // TestTokens: an admin makes a token with the session, the token works as
@@ -85,4 +89,61 @@ func TestTokens(t *testing.T) {
 	if code, _ := session("DELETE", "/api/tokens/"+r.ID, ""); code != 404 {
 		t.Fatalf("revoke twice: %d", code)
 	}
+}
+
+// TestTokenNeverGetsPasswordsOrMail: even a write token cannot set or make
+// passwords, change whether app passwords are needed, or import or export
+// mail; a read-only token's check of a domain changes nothing.
+func TestTokenNeverGetsPasswordsOrMail(t *testing.T) {
+	e, _ := newMailEnv(t)
+	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"mail.example.net"}`), 200, "")
+	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
+	rec := e.as("POST", "/api/mail/domains/example.com/mailboxes", jsonOf("local_part", "anna", "password", newPassword()))
+	wantStatus(t, rec, 201, "")
+	anna := decode[control.Mailbox](t, rec)
+	rec = e.as("POST", "/api/mail/domains/example.com/mailboxes", jsonOf("local_part", "team", "kind", "shared"))
+	wantStatus(t, rec, 201, "")
+	team := decode[control.Mailbox](t, rec)
+
+	ctx := context.Background()
+	admin, err := e.svc.SessionActor(ctx, e.cookie)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := e.svc.CreateToken(ctx, admin, "writer", "write", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	as := func(method, path, body string) *httptest.ResponseRecorder {
+		return e.do(req{method: method, path: path, body: body, headers: map[string]string{"Authorization": "Bearer " + w.Secret}})
+	}
+	mb := "/api/mail/mailboxes/" + anna.ID
+	byAddr := "/api/mail/domains/example.com/mailboxes/anna"
+	for _, c := range []struct{ method, path, body string }{
+		{"POST", mb + "/password", jsonOf("password", newPassword())},
+		{"POST", mb + "/app-passwords", jsonOf("name", "phone")},
+		{"PATCH", mb, `{"app_passwords_only":true}`},
+		{"PUT", "/api/mail/mailboxes/" + team.ID + "/kind", jsonOf("kind", "personal", "password", newPassword())},
+		{"POST", "/api/mail/domains/example.com/mailboxes", jsonOf("local_part", "max", "password", newPassword())},
+		{"GET", byAddr + "/export", ""},
+		{"POST", byAddr + "/imports/check", jsonOf("host", "imap.example.org", "port", 993, "username", "me@example.org", "password", newPassword())},
+		{"POST", byAddr + "/imports", jsonOf("host", "imap.example.org", "port", 993, "username", "me@example.org", "password", newPassword())},
+		{"POST", byAddr + "/uploads", jsonOf("file_name", "mail.zip", "size", 100)},
+		{"PUT", byAddr + "/uploads/x?offset=0", "data"},
+		{"POST", byAddr + "/imports/x/start", "{}"},
+	} {
+		rec := as(c.method, c.path, c.body)
+		if rec.Code != 403 || !strings.Contains(rec.Body.String(), "access token") {
+			t.Errorf("%s %s: %d %s", c.method, c.path, rec.Code, rec.Body)
+		}
+	}
+	// Nothing changed: no mailbox max, no app password.
+	if aps, _ := e.svc.AppPasswords(ctx, admin, anna.ID); len(aps) != 0 {
+		t.Fatalf("app passwords: %+v", aps)
+	}
+	if list, _ := e.svc.Mailboxes(ctx, admin, "example.com"); len(list) != 2 {
+		t.Fatalf("mailboxes: %d", len(list))
+	}
+	// The same with the session works (one route as a check of the test).
+	wantStatus(t, e.as("POST", mb+"/app-passwords", jsonOf("name", "phone")), 201, "")
 }

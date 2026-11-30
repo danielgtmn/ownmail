@@ -87,6 +87,20 @@ func needAdminRead(a Actor) error {
 	return nil
 }
 
+// needPerson: what an access token may never do, whatever its access:
+// anything that sets or reveals a password or app password, or reads or
+// fills a whole mailbox (import, export). Programs with a token must not
+// get hold of a way to sign in to a mailbox or of its mail.
+func needPerson(a Actor, what string) error {
+	if err := needAuth(a); err != nil {
+		return err
+	}
+	if a.Via == ViaToken {
+		return errorf(Forbidden, "%s only works for an administrator signed in with a password, not with an access token", what)
+	}
+	return nil
+}
+
 // needSession: what only a person who signed in with a password may do.
 func needSession(a Actor, what string) error {
 	if err := needAuth(a); err != nil {

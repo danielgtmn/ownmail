@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/danielgtmn/ownmail/internal/store"
 )
@@ -82,9 +81,9 @@ func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string,
 	if err := needSession(a, "managing access tokens"); err != nil {
 		return NewToken{}, err
 	}
-	name = strings.TrimSpace(name)
-	if n := utf8.RuneCountInString(name); n == 0 || n > 64 {
-		return NewToken{}, errorf(Invalid, "the name must be 1 to 64 characters long")
+	name, err := shortName(name, "access token (the program that uses it)")
+	if err != nil {
+		return NewToken{}, err
 	}
 	if access == "" {
 		access = "write"

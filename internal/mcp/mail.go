@@ -426,12 +426,9 @@ func addMailTools(s *sdk.Server, svc *control.Service) {
 		mi := control.MailboxInput{LocalPart: in.LocalPart, Kind: kind, KeepSentCopy: in.KeepSentCopy, DisplayName: in.DisplayName,
 			QuotaBytes: in.QuotaBytes, SendPerHour: in.SendPerHour, SendPerDay: in.SendPerDay}
 		personal := kind == "" || kind == mailconfig.KindPersonal
-		if personal {
-			// Never shown: the password is set by a person in the web
-			// interface.
-			mi.Password = control.NewPassword()
-		}
-		m, err := svc.CreateMailbox(ctx, c.actor, in.Domain, mi)
+		// A personal mailbox gets a random password that is never shown;
+		// a person sets the real one in the web interface.
+		m, err := svc.CreateMailboxWithRandomPassword(ctx, c.actor, in.Domain, mi)
 		return createdMailboxOutput{Mailbox: mailboxInfoOf(m), NeedsPassword: personal}, err
 	})
 

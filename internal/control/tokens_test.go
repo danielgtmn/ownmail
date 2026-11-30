@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/danielgtmn/panzerschrank"
+
+	"github.com/danielgtmn/ownmail/internal/mail/config"
 )
 
 func TestTokens(t *testing.T) {
@@ -123,3 +125,81 @@ func TestTokens(t *testing.T) {
 	_, err = svc.TokenActor(ctx, bt.Secret)
 	wantKind(t, err, Unauthenticated)
 }
+
+// TestTokenNeverGetsPasswordsOrMail: what no access token may do, whatever
+// its access, and that a read-only token's check of a domain only reads.
+func TestTokenNeverGetsPasswordsOrMail(t *testing.T) {
+	ctx := context.Background()
+	w := newMailWorld(t)
+	svc := w.svc
+	tok := Actor{UserID: admin.UserID, Name: admin.Name, Admin: true, Via: ViaToken, tokenName: "writer"}
+	ro := tok
+	ro.ReadOnly = true
+
+	shared, err := svc.CreateMailbox(ctx, admin, "rootsite.example.com", MailboxInput{LocalPart: "team", Kind: "shared"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pw := newPassword()
+	only := true
+	for name, err := range map[string]error{
+		"password":           svc.SetMailboxPassword(ctx, tok, w.rootBox, pw),
+		"app password":       second(svc.CreateAppPassword(ctx, tok, w.rootBox, "phone")),
+		"app passwords only": second(svc.SetMailboxAccount(ctx, tok, w.rootBox, MailboxAccount{AppPasswordsOnly: &only})),
+		"kind with password": second(svc.SetMailboxKind(ctx, tok, shared.ID, "personal", pw)),
+		"create with password": second(svc.CreateMailbox(ctx, tok, "rootsite.example.com",
+			MailboxInput{LocalPart: "max", Password: pw})),
+		"export":       second(svc.ExportMailbox(ctx, tok, w.rootBox)),
+		"import check": second(svc.CheckMailImport(ctx, tok, w.rootBox, config.ImportSource{})),
+		"import start": second(svc.StartMailImport(ctx, tok, w.rootBox, config.ImportStart{})),
+		"upload":       second(svc.CreateMailUpload(ctx, tok, w.rootBox, config.UploadRequest{})),
+		"upload part":  second(svc.UploadMailPart(ctx, tok, w.rootBox, "job", 0, strings.NewReader("x"), 1)),
+		"resume":       second(svc.ResumeMailImport(ctx, tok, w.rootBox, "job", config.ImportResume{})),
+	} {
+		if KindOf(err) != Forbidden || !strings.Contains(err.Error(), "access token") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+
+	// A token makes a personal mailbox only with a password nobody knows.
+	m, err := svc.CreateMailboxWithRandomPassword(ctx, tok, "rootsite.example.com", MailboxInput{LocalPart: "max"})
+	if err != nil || m.Kind != "personal" {
+		t.Fatalf("random password: %+v %v", m, err)
+	}
+	_, err = svc.CreateMailboxWithRandomPassword(ctx, tok, "rootsite.example.com", MailboxInput{LocalPart: "eve", Password: pw})
+	wantKind(t, err, Invalid)
+	// Everything else of a mailbox works with the token.
+	if _, err := svc.SetMailboxAccount(ctx, tok, w.rootBox, MailboxAccount{DisplayName: strp("Root")}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.SetMailboxKind(ctx, tok, m.ID, "shared", ""); err != nil && KindOf(err) != NotSynced {
+		t.Fatal(err)
+	}
+
+	// A read-only token's check reads: the domain stays inactive although
+	// its MX record points here now.
+	if _, err := svc.EnableMailDomain(ctx, admin, "new.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	w.mx.point("new.example.com", testMailHost)
+	w.now = w.now.Add(time.Hour)
+	if d, err := svc.CheckMailDomain(ctx, ro, "new.example.com"); err != nil || d.Active {
+		t.Fatalf("read-only check: %+v %v", d, err)
+	}
+	if d, err := svc.CheckMailDomain(ctx, tok, "new.example.com"); err != nil || !d.Active {
+		t.Fatalf("write check: %+v %v", d, err)
+	}
+
+	// Token names follow the rules of names elsewhere.
+	_, _, secret := setUp(t, svc)
+	root, err := svc.SessionActor(ctx, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"line\nbreak", "tab\there", `quote"d`, "<x>"} {
+		_, err := svc.CreateToken(ctx, root, bad, "read", 0)
+		wantKind(t, err, Invalid)
+	}
+}
+
+func second[T any](_ T, err error) error { return err }
