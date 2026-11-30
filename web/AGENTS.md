@@ -52,7 +52,8 @@ the selected tile: for "All" the start page and the areas of the `main` group wi
 (`useCount`), for a domain its pages, mailboxes and forwarding (`modules/mail/sidebar.ts`). Which tile a
 page belongs to is decided in `selection.ts`. On a phone the sidebar is a drawer behind a menu button
 and the top bar shows the page's title. The start page at `#/` is `src/app/start/`. Sub-pages keep their
-place in the address as a segment (`/admin/#/domains/example.com/dns`) and show as `PageTabs`.
+place in the address as a segment (`/admin/#/domains/example.com/dns`) and are reached through the sidebar only; the page heading names the sub-page, so no
+tabs repeat what the sidebar already shows.
 
 ## Data
 
