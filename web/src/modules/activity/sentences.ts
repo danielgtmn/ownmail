@@ -21,12 +21,61 @@ function formatMiB(mib: number): string {
   return `${mib} MB`
 }
 
-// "quota 5120 MiB, 100 messages per hour, 500 per day" from OwnMail.
+const KIND_PREFIX: [string, string][] = [
+  ['shared; ', 'Shared mailbox'],
+  ['a room or equipment; ', 'Room or equipment'],
+]
+
+// "quota 5120 MiB, 100 messages per hour, 500 per day" from OwnMail; a new mailbox that isn't personal
+// starts with "shared; " or "a room or equipment; ".
 function describeMailLimits(detail: string): string {
-  const match = /^(?:quota (\d+) MiB|no quota), (\d+) messages per hour, (\d+) per day$/.exec(detail)
-  if (!match) return detail
-  const storage = match[1] ? `Storage ${formatMiB(Number(match[1]))}` : 'No storage limit'
-  return `${storage} · ${match[2]} messages an hour · ${match[3]} a day`
+  const kind = KIND_PREFIX.find(([prefix]) => detail.startsWith(prefix))
+  const rest = kind ? detail.slice(kind[0].length) : detail
+  const match = /^(?:quota (\d+) MiB|no quota), (\d+) messages per hour, (\d+) per day$/.exec(rest)
+  const limits = match
+    ? `${match[1] ? `Storage ${formatMiB(Number(match[1]))}` : 'No storage limit'} · ${match[2]} messages an hour · ${match[3]} a day`
+    : rest
+  return kind ? `${kind[1]} · ${limits}` : limits
+}
+
+// "now shared: its password and app passwords were removed …" or "now personal, with a new password".
+function describeKind(detail: string): string {
+  const match = /^now (shared|a room or equipment|personal)(?::|,)? ?(.*)$/.exec(detail)
+  if (!match) return capitalize(detail)
+  const kind = match[1] === 'shared' ? 'Now a shared mailbox' : match[1] === 'personal' ? 'Now a personal mailbox' : 'Now a room or equipment'
+  return match[2] ? `${kind} · ${capitalize(match[2])}` : kind
+}
+
+// "room, bookings are accepted at once; everyone of the organisation may book; up to 365 days ahead, …".
+function describeBooking(detail: string): string {
+  return detail
+    .split('; ')
+    .flatMap((part) => {
+      const typed = /^(room|equipment), (.*)$/.exec(part)
+      return typed ? [typed[1] === 'room' ? 'Room' : 'Equipment', typed[2]] : [part]
+    })
+    .map(capitalize)
+    .join(' · ')
+}
+
+// "on from 2026-12-01 to -" or "off", maybe with "; filters written in a mail program replaced".
+function describeOutOfOffice(detail: string): string {
+  const [main, ...rest] = detail.split('; ')
+  const dates = /^on from (\S+) to (\S+)$/.exec(main)
+  let text = main === 'off' ? 'Off' : main === 'on' ? 'On' : capitalize(main)
+  if (dates) {
+    const from = dates[1] === '-' ? '' : `from ${dates[1]}`
+    const to = dates[2] === '-' ? '' : `until ${dates[2]}`
+    text = ['On', from, to].filter(Boolean).join(' ')
+  }
+  return [text, ...rest.map(capitalize)].join(' · ')
+}
+
+// "to a@x.org, keeping a copy" or "off", maybe with "; filters written in a mail program replaced".
+function describeForwarding(detail: string): string {
+  const [main, ...rest] = detail.split('; ')
+  const text = main === 'off' ? 'Off' : capitalize(main.replace(', keeping a copy', ' · A copy stays in the mailbox'))
+  return [text, ...rest.map(capitalize)].join(' · ')
 }
 
 // "a message to a@x was not forwarded to b@y: <reason>" from the mail service.
@@ -124,6 +173,24 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'mail.mailbox.create':
     case 'mail.mailbox.limits':
       return describeMailLimits(detail)
+    case 'mail.mailbox.kind':
+      return describeKind(detail)
+    case 'mail.mailbox.booking':
+      return describeBooking(detail)
+    case 'mail.mailbox.out-of-office':
+      return describeOutOfOffice(detail)
+    case 'mail.mailbox.forwarding':
+      return describeForwarding(detail)
+    case 'mail.mailbox.may-forward':
+    case 'mail.mailbox.may-use-ai':
+    case 'mail.domain.may-use-ai':
+    case 'mail.mailbox.keep-sent-copy':
+      return detail === 'allowed' || detail === 'on' ? 'On' : detail === 'turned off' || detail === 'off' ? 'Off' : capitalize(detail)
+    case 'mail.mailbox.grant':
+    case 'mail.mailbox.grant-change':
+      return detail.replace(/^(\S+): (.*)$/, (_, who: string, rights: string) => `${who} · ${capitalize(rights)}`)
+    case 'mail.mailbox.grant-remove':
+      return `Taken from ${detail}`
     case 'mail.blocklist.refused':
       return 'Incoming mail is not checked against it until it answers again. See how the mail server is doing under Server status.'
     case 'mail.delivery.not-forwarded':
@@ -196,7 +263,31 @@ export function describeActivity({ actor, action, target }: Entry): string {
     case 'mail.domain.activate':
       return about(target, (t) => `${t} started receiving mail here`, 'A domain started receiving mail here')
     case 'mail.domain.delete':
-      return about(target, (t) => `${who} deleted the e-mail of ${t}`, `${who} deleted the e-mail of a domain`)
+      return about(target, (t) => `${who} deleted the domain ${t}`, `${who} deleted a domain`)
+    case 'mail.domain.activate-manually':
+      return about(target, (t) => `${who} let ${t} receive mail here without waiting for its records`, `${who} let a domain receive mail here without waiting for its records`)
+    case 'mail.domain.may-use-ai':
+      return about(target, (t) => `${who} changed whether connected programs may use the mailboxes of ${t}`, `${who} changed whether connected programs may use the mailboxes of a domain`)
+    case 'mail.mailbox.kind':
+      return about(target, (t) => `${who} changed what kind of mailbox ${t} is`, `${who} changed what kind of mailbox a mailbox is`)
+    case 'mail.mailbox.booking':
+      return about(target, (t) => `${who} changed the booking rules of ${t}`, `${who} changed the booking rules of a room or equipment`)
+    case 'mail.mailbox.out-of-office':
+      return about(target, (t) => `${who} changed the out-of-office reply of ${t}`, `${who} changed an out-of-office reply`)
+    case 'mail.mailbox.forwarding':
+      return about(target, (t) => `${who} changed the forwarding of ${t}`, `${who} changed the forwarding of a mailbox`)
+    case 'mail.mailbox.may-forward':
+      return about(target, (t) => `${who} changed whether the filters of ${t} may forward mail`, `${who} changed whether a mailbox's filters may forward mail`)
+    case 'mail.mailbox.may-use-ai':
+      return about(target, (t) => `${who} changed whether connected programs may use ${t}`, `${who} changed whether connected programs may use a mailbox`)
+    case 'mail.mailbox.keep-sent-copy':
+      return about(target, (t) => `${who} changed whether ${t} keeps copies of the mail sent for it`, `${who} changed whether a shared mailbox keeps copies of sent mail`)
+    case 'mail.mailbox.grant':
+      return about(target, (t) => `${who} gave access to ${t}`, `${who} gave access to a mailbox`)
+    case 'mail.mailbox.grant-change':
+      return about(target, (t) => `${who} changed someone's access to ${t}`, `${who} changed someone's access to a mailbox`)
+    case 'mail.mailbox.grant-remove':
+      return about(target, (t) => `${who} took away someone's access to ${t}`, `${who} took away someone's access to a mailbox`)
     case 'mail.mailbox.create':
       return about(target, (t) => `${who} created the mailbox ${t}`, `${who} created a mailbox`)
     case 'mail.mailbox.password':

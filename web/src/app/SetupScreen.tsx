@@ -66,8 +66,8 @@ export function SetupScreen() {
           <Brand />
           <h1>Set up your mail server</h1>
           <p className="muted">
-            Create the first administrator. The one-time setup code was written to the server's log when it started,
-            next to “setup_code”.
+            Create the first administrator. The one-time setup code was written to the server's log when it started:
+            look for it next to <code>setup_code</code> in the log.
           </p>
         </div>
         <div className="form">

@@ -5,7 +5,7 @@ const BASE_PATH = '/api'
 const build = createBuildWatch()
 
 // Holds back the reload for a newer OwnMail version until the returned function is called: for something on
-// screen that would be lost by reloading, like a new recovery key. The reload follows then.
+// screen that would be lost by reloading, like a new app password. The reload follows then.
 export function holdReload(): () => void {
   const release = build.hold()
   return () => {
@@ -117,7 +117,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   // OwnMail was updated since this page was loaded, so the page reloads. A failed answer is dropped on the way
   // (no sign-in screen, no error): the new version may well have answered it differently. An answer that worked
-  // is handed over first, since it can hold something shown only once (a new recovery key); the reload follows
+  // is handed over first, since it can hold something shown only once (a new app password); the reload follows
   // once the caller had it, unless something holds it back (see holdReload).
   const outdated = build.notice(response.headers.get(BUILD_HEADER))
   if (outdated && !response.ok && build.reloadIfDue()) return new Promise<T>(() => {})

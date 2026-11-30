@@ -1,7 +1,7 @@
 import { confirm } from '@ui-sdk/react/alert-dialog'
 import { toast } from '@ui-sdk/react/toast'
-import { useState, type ReactNode } from 'react'
-import { errorMessage, isSavedButNotApplied } from '../../shared/api/index.ts'
+import { useEffect, useState, type ReactNode } from 'react'
+import { errorMessage, holdReload, isSavedButNotApplied } from '../../shared/api/index.ts'
 import { useMutation, useQuery, useQueryClient, wentThrough } from '../../shared/query/index.ts'
 import { BookingDialog } from './BookingDialog.tsx'
 import { ConnectDeviceDialog } from './ConnectDeviceDialog.tsx'
@@ -86,6 +86,9 @@ export function useMailboxActions({ active, onDeleted }: { active: boolean; onDe
   const [appFor, setAppFor] = useState<Mailbox | null>(null)
   // The new app password, shown once; dropped when its dialog closes.
   const [newApp, setNewApp] = useState<{ address: string; name: string; password: string } | null>(null)
+  // While the new app password is shown, a newer OwnMail doesn't reload the page: it is shown only once.
+  const showingApp = newApp !== null
+  useEffect(() => (showingApp ? holdReload() : undefined), [showingApp])
   const [importInto, setImportInto] = useState<{ mailbox: Mailbox; ready: MailImport | null } | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   // Rooms and equipment are offered once the mail server knows them.

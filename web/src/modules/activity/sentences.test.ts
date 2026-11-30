@@ -30,7 +30,7 @@ describe('e-mail activity', () => {
   it.each([
     ['settings.update', '', 'anna changed the settings'],
     ['mail.domain.enable', 'example.com', 'anna turned on e-mail for example.com'],
-    ['mail.domain.delete', 'example.com', 'anna deleted the e-mail of example.com'],
+    ['mail.domain.delete', 'example.com', 'anna deleted the domain example.com'],
     ['mail.mailbox.create', 'info@example.com', 'anna created the mailbox info@example.com'],
     ['mail.mailbox.password', 'info@example.com', 'anna changed the password of info@example.com'],
     ['mail.mailbox.limits', 'info@example.com', 'anna changed the limits of info@example.com'],
@@ -262,5 +262,38 @@ describe('moving mail in and out', () => {
     ).toBe('From me on imap.old.example · 0 copied · 2 not copied · The other server refused the sign-in')
     expect(describeDetail({ action: 'mail.mailbox.exported', detail: '' })).toBe('')
     expect(describeDetail({ action: 'mail.mailbox.import-paused', detail: 'something else' })).toBe('something else')
+  })
+})
+
+describe('changes to mailboxes made here', () => {
+  it.each([
+    ['mail.domain.activate-manually', 'example.com', 'anna let example.com receive mail here without waiting for its records'],
+    ['mail.mailbox.kind', 'info@example.com', 'anna changed what kind of mailbox info@example.com is'],
+    ['mail.mailbox.booking', 'room@example.com', 'anna changed the booking rules of room@example.com'],
+    ['mail.mailbox.out-of-office', 'info@example.com', 'anna changed the out-of-office reply of info@example.com'],
+    ['mail.mailbox.forwarding', 'info@example.com', 'anna changed the forwarding of info@example.com'],
+    ['mail.mailbox.may-forward', 'info@example.com', 'anna changed whether the filters of info@example.com may forward mail'],
+    ['mail.mailbox.may-use-ai', 'info@example.com', 'anna changed whether connected programs may use info@example.com'],
+    ['mail.domain.may-use-ai', 'example.com', 'anna changed whether connected programs may use the mailboxes of example.com'],
+    ['mail.mailbox.keep-sent-copy', 'team@example.com', 'anna changed whether team@example.com keeps copies of the mail sent for it'],
+    ['mail.mailbox.grant-remove', 'team@example.com', "anna took away someone's access to team@example.com"],
+  ])('describes %s', (action, target, sentence) => {
+    expect(describeActivity(entry(action, target))).toBe(sentence)
+  })
+
+  it.each([
+    ['mail.mailbox.create', 'shared; no quota, 100 messages per hour, 500 per day', 'Shared mailbox · No storage limit · 100 messages an hour · 500 a day'],
+    ['mail.mailbox.create', 'a room or equipment; quota 1024 MiB, 10 messages per hour, 50 per day', 'Room or equipment · Storage 1 GB · 10 messages an hour · 50 a day'],
+    ['mail.mailbox.kind', 'now shared: its password and app passwords were removed and it was signed out everywhere', 'Now a shared mailbox · Its password and app passwords were removed and it was signed out everywhere'],
+    ['mail.mailbox.kind', 'now personal, with a new password', 'Now a personal mailbox · With a new password'],
+    ['mail.mailbox.out-of-office', 'on from 2026-12-01 to -', 'On from 2026-12-01'],
+    ['mail.mailbox.out-of-office', 'off; filters written in a mail program replaced', 'Off · Filters written in a mail program replaced'],
+    ['mail.mailbox.forwarding', 'to a@example.org, keeping a copy', 'To a@example.org · A copy stays in the mailbox'],
+    ['mail.mailbox.may-forward', 'turned off', 'Off'],
+    ['mail.mailbox.keep-sent-copy', 'on', 'On'],
+    ['mail.mailbox.grant-remove', 'anna@example.com', 'Taken from anna@example.com'],
+    ['mail.mailbox.booking', 'room, bookings are accepted at once; everyone of the organisation may book', 'Room · Bookings are accepted at once · Everyone of the organisation may book'],
+  ])('%s: %s', (action, detail, want) => {
+    expect(describeDetail({ action, detail })).toBe(want)
   })
 })
