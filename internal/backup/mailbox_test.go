@@ -2,6 +2,7 @@ package backup
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -264,7 +265,11 @@ func TestRestoreSpoolsStayFew(t *testing.T) {
 	for round := range 3 {
 		for i := range 40 {
 			body := fmt.Appendf(nil, "Subject: %d-%d\r\n\r\nx\r\n", i, round)
-			if err := b.add(i, body, time.Now(), nil); err != nil {
+			msg := &messageBody{}
+			if err := msg.load(bytes.NewReader(body), int64(len(body))); err != nil {
+				t.Fatal(err)
+			}
+			if err := b.add(i, msg, time.Now(), nil); err != nil {
 				t.Fatal(err)
 			}
 			if b.open > maxOpenSpools {
@@ -317,5 +322,36 @@ func TestCountingWriterStops(t *testing.T) {
 	}
 	if calls != 2 {
 		t.Errorf("calls = %d", calls)
+	}
+}
+
+// A large message goes through a file, not memory, and reads back the same
+// for every folder it is in.
+func TestRestoreLargeMessageViaFile(t *testing.T) {
+	work := t.TempDir()
+	msg := &messageBody{path: filepath.Join(work, "message")}
+	defer msg.close()
+	big := bytes.Repeat([]byte("x"), messageInMemory+10)
+	if err := msg.load(bytes.NewReader(big), int64(len(big))); err != nil {
+		t.Fatal(err)
+	}
+	if !msg.file || cap(msg.buf) > messageInMemory {
+		t.Fatalf("large message kept in memory: file=%v cap=%d", msg.file, cap(msg.buf))
+	}
+	for range 2 {
+		got, err := io.ReadAll(msg.reader())
+		if err != nil || !bytes.Equal(got, big) {
+			t.Fatalf("read back %d bytes, %v", len(got), err)
+		}
+	}
+	small := []byte("Subject: s\r\n\r\nx\r\n")
+	if err := msg.load(bytes.NewReader(small), int64(len(small))); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := io.ReadAll(msg.reader()); msg.file || !bytes.Equal(got, small) {
+		t.Fatalf("small message: %q", got)
+	}
+	if err := msg.load(bytes.NewReader(big[:messageInMemory+5]), int64(len(big))); err == nil {
+		t.Fatal("a short message was taken")
 	}
 }

@@ -305,7 +305,8 @@ func (b *mailboxBuilder) readMessages(ctx context.Context, r *repo.Repo, snapsho
 
 func (b *mailboxBuilder) readTar(r io.Reader, dir string) error {
 	tr := tar.NewReader(r)
-	var body []byte
+	msg := &messageBody{path: filepath.Join(b.work, "message")}
+	defer msg.close()
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
@@ -326,11 +327,7 @@ func (b *mailboxBuilder) readTar(r io.Reader, dir string) error {
 			b.res.TooLarge++
 			continue
 		}
-		if cap(body) < int(hdr.Size) {
-			body = make([]byte, hdr.Size)
-		}
-		body = body[:hdr.Size]
-		if _, err := io.ReadFull(tr, body); err != nil {
+		if err := msg.load(tr, hdr.Size); err != nil {
 			return err
 		}
 		b.res.Bytes += hdr.Size
@@ -340,7 +337,7 @@ func (b *mailboxBuilder) readTar(r io.Reader, dir string) error {
 		}
 		if len(metas) == 0 {
 			b.res.Unindexed++
-			if err := b.add(-1, body, hdr.ModTime, nil); err != nil {
+			if err := b.add(-1, msg, hdr.ModTime, nil); err != nil {
 				return err
 			}
 		}
@@ -349,7 +346,7 @@ func (b *mailboxBuilder) readTar(r io.Reader, dir string) error {
 				b.res.Deleted++
 				continue
 			}
-			if err := b.add(m.Folder, body, m.Date, m.Flags); err != nil {
+			if err := b.add(m.Folder, msg, m.Date, m.Flags); err != nil {
 				return err
 			}
 		}
@@ -359,22 +356,84 @@ func (b *mailboxBuilder) readTar(r io.Reader, dir string) error {
 	return nil
 }
 
+// messageBody holds the message being restored, which may go into several
+// folders (a copy shares its file). Small messages stay in memory; larger
+// ones go to a file in the work folder, so a restore needs little memory
+// whatever the size of a message (up to maxRestoreMessage).
+type messageBody struct {
+	path string
+	buf  []byte
+	f    *os.File
+	size int64
+	file bool // the body is in f, not in buf
+}
+
+// messageInMemory: messages up to this size are kept in memory.
+const messageInMemory = 1 << 20
+
+func (m *messageBody) load(r io.Reader, size int64) error {
+	m.size = size
+	if size <= messageInMemory {
+		m.file = false
+		if cap(m.buf) < int(size) {
+			m.buf = make([]byte, size, messageInMemory)
+		}
+		m.buf = m.buf[:size]
+		_, err := io.ReadFull(r, m.buf)
+		return err
+	}
+	m.file = true
+	if m.f == nil {
+		f, err := os.OpenFile(m.path, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o600)
+		if err != nil {
+			return err
+		}
+		m.f = f
+	}
+	if err := m.f.Truncate(0); err != nil {
+		return err
+	}
+	if _, err := m.f.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	n, err := io.Copy(m.f, io.LimitReader(r, size))
+	if err == nil && n != size {
+		err = io.ErrUnexpectedEOF
+	}
+	return err
+}
+
+// reader reads the body from its start.
+func (m *messageBody) reader() io.Reader {
+	if !m.file {
+		return bytes.NewReader(m.buf)
+	}
+	return io.NewSectionReader(m.f, 0, m.size)
+}
+
+func (m *messageBody) close() {
+	if m.f != nil {
+		m.f.Close()
+		os.Remove(m.path)
+	}
+}
+
 // add appends one message to the spool of a folder.
-func (b *mailboxBuilder) add(folder int, body []byte, date time.Time, flags []string) error {
-	if b.spooled+int64(len(body)) > mailconfig.MaxImportBytes {
+func (b *mailboxBuilder) add(folder int, msg *messageBody, date time.Time, flags []string) error {
+	if b.spooled+msg.size > mailconfig.MaxImportBytes {
 		return ErrMailboxTooLarge
 	}
 	s, err := b.spool(folder)
 	if err != nil {
 		return err
 	}
-	if err := transfer.WriteMboxMessage(s.w, bytes.NewReader(body), date, flags); err != nil {
+	if err := transfer.WriteMboxMessage(s.w, msg.reader(), date, flags); err != nil {
 		return err
 	}
 	s.count++
 	b.res.Messages++
-	b.spooled += int64(len(body)) + 128
-	return b.wrote(int64(len(body)) + 128)
+	b.spooled += msg.size + 128
+	return b.wrote(msg.size + 128)
 }
 
 // spool returns the open spool of a folder, closing the least recently

@@ -13,13 +13,15 @@ mail can also be brought over from an ownpanel server's backups (see
 |---|---|---|
 | `ownmail.db` | the database: admins, domains, mailboxes with their password hashes, aliases, DKIM keys (sealed), settings, activity | **server settings and accounts**, always |
 | `secret.key` | the key that opens the sealed values in the database (DKIM keys, the app password key, backup credentials) | always, with the database |
-| `mail/` | the mail service's data: every message, calendar entry and contact, its index (`mail.db`) and its last configuration | **mail** |
+| `mail/` | the mail service's data: every message, calendar entry and contact, its index (`mail.db`), its last configuration and the outgoing mail still waiting to be sent (`queue/`) | **mail** |
 | `tls/` | the mail host's certificates and its account at the certificate authority | **certificates** |
 
 The databases are copied with SQLite's `VACUUM INTO`, so a backup is
 consistent while OwnMail runs. Not included: `backup-cache/`, the admin
 socket, `backup-target.json` and `backup-target.key` of the command line,
-your flags or environment. Certificates can be issued again, so they are
+your flags or environment, and the files of imports under way
+(`mail/imports/`: an import still running when a backup is restored has
+to be started again). Certificates can be issued again, so they are
 the easiest part to leave out.
 
 Because `secret.key` is in it, a backup is as sensitive as the server.
@@ -50,7 +52,9 @@ the storage provider sees only scrambled data.
    backup of each of the last 7 days, 4 weeks and 6 months, plus the newest
    *n*), and **what is backed up** (mail and certificates can be left
    out; server settings and accounts are always in). A backup starts within
-   a minute of its time; one backup runs at a time, others wait. After
+   a minute of its time; one backup runs at a time, others wait. A
+   scheduled backup cut off by a stop or a crash of OwnMail runs again
+   right after the next start, not a day later. After
    each backup, old ones are removed by the keeping rule.
 4. **Back up now** starts one at once. The page shows its progress (part,
    files, bytes, uploaded), the recent runs with the size of each part and
@@ -78,8 +82,11 @@ On a mailbox's page, **Backups → Leave out of backups**. Its messages,
 calendars and contacts are then not read at all; the mailbox itself
 (address, password, settings) stays in the database, which is always
 backed up, and the mail index keeps its folder names and flags but not
-the messages. Each run records how many mailboxes it left out
-(`mailbox.backup_excluded` in the activity log, on or off). Backups made
+the messages; mail it is still sending (`mail/queue/`) is backed up with
+the rest of the mail. The command line (`ownmail backup`, `ownmail
+backup-target run`) leaves these mailboxes out too. Each run records how
+many mailboxes it left out (`mailbox.backup_excluded` in the activity
+log, on or off). Backups made
 before keep what they hold. Only an admin signed in with a password can
 leave a mailbox out (taking it in again also works with an access token).
 
@@ -102,6 +109,8 @@ progress on the page and ends in the activity log
   all mail**, and handed to the mail service's own import (quota, message
   size and free space apply). Messages over 256 MB are left out; a
   mailbox whose mail is larger than 20 GB cannot be restored this way.
+  Memory stays small: messages over 1 MB pass through a file in that
+  folder, and the backup is read in pieces of at most 8 MB.
 - Only admins signed in with a password can start it, not access tokens.
 - Calendars and contacts of a single mailbox are not restored this way;
   a whole-server restore brings them back.
@@ -150,6 +159,8 @@ ownmail backup-target forget -data /data <id>         # remove one backup that c
 - `ownmail backup` writes a `tar.gz` (mode 0600, never overwrites) with
   `ownmail.db`, `secret.key`, `mail/` and `tls/`, safe while OwnMail runs.
   `-no-mail` leaves the mail out.
+- Mailboxes left out of backups in the administration are left out here
+  too (`-exclude-mailbox` adds more).
 - `backup-target` takes `-target` (default `<data>/backup-target.json`),
   `-key-file` (default `<data>/backup-target.key`: the recovery key, sealed
   with `secret.key`; `init` writes it), `-cache` (default
@@ -195,7 +206,10 @@ its `secret.key` may be gone. For places set up in the administration,
 write their settings into a `backup-target.json` as above.
 
 1. Stop OwnMail (`docker compose stop ownmail`). The restore refuses to run
-   while OwnMail runs on that data directory.
+   while OwnMail runs on that data directory: `ownmail serve` holds a lock
+   on `<data>/ownmail.lock` (and answers on its admin socket), and the
+   restore holds that lock while it writes, so OwnMail cannot start on a
+   half-restored directory.
 2. Restore into the data directory (an empty volume, or the old one with
    `-move-aside`):
 

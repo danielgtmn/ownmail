@@ -36,7 +36,7 @@ func runBackup(args []string, stdout, stderr io.Writer) error {
 	if _, err := os.Stat(filepath.Join(*data, backup.DBFile)); err != nil {
 		return fmt.Errorf("no OwnMail data in %s: %w", *data, err)
 	}
-	if err := backup.Create(*data, *out, backup.Sources{NoMail: *noMail}); err != nil {
+	if err := backup.Create(*data, *out, backup.Sources{NoMail: *noMail, FromDatabase: true}); err != nil {
 		return fmt.Errorf("backup: %w", err)
 	}
 	fmt.Fprintf(stderr, "Wrote %s. It holds the secret key and every mailbox: keep it as safe as the server.\n", *out)

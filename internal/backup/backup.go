@@ -16,6 +16,7 @@ package backup
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -23,12 +24,14 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/danielgtmn/panzerschrank"
 	_ "modernc.org/sqlite" // VACUUM INTO
 
 	"github.com/danielgtmn/ownmail/internal/backup/repo"
+	"github.com/danielgtmn/ownmail/internal/store"
 )
 
 // Names of the parts in the data directory and in a snapshot.
@@ -68,6 +71,9 @@ type Sources struct {
 	// ExceptMailboxes are storage ids of mailboxes whose messages,
 	// calendars and contacts are left out (see WriteMailExcept).
 	ExceptMailboxes []string
+	// FromDatabase also leaves out the mailboxes the database sets to be
+	// left out of backups.
+	FromDatabase bool
 }
 
 // Create writes a tar.gz of the data directory to out (mode 0600, must not
@@ -105,8 +111,22 @@ func Create(dataDir, out string, src Sources) (err error) {
 		return err
 	}
 	if !src.NoMail {
+		except := src.ExceptMailboxes
+		if src.FromDatabase {
+			// The copy just made says which mailboxes are left out.
+			st, err := store.Open(dbCopy)
+			if err != nil {
+				return fmt.Errorf("read the mailboxes left out of backups: %w", err)
+			}
+			ids, err := st.BackupExcludedMailboxes(context.Background())
+			st.Close()
+			if err != nil {
+				return fmt.Errorf("read the mailboxes left out of backups: %w", err)
+			}
+			except = append(slices.Clone(except), ids...)
+		}
 		mail := func(w io.Writer) error {
-			return WriteMailExcept(w, filepath.Join(dataDir, MailDir), src.ExceptMailboxes)
+			return WriteMailExcept(w, filepath.Join(dataDir, MailDir), except)
 		}
 		if _, err := os.Lstat(filepath.Join(dataDir, MailDir)); err == nil {
 			if err := embedMail(tw, mail); err != nil {
@@ -289,4 +309,26 @@ func entryHeader(name string, fi fs.FileInfo, link string, stream bool) (*tar.He
 		hdr.AccessTime, hdr.ChangeTime = time.Time{}, time.Time{}
 	}
 	return hdr, nil
+}
+
+// ExcludedMailboxes returns the storage ids of the mailboxes left out of
+// backups in the database in dataDir, read from a consistent copy so it
+// works while OwnMail runs. The command line honours them like the
+// scheduled backups do.
+func ExcludedMailboxes(ctx context.Context, dataDir string) ([]string, error) {
+	tmp, err := os.MkdirTemp("", "ownmail-excluded-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(tmp)
+	dbCopy := filepath.Join(tmp, DBFile)
+	if err := VacuumInto(filepath.Join(dataDir, DBFile), dbCopy); err != nil {
+		return nil, fmt.Errorf("read the mailboxes left out of backups: %w", err)
+	}
+	st, err := store.Open(dbCopy)
+	if err != nil {
+		return nil, fmt.Errorf("read the mailboxes left out of backups: %w", err)
+	}
+	defer st.Close()
+	return st.BackupExcludedMailboxes(ctx)
 }

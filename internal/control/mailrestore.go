@@ -289,7 +289,7 @@ func (s *Service) targetMailboxBackups(ctx context.Context, t store.BackupTarget
 	}
 	var out []MailboxBackup
 	for _, info := range infos {
-		if !t.RestoreOnly && info.Time.Before(m.CreatedAt.Add(-time.Second)) {
+		if !t.RestoreOnly && madeBefore(info.Time, m) {
 			continue
 		}
 		sn, err := r.Snapshot(ctx, info.ID)
@@ -451,7 +451,7 @@ func (s *Service) RestoreMailbox(ctx context.Context, a Actor, id string, in Mai
 	if !ok {
 		return MailRestore{}, errorf(NotFound, "backup not found")
 	}
-	if !bt.RestoreOnly && snapTime.Before(m.CreatedAt.Add(-time.Minute).Truncate(time.Second)) {
+	if !bt.RestoreOnly && madeBefore(snapTime, m) {
 		return MailRestore{}, errorf(Invalid, "this backup was made before the mailbox existed")
 	}
 	c, err := s.backupConfig(bt)
@@ -848,4 +848,12 @@ func openRestoreArchive(work string, arch *backup.MailboxArchive) (*os.File, err
 		return nil, errors.New("the restored mail is not what the restore reported")
 	}
 	return f, nil
+}
+
+// madeBefore reports whether a backup taken at snap was made before the
+// mailbox existed, so it cannot hold its mail. Snapshot names and
+// created_at keep whole seconds; a second of margin covers the rounding.
+// Listing and starting a restore use this one rule.
+func madeBefore(snap time.Time, m store.Mailbox) bool {
+	return snap.Before(m.CreatedAt.Add(-time.Second))
 }

@@ -62,8 +62,25 @@ func runRestore(args []string, stdin io.Reader, stdout, stderr io.Writer) error 
 	if *targetFile == "" {
 		*targetFile = filepath.Join(*dataDir, target.DefaultFile)
 	}
-	if !*list && serveRunning(*dataDir) {
-		return fmt.Errorf("restore: ownmail serve is running on %s; stop it first", *dataDir)
+	if !*list {
+		// ownmail serve holds the lock while it runs; the socket check
+		// catches one started before the lock existed. The lock is held
+		// until the restore ends, so serve cannot start meanwhile.
+		if serveRunning(*dataDir) {
+			return fmt.Errorf("restore: ownmail serve is running on %s; stop it first", *dataDir)
+		}
+		// A directory that does not exist yet has no server on it; the
+		// restore creates it only once it found something to restore.
+		if _, err := os.Stat(*dataDir); err == nil {
+			lock, err := lockDataDir(*dataDir)
+			if errors.Is(err, errDataDirInUse) {
+				return fmt.Errorf("restore: ownmail serve (or another restore) is running on %s; stop it first", *dataDir)
+			}
+			if err != nil {
+				return fmt.Errorf("restore: %w", err)
+			}
+			defer lock.Close()
+		}
 	}
 	cfg, err := loadTarget(*targetFile)
 	if err != nil {

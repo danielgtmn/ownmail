@@ -149,7 +149,16 @@ func backupTarget(ctx context.Context, args []string, stdout, stderr io.Writer) 
 		if _, err := os.Stat(filepath.Join(*dataDir, backup.DBFile)); err != nil {
 			return fmt.Errorf("no OwnMail data in %s: %w", *dataDir, err)
 		}
-		if src, err = backup.Parts(*dataDir, parts.list(), excludeMailboxes.values); err != nil {
+		// The mailboxes left out of backups in the administration stay out
+		// here too, together with those given by -exclude-mailbox.
+		except, err := backup.ExcludedMailboxes(ctx, *dataDir)
+		if err != nil {
+			return err
+		}
+		if len(except) > 0 {
+			fmt.Fprintf(stderr, "Leaving out %d mailboxes set to be left out of backups.\n", len(except))
+		}
+		if src, err = backup.Parts(*dataDir, parts.list(), append(except, excludeMailboxes.values...)); err != nil {
 			return err
 		}
 	}

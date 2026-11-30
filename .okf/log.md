@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-11-30
+* **Update**: review of #11 — access tokens only see backups and start one (parts, schedule, keeping, removing a target and leaving a mailbox out need a person); `mail/imports` is never backed up; the command line honours mailboxes left out; a cut-off scheduled run runs again; `ownmail.lock`; restores stream large messages — [Backups](/subsystems/backups.md).
 * **Creation**: backups (#9): ownpanel's format unchanged, snapshot parts, the scheduler inside `ownmail serve`, recovery key, mailbox exclusion and restore (also by address from another server's backups, the path from ownpanel), whole-server restore, token rules — [Backups](/subsystems/backups.md), [Backups use ownpanel's format](/decisions/backup-format-from-ownpanel.md); purposes and format strings added to [Sealed secrets](/concepts/secrets.md) and [Stored-format names](/concepts/stored-format-names.md).
 * **Update**: review of #10 — `needPerson` keeps every access token away from passwords, app passwords, import and export also on the API; read-only check only reads; tokens survive a password change (documented) — [Administration for AI programs](/subsystems/admin-mcp.md).
 * **Creation**: the administration for AI programs at `/api/mcp` and admins' access tokens (`oma_…`, read only or read and change, usable on the administration API too); actor gains `Via: token` and `ReadOnly` — [Administration for AI programs](/subsystems/admin-mcp.md), [Actor and permission checks](/concepts/actor-and-permissions.md).

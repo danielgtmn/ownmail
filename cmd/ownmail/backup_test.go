@@ -1,9 +1,12 @@
 package main
 
 import (
+	"archive/tar"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"os"
@@ -438,4 +441,94 @@ func backupOwnpanelLike(t *testing.T, targetFile, key, dir string) error {
 		}},
 	}, repo.BackupOptions{})
 	return err
+}
+
+// The command line leaves out the mailboxes the administration left out of
+// backups, like the scheduled backups do.
+func TestBackupCommandsHonourExcludedMailboxes(t *testing.T) {
+	clearBackupEnv(t)
+	ctx := context.Background()
+	data := testDataDir(t)
+	st, err := store.Open(filepath.Join(data, backup.DBFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.CreateMailDomain(ctx, "example.com", store.DKIMKey{Selector: "s1", PrivateKey: []byte("sealed"), PublicKey: "MIIB", State: store.DKIMActive}, 0); err != nil {
+		t.Fatal(err)
+	}
+	m, err := st.CreateMailbox(ctx, store.Mailbox{StorageID: testStorageID, Domain: "example.com", LocalPart: "info"}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetMailboxBackupExcluded(ctx, m.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	st.Close()
+	msgDir := "mail/messages/" + testStorageID
+
+	out := filepath.Join(t.TempDir(), "b.tar.gz")
+	if err := run([]string{"backup", "-data", data, "-out", out}, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	f, _ := os.Open(out)
+	defer f.Close()
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := tar.NewReader(gz)
+	for {
+		hdr, err := tr.Next()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.HasPrefix(hdr.Name, msgDir) {
+			t.Fatalf("archive holds %s of a mailbox left out", hdr.Name)
+		}
+	}
+
+	targetFile := testTarget(t)
+	initOut, _, err := runTarget(t, "init", "-data", data, "-target", targetFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := shownKey(t, initOut)
+	if _, stderr, err := runTarget(t, "run", "-data", data, "-target", targetFile); err != nil || !strings.Contains(stderr, "Leaving out 1 mailboxes") {
+		t.Fatalf("run: %v %s", err, stderr)
+	}
+	restored := filepath.Join(t.TempDir(), "r")
+	if err := runRestore([]string{"-data", restored, "-target", targetFile, "-snapshot", "latest"}, strings.NewReader(key+"\n"), io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(restored, msgDir)); !os.IsNotExist(err) {
+		t.Fatalf("restored the mail of a mailbox left out: %v", err)
+	}
+}
+
+// The data directory's lock keeps restore away while serve holds it, and
+// serve away while it is held.
+func TestDataDirLock(t *testing.T) {
+	clearBackupEnv(t)
+	data := t.TempDir()
+	lock, err := lockDataDir(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lockDataDir(data); !errors.Is(err, errDataDirInUse) {
+		t.Fatalf("second lock: %v", err)
+	}
+	tf := testTarget(t)
+	err = runRestore([]string{"-data", data, "-target", tf, "-snapshot", "latest"}, strings.NewReader(""), io.Discard, io.Discard)
+	if err == nil || !strings.Contains(err.Error(), "stop it first") {
+		t.Fatalf("restore while locked: %v", err)
+	}
+	lock.Close()
+	again, err := lockDataDir(data)
+	if err != nil {
+		t.Fatalf("lock after release: %v", err)
+	}
+	again.Close()
 }

@@ -45,6 +45,10 @@ func WriteMail(w io.Writer, dir string) error {
 	return WriteMailExcept(w, dir, nil)
 }
 
+// importsDir holds the spool files of import uploads (see
+// internal/mail/storage); it is never backed up.
+const importsDir = "imports"
+
 // MailboxDirs are the folders of the mail data with a folder per mailbox,
 // named by its storage id: its messages, and its calendars and contacts.
 var MailboxDirs = []string{"messages", "dav"}
@@ -90,7 +94,10 @@ func WriteMailExcept(w io.Writer, dir string, except []string) error {
 		case strings.HasPrefix(n, mailDB+".pre-ablage-"):
 			// The copy the service kept of an index before its conversion
 			// (internal/mail/storage): the archive has the index itself.
-		case n == "tmp" || n == "trash":
+		case n == "tmp" || n == "trash" || n == importsDir:
+			// Scratch space, and the uploaded files of imports under way:
+			// those belong to single mailboxes (also ones left out of
+			// backups) and are useless without the upload that made them.
 		default:
 			names = append(names, n)
 		}

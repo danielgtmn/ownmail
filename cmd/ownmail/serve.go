@@ -105,6 +105,14 @@ func runServe(args []string) error {
 	if err := prepareDataDir(data); err != nil {
 		return err
 	}
+	lock, err := lockDataDir(data)
+	if errors.Is(err, errDataDirInUse) {
+		return fmt.Errorf("%s is in use by another ownmail serve or ownmail restore", data)
+	}
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 
 	st, err := store.Open(filepath.Join(data, dbFile))
 	if err != nil {

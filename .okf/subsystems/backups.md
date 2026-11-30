@@ -53,8 +53,10 @@ See [Backups use ownpanel's format unchanged](/decisions/backup-format-from-ownp
 
 `ownmail.db` (`VACUUM INTO`), `secret.key`, `mail` (ownpanel's layout:
 `mail.db` via `VACUUM INTO`, `config.json`, `messages/<storage id>/`,
-`dav/<storage id>/`, an empty `restored`; without `tmp`, `trash`,
-journals) and `tls`. A target chooses `server` (always), `mail` and
+`dav/<storage id>/`, `queue/`, an empty `restored`; without `tmp`,
+`trash`, `imports` (upload spools of imports under way, which belong to
+single mailboxes) and journals) and `tls`. The command line honours the
+mailboxes left out in `ownmail.db` like the scheduler. A target chooses `server` (always), `mail` and
 `certificates`.[^parts-go] [^issue-9]
 
 # One process, no root
@@ -62,7 +64,9 @@ journals) and `tls`. A target chooses `server` (always), `mail` and
 ownpanel hands backups to a root worker and a child running as an
 unprivileged user; OwnMail is one unprivileged process, so the scheduler
 is a goroutine of `ownmail serve` (`RunBackups`, a tick every minute):
-daily times in local time, one backup at a time, "back up now" first,
+daily times in local time, one backup at a time, "back up now" first, a
+scheduled time marked as taken only once its backup ended (a stop or crash
+runs it again at the next start),
 prune by retention after each backup, the newest 100 runs per target in
 `ownmail.db`, progress in memory. The cache is `<data>/backup-cache`; the
 mailbox restore works in `<data>/tmp-restore`.[^control-run]
@@ -89,11 +93,14 @@ like imports.[^control-backups]
 # Restore
 
 * Whole server: `ownmail restore` into a data directory while OwnMail is
-  stopped; never overwrites (`-move-aside`), removes stale journals,
+  stopped (`ownmail serve` holds a flock on `<data>/ownmail.lock`, the
+  restore checks it and the admin socket and holds the lock while it
+  writes); never overwrites (`-move-aside`), removes stale journals,
   refuses links leaving their part and snapshots made by ownpanel.[^restore-go]
 * One mailbox: the messages and `mail.db` of the snapshot are fetched,
   `storage.ReadBackupIndex` reads folders and flags of that mailbox, the
-  result is packed as a mailbox export and imported through the mail
+  result is packed as a mailbox export (messages over 1 MB pass through a
+  file, so memory stays small) and imported through the mail
   service into a new folder. On a `restore_only` target the mailbox is
   found by address in the snapshot's `mail/config.json` — the migration
   path from ownpanel.[^mailbox-go] [^control-mailrestore] [^op-backup]

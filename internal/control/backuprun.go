@@ -204,7 +204,7 @@ func (s *Service) nextBackup(ctx context.Context) (id, trigger string, slot time
 // runBackup runs one backup to a target and records it. It returns false
 // when it could not take the backup off the list of what is due (the
 // database failed): RunBackups then waits before it tries again.
-func (s *Service) runBackup(ctx context.Context, id, trigger string, slot time.Time) bool {
+func (s *Service) runBackup(ctx context.Context, id, trigger string, slot time.Time) (ok bool) {
 	b := s.backups
 	r := &b.run
 	rctx, cancel := context.WithCancel(ctx)
@@ -232,17 +232,6 @@ func (s *Service) runBackup(ctx context.Context, id, trigger string, slot time.T
 		}
 		return trigger == triggerManual
 	}
-	if trigger == triggerSchedule {
-		// Taken now, so a backup that fails is not started again before the
-		// next time.
-		if _, err := s.store.UpdateBackupTarget(ctx, id, func(t *store.BackupTarget) error {
-			t.DueFrom = &slot
-			return nil
-		}); err != nil {
-			slog.Warn("could not record a scheduled backup", "err", err)
-			return false
-		}
-	}
 	run := store.BackupRun{ID: newRunID(), TargetID: id, Trigger: trigger, StartedAt: started}
 	c, key, res, err := s.doBackup(rctx, t, func(p BackupProgress) {
 		r.mu.Lock()
@@ -252,6 +241,19 @@ func (s *Service) runBackup(ctx context.Context, id, trigger string, slot time.T
 		}
 	})
 	run.FinishedAt = s.now()
+	// A scheduled time counts as taken once its backup ended, also when it
+	// failed (it is not started again before the next time). A backup cut
+	// off by a stop, or by a crash before this point, is not marked: it runs
+	// again when the server is back instead of a day later.
+	if trigger == triggerSchedule && ctx.Err() == nil {
+		if _, err := s.store.UpdateBackupTarget(context.WithoutCancel(ctx), id, func(t *store.BackupTarget) error {
+			t.DueFrom = &slot
+			return nil
+		}); err != nil && !errors.Is(err, store.ErrNotFound) {
+			slog.Warn("could not record a scheduled backup", "err", err)
+			defer func() { ok = false }()
+		}
+	}
 	run.Status = store.BackupSucceeded
 	code, cause := "", ""
 	if res != nil {

@@ -710,6 +710,14 @@ func TestBackupSchedule(t *testing.T) {
 	if !ok || id != a.Target.ID || trigger != triggerSchedule || slot.Hour() != 3 {
 		t.Fatalf("%s %s %v %v", id, trigger, slot, ok)
 	}
+	// A run cut off by a stop does not take the time: after a restart the
+	// backup runs at once instead of a day later.
+	stopped, stop := context.WithCancel(ctx)
+	stop()
+	w.svc.runBackup(stopped, id, trigger, slot)
+	if again, _, _, ok := w.svc.nextBackup(ctx); !ok || again != id {
+		t.Fatal("a stopped scheduled backup is not due again")
+	}
 	if !w.svc.runBackup(ctx, id, trigger, slot) {
 		t.Fatal("not run")
 	}
