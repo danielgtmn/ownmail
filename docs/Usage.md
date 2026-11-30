@@ -261,7 +261,7 @@ programs through the mail service's account API at
 `https://<mail server name>/account/api/`. A mailbox can
 
 - see how much room its mail takes and the storage limit;
-- set its **display name**;
+- set its **display name** (changed right at the top of the page);
 - **change its password** (the current one is needed; 10 to 200
   characters), optionally revoking every app password at the same time;
 - **create and revoke app passwords**, see when each was last used in the
@@ -782,6 +782,13 @@ colleagues.
   contains or is; all or any of them) and actions (move to a folder, mark
   as read, forward to an address, delete). The first rule that matches
   ends the list. At most 50 rules.
+
+On the mailbox's page, the **Rules** group lists the filters. Each rule is
+added and changed on a page of its own (`/rules/new`, `/rules/<place in the
+list>`, with `?mailbox=<address>` for a mailbox the person manages), which
+saves it as soon as it is added or changed; **Cancel** and the browser's
+back button return to the list. Moving a rule up or down and deleting one
+take effect at once too.
 
 Mail judged as spam still lands in **Junk** unless a filter moves it
 somewhere else; it is never forwarded and never answered. A filter that

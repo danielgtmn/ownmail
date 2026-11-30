@@ -146,13 +146,7 @@ export function addCondition(conditions: ConditionDraft[]): ConditionDraft[] {
 
 // ---- the list of rules ----
 
-export type KeyedRule = { key: string; rule: FilterRule }
-
-export function keyRules(rules: FilterRule[]): KeyedRule[] {
-  return rules.map((rule) => ({ key: nextKey(), rule }))
-}
-
-export function moveRule(list: KeyedRule[], index: number, by: -1 | 1): KeyedRule[] {
+export function moveRule<T>(list: T[], index: number, by: -1 | 1): T[] {
   const to = index + by
   if (index < 0 || index >= list.length || to < 0 || to >= list.length) return list
   const next = [...list]
@@ -160,24 +154,10 @@ export function moveRule(list: KeyedRule[], index: number, by: -1 | 1): KeyedRul
   return next
 }
 
-export function removeRule(list: KeyedRule[], key: string): KeyedRule[] {
-  return list.filter((entry) => entry.key !== key)
-}
-
-// Replaces the rule with the key, or adds it at the end.
-export function putRule(list: KeyedRule[], key: string | null, rule: FilterRule): KeyedRule[] {
-  if (key && list.some((entry) => entry.key === key)) {
-    return list.map((entry) => (entry.key === key ? { key, rule } : entry))
-  }
-  return [...list, { key: nextKey(), rule }]
-}
-
-export function rulesBody(list: KeyedRule[]): FilterRule[] {
-  return list.map((entry) => entry.rule)
-}
-
-export function sameRules(a: FilterRule[], b: FilterRule[]): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
+// The rules with the one at index replaced, or with a new one at the end (index null).
+export function withRule(rules: FilterRule[], index: number | null, rule: FilterRule): FilterRule[] {
+  if (index === null || index >= rules.length) return [...rules, rule]
+  return rules.map((existing, at) => (at === index ? rule : existing))
 }
 
 const FIELD_WORDS: Record<FilterField, string> = { from: 'from', to: 'to or Cc', subject: 'subject', list: 'mailing list' }

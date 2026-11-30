@@ -4,7 +4,7 @@ import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/react/meter'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { toast } from '@ui-sdk/react/toast'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { formatDateTime } from '../shared/format/index.ts'
 import { useMutation, wentThrough } from '../shared/query/index.ts'
 import { rightsText, withGrant, withoutGrant } from '../shared/sharing/index.ts'
@@ -14,13 +14,15 @@ import { AIProgramsSection } from './AIProgramsSection.tsx'
 import {
   ChangePasswordDialog,
   CreateAppPasswordDialog,
-  DisplayNameDialog,
   NewAppPasswordDialog,
   ShareDialog,
   type CreatedAppPassword,
   type PasswordChange,
 } from './AccountDialogs.tsx'
 import { CalendarsSection } from './CalendarsSection.tsx'
+import { DisplayName } from './DisplayName.tsx'
+import { FilterRulePage } from './FilterRulePage.tsx'
+import { groupInAddress, revealGroup, useAccountRoute } from './router.ts'
 import { managedMailboxes } from './filters.ts'
 import {
   accountErrorMessage,
@@ -49,7 +51,7 @@ import {
   usageText,
 } from './rules.ts'
 
-type Dialog = 'name' | 'password' | 'app' | null
+type Dialog = 'password' | 'app' | null
 
 const accountGroups = [
   { id: 'account-mail', label: 'Mail' },
@@ -111,13 +113,24 @@ export function AccountPage({
   // Signing out changes nothing shown: the page goes back to signing in and forgets the loaded data.
   const endSession = useMutation({ mutationFn: signOut, meta: { changesNoData: true } })
   const share = usageShare(me)
+  const route = useAccountRoute()
+  const onAccount = route.view === 'account'
+
+  // A page of its own starts at the top; the account page shows the group named in the address
+  // ("/#account-rules"), or, back from a rule's page, the list of rules.
+  useEffect(() => {
+    if (!onAccount) {
+      window.scrollTo(0, 0)
+      return
+    }
+    revealGroup(groupInAddress())
+  }, [onAccount, route])
   const close = (open: boolean) => {
     if (!open) setDialog(null)
   }
 
   async function saveName(name: string) {
     onChange(await saveDisplayName.mutateAsync(name))
-    setDialog(null)
     toast.success(name ? `Your name is now “${name}”.` : 'Your mail is now sent without a name.')
   }
 
@@ -228,6 +241,10 @@ export function AccountPage({
         </Button>
       </header>
       <main className="account-main">
+        {route.view === 'rule' ? (
+          <FilterRulePage key={`${route.mailbox ?? ''}/${route.index ?? 'new'}`} index={route.index} mailbox={route.mailbox} />
+        ) : (
+        <>
         <header className="page-header">
           <div className="page-header-row">
             <div className="page-header-text">
@@ -236,10 +253,7 @@ export function AccountPage({
                 <div>
                   <dt>Name</dt>
                   <dd>
-                    {me.display_name ? <span>{me.display_name}</span> : <span className="muted">No name set</span>}
-                    <Button className="link-button" onClick={() => setDialog('name')}>
-                      Change<span className="visually-hidden"> name</span>
-                    </Button>
+                    <DisplayName current={me.display_name} onSubmit={saveName} />
                   </dd>
                 </div>
                 <div>
@@ -474,14 +488,10 @@ export function AccountPage({
         </Group>
 
         <footer className="account-footer muted">The people who manage this server can reset your password.</footer>
+        </>
+        )}
       </main>
 
-      <DisplayNameDialog
-        open={dialog === 'name'}
-        current={me.display_name}
-        onOpenChange={close}
-        onSubmit={saveName}
-      />
       <ChangePasswordDialog
         open={dialog === 'password'}
         hasAppPasswords={me.app_passwords.length > 0}

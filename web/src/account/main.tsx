@@ -9,6 +9,9 @@ import { AccountScreen } from './AccountScreen.tsx'
 
 // The area for mailbox users at "/": they sign in with their address and password and manage their own mailbox.
 // It talks only to the mail service's own API (/account/api/), never to the administration's.
+// Going back from a page of its own, the account page brings back the place itself (router.ts).
+if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

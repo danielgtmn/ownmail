@@ -8,7 +8,7 @@ import { PASSWORD_MIN } from '../shared/session/validation.ts'
 import { normaliseRights, RightsChoice, validatePersonAddress, validateRights } from '../shared/sharing/index.ts'
 import { copyText, FormDialog, PasswordField } from '../shared/ui/index.ts'
 import { accountErrorMessage, isSessionEnded } from './api.ts'
-import { NAME_MAX, passwordErrors, validateAppPasswordName, validateDisplayName, type PasswordErrors } from './rules.ts'
+import { NAME_MAX, passwordErrors, validateAppPasswordName, type PasswordErrors } from './rules.ts'
 
 function FormError({ message }: { message?: string }) {
   return message ? (
@@ -25,83 +25,6 @@ async function attempt(run: () => Promise<void>, fail: (message: string) => void
   } catch (error) {
     if (!isSessionEnded(error)) fail(accountErrorMessage(error))
   }
-}
-
-// ---- display name ----
-
-function DisplayNameForm({ current, onSubmit }: { current: string; onSubmit: (name: string) => Promise<void> }) {
-  const [name, setName] = useState(current)
-  const [errors, setErrors] = useState<{ name?: string; form?: string }>({})
-  const [busy, setBusy] = useState(false)
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const found = validateDisplayName(name)
-    if (found) {
-      setErrors({ name: found })
-      return
-    }
-    setErrors({})
-    setBusy(true)
-    await attempt(
-      () => onSubmit(name.trim()),
-      (form) => {
-        setErrors({ form })
-        setBusy(false)
-      },
-    )
-  }
-
-  return (
-    <form className="form" onSubmit={submit} noValidate>
-      <Field name="display_name" invalid={errors.name ? true : undefined}>
-        <FieldLabel>Your name</FieldLabel>
-        <Input
-          value={name}
-          placeholder="Anna Example"
-          maxLength={NAME_MAX}
-          autoComplete="name"
-          autoFocus
-          onValueChange={(value) => {
-            setName(value)
-            setErrors({})
-          }}
-        />
-        <FieldDescription>Leave it empty to send without a name.</FieldDescription>
-        {errors.name ? <FieldError match>{errors.name}</FieldError> : null}
-      </Field>
-      <FormError message={errors.form} />
-      <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
-        <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save name'}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
-export function DisplayNameDialog({
-  open,
-  current,
-  onOpenChange,
-  onSubmit,
-}: {
-  open: boolean
-  current: string
-  onOpenChange: (open: boolean) => void
-  onSubmit: (name: string) => Promise<void>
-}) {
-  return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title="Change your name"
-      description="The name people see with the mail you send. Mail programs that set a name of their own keep using theirs."
-    >
-      <DisplayNameForm current={current} onSubmit={onSubmit} />
-    </FormDialog>
-  )
 }
 
 // ---- password ----

@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/danielgtmn/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:45:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
@@ -39,6 +39,9 @@ sources:
   - id: mail-page
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/modules/mail/MailPage.tsx
     title: web/src/modules/mail/MailPage.tsx (the addresses of the mail pages)
+  - id: account-router
+    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/account/router.ts
+    title: web/src/account/router.ts
 ---
 
 # Stack and layout
@@ -122,6 +125,24 @@ belong to. The old `?new=forwarding` and `?forwarding=<id>` addresses are
 redirected. A mailbox's display name and an organisation's name are
 changed in place; a room's booking rules are a section on its page.[^mail-page] [^sidebar]
 
+# Pages of the mailbox area
+
+The mailbox area keeps its pages in the path, not the hash (the server
+answers every page path with its app): `/` is the account page, whose
+groups stay anchors (`/#account-mail`, `/#account-sign-in`,
+`/#account-sharing`, `/#account-rules`); a filter rule has a page of its
+own at `/rules/new` or `/rules/<place in the list, from 1>`, plus
+`?mailbox=<address>` for a mailbox the person manages. `router.ts` is a
+small router on `history.pushState`: opening a page first gives the
+account page's entry the group's anchor (and the mailbox shown), so the
+browser's back button and Cancel return to the list; a page opened by its
+address leaves to the group with `replaceState`. The rule page loads the
+filters itself and saves the rule at once; the list saves moving and
+deleting at once too (there is no separate "save filters" step any more).
+The display name is changed inline at the top of the account page.
+Dialogs stay for confirmations, things shown once (a new app password) and
+quick changes of a few fields (password, app password, sharing).[^account-router]
+
 # Serving
 
 `make build` builds `web/` into `internal/webui/dist` and then
@@ -154,3 +175,4 @@ UI text rules: [UI text](/conventions/ui-text.md).
 [^backups-module]: web/src/modules/backups
 [^settings-module]: web/src/modules/settings
 [^mail-page]: web/src/modules/mail/MailPage.tsx (the addresses of the mail pages)
+[^account-router]: web/src/account/router.ts
