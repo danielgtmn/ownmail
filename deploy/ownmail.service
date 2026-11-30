@@ -1,4 +1,5 @@
 # OwnMail as a service on a plain server (without containers).
+# Step by step, with the reverse proxy: docs/systemd.md.
 #
 #   useradd --system --home-dir /var/lib/ownmail --shell /usr/sbin/nologin ownmail
 #   install -m 0755 ownmail /usr/local/bin/ownmail

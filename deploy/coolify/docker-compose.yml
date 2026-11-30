@@ -1,0 +1,90 @@
+# OwnMail on Coolify whose proxy is Traefik (the default). See
+# docs/Coolify.md; for Coolify with Caddy as its proxy use
+# docker-compose.caddy.yml next to this file. Without Coolify, use the
+# docker-compose.yml at the root of the repository (docs/Docker.md).
+#
+# Coolify: New Resource -> Docker Compose from this repository, with the
+# compose file location /deploy/coolify/docker-compose.yml (or Empty and
+# paste this file); set OWNMAIL_HOSTNAME, set the domain of the "ownmail"
+# service to https://<OWNMAIL_HOSTNAME>, deploy.
+#
+# The web interface and API (port 8080) are served by Coolify's proxy under
+# the mail host's name, which also gets Traefik a certificate for it. The
+# mail ports are published directly on the server. Traefik answers every
+# ACME challenge on port 80 itself, so OwnMail uses Traefik's certificate
+# for the mail host (-tls files); the "certs" service copies it out of
+# Traefik's store.
+
+services:
+  ownmail:
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
+    restart: unless-stopped
+    environment:
+      # Coolify: route the domain set for this service to port 8080.
+      SERVICE_FQDN_OWNMAIL_8080: ""
+      # The mail server's name (MX target, certificate, setup of mail
+      # programs). Must be the domain set for this service in Coolify.
+      OWNMAIL_HOSTNAME: ${OWNMAIL_HOSTNAME:?the mail server's name, e.g. mail.example.com}
+      OWNMAIL_TLS: ${OWNMAIL_TLS:-files}
+      OWNMAIL_TLS_CERT: /certs/cert.pem
+      OWNMAIL_TLS_KEY: /certs/key.pem
+      # Only used with OWNMAIL_TLS=acme.
+      OWNMAIL_ACME_EMAIL: ${OWNMAIL_ACME_EMAIL:-}
+      # Port 8080 is not published; only containers on Docker's networks
+      # (Coolify's proxy) reach it. Their X-Forwarded-For is believed.
+      OWNMAIL_TRUSTED_PROXIES: ${OWNMAIL_TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # The server's public IPv4 (and IPv6) for the DNS records to enter;
+      # empty: OwnMail asks the internet.
+      OWNMAIL_SERVER_IP: ${OWNMAIL_SERVER_IP:-}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "25:25"     # incoming mail from other servers
+      - "465:465"   # sending from mail programs (TLS)
+      - "587:587"   # sending from mail programs (STARTTLS)
+      - "993:993"   # IMAP over TLS
+      - "4190:4190" # filters from mail programs (ManageSieve)
+    expose:
+      - "8080"
+    volumes:
+      - ownmail-data:/data
+      - ownmail-certs:/certs:ro
+    stop_grace_period: 40s
+
+  # Copies Traefik's certificate for OWNMAIL_HOSTNAME into the certs volume
+  # (and again after each renewal), after checking it. Runs as root because
+  # Traefik's store is root-only, but with no capability except CHOWN, no
+  # network and a read-only file system; it writes nothing but that one
+  # certificate and key. Remove it when OWNMAIL_TLS is acme or internal.
+  certs:
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
+    restart: unless-stopped
+    user: "0:0"
+    entrypoint: ["/usr/local/bin/ownmail-traefik-certs"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      OWNMAIL_HOSTNAME: ${OWNMAIL_HOSTNAME:?the mail server's name, e.g. mail.example.com}
+      ACME_JSON: /traefik/acme.json
+      CERT_DIR: /certs
+      INTERVAL: ${CERTS_INTERVAL:-300}
+    volumes:
+      # Must exist: without create_host_path: false a missing file would
+      # become an empty directory.
+      - type: bind
+        source: ${TRAEFIK_ACME_JSON:-/data/coolify/proxy/acme.json}
+        target: /traefik/acme.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - ownmail-certs:/certs
+    healthcheck:
+      test: ["CMD", "test", "-s", "/certs/cert.pem"]
+      interval: 1m
+      start_period: 10m
+
+volumes:
+  ownmail-data:
+  ownmail-certs:

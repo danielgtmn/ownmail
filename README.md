@@ -5,43 +5,37 @@ filters and sends e-mail for your own domains and offers calendars,
 contacts and access for AI programs on the same host. It does not run
 Postfix, Dovecot or any other mail product next to it.
 
-OwnMail runs on its own, as one container (for example on Coolify) or as a
-service on a server. It tells you which DNS records to enter at your DNS
+OwnMail runs on its own, on any server with Docker or as a systemd
+service. It tells you which DNS records to enter at your DNS
 provider; you add them there yourself.
 
 > **Status:** early. The mail server itself (SMTP, IMAP, filtering, queue,
 > calendars and contacts) was moved here from
 > [ownpanel](https://github.com/danielgtmn/ownpanel), where it ran under the
 > panel's control. OwnMail now runs on its own with its own sign-in,
-> administration API, web interface and list of DNS records, as a container
-> (also on Coolify) or a systemd service.
+> administration API, web interface and list of DNS records, with Docker
+> or as a systemd service.
 
 ## Running
 
-One binary, one process, three ways to run it:
+One binary, one process. Ways to run it, simplest first:
 
-- **Coolify:** [`docker-compose.yml`](docker-compose.yml), step by step in
-  [docs/Coolify.md](docs/Coolify.md) (ports, reverse DNS, certificates, the
-  setup code).
-- **Docker:** the image `ghcr.io/danielgtmn/ownmail` (`edge` from `main`,
-  `X.Y.Z`/`X.Y`/`latest` from releases; `linux/amd64` and `linux/arm64`):
-
-  ```sh
-  docker run -d --name ownmail -v ownmail-data:/data \
-    -e OWNMAIL_HOSTNAME=mail.example.com -e OWNMAIL_ACME_EMAIL=you@example.com \
-    -p 25:25 -p 465:465 -p 587:587 -p 993:993 -p 4190:4190 -p 127.0.0.1:8080:8080 \
-    ghcr.io/danielgtmn/ownmail:edge
-  docker logs ownmail 2>&1 | grep setup_code
-  ```
-
-  It runs as user 10001 with its data in the volume `/data`, binds the
-  mail ports through a file capability on the binary, and has a health
-  check on port 8080. Build it yourself with `docker build -t ownmail .`;
-  the web interface is built in when `web/` exists.
-- **A server with systemd:** [`deploy/ownmail.service`](deploy/ownmail.service)
-  (install steps in the file), data in `/var/lib/ownmail`, settings in
-  `/etc/ownmail/ownmail.env`, web interface on `127.0.0.1:8080` for a
-  reverse proxy.
+- **Docker Compose** on any server with Docker:
+  [`docker-compose.yml`](docker-compose.yml) runs OwnMail with Caddy in
+  front for the web interface over HTTPS. Put `OWNMAIL_HOSTNAME` (and
+  `OWNMAIL_ACME_EMAIL`) into a `.env` file next to it, `docker compose up -d`, then
+  `docker compose logs ownmail | grep setup_code`. Step by step, with
+  ports, reverse DNS and certificates: [docs/Docker.md](docs/Docker.md).
+- **`docker run` behind your own reverse proxy:** the image
+  `ghcr.io/danielgtmn/ownmail` (`edge` from `main`, `X.Y.Z`/`X.Y`/`latest`
+  from releases; `linux/amd64` and `linux/arm64`), see
+  [docs/Docker.md](docs/Docker.md#behind-your-own-reverse-proxy).
+- **systemd** on a server without containers:
+  [`deploy/ownmail.service`](deploy/ownmail.service), see
+  [docs/systemd.md](docs/systemd.md).
+- **Coolify**, as one option among these:
+  [`deploy/coolify/`](deploy/coolify/) has a file for Coolify's Traefik
+  proxy and one for its Caddy proxy, see [docs/Coolify.md](docs/Coolify.md).
 
 From source:
 
@@ -59,7 +53,7 @@ that terminates HTTPS for the mail server's name):
 | `/api/...` | the administration API |
 | `/account/api/`, `/dav/`, `/.well-known/caldav`, `/.well-known/carddav` | the mailbox's own account, calendars and contacts |
 | `/mcp`, `/oauth/...`, `/.well-known/oauth-...` | access for AI programs per mailbox |
-| `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`; the reverse proxy must pass port 80's challenges for the mail server's name on, which Coolify's Traefik does not, see [docs/Coolify.md](docs/Coolify.md#certificates)) |
+| `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`; the reverse proxy must pass port 80's challenges for the mail server's name on, as Caddy does and Traefik does not, see [docs/Docker.md](docs/Docker.md#certificates)) |
 | `/mail/config-v1.1.xml`, `/autodiscover/autodiscover.xml` | settings for mail programs |
 | `/admin`, `/admin/...` | the administration in the browser (with the `webui` build tag) |
 | `/`, everything else | mailbox users sign in with their address and password and manage their own mailbox (with the `webui` build tag; a short note otherwise) |
@@ -92,16 +86,17 @@ on the command line wins.
 
 Tell OwnMail which proxy terminates HTTPS in front of it, so it sees each
 client's real address (sign-in limits count per client) and knows the
-connection is secure. For example with Coolify's Traefik on the Docker
-network:
+connection is secure, for example with a proxy on the same server:
 
 ```sh
 OWNMAIL_DATA=/data \
 OWNMAIL_HOSTNAME=mail.example.com \
 OWNMAIL_ACME_EMAIL=you@example.com \
-OWNMAIL_TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12 \
+OWNMAIL_TRUSTED_PROXIES=127.0.0.1/32,::1/128 \
 ownmail serve
 ```
+
+The compose file and the systemd unit already set it for their proxy.
 
 Without it every client looks like the proxy; OwnMail logs a warning when
 requests with forwarding headers come from an address it does not trust.

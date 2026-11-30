@@ -77,4 +77,4 @@ jobs:
           cache-to: type=gha,mode=max
       # The Coolify certificate helper against broken and good stores.
       - if: env.PUSH != 'true'
-        run: deploy/traefik-certs_test.sh "ghcr.io/danielgtmn/ownmail:${DOCKER_METADATA_OUTPUT_VERSION}"
+        run: deploy/coolify/traefik-certs_test.sh "ghcr.io/danielgtmn/ownmail:${DOCKER_METADATA_OUTPUT_VERSION}"

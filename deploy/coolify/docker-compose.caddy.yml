@@ -1,0 +1,51 @@
+# OwnMail on Coolify whose proxy is Caddy (Servers -> Proxy shows "Caddy").
+# See docs/Coolify.md. For Coolify's Traefik proxy use docker-compose.yml
+# next to this file.
+#
+# Coolify: New Resource -> Docker Compose from this repository, with the
+# compose file location /deploy/coolify/docker-compose.caddy.yml (or Empty
+# and paste this file); set OWNMAIL_HOSTNAME (and OWNMAIL_ACME_EMAIL), set
+# the domain of the "ownmail" service to https://<OWNMAIL_HOSTNAME>, deploy.
+#
+# The web interface and API (port 8080) are served by Coolify's Caddy under
+# the mail host's name. The mail ports are published directly on the
+# server. Caddy answers only the ACME challenges it started itself and
+# passes every other one on (after its redirect to HTTPS), so OwnMail gets
+# its own certificate for the mail ports (OWNMAIL_TLS=acme); no helper is
+# needed.
+
+services:
+  ownmail:
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
+    restart: unless-stopped
+    environment:
+      # Coolify: route the domain set for this service to port 8080.
+      SERVICE_FQDN_OWNMAIL_8080: ""
+      # The mail server's name (MX target, certificate, setup of mail
+      # programs). Must be the domain set for this service in Coolify.
+      OWNMAIL_HOSTNAME: ${OWNMAIL_HOSTNAME:?the mail server's name, e.g. mail.example.com}
+      OWNMAIL_TLS: acme
+      OWNMAIL_ACME_EMAIL: ${OWNMAIL_ACME_EMAIL:-}
+      # Port 8080 is not published; only containers on Docker's networks
+      # (Coolify's proxy) reach it. Their X-Forwarded-For/-Proto are
+      # believed. Narrow it to the proxy's addresses if containers you do
+      # not trust share its networks (see docs/Coolify.md).
+      OWNMAIL_TRUSTED_PROXIES: ${OWNMAIL_TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,fc00::/7}
+      # The server's public IPv4 (and IPv6) for the DNS records to enter;
+      # empty: OwnMail asks the internet.
+      OWNMAIL_SERVER_IP: ${OWNMAIL_SERVER_IP:-}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "25:25"     # incoming mail from other servers
+      - "465:465"   # sending from mail programs (TLS)
+      - "587:587"   # sending from mail programs (STARTTLS)
+      - "993:993"   # IMAP over TLS
+      - "4190:4190" # filters from mail programs (ManageSieve)
+    expose:
+      - "8080"
+    volumes:
+      - ownmail-data:/data
+    stop_grace_period: 40s
+
+volumes:
+  ownmail-data:
