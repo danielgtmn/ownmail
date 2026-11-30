@@ -38,7 +38,8 @@ handler "already checked".[^agents] [^control-go]
 
 The zero `Actor` may do nothing. Helpers: `needAuth`, `needAdmin`,
 `needAdminRead` (also read-only tokens), `needMailWrite` (refuses read-only
-tokens), and `needSession` for what only a person signed in with a
+tokens), `needPerson` (refuses every token: passwords, app passwords, import
+and export) and `needSession` for what only a person signed in with a
 password may do (tokens, admins, the password).[^actor-go] Tokens are
 described in [Administration for AI programs](/subsystems/admin-mcp.md).[^tokens-go]
 

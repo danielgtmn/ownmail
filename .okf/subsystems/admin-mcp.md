@@ -4,7 +4,7 @@ title: Administration for AI programs and access tokens
 description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change."
 resource: https://github.com/danielgtmn/ownmail/tree/main/internal/mcp
 tags: [mcp, tokens, api, permissions, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T13:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
 sources:
   - id: mcp-handler
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mcp/handler.go
@@ -49,7 +49,15 @@ server.[^mcp-handler] [^docs-mcp]
   request.[^control-tokens]
 * Tokens are managed only by an admin signed in with a password
   (`needSession`), never with a token; the same holds for admins and the
-  password. The activity log names the token ("… via token NAME").[^actor-go]
+  password. Changing the password does not revoke tokens (each belongs to
+  one program; the list and the activity log show what exists).
+* `needPerson` refuses every token, whatever its access, on the API and
+  the tools alike: setting a mailbox password, making app passwords,
+  switching "only app passwords", a password with a new mailbox or a kind
+  change, import and export. `CreateMailboxWithRandomPassword` is the
+  token's way to make a personal mailbox: a random password that is never
+  shown.
+* A read-only token's `CheckMailDomain` only reads (no activation). The activity log names the token ("… via token NAME").[^actor-go]
 
 # Permission checks
 

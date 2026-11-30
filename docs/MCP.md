@@ -31,16 +31,26 @@ The token (`oma_…`) is shown **once**, right after it is made. OwnMail
 stores only a hash of it. **Delete** cuts every program using it off at
 once (they get `401`). Removing an administrator deletes their tokens.
 
+**Changing your password does not revoke your tokens.** A token belongs to
+one program and is revoked on its own, so changing the password (for
+example on a schedule) does not cut off every program. If you change it
+because someone else may have known it, look through **Access tokens**:
+the list shows when each token was made and last used, and the activity
+log records every token added ("added the access token …"). Delete the
+ones you don't recognise.
+
 What a token never does, whatever its access:
 
 - manage access tokens or administrators, or change the password: that
   needs signing in with the password in the browser, so a leaked token
   cannot make itself new ones;
-- take or show passwords: mailbox passwords and new app passwords are set
-  in the web interface. A personal mailbox made with `create_mailbox` gets
+- take or show passwords: setting a mailbox's password, making app
+  passwords, giving a new or shared mailbox a password, and switching
+  "mail programs only with app passwords" need an administrator signed in
+  with the password, also on the API (`403` with a token). A personal mailbox made with `create_mailbox` gets
   a random password nobody knows (the answer says `needs_password`); set
   its password in the web interface before the person signs in;
-- read mail, import or export mailboxes;
+- read mail, import or export mailboxes (also refused on the API);
 - change DNS records: OwnMail never does. `get_mail_records` lists what to
   enter at the DNS provider and checks it live.
 
@@ -90,7 +100,9 @@ curl -H "$T" -X POST https://mail.example.com/api/mail/domains -d '{"domain":"ex
 
 A token that does not work is answered `401` with
 `WWW-Authenticate: Bearer`, never as if nobody had sent one. A read-only
-token gets `403` for changes.
+token gets `403` for changes, and its check of a domain
+(`POST /api/mail/domains/{domain}/check`, `check_mail_domain`) only shows
+the domain as it is, without activating it.
 
 ## Tools
 
