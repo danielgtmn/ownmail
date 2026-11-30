@@ -245,11 +245,18 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
 
   useEffect(() => {
     // Back from a rule's page: the list the rule is in, not only the top of the group.
-    revealRules()
+    revealRules(true)
   }, [])
 
+  // Back from the page, the focus goes to the rule's Change link (for a new rule: the one it got at the end).
   function open(index: number | null) {
-    openPage(ruleHref(index, data.mailbox), RULES_GROUP, { replace, mailbox: data.mailbox })
+    const focus = `[data-rule-focus="${index ?? rules.length}"]`
+    openPage(ruleHref(index, data.mailbox), RULES_GROUP, { replace, mailbox: data.mailbox, focus })
+  }
+
+  // The list's buttons stay focusable while it saves; afterwards the focus follows the rule that moved.
+  function focusRow(selector: string) {
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`#${FILTERS_SECTION} ${selector}`)?.focus())
   }
 
   async function store(next: FilterRule[], done: string) {
@@ -263,6 +270,7 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
     }
     setBusy(false)
     if (saved) toast.success(done)
+    return saved !== null
   }
 
   async function remove(rule: FilterRule, index: number) {
@@ -275,22 +283,30 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
     })
     if (!yes) return
     const next = rules.filter((_, at) => at !== index)
-    await store(
+    const deleted = await store(
       next,
       next.length === 0
         ? `The rule “${title}” was deleted. No rules sort ${whose(data, 'your')} mail now.`
         : `The rule “${title}” was deleted.`,
     )
+    // The rule that took its place, else the one above it, else the button that adds one.
+    if (deleted) {
+      const at = Math.min(index, next.length - 1)
+      focusRow(at >= 0 ? `[data-rule-delete="${at}"]` : '[data-rule-add]')
+    }
   }
 
   function move(index: number, by: -1 | 1) {
     // Rules without a name are called by their place, so the toast uses the new one.
     const title = ruleTitle(rules[index], index + by)
-    void store(moveRule(rules, index, by), `“${title}” was moved ${by < 0 ? 'up' : 'down'}.`)
+    const direction = by < 0 ? 'up' : 'down'
+    void store(moveRule(rules, index, by), `“${title}” was moved ${direction}.`).then((moved) => {
+      if (moved) focusRow(`[data-rule-move="${direction}-${index + by}"]`)
+    })
   }
 
   const addRule = (
-    <Button disabled={locked || busy || rules.length >= RULES_MAX} onClick={() => open(null)}>
+    <Button data-rule-add="" disabled={locked || busy || rules.length >= RULES_MAX} onClick={() => open(null)}>
       Add rule
     </Button>
   )
@@ -321,10 +337,20 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
                     <span className="account-rule-text">{text.then}</span>
                   </div>
                   <div className="account-rule-actions">
-                    <Button disabled={locked || busy || index === 0} onClick={() => move(index, -1)}>
+                    <Button
+                      data-rule-move={`up-${index}`}
+                      focusableWhenDisabled
+                      disabled={locked || busy || index === 0}
+                      onClick={() => move(index, -1)}
+                    >
                       Up<span className="visually-hidden"> {title}</span>
                     </Button>
-                    <Button disabled={locked || busy || index === rules.length - 1} onClick={() => move(index, 1)}>
+                    <Button
+                      data-rule-move={`down-${index}`}
+                      focusableWhenDisabled
+                      disabled={locked || busy || index === rules.length - 1}
+                      onClick={() => move(index, 1)}
+                    >
                       Down<span className="visually-hidden"> {title}</span>
                     </Button>
                     {locked ? (
@@ -335,6 +361,7 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
                       <Button
                         render={
                           <a
+                            data-rule-focus={index}
                             href={ruleHref(index, data.mailbox)}
                             onClick={(event) => {
                               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -348,7 +375,13 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
                         Change<span className="visually-hidden"> {title}</span>
                       </Button>
                     )}
-                    <Button data-variant="destructive" disabled={locked || busy} onClick={() => remove(rule, index)}>
+                    <Button
+                      data-variant="destructive"
+                      data-rule-delete={index}
+                      focusableWhenDisabled
+                      disabled={locked || busy}
+                      onClick={() => remove(rule, index)}
+                    >
                       Delete<span className="visually-hidden"> {title}</span>
                     </Button>
                   </div>

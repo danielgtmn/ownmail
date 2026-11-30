@@ -87,16 +87,21 @@ export function chosenMailbox(): string {
 
 // Opens a page from a group of the account page. The account page's entry first gets the group's anchor, so
 // going back (the browser's or Cancel) returns to that group.
-export function openPage(href: string, group: string, extra: { replace?: boolean; mailbox?: string } = {}) {
+export function openPage(
+  href: string,
+  group: string,
+  extra: { replace?: boolean; mailbox?: string; focus?: string } = {},
+) {
   window.history.replaceState({ mailbox: extra.mailbox } satisfies AccountState, '', `/#${group}`)
   window.history.pushState({ fromAccount: true, replace: extra.replace } satisfies PageState, '', href)
-  rememberGroup(group)
+  rememberGroup(extra.focus)
   announce()
 }
 
 // Leaves a page: back to where it was opened from, or, for a page opened by its address, to the group.
 export function leavePage(group: string, mailbox?: string) {
-  rememberGroup(group)
+  // Opened from the account page, openPage already said where the focus goes back to.
+  if (!pending) rememberGroup()
   if (pageState()) {
     window.history.back()
     return
@@ -105,30 +110,39 @@ export function leavePage(group: string, mailbox?: string) {
   announce()
 }
 
-// After leaving a page, the account page brings back the place it was opened from. The rules load after the
-// page, so their list is brought into view by whichever comes last: the account page or the loaded list.
-let pending: string | null = null
+// After leaving a page, the account page brings back the place it was opened from: the list of rules in view
+// and the focus on what opened the page (a selector), or on the list's heading. The rules load after the page,
+// so this is done by whichever comes last: the account page or the loaded list.
+let pending: { focus?: string } | null = null
+// Set while the list did it in the same commit as the account page, whose effect runs after the list's.
+let justRevealed = false
 
-function rememberGroup(group: string) {
-  pending = group
+function rememberGroup(focus?: string) {
+  pending = { focus }
 }
 
-// Back from a rule's page, the list of rules comes into view once it has loaded. When the list is there at
-// once, its effect runs before the account page's, so it leaves a mark for revealGroup not to scroll away.
-export function revealRules() {
-  if (pending !== RULES_GROUP || !document.getElementById(FILTERS_SECTION)) return
-  pending = FILTERS_SECTION
+export function revealRules(fromList = false) {
+  const list = document.getElementById(FILTERS_SECTION)
+  if (!pending || !list) return
+  const { focus } = pending
+  pending = null
   showGroup(FILTERS_SECTION)
+  const heading = list.querySelector<HTMLElement>('h2, h3')
+  const target = (focus ? list.querySelector<HTMLElement>(focus) : null) ?? heading
+  if (target === heading && heading) heading.tabIndex = -1
+  target?.focus({ preventScroll: true })
+  if (fromList) {
+    justRevealed = true
+    queueMicrotask(() => {
+      justRevealed = false
+    })
+  }
 }
 
 // The account page shows the group named in its address; back from a rule's page, the list of rules (now if it
 // is already there, else revealRules does it once it has loaded).
 export function revealGroup(group: string | null) {
-  if (pending === FILTERS_SECTION) {
-    pending = null
-    return
-  }
-  if (!group) return
+  if (justRevealed || !group) return
   showGroup(group)
   if (group === RULES_GROUP) revealRules()
 }

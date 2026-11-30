@@ -5,7 +5,7 @@ import { Input } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { toast } from '@ui-sdk/react/toast'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation, useQuery } from '../shared/query/index.ts'
 import { AddressPicker, ArrowLeftIcon, ErrorState, LoadingState, PageHeader, Section } from '../shared/ui/index.ts'
 import {
@@ -344,6 +344,14 @@ export function FilterRulePage({ index, mailbox }: { index: number | null; mailb
       setFilterRules(value, replace, mailbox),
   })
   const leave = () => leavePage(RULES_GROUP, mailbox)
+
+  // The page replaces the account page: keyboard and screen reader users continue from its title.
+  useEffect(() => {
+    const title = document.querySelector<HTMLElement>('.account-main h1')
+    if (!title) return
+    title.tabIndex = -1
+    title.focus({ preventScroll: true })
+  }, [])
   const adding = index === null
   const title = adding ? 'Add rule' : 'Change rule'
 
@@ -364,7 +372,8 @@ export function FilterRulePage({ index, mailbox }: { index: number | null; mailb
     ? `What happens to new mail of ${mailbox} that fits. Rules are tried from the top; only the first rule that fits is used.`
     : 'What happens to new mail that fits. Rules are tried from the top; only the first rule that fits is used.'
 
-  if (resource.status === 'pending') {
+  // The list had the filters already; the form waits for a fresh answer, so it never starts from an older one.
+  if (resource.status === 'pending' || (resource.isFetching && !resource.isFetchedAfterMount)) {
     return (
       <>
         <PageHeader title={title} back={back} />
