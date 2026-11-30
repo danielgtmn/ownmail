@@ -34,7 +34,7 @@ between the two are plain `<a href="/admin/">` and `<a href="/">`.
   the records of a domain), `mailrules/` and `sharing/` (out-of-office, forwarding and sharing rights).
 - `src/modules/<name>/` is one area. A module exports `PanelModule`s from its `index.ts`, listed in
   `src/modules/registry.ts`. Modules never import from each other. `mail` holds Domains and
-  Organisations; `status`, `activity`, `settings` and `admins` one area each.
+  Organisations; `status`, `activity`, `settings`, `admins` and `tokens` one area each.
 - Pages load on demand: `PanelModule.page` is a loader,
   `() => import('./MailPage.tsx').then((page) => page.MailPage)`, rendered through `ModulePage`
   (`src/app/ModulePage.tsx`), which shows the loading state and, if the download fails (for example
@@ -45,7 +45,7 @@ between the two are plain `<a href="/admin/">` and `<a href="/">`.
 
 The sidebar (`src/app/sidebar/`) is one dark column: the brand, the group "Mail" (Domains, with one
 row per domain and its state, then Organisations), the group "Server" (Server status, Activity,
-Settings, Administrators) and the account menu (change password, sign out). On a phone it is a drawer
+Settings, Administrators, Access tokens) and the account menu (change password, sign out). On a phone it is a drawer
 behind a menu button and the top bar shows the page's title. A module adds rows under its entry with
 `useRows` (a hook, it may load data). Sub-pages keep their place in the address as a segment
 (`/admin/#/domains/example.com/dns`) and show as `PageTabs`.

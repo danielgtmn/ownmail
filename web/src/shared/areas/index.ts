@@ -7,6 +7,7 @@ export const AREA = {
   activity: 'Activity',
   settings: 'Settings',
   admins: 'Administrators',
+  tokens: 'Access tokens',
 } as const
 
 // What the header buttons of the lists say. "Add …" creates something.
@@ -16,4 +17,5 @@ export const ADD = {
   forwarding: 'Add forwarding',
   organisation: 'Add organisation',
   admin: 'Add administrator',
+  token: 'Add access token',
 } as const
