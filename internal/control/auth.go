@@ -15,11 +15,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/danielgtmn/sesam/v2"
+
 	"github.com/danielgtmn/ownmail/internal/store"
 )
 
-// Admins sign in with their e-mail address and password (argon2id, see
-// internal/passwd) and get a session cookie. The very first admin is
+// Admins sign in with their e-mail address and password and get a session
+// cookie. Users, password hashes (argon2id), sessions and attempt counters
+// are sesam's (signin.go), in ownmail.db next to OwnMail's own tables. The very first admin is
 // created in the first-run setup, which needs the one-time setup code
 // printed to the log at start, so an exposed fresh instance cannot be
 // taken over by whoever finds it first.
@@ -29,9 +32,8 @@ import (
 const (
 	SessionIdleTimeout = 3 * 24 * time.Hour
 	SessionLifetime    = 30 * 24 * time.Hour
-	// sessionTouchEvery: a session's last use is written at most this often.
-	sessionTouchEvery = time.Minute
-	// sessionCleanupEvery is how often ended sessions are removed.
+	// sessionCleanupEvery is how often ended sessions and old attempt
+	// counters are removed.
 	sessionCleanupEvery = time.Hour
 )
 
@@ -42,7 +44,8 @@ const (
 //     locking that admin out everywhere else;
 //   - per address over all clients (loginMaxPerAddress): bounds guessing
 //     spread over many clients. It is what can still lock an admin out, and
-//     only after that many failures within the window;
+//     only after that many failures within the window, which one client
+//     cannot reach alone (it is stopped after loginMaxPerName);
 //   - per client over all addresses (loginMaxPerClient): once exceeded,
 //     every wrong attempt from the client is answered "too many attempts",
 //     but a correct password still signs in (as long as the two limits
@@ -50,6 +53,13 @@ const (
 //     a reverse proxy without -trusted-proxies), so this limit alone must
 //     never shut out someone who knows their password; guessing is bounded
 //     by the per-address limits anyway.
+//
+// The counters are sesam's (auth_rate_limits in ownmail.db), so they
+// survive a restart. sesam's password plugin counts per address itself
+// (loginMaxPerAddress); the per address and client and the per client
+// limits are OwnMail's own on sesam's counters (signIn in signin.go),
+// because sesam's own per-client limit refuses a correct password too.
+// A window starts with the first failure and lasts loginWindow.
 //
 // The setup code counts per client. ChangePassword counts per admin.
 const (
@@ -61,8 +71,6 @@ const (
 	// beyond it requests are turned away instead of queueing for the
 	// memory-hungry password hashing.
 	maxPasswordChecks = 8
-	// maxLimiterKeys bounds the memory of the attempt counters.
-	maxLimiterKeys = 10_000
 )
 
 // signin is the state of signing in that lives in memory only.
@@ -71,11 +79,7 @@ type signin struct {
 	// setupCode is the one-time code of the first-run setup; "" once an
 	// admin exists.
 	setupCode string
-	attempts  map[string][]time.Time
 	checks    chan struct{}
-	// dummyHash is verified against when the address is unknown, so a
-	// wrong address takes as long as a wrong password.
-	dummyHash string
 }
 
 // Admin is what callers see of an admin; never the password hash.
@@ -87,11 +91,13 @@ type Admin struct {
 
 func adminView(a store.Admin) Admin { return Admin{ID: a.ID, Email: a.Email, CreatedAt: a.CreatedAt} }
 
-// Credentials are a sign-in attempt. ClientIP keys the attempt limit.
+// Credentials are a sign-in attempt. ClientIP keys the attempt limits;
+// UserAgent is kept with the session.
 type Credentials struct {
-	Email    string
-	Password string
-	ClientIP string
+	Email     string
+	Password  string
+	ClientIP  string
+	UserAgent string
 }
 
 func randomBytes(n int) []byte {
@@ -141,24 +147,6 @@ func clientKey(ip string) string {
 	return p.String()
 }
 
-func (s *Service) initSignIn(ctx context.Context) error {
-	s.signin.attempts = map[string][]time.Time{}
-	s.signin.checks = make(chan struct{}, maxPasswordChecks)
-	h, err := mailboxHashSlots.Hash(randomString(24))
-	if err != nil {
-		return err
-	}
-	s.signin.dummyHash = h
-	n, err := s.store.CountAdmins(ctx)
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		s.signin.setupCode = newSetupCode()
-	}
-	return nil
-}
-
 // SetupCode returns the one-time code of the first-run setup, "" when the
 // server is set up. cmd/ownmail prints it to the log at start.
 func (s *Service) SetupCode() string {
@@ -174,56 +162,6 @@ func (s *Service) SetupRequired(ctx context.Context) (bool, error) {
 		return false, storeError(err)
 	}
 	return n == 0, nil
-}
-
-// limited tells whether key had max failed attempts within the window.
-func (s *Service) limited(key string, max int) bool {
-	s.signin.mu.Lock()
-	defer s.signin.mu.Unlock()
-	now := s.now()
-	list := s.signin.attempts[key]
-	kept := list[:0]
-	for _, t := range list {
-		if now.Sub(t) < loginWindow && !now.Before(t) {
-			kept = append(kept, t)
-		}
-	}
-	if len(kept) == 0 {
-		delete(s.signin.attempts, key)
-		return false
-	}
-	s.signin.attempts[key] = kept
-	return len(kept) >= max
-}
-
-// failed counts a failed attempt for each key.
-func (s *Service) failed(keys ...string) {
-	s.signin.mu.Lock()
-	defer s.signin.mu.Unlock()
-	if len(s.signin.attempts) >= maxLimiterKeys {
-		// Drop everything older than the window first; when still full,
-		// start over rather than grow without bound.
-		now := s.now()
-		for k, list := range s.signin.attempts {
-			if len(list) == 0 || now.Sub(list[len(list)-1]) >= loginWindow {
-				delete(s.signin.attempts, k)
-			}
-		}
-		if len(s.signin.attempts) >= maxLimiterKeys {
-			s.signin.attempts = map[string][]time.Time{}
-		}
-	}
-	for _, k := range keys {
-		s.signin.attempts[k] = append(s.signin.attempts[k], s.now())
-	}
-}
-
-func (s *Service) forget(keys ...string) {
-	s.signin.mu.Lock()
-	defer s.signin.mu.Unlock()
-	for _, k := range keys {
-		delete(s.signin.attempts, k)
-	}
 }
 
 var errThrottled = errorf(Throttled, "too many failed attempts; wait a few minutes and try again")
@@ -247,18 +185,6 @@ func validAdminEmail(v string) (string, error) {
 	return e, nil
 }
 
-// newSession starts a session for an admin and returns the cookie value.
-func (s *Service) newSession(ctx context.Context, adminID string) (string, error) {
-	secret := randomString(32)
-	now := s.now()
-	err := s.store.CreateSession(ctx, store.Session{ID: sha256Hex(secret), AdminID: adminID, CreatedAt: now, LastSeenAt: now,
-		ExpiresAt: now.Add(SessionLifetime)})
-	if err != nil {
-		return "", storeError(err)
-	}
-	return secret, nil
-}
-
 // Setup creates the first admin with the one-time setup code and signs
 // them in. Once an admin exists it always answers Conflict.
 func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin, string, error) {
@@ -268,14 +194,13 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin,
 	} else if !needed {
 		return Admin{}, "", alreadySetUp
 	}
-	key := "setup:" + clientKey(c.ClientIP)
-	if s.limited(key, loginMaxPerName) {
-		return Admin{}, "", errThrottled
+	key := "ownmail:setup:" + clientKey(c.ClientIP)
+	if err := s.auth.Limit(ctx, key, loginMaxPerName, loginWindow); err != nil {
+		return Admin{}, "", authError(err)
 	}
 	want := s.SetupCode()
 	got := strings.ToUpper(strings.TrimSpace(code))
 	if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-		s.failed(key)
 		return Admin{}, "", errorf(Invalid, "the setup code is wrong; it is in the server's log")
 	}
 	email, err := validAdminEmail(c.Email)
@@ -289,25 +214,31 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin,
 	if !ok {
 		return Admin{}, "", errThrottled
 	}
-	hash, err := mailboxHashSlots.Hash(c.Password)
+	au, err := s.pw.CreateUser(ctx, sesam.NewUser{Email: email}, c.Password)
 	release()
-	if err != nil {
-		return Admin{}, "", newError(Internal, err)
-	}
-	a, err := s.store.CreateAdmin(ctx, email, hash, true)
-	if errors.Is(err, store.ErrConflict) {
+	if errors.Is(err, sesam.ErrEmailTaken) {
 		return Admin{}, "", alreadySetUp
 	}
 	if err != nil {
+		return Admin{}, "", authError(err)
+	}
+	a, err := s.store.CreateAdmin(ctx, email, au.ID, true)
+	if err != nil {
+		s.dropAuthUser(ctx, au.ID)
+		if errors.Is(err, store.ErrConflict) {
+			return Admin{}, "", alreadySetUp
+		}
 		return Admin{}, "", storeError(err)
 	}
-	s.forget(key)
+	if err := s.auth.ResetLimit(ctx, key); err != nil {
+		slog.Warn("could not reset the attempts of the setup code", "err", err)
+	}
 	s.signin.mu.Lock()
 	s.signin.setupCode = ""
 	s.signin.mu.Unlock()
-	secret, err := s.newSession(ctx, a.ID)
+	secret, _, err := s.auth.SignIn(ctx, au, c.meta())
 	if err != nil {
-		return Admin{}, "", err
+		return Admin{}, "", authError(err)
 	}
 	s.record(ctx, Actor{Name: a.Email}, "setup", a.Email, "first admin created")
 	return adminView(a), secret, nil
@@ -315,46 +246,24 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin,
 
 // SignIn checks an admin's address and password and starts a session.
 func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, error) {
-	email := store.NormalizeEmail(c.Email)
-	client := clientKey(c.ClientIP)
-	pairKey, nameKey, ck := "pair:"+email+"|"+client, "name:"+email, "client:"+client
-	if s.limited(pairKey, loginMaxPerName) || s.limited(nameKey, loginMaxPerAddress) {
-		return Admin{}, "", errThrottled
-	}
-	clientLimited := s.limited(ck, loginMaxPerClient)
-	wrong := func() error {
-		s.failed(pairKey, nameKey, ck)
-		if clientLimited {
-			return errThrottled
-		}
-		return errorf(Unauthenticated, "the e-mail address or the password is wrong")
-	}
-	if c.Password == "" || len(c.Password) > maxPasswordLen*4 {
-		return Admin{}, "", wrong()
-	}
-	a, err := s.store.AdminByEmail(ctx, email)
-	if err != nil && !errors.Is(err, store.ErrNotFound) {
-		return Admin{}, "", storeError(err)
-	}
-	hash := a.PasswordHash
-	if err != nil {
-		hash = s.signin.dummyHash
-	}
 	release, ok := s.passwordCheck()
 	if !ok {
 		return Admin{}, "", errThrottled
 	}
-	good := mailboxHashSlots.Verify(hash, c.Password)
-	release()
-	if err != nil || !good {
-		return Admin{}, "", wrong()
-	}
-	// Only this client's count for the address starts over: failures of
-	// others keep counting against the address.
-	s.forget(pairKey)
-	secret, err := s.newSession(ctx, a.ID)
+	defer release()
+	au, secret, err := s.signIn(ctx, c)
 	if err != nil {
 		return Admin{}, "", err
+	}
+	a, err := s.store.AdminByAuthUserID(ctx, au.ID)
+	if err != nil {
+		// A sign-in user without an admin (left over by a failed delete):
+		// it signs in nowhere.
+		s.endSession(ctx, secret)
+		if errors.Is(err, store.ErrNotFound) {
+			return Admin{}, "", errWrongCredentials
+		}
+		return Admin{}, "", storeError(err)
 	}
 	s.record(ctx, Actor{Name: a.Email}, "session.create", a.Email, "")
 	return adminView(a), secret, nil
@@ -364,35 +273,21 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, err
 // keeps it alive, up to its full lifetime.
 func (s *Service) SessionActor(ctx context.Context, secret string) (Actor, error) {
 	ended := errorf(Unauthenticated, "your session has ended; please sign in again")
-	if secret == "" || len(secret) > 128 {
+	sess, au, err := s.auth.Session(ctx, secret)
+	if errors.Is(err, sesam.ErrUnauthenticated) {
 		return Actor{}, ended
 	}
-	id := sha256Hex(secret)
-	sess, err := s.store.Session(ctx, id)
+	if err != nil {
+		return Actor{}, newError(Internal, err)
+	}
+	a, err := s.store.AdminByAuthUserID(ctx, au.ID)
 	if errors.Is(err, store.ErrNotFound) {
 		return Actor{}, ended
 	}
 	if err != nil {
 		return Actor{}, storeError(err)
 	}
-	now := s.now()
-	if !now.Before(sess.ExpiresAt) || now.Sub(sess.LastSeenAt) >= SessionIdleTimeout {
-		_ = s.store.DeleteSession(ctx, id)
-		return Actor{}, ended
-	}
-	a, err := s.store.Admin(ctx, sess.AdminID)
-	if errors.Is(err, store.ErrNotFound) {
-		return Actor{}, ended
-	}
-	if err != nil {
-		return Actor{}, storeError(err)
-	}
-	if now.Sub(sess.LastSeenAt) >= sessionTouchEvery {
-		if err := s.store.TouchSession(ctx, id, now); err != nil && !errors.Is(err, store.ErrNotFound) {
-			slog.Warn("could not record the use of a session", "err", err)
-		}
-	}
-	return Actor{UserID: a.ID, Name: a.Email, Admin: true, Via: ViaSession, sessionID: id}, nil
+	return Actor{UserID: a.ID, Name: a.Email, Admin: true, Via: ViaSession, sessionID: sess.ID}, nil
 }
 
 // Me returns the signed-in admin.
@@ -409,13 +304,17 @@ func (s *Service) Me(ctx context.Context, a Actor) (Admin, error) {
 
 // SignOut ends the session with the cookie value secret.
 func (s *Service) SignOut(ctx context.Context, secret string) error {
-	if secret == "" {
-		return nil
-	}
-	if err := s.store.DeleteSession(ctx, sha256Hex(secret)); err != nil {
-		return storeError(err)
+	if err := s.auth.SignOut(ctx, secret); err != nil {
+		return newError(Internal, err)
 	}
 	return nil
+}
+
+// endSession ends a session that was started but must not be used.
+func (s *Service) endSession(ctx context.Context, secret string) {
+	if err := s.auth.SignOut(ctx, secret); err != nil {
+		slog.Warn("could not end a session", "err", err)
+	}
 }
 
 // ChangePassword replaces the signed-in admin's password; their other
@@ -424,32 +323,34 @@ func (s *Service) ChangePassword(ctx context.Context, a Actor, current, next str
 	if err := needSession(a, "changing the password"); err != nil {
 		return err
 	}
-	key := "change:" + a.UserID
-	if s.limited(key, loginMaxPerName) {
-		return errThrottled
-	}
 	ad, err := s.store.Admin(ctx, a.UserID)
 	if err != nil {
 		return storeError(err)
+	}
+	au, err := authUserOf(ad)
+	if err != nil {
+		return err
+	}
+	key := "ownmail:change:" + ad.ID
+	if err := s.auth.Limit(ctx, key, loginMaxPerName, loginWindow); err != nil {
+		return authError(err)
+	}
+	if err := validatePassword(next); err != nil {
+		return err
 	}
 	release, ok := s.passwordCheck()
 	if !ok {
 		return errThrottled
 	}
-	good := mailboxHashSlots.Verify(ad.PasswordHash, current)
+	err = s.pw.ChangePassword(ctx, au, current, next, a.sessionID)
 	release()
-	if !good {
-		s.failed(key)
-		return errorf(Invalid, "the current password is wrong")
-	}
-	if err := validatePassword(next); err != nil {
-		return err
-	}
-	hash, err := hashPassword(next)
 	if err != nil {
-		return newError(Internal, err)
+		return authError(err)
 	}
-	if err := s.store.SetAdminPassword(ctx, ad.ID, hash, a.sessionID); err != nil {
+	if err := s.auth.ResetLimit(ctx, key); err != nil {
+		slog.Warn("could not reset the attempts of a password change", "err", err)
+	}
+	if err := s.store.SetAdminPasswordAt(ctx, ad.ID); err != nil {
 		return storeError(err)
 	}
 	s.record(ctx, a, "admin.password", ad.Email, "")
@@ -484,12 +385,25 @@ func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password stri
 	if err := validatePassword(password); err != nil {
 		return Admin{}, err
 	}
-	hash, err := hashPassword(password)
-	if err != nil {
-		return Admin{}, newError(Internal, err)
+	taken := errorf(Conflict, "there is an admin with the address %s already", e)
+	if _, err := s.store.AdminByEmail(ctx, e); err == nil {
+		return Admin{}, taken
 	}
-	ad, err := s.store.CreateAdmin(ctx, e, hash, false)
+	release, ok := s.passwordCheck()
+	if !ok {
+		return Admin{}, errThrottled
+	}
+	au, err := s.pw.CreateUser(ctx, sesam.NewUser{Email: e}, password)
+	release()
+	if errors.Is(err, sesam.ErrEmailTaken) {
+		return Admin{}, taken
+	}
 	if err != nil {
+		return Admin{}, authError(err)
+	}
+	ad, err := s.store.CreateAdmin(ctx, e, au.ID, false)
+	if err != nil {
+		s.dropAuthUser(ctx, au.ID)
 		return Admin{}, storeError(err)
 	}
 	s.record(ctx, a, "admin.create", ad.Email, "")
@@ -508,6 +422,11 @@ func (s *Service) DeleteAdmin(ctx context.Context, a Actor, id string) error {
 	if err := s.store.DeleteAdmin(ctx, ad.ID); err != nil {
 		return storeError(err)
 	}
+	// The admin is gone, so their sessions sign in nowhere any more; the
+	// sign-in user goes with them.
+	if ad.AuthUserID != "" {
+		s.dropAuthUser(ctx, ad.AuthUserID)
+	}
 	s.record(ctx, a, "admin.delete", ad.Email, "")
 	return nil
 }
@@ -523,11 +442,14 @@ func (s *Service) ResetAdminPassword(ctx context.Context, email, password string
 	if err := validatePassword(password); err != nil {
 		return err
 	}
-	hash, err := hashPassword(password)
+	au, err := authUserOf(ad)
 	if err != nil {
-		return newError(Internal, err)
+		return err
 	}
-	if err := s.store.SetAdminPassword(ctx, ad.ID, hash, ""); err != nil {
+	if err := s.pw.SetPassword(ctx, au, password); err != nil {
+		return authError(err)
+	}
+	if err := s.store.SetAdminPasswordAt(ctx, ad.ID); err != nil {
 		return storeError(err)
 	}
 	s.record(ctx, System, "admin.password-reset", ad.Email, "on the command line")
@@ -538,11 +460,11 @@ func (s *Service) ResetAdminPassword(ctx context.Context, email, password string
 // command line reset.
 func NewPassword() string { return randomString(18) }
 
-// runSessionCleanup removes ended sessions now and then.
+// runSessionCleanup removes ended sessions and old attempt counters now
+// and then.
 func (s *Service) runSessionCleanup(ctx context.Context) {
 	for {
-		now := s.now()
-		if err := s.store.DeleteExpiredSessions(ctx, now, now.Add(-SessionIdleTimeout)); err != nil && ctx.Err() == nil {
+		if err := s.auth.DeleteExpired(ctx); err != nil && ctx.Err() == nil {
 			slog.Warn("could not remove ended sessions", "err", err)
 		}
 		select {

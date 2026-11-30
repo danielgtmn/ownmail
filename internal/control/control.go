@@ -23,6 +23,8 @@ import (
 	"time"
 
 	"github.com/danielgtmn/panzerschrank"
+	"github.com/danielgtmn/sesam/v2"
+	"github.com/danielgtmn/sesam/v2/plugins/password"
 
 	"github.com/danielgtmn/ownmail/internal/dns"
 	"github.com/danielgtmn/ownmail/internal/mail/config"
@@ -108,8 +110,12 @@ type Service struct {
 	serverIPs     []netip.Addr
 	interfaces    func() ([]netip.Addr, error)
 
-	// signin holds the setup code and the attempt limits (auth.go).
+	// signin holds the setup code and the slots for password checks
+	// (auth.go); auth and pw are sesam and its password plugin, which keep
+	// the admins' sign-in (signin.go).
 	signin signin
+	auth   *sesam.Auth
+	pw     *password.Plugin
 
 	mail         MailService
 	mailHostFlag string
