@@ -1,0 +1,92 @@
+---
+type: Subsystem
+title: Packaging and deployment
+description: One image and one binary; the generic Docker Compose setup with Caddy in front, systemd, and Coolify as one option.
+resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
+tags: [packaging, docker, systemd, coolify, deployment]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T15:00:00Z }
+sources:
+  - id: dockerfile
+    resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
+    title: Dockerfile
+  - id: image-yml
+    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/image.yml
+    title: .github/workflows/image.yml
+  - id: pr-3
+    resource: https://github.com/danielgtmn/ownmail/pull/3
+    title: "PR #3: container image and Coolify setup"
+  - id: readme
+    resource: https://github.com/danielgtmn/ownmail/blob/main/README.md
+    title: README.md (flags, behind a reverse proxy)
+  - id: compose
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docker-compose.yml
+    title: docker-compose.yml (generic Docker setup)
+  - id: docs-docker
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Docker.md
+    title: docs/Docker.md
+  - id: docs-systemd
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/systemd.md
+    title: docs/systemd.md
+  - id: docs-coolify
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Coolify.md
+    title: docs/Coolify.md
+  - id: coolify-proxies
+    resource: https://coolify.io/docs/knowledge-base/server/proxies
+    title: Coolify docs, server proxies (Traefik or Caddy)
+  - id: coolify-dir
+    resource: https://github.com/danielgtmn/ownmail/tree/main/deploy/coolify
+    title: deploy/coolify/ (compose file and traefik-certs.sh)
+---
+
+# The image
+
+`ghcr.io/danielgtmn/ownmail`: `edge` from `main`, `X.Y.Z`, `X.Y` and
+`latest` from version tags (no `latest`/`X.Y` for pre-releases), for
+`linux/amd64` and `linux/arm64`.[^image-yml] Multi-stage: the web app is
+built when `web/package.json` exists, the Go binary is cross-compiled with
+`CGO_ENABLED=0` (plus `-tags webui` with a web build), the runtime is
+Alpine pinned by digest, user 10001, `VOLUME /data`, a health check on
+`/api/setup`. The binary has the file capability `cap_net_bind_service` so
+it binds the mail ports as non-root also where unprivileged low ports are
+not open (Podman, Kubernetes, host networking).[^dockerfile] [^pr-3]
+
+# Ways to run
+
+| Where | Files | Docs |
+|-------|-------|------|
+| any Docker server | root `docker-compose.yml`: OwnMail plus a small Caddy in front for HTTPS on the web interface; the compose file takes care of the mail ports' certificate | `docs/Docker.md`[^compose] [^docs-docker] |
+| a server with systemd | the unit and its env file | `docs/systemd.md`[^docs-systemd] |
+| Coolify (one option; proxy Traefik or Caddy) | Traefik: `deploy/coolify/docker-compose.yml` with `deploy/coolify/traefik-certs.sh`; Caddy: a variant `deploy/coolify/docker-compose.caddy.yml` | `docs/Coolify.md`[^coolify-dir] [^docs-coolify] |
+
+In every setup the mail ports (25, 465, 587, 993, 4190) are published
+directly and the HTTP listener (`:8080`) sits behind a reverse proxy that
+terminates HTTPS for the mail host's name. `-trusted-proxies` names that
+proxy so OwnMail sees each client's address (sign-in limits count per
+client) and knows the connection is secure.[^readme]
+
+# Certificates for the mail ports
+
+Either OwnMail gets its own (`-tls acme`, the proxy passes port 80's
+challenges for the mail host on) or it uses a certificate from files
+(`-tls files`) that something else obtained.
+
+A Coolify server's proxy is Traefik or Caddy (Coolify supports both):
+
+* **Traefik** answers every ACME challenge itself, so a helper
+  (`deploy/coolify/traefik-certs.sh`) copies Traefik's certificate for the
+  mail host; see [Certificate sharing on Coolify](/decisions/coolify-certificate-sharing.md).[^pr-3]
+* **Caddy** passes ACME HTTP-01 tokens it does not know on, so OwnMail can
+  get its own certificate through the proxy (`-tls acme`); the Traefik
+  helper is not used. The Caddy variant of the compose file
+  (`deploy/coolify/docker-compose.caddy.yml`) is for that setup.[^coolify-proxies] [^coolify-dir]
+
+[^image-yml]: .github/workflows/image.yml
+[^dockerfile]: Dockerfile
+[^pr-3]: "PR #3: container image and Coolify setup"
+[^compose]: docker-compose.yml (generic Docker setup)
+[^docs-docker]: docs/Docker.md
+[^docs-systemd]: docs/systemd.md
+[^coolify-dir]: deploy/coolify/ (compose file and traefik-certs.sh)
+[^docs-coolify]: docs/Coolify.md
+[^readme]: README.md (flags, behind a reverse proxy)
+[^coolify-proxies]: Coolify docs, server proxies (Traefik or Caddy)

@@ -1,0 +1,63 @@
+---
+type: Decision
+title: Split out of ownpanel
+description: The mail service left ownpanel to run on its own (container, Coolify, systemd) with its own state, sign-in and web interface, and without writing DNS.
+tags: [decision, history, ownpanel]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+sources:
+  - id: issue-1
+    resource: https://github.com/danielgtmn/ownmail/issues/1
+    title: "Issue #1: Run on its own: state, sign-in, web interface, DNS records to enter"
+  - id: commit-move
+    resource: https://github.com/danielgtmn/ownmail/commit/6bba17a
+    title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
+  - id: pr-2
+    resource: https://github.com/danielgtmn/ownmail/pull/2
+    title: "PR #2: run on its own with sign-in, administration and DNS records"
+  - id: readme
+    resource: https://github.com/danielgtmn/ownmail/blob/main/README.md
+    title: README.md
+  - id: agents
+    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    title: AGENTS.md, "What this is"
+    last_modified: 2026-11-30
+---
+
+# Decision
+
+The mail service (`internal/mail`), argon2id hashing (`internal/passwd`) and
+the mail-program setup (`internal/mailsetup`) were moved out of ownpanel as
+of its commit `d1ecc10c` into this repository, with the module path changed
+and stored-format names kept.[^commit-move] OwnMail gets its own state,
+administration, web interface and list of DNS records to enter.[^agents]
+
+# Why
+
+So the mail server runs without the panel: as one container (also on
+Coolify), or as a systemd service on any server, administered on its own.[^readme] [^issue-1]
+The panel's architecture is kept where it worked: a control plane holds
+the desired state and pushes it whole over the admin socket, "exactly like
+ownpanel did", with no changes to `internal/mail` beyond what running
+without ownpanel needs.[^issue-1]
+
+# What changed against ownpanel
+
+* No panel users owning domains; [one admin role](/decisions/one-admin-role.md).
+* No DNS provider connection; [records are entered by hand](/decisions/never-write-dns.md).
+* One process instead of separate services; the mail service's web handler
+  is mounted in process.
+* Same `/api/mail/...` routes and JSON shapes, minus panel users, sites, DNS
+  providers, DNS writing and backup exclusion; plus setup, session,
+  settings, admins and activity.[^pr-2]
+
+# Later
+
+Importing an existing ownpanel mail installation (rows and mail data),
+backups, webmail, and removing mail from ownpanel are planned, not built.[^issue-1] [^pr-2]
+That import is why purpose strings and stored-format names must not change.
+
+[^commit-move]: "Commit 6bba17a: feat: move the mail service out of ownpanel"
+[^agents]: AGENTS.md, "What this is"
+[^readme]: README.md
+[^issue-1]: "Issue #1: Run on its own: state, sign-in, web interface, DNS records to enter"
+[^pr-2]: "PR #2: run on its own with sign-in, administration and DNS records"

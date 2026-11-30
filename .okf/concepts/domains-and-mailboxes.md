@@ -1,0 +1,69 @@
+---
+type: Core Concept
+title: Domains, mailboxes, forwarding addresses and organisations
+description: "The administered state: mail domains with DKIM keys, mailboxes of three kinds, aliases and distribution groups, and organisations as the sharing boundary."
+tags: [mail, domains, mailboxes, organisations]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+sources:
+  - id: repos-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/repos.go
+    title: internal/store/repos.go
+  - id: docs-groupware
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Groupware.md
+    title: docs/Groupware.md, Decisions
+  - id: docs-usage
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    title: docs/Usage.md
+  - id: api-mail
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/mail.go
+    title: internal/api/mail.go
+---
+
+# Domains
+
+A mail domain (`mail_domains`, id = the domain) is added inactive and
+becomes active once its MX record points at the mail host (the sync loop
+checks) or an admin activates it (`POST …/activate`). It has DKIM keys
+(`mail_dkim_keys`, private key sealed; one active key per domain through a
+unique `ActiveDomain`), an optional organisation and a switch that forbids
+AI access for all its mailboxes (`NoMCP`).[^repos-go] [^api-mail]
+
+# Mailboxes
+
+`mailboxes` rows (unique per domain and local part) carry a `StorageID`
+(the name of its data in the mail service), the password hash, quota and
+send limits, display name, the app-passwords-only switch, `Revision`, and a
+`Kind`: personal, shared (no sign-in, used through grants) or resource
+(rooms and equipment with a booking policy as JSON). `Admin…At` timestamps
+record when an admin last changed a field, so an older event from the mail
+service never undoes it.[^repos-go] [^docs-groupware]
+
+Deleting a mailbox leaves a `mail_pending_deletes` row until the mail
+service has removed its data.[^repos-go]
+
+# Forwarding addresses
+
+`mail_aliases` (unique per domain and local part) forward to one or more
+targets; one with several mailbox targets is a distribution group, and its
+`SenderPolicy` limits who may write to it (anyone, the organisation, or its
+members). `HideFromDirectory` keeps it out of the organisation's directory.
+`mailbox_no_forwarding` lists mailboxes whose own filters may not forward
+mail.[^repos-go] [^docs-usage]
+
+# Organisations
+
+Every domain stands alone by default; admins group domains into an
+organisation. Grants, delegation, calendar and address-book sharing,
+free/busy and the directory never cross an organisation, and the mail
+service checks it on every access, not only when a share is made.[^docs-groupware]
+
+# Grants and app passwords
+
+`mailbox_grants` give one mailbox rights on another (`MailboxID !=
+GranteeID`, checked in Go); `mailbox_app_passwords` keep a MAC, never the
+password. See [Mailbox self-service](/concepts/mailbox-self-service.md).[^repos-go]
+
+[^repos-go]: internal/store/repos.go
+[^api-mail]: internal/api/mail.go
+[^docs-groupware]: docs/Groupware.md, Decisions
+[^docs-usage]: docs/Usage.md

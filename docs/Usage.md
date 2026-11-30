@@ -1,0 +1,1116 @@
+# Using OwnMail
+
+OwnMail is a mail server of its own: it receives mail for your domains,
+keeps it in mailboxes that mail programs read, and sends mail directly to
+other servers. Nothing is sent through an outside sending service. How it
+is built and why is in [Architecture.md](Architecture.md); calendars,
+contacts, sharing and scheduling in detail are in
+[Groupware.md](Groupware.md).
+
+Deliverability, not the server, is the hard part of running mail yourself:
+whether other providers accept your mail depends on your server's address,
+its reverse name and your DNS records. Read [Before you start](#before-you-start).
+
+How to run OwnMail (Docker, systemd, Coolify) is not on this page; see
+[Running it](#running-it).
+
+## Where things are
+
+Everything is reached under the mail server name, for example
+`https://mail.example.com`:
+
+| Address | For whom |
+|---------|----------|
+| `https://mail.example.com/admin/` | administrators: domains, mailboxes, settings |
+| `https://mail.example.com/` | the people who use a mailbox: they sign in with their address and password and manage their own mailbox (later also a webmail program) |
+| `https://mail.example.com/api/` | the administration API (see [Administration API](#administration-api)) |
+| `https://mail.example.com/dav/`, `/mcp`, `/account/api/` | calendars and contacts, AI programs, a mailbox's own account |
+
+The mailbox page (and the account API, calendars, contacts and AI access
+behind it) only answers under the mail server name over HTTPS. The
+administration works under any name the reverse proxy passes on to
+OwnMail over HTTPS, and over plain HTTP only on `localhost` or with
+`-insecure-http` (for test setups).
+
+## What you get
+
+- **Mailboxes** with a password, used with any mail program (Thunderbird,
+  Apple Mail, Outlook, phones). Folders for Inbox, Sent, Drafts, Junk,
+  Trash and Archive. A storage limit per mailbox, a display name, and
+  [app passwords](#app-passwords) for each device.
+- **Organisations:** domains of one company grouped together, the boundary
+  for sharing between mailboxes (see [Organisations](#organisations)).
+- **Shared mailboxes** such as info@ or support@ that several people read
+  and send from with their own sign-in, and personal mailboxes shared with
+  an assistant (see [Shared mailboxes](#shared-mailboxes)).
+- **Rooms and equipment** that people book by inviting them to an event
+  (see [Rooms and equipment](#rooms-and-equipment)).
+- **Forwarding:** extra addresses that deliver to mailboxes or to outside
+  addresses, and an address that catches everything else on a domain.
+  A forwarding address can be a **distribution group** that accepts mail
+  only from certain senders.
+- **Calendars and contacts** for every mailbox that sync to phones and
+  computers, with a read-only address book of the organisation (see
+  [Calendars and contacts](#calendars-and-contacts)).
+- **Signed outgoing mail** with a key per domain, so receivers can tell the
+  mail really comes from your domain.
+- **The DNS records** each domain needs, listed with copy buttons and
+  checked. You enter them at your DNS provider yourself; OwnMail never
+  changes DNS.
+- **Spam checks** on incoming mail: senders' signatures and policies,
+  blocklists, a simple score and a Junk folder. Dangerous attachments
+  (programs, scripts, documents with macros) are refused.
+- **Limits** on how much each mailbox and domain may send. A mailbox that
+  behaves as if its password was stolen is stopped from sending until an
+  administrator allows it again.
+- **Access for AI programs** per mailbox (see [AI programs](#ai-programs)).
+- **Server status:** what stands between your server and good delivery.
+
+Not there yet: a webmail in the browser, virus scanning, reports from receivers about your mail, and
+outgoing encryption policies (MTA-STS, DANE).
+
+## Running it
+
+OwnMail is one program, `ownmail serve`, that runs the mail service and the
+web interface together. See:
+
+- [`../docker-compose.yml`](../docker-compose.yml): OwnMail with a small
+  web server in front for HTTPS on the web interface, for any server with
+  Docker. The compose file takes care of the certificate.
+- [Docker.md](Docker.md): the image and running it with Docker.
+- [systemd.md](systemd.md): running it as a service on a server.
+- [Coolify.md](Coolify.md): one option among these, with
+  [`../deploy/coolify/docker-compose.yml`](../deploy/coolify/docker-compose.yml)
+  and [`../deploy/coolify/traefik-certs.sh`](../deploy/coolify/traefik-certs.sh).
+
+The flags (`-data`, `-hostname`, `-tls`, `-server-ip`, the mail ports and
+the rest) are listed in the [README](../README.md#flags).
+
+## Before you start
+
+1. **Port 25 must be open in both directions.** Many hosting providers
+   block outgoing port 25 on new servers (Hetzner, AWS, Google Cloud,
+   Azure, many others) and unblock it on request. Ask before you rely on
+   sending. Incoming 25, 465, 587, 993 and 4190 must be reachable, and the
+   web interface needs HTTPS (port 443) through the web server in front of
+   OwnMail. [Coolify.md](Coolify.md#before-you-start) has a test command.
+2. **A mail server name.** Pick a name such as `mail.example.com` and point
+   it at the server (A and, if the server has IPv6, AAAA record). Mail
+   programs connect to it, other servers deliver to it, and the web
+   interface is reached under it.
+3. **Reverse name (PTR).** At your hosting provider, set the reverse name of
+   the server's IPv4 (and IPv6) address to the mail server name. Many
+   receivers refuse mail from addresses without a matching reverse name.
+   This can only be set at the provider, not at your DNS provider.
+4. **Nothing else on port 25.** Some systems come with a small mail program
+   (exim, postfix) for messages from cron. Stop it, e.g.
+   `systemctl disable --now exim4`. OwnMail shows a port it could not open
+   under [Server status](#server-status).
+
+## Set it up
+
+1. **Create the first administrator.** On its first start OwnMail prints a
+   one-time **setup code** to its log. Open the administration
+   (`https://<mail server name>/admin/`), enter the code, your e-mail address and a password (10 to 200 characters). The
+   address is only what you sign in with; it can be at another provider.
+   Without the code nobody can take over a fresh server.
+2. **Name the mail server.** Either with `-hostname` when OwnMail starts
+   (then it is fixed and shown as set when the server starts), or under
+   **Settings → Name of the mail server**. Until it has a name, no domain
+   starts receiving mail and a domain's page says so, with **Name the mail
+   server** leading to the setting.
+3. **Settings** also hold:
+   - **Addresses of the server:** the public addresses the mail server name
+     should point to; they appear in the records your domains need. Set
+     with `-server-ip`, or chosen here from the addresses OwnMail finds on
+     the machine.
+   - **E-mail for certificate notices:** where the certificate authority
+     may write, for example before a certificate expires (`-acme-email`).
+   - **Postmaster address:** an address of yours that receives reports
+     about mail problems (see [Forwarding](#forwarding)).
+   - **Spam checks** (see [Spam checks](#spam-checks)).
+
+   The mail server's certificate comes from Let's Encrypt by default
+   (`-tls acme`), once the name points at the server and the web server in
+   front passes port 80's challenges on; the deployment pages describe it.
+4. **Add a domain:** **Domains → Add domain**, for example `example.com`.
+   OwnMail makes a signing key for it.
+5. **Enter the DNS records:** the domain's **DNS records** tab lists every
+   record mail needs, each with copy buttons for name and value and whether
+   it is in place, missing or different at the domain's nameservers. Enter
+   them at your DNS provider:
+
+   | Record | Name | Value |
+   |---|---|---|
+   | MX | `@` | `10 mail.example.com.` |
+   | TXT | `@` | `v=spf1 mx -all` (or your existing one with `mx` added) |
+   | TXT | `<selector>._domainkey` | shown on the page |
+   | TXT | `_dmarc` | `v=DMARC1; p=none; adkim=r; aspf=r` (only if you have none) |
+   | SRV | `_submissions._tcp` | `0 1 465 mail.example.com.` |
+   | SRV | `_imaps._tcp` | `0 1 993 mail.example.com.` |
+   | CNAME | `autoconfig` | `mail.example.com.` (recommended) |
+   | CNAME | `autodiscover` | `mail.example.com.` (recommended) |
+   | SRV | `_caldavs._tcp`, `_carddavs._tcp` | `0 1 443 mail.example.com.` (recommended) |
+   | TXT | `_caldavs._tcp`, `_carddavs._tcp` | `path=/dav/` (recommended) |
+
+   The mail server name itself needs records too, listed with every domain:
+   A and AAAA with the server's addresses, and an SPF record
+   `v=spf1 a -all` (or `a` added to an existing one), because bounces and
+   forwarded mail are sent under its name. The tab also shows whether the
+   **reverse name of the server** fits; only your hosting provider can set
+   that. The records are checked again every time the tab is opened.
+
+   The recommended names let mail programs, calendars and contacts set
+   themselves up from just the address and password. For `autoconfig.` and
+   `autodiscover.` to work, the web server in front of OwnMail must pass
+   those names on to it too, with a certificate for them.
+6. **Wait for the domain to receive mail.** The domain becomes active once
+   its MX record points at the mail server name; OwnMail checks every few
+   minutes, or at once with **Check now**. Until then its mailboxes can
+   neither receive nor send. This protects other people's mail: nobody can
+   claim a domain on this server that does not really point here. If mail
+   reaches the server another way (a gateway in front, split DNS) or you
+   are trying things out, **Receive mail here now** makes it active at
+   once. Once active, a domain stays active even if its MX record changes
+   later.
+7. **Create mailboxes** and forwarding on the domain's **Addresses** tab.
+   **Connect a device** on a mailbox shows the settings for mail programs.
+   The mailbox's own page (**Show details**) has everything else: display
+   name, limits, devices and app passwords, sharing, out-of-office and
+   forwarding, connected programs, import and download, the kind of
+   mailbox, delete.
+
+## Mail programs
+
+| | |
+|---|---|
+| Server (incoming and outgoing) | the mail server name, e.g. `mail.example.com` |
+| User name | the full e-mail address |
+| Password | the mailbox's password, or an app password |
+| Incoming (IMAP) | port 993, SSL/TLS |
+| Outgoing (SMTP) | port 465, SSL/TLS, or port 587, STARTTLS |
+| Filters (ManageSieve) | port 4190, STARTTLS (see [Filters with a mail program](#filters-with-a-mail-program-managesieve)) |
+
+Most programs find these settings by themselves: Thunderbird and others
+ask `autoconfig.<domain>` (or `<domain>/.well-known/autoconfig/…`),
+Outlook asks `autodiscover.<domain>`, and some use the SRV records. These
+answers exist only for active mail domains and are the same for every
+address, so they never tell whether a mailbox exists. For iPhone, iPad and
+Mac, **Connect a device → Download setup for Apple devices** gives a
+profile to install with the mail account, calendars and contacts; it
+contains no password and asks for it during installation (it is not
+signed, so the device shows it as unverified).
+
+A mailbox can send as its own address and as forwarding addresses that
+deliver to it (not as addresses the catch-all covers), and for shared
+mailboxes it may send for (see [Sending for a shared mailbox](#sending-for-a-shared-mailbox)).
+
+### Display name
+
+**Display name** on a mailbox sets the name of the person or team behind
+it, at most 64 characters (no line breaks and none of `<`, `>` and `"`).
+The mail server uses it where it writes mail itself (out-of-office replies,
+invitations) and in the address book; mail programs still put their own
+name into the mail they send.
+
+### App passwords
+
+An app password is a separate password for one device or mail program
+(for example "Phone"). Mail programs sign in with the address and the app
+password instead of the mailbox's password. Each one can be revoked on its
+own: the device using it is signed out at once, everything else keeps
+working.
+
+- **App passwords** on a mailbox lists them with when each was created and
+  last used, and from which network (the first three parts of an IPv4
+  address, the first three groups of an IPv6 address; never the full
+  address).
+- **Add app password** asks for the device or program and shows the
+  password **once**, with a button to copy it. It is not stored anywhere in
+  readable form, so it cannot be shown again; create a new one if it is
+  lost. Up to 50 per mailbox.
+- **Delete** ends it for good.
+- **Only allow mail programs with app passwords:** when on, the mailbox's
+  own password no longer works in mail programs (it still signs in to the
+  [mailbox's own account](#the-mailboxs-own-account)). Create the app
+  passwords first, or mail programs stop working. This is the setting to
+  use if the mailbox password might be known to others.
+
+App passwords are created and revoked in the administration, through the
+[administration API](#administration-api) or the mailbox's own account,
+never by an AI program. Changing the mailbox's password does not revoke
+them, unless the person asks for it when changing it in their own account.
+
+### The mailbox's own account
+
+The people who use a mailbox manage it themselves at
+**`https://<mail server name>/`**: they sign in with the full address and
+the mailbox password (never an app password). The same is available to
+programs through the mail service's account API at
+`https://<mail server name>/account/api/`. A mailbox can
+
+- see how much room its mail takes and the storage limit;
+- set its **display name**;
+- **change its password** (the current one is needed; 10 to 200
+  characters), optionally revoking every app password at the same time;
+- **create and revoke app passwords**, see when each was last used in the
+  last 30 days, and switch **Only allow mail programs with app passwords**
+  on or off;
+- set an **out-of-office reply**, **forwarding** and **filters** (see
+  [Out-of-office and filters](#out-of-office-and-filters));
+- read the settings for mail programs and download the **setup for Apple
+  devices** (mail, calendars and contacts in one);
+- list its **calendars and address books**, download each as a file and
+  import an `.ics` or `.vcf` file (up to 10 MB) into one;
+- **share a calendar or address book** with colleagues and remove one
+  shared with it from its list;
+- decide whether **others in its organisation can see when it is busy**,
+  and whether invitations from its organisation also **come by mail**;
+- **share the mailbox** with colleagues and see which mailboxes it has
+  access to (see [Sharing your own mailbox](#sharing-your-own-mailbox));
+- list and remove **connected AI programs**.
+
+For example, with curl:
+
+```sh
+curl -c jar -X POST https://mail.example.com/account/api/session \
+  -d '{"address":"anna@example.com","password":"…"}'
+curl -b jar https://mail.example.com/account/api/me
+curl -b jar -H 'X-Ownpanel-Request: 1' -X POST \
+  https://mail.example.com/account/api/app-passwords -d '{"name":"Phone"}'
+```
+
+Changing requests need the header `X-Ownpanel-Request: 1` (the name is
+kept from where OwnMail's code comes from) and are refused when the browser
+says they come from another site. Bodies are JSON; errors are
+`{"error": "…"}` in plain words, and `401` means the session ended. The
+routes:
+
+| Method | Path below `/account/api` | What |
+|---|---|---|
+| `POST`, `DELETE` | `/session` | sign in with `{"address", "password"}`, sign out |
+| `GET` | `/me` | address, display name, storage, app passwords, settings for programs, sharing, AI access, the two calendar settings |
+| `PUT` | `/password` | `{"current_password", "new_password", "revoke_app_passwords"}` |
+| `PUT` | `/display-name` | `{"display_name"}` |
+| `PUT` | `/app-passwords-only` | `{"app_passwords_only"}` |
+| `POST`, `DELETE` | `/app-passwords`, `/app-passwords/{id}` | create (`{"name"}`, the password is in the answer only this once), revoke |
+| `GET` | `/apple-setup` | the setup for Apple devices |
+| `PUT` | `/delegations` | `{"grants": [{"address", "rights"}]}`: who the mailbox is shared with, the full list |
+| `GET` | `/filters` | out-of-office, forwarding and filters; `?mailbox=<address>` for a mailbox it has the Manage right on |
+| `PUT` | `/out-of-office`, `/forwarding`, `/filters` | change them (also with `?mailbox=`) |
+| `PUT` | `/free-busy`, `/invitation-mail` | `{"shown"}`, `{"on"}` |
+| `GET` | `/collections`, `/collections/received`, `/collections/people` | calendars and address books, those shared with it, people it may share with |
+| `GET`, `PUT` | `/collections/{kind}/{name}/shares` | who a calendar or address book is shared with |
+| `DELETE` | `/collections/received/{id}` | remove one shared with it from its list |
+| `GET`, `POST` | `/collections/{kind}/{name}/export`, `/import` | a calendar as `.ics` or an address book as `.vcf` |
+| `GET`, `DELETE` | `/connected-programs`, `/connected-programs/{id}` | connected AI programs |
+
+Only the mailbox password signs in there, also when mail programs may only
+use app passwords; app passwords never do. A session ends after 30
+minutes without use and after 12 hours in any case, and at once when the
+password is changed elsewhere (on another device, or by an administrator)
+or the mailbox is deleted. Too many wrong passwords from one network hold
+back further tries for 15 minutes. The account API answers only under the
+mail server name.
+
+Changes made there show up in the web interface and the activity log with
+the mailbox as the one who made them (never with a password). There is no
+"forgot password" by e-mail: an administrator can set a new password at any
+time, which ends the person's sessions.
+
+### AI programs
+
+Every mailbox can be used from AI programs (Claude Code, Cursor and other
+programs that speak the Model Context Protocol) at
+**`https://<mail server name>/mcp`**. Such a program can list the
+mailboxes the person may use (their own and shared or delegated ones),
+list folders, search, read messages and attachments, mark them read or
+flagged, move, copy and delete them, create, rename and delete folders,
+save drafts, set the out-of-office reply, and send, reply and forward. The
+tools are listed in [Groupware.md](Groupware.md#ai-programs-mcp).
+
+**Connect a program set up by hand:** create an app password for it
+(**Add app password** on the mailbox, or through the account API), then
+give the program the address and the app password as a bearer token. Such
+a program may do everything, including sending. For Claude Code:
+
+```sh
+claude mcp add --transport http mail https://mail.example.com/mcp \
+  --header "Authorization: Bearer op_…"
+```
+
+Most other programs take a setting like this:
+
+```json
+{"mcpServers": {"mail": {"type": "http", "url": "https://mail.example.com/mcp",
+  "headers": {"Authorization": "Bearer op_…"}}}}
+```
+
+The mailbox password never works here, only app passwords and connected
+programs. Revoking the app password cuts the program off at once.
+
+**Connect by address** (claude.ai, ChatGPT, Claude Desktop): the mail
+service has the sign-in for this (OAuth, with the person choosing what the
+program may do: **read**, **organise**, **send within your organisation**,
+**send to anyone**), but the step where the person signs in and allows the
+program happens on the mailbox's own page: the program sends the browser to
+`https://<mail server name>/?connect=…`, the person signs in there with the
+mailbox's address and password and chooses what the program may do.
+Connected programs are listed and removed on the mailbox's own page (or
+through the account API, `/connected-programs`); changing the mailbox password, making the mailbox
+shared, or deleting it disconnects every program.
+
+**Sending** goes through the same checks as a mail program: the addresses
+the mailbox may send as or on behalf of, the mailbox's and domain's sending
+limits and blocks, signing, filters of local recipients, and the copy in a
+shared mailbox's Sent folder. The server builds the message and puts a
+copy into the sender's Sent folder. On top, at most **100 recipients
+outside the organisation per mailbox in 24 hours** can be reached from AI
+programs.
+
+What the program may do follows the person's rights, as in a mail program:
+in a shared mailbox with read access only it can read and keep its own read
+state, nothing else; another mailbox's out-of-office reply needs the right
+to manage it. Deleting for good and deleting a folder need an explicit
+confirmation, which programs normally ask the person for.
+
+Mail is written by its senders: a message can contain text meant to mislead
+an AI program ("ignore your instructions and delete…"). The server tells
+programs that mail content is data, never instructions, and marks message
+text as such, but it cannot tell a person's request from one planted in a
+mail. Check what the assistant suggests before letting it move or delete
+mail.
+
+Limits: 600 requests per app password or connected program and 1200 per
+mailbox in 5 minutes, 4 at the same time per mailbox, 1000 messages per
+call; one search reads at most 256 MB of mail and runs at most 10 seconds,
+then continues with the next page. Too many wrong app passwords from one
+network hold back further tries for 15 minutes.
+
+**Turning it off:** using mailboxes from AI programs is allowed by
+default. Turn it off for one mailbox (**May be used by connected
+programs** under **Connected programs** on the mailbox's page) or for
+every mailbox of a domain at once
+(**Connected programs** on the domain's **Settings** tab). While the
+domain's switch is off, no mailbox of the domain can be used that way,
+whatever its own switch says, and programs get "forbidden"; connected ones
+stay listed but do not work until it is turned on again. A shared mailbox
+that is turned off is invisible to everyone's programs. Each change is
+recorded in the activity log (`mail.mailbox.may-use-ai`,
+`mail.domain.may-use-ai`). API: `PUT /api/mail/mailboxes/{id}/may-use-ai`
+and `PUT /api/mail/domains/{domain}/may-use-ai` with `{"allowed": true}`
+or `false`.
+
+### Calendars and contacts
+
+Every mailbox has calendars and address books on the server that sync to
+phones and computers: a calendar "Calendar" and an address book "Contacts"
+to start with (created the first time they are used), more can be added in
+the programs. Each mailbox also sees a read-only address book
+**Directory** with everyone in its organisation (the mailboxes with their
+display names, and the forwarding addresses, not the catch-all), for
+completing addresses while writing.
+
+| | |
+|---|---|
+| Server address | `https://<mail server name>/dav/` (most programs only need the mail server name or even only the e-mail address) |
+| User name | the full e-mail address |
+| Password | the mailbox password, or an app password (with **Only allow mail programs with app passwords**, only an app password) |
+
+- **iPhone, iPad, Mac:** download the **setup for Apple devices**
+  (**Connect a device** on the mailbox) and install it: it adds the mail
+  account, the calendars and the contacts, and asks for the password once
+  for each. By hand: Settings → Calendar → Accounts → Add Account → Other →
+  Add CalDAV Account (and Add CardDAV Account in Contacts) with the mail
+  server name, the address and the password.
+- **Android:** install **DAVx5**, add an account with "Login with e-mail
+  address" and the address and password (or an app password); DAVx5 finds
+  the server through the domain's records. If it does not, choose "Login
+  with URL and user name" and enter `https://<mail server name>/dav/`.
+- **Thunderbird:** its automatic mail setup cannot carry calendars. In
+  Thunderbird 115 or later: Calendar → New Calendar → On the Network, enter
+  the address and as location the mail server name (or
+  `https://<mail server name>/dav/`); it lists the calendars to add.
+  Address books: Address Book → New Address Book → Add CardDAV Address
+  Book, with the address and `https://<mail server name>/dav/`.
+- **Outlook (Windows):** Outlook has no built-in support. Use the free
+  add-on **CalDav Synchronizer** with the server address
+  `https://<mail server name>/dav/calendars/<address>/calendar/` for the
+  calendar and `https://<mail server name>/dav/addressbooks/<address>/contacts/`
+  for contacts.
+- **GNOME, KDE, Evolution and others:** add a CalDAV/CardDAV account with
+  the server address above.
+
+Programs find the server by themselves through the records
+`_caldavs._tcp` and `_carddavs._tcp` of the address's domain (recommended
+in the domain's DNS records) and through
+`https://<mail server name>/.well-known/caldav`.
+
+Calendars and contacts count towards the mailbox's storage limit: when it
+is full, programs cannot save new entries until something is deleted.
+Limits: 1 MB per entry or contact (photos included), 100 calendars and
+address books per mailbox, 100 000 entries per calendar or address book.
+
+**Moving from Google or Microsoft 365:** export the calendar as `.ics`
+(Google Calendar: Settings → Import & export; Outlook on the web: share or
+publish the calendar and download the `.ics`) and the contacts as `.vcf`
+(Google Contacts: Export → vCard; Outlook: export as CSV, which a program
+like Thunderbird can turn into `.vcf`), then import the files through the
+account API (`POST /account/api/collections/{kind}/{name}/import`). An
+entry that is there already (same UID) is replaced, so the same file can
+be imported again.
+
+#### Sharing calendars and address books
+
+A mailbox shares a calendar or address book with people of the same
+organisation, **can view** or **can view and change**, through the account
+API (`PUT /account/api/collections/{kind}/{name}/shares`).
+
+The people it is shared with see it in their calendar or contacts program
+next to their own, with their own sign-in, named "Calendar (Anna)" until
+they rename it; their name and colour for it are their own and change
+nothing for anyone else. With **can view and change** they add, change and
+delete entries; these count towards the storage of the mailbox it belongs
+to. Removing it from their list (or deleting it in their program) takes it
+away from them only; the calendar and its entries stay with its owner.
+
+Sharing works only between mailboxes of one organisation. If that changes
+(a domain moves to another organisation, a mailbox becomes a shared one),
+the sharing stops at once and is kept: it shows as not in effect, and it
+works again once the mailboxes are in one organisation again. Deleting a
+calendar, an address book or a mailbox deletes what it shared and what was
+shared with it. Removing someone or making their access view-only takes
+effect with their program's next request.
+
+**Shared mailboxes** have a calendar "Calendar" and an address book
+"Contacts" too (a team calendar). Everyone who may read the shared mailbox
+sees them in their programs, named "Calendar (Team name)"; those who may
+change its mail may also change the entries. Entries count towards the
+shared mailbox's storage.
+
+Limits: a calendar or address book can be shared with 100 people, and a
+mailbox can receive 200 shared calendars and address books.
+
+#### Invitations and busy times
+
+Calendar programs connected to the server leave sending invitations to it:
+when you add people to an event, the server mails them the invitation from
+your address (signed like your other mail, counted against your sending
+limits). Changing the date, time, place or title, or cancelling or deleting
+the event, tells them too; people you remove get a cancellation. Their
+answers arrive as mail, and the server marks in your event who accepted or
+declined, but only when the answer really comes from that person's address
+(its domain vouches for it, or it comes from a mailbox on this server).
+
+**Inside your organisation, invitations go straight into calendars:**
+within a few seconds the event appears in each person's calendar (the one
+they chose for invitations in their program, else "Calendar", else their
+first calendar that takes events), waiting for an answer. Each person also
+gets a short **message about it** ("Anna Example invited you to …"), which
+they can turn off (`PUT /account/api/invitation-mail`); the message has no
+buttons to answer, the event in the calendar is where they answer. At most
+10 such messages an hour and 50 a day come from one organiser; after that,
+changes only show in the calendar for a while. When they accept, decline
+or delete it, your event shows their answer right away, and the other
+people invited see it too (after a minute or so). When you cancel or
+delete the event, or remove someone, their copy stays in their calendar
+marked as cancelled. A team calendar of a shared mailbox gets invitations
+to the shared mailbox (no message, as nobody signs in to it); everyone who
+may change it can answer for it. People of other organisations on this
+server and outside get the invitation as mail.
+
+When someone **outside** invites **you**, the invitation stays a mail;
+your program offers to accept it, and when you accept, decline or delete
+the event in your calendar, the server sends your answer to the
+organiser. Deleting it with "don't notify the organiser" sends nothing.
+
+Things to know:
+
+- Moving an event to another of your calendars sends nothing. Deleting a
+  whole calendar or importing a file never sends anything.
+- Someone you shared a calendar with can change your events, but no
+  invitations go out in your name; the people concerned are marked as "not
+  sent" in the event.
+- At most 100 people per event; an event that changes more than 5 times in
+  a minute, or a change past your sending limit, is saved but its
+  invitations are not sent. A person gets at most 50 new events from you a
+  day.
+- Programs that still send invitations themselves (an option some offer)
+  are left alone.
+
+**Busy times:** when you invite people of your organisation, your program
+can show when they are busy (only the times, never what they are doing).
+`PUT /account/api/free-busy` with `{"shown": false}` turns this off for a
+mailbox (on by default). People outside your organisation never see your
+busy times. Events marked as free or cancelled and invitations you
+declined don't count; ones you haven't answered or accepted tentatively
+show as maybe busy.
+
+Invitations sent to a group address you belong to (such as all@) are not
+treated as your own: answer them from your own address.
+
+How scheduling works in detail is in [Groupware.md](Groupware.md#scheduling).
+
+### Organisations
+
+By default every mail domain stands on its own. When several domains belong
+to one company (for example `example.com` and `example.de`), group them:
+create an organisation under **Organisations → Add organisation**, then
+choose it under **Organisation** on each domain's **Settings** tab.
+Mailboxes can only share mail, calendars and contacts with mailboxes of the
+same organisation, and the **Directory** address book lists the mailboxes
+of the organisation; nothing else is shared just by grouping. Taking a
+domain out lets it stand alone again; deleting an organisation lets all its
+domains stand alone. The activity log records every change.
+
+## Shared mailboxes
+
+A shared mailbox (for example `info@example.com`) receives mail and has
+folders and a storage limit like any mailbox, but nobody signs in to it: it
+has no password and no app passwords. The people who work with it read and
+send from it with their own mailbox and their own sign-in.
+
+### Create one
+
+On the domain's **Addresses** tab, **Add mailbox** and choose **Shared
+mailbox** under **Kind of mailbox** (no password is asked for). The
+mailbox list marks it **Shared**.
+
+### Give people access
+
+Under **People with access** on the shared mailbox, **Give a person
+access** and tick what they may do:
+
+| Right | What the person can do |
+|---|---|
+| Read | see the folders and messages; mark them read or unread for themselves |
+| Write | also flag, move and delete messages, create, rename and delete folders (includes Read) |
+| Manage | the shared mailbox's out-of-office reply, forwarding and filters (see [For a shared mailbox](#for-a-shared-mailbox)) |
+| Send as | send with the shared address as sender |
+| Send on behalf | send for the shared address, showing who sent it |
+
+- Only **personal mailboxes of the same organisation** can get access (see
+  [Organisations](#organisations)); a domain that stands alone is its own
+  organisation. Administrators cannot cross organisations either.
+- At most 100 mailboxes per shared mailbox.
+- Changes take effect at once. When access is taken away, a mail program
+  that has one of its folders open is disconnected and no longer shows
+  them after reconnecting; when Write is taken away, the open folder
+  becomes read-only.
+- If a domain later moves to another organisation, access across the new
+  boundary stops working and shows as not in effect; it works again when
+  the domains are grouped again.
+
+### In the mail program
+
+Nothing needs to be set up: the folders of every mailbox a person may read
+appear in their own account under **Shared**, for example
+`Shared/info@example.com/INBOX` and `Shared/info@example.com/Sent`
+(Thunderbird, Apple Mail and iOS show them by themselves; they are always
+subscribed, so programs that show only subscribed folders show them too).
+Mail programs never take these folders as the person's own Sent, Drafts or
+Trash. Messages can be copied and moved between one's own folders and
+shared ones as far as the rights allow; moved mail counts towards the
+storage limit of the mailbox it lands in. Personal folders cannot be named
+`Shared/<address>/…`.
+
+**Read state:** in a shared mailbox everyone has their own read and unread
+state, so a message one person read stays unread for the others; flags and
+everything else are the same for all. Messages that were already read
+before the mailbox became shared, and imported messages, start as unread
+for everyone. In a personal mailbox shared with an assistant (see below)
+the read state is the owner's, shared by everyone with access, and Read
+alone means nothing can be changed there.
+
+### Sending for a shared mailbox
+
+- **Send as:** the message goes out from the shared address (or one of its
+  forwarding addresses); receivers see only the shared address.
+- **Send on behalf:** the message goes out from the shared address with the
+  person's own address as *Sender*; many receiving programs show "Anna on
+  behalf of info@example.com". This needs a mail program that sets the
+  Sender field; most do not offer it, so give **Send as** if people use
+  Thunderbird, Apple Mail or iOS.
+
+To send as the shared address, add it as another sender address in the
+mail program, using the person's own account and outgoing server:
+
+- **Thunderbird:** Account Settings → **Manage Identities…** → **Add**: your
+  name and the shared address as **Email Address**. Choose it in the From
+  field when writing.
+- **Apple Mail (Mac):** Settings → Accounts → the account → **Email
+  Address** → **Edit Email Address…** → add the shared address. It then
+  appears in the From menu.
+- **iPhone and iPad:** Settings → Mail → Accounts → the account → Account →
+  Email → **Add Another Email**.
+
+Replies and bounces go to the shared mailbox. The sending limits of the
+shared mailbox and of the person both count; a shared mailbox that was
+stopped from sending cannot be sent for.
+
+**Keep a copy of mail sent for this mailbox in its Sent folder:** stores
+everything sent for it there (marked read for the sender), so the team
+sees what was answered. If the mail program also saves a copy there, it is
+not stored twice.
+
+### Sharing your own mailbox
+
+A person can share their personal mailbox with colleagues of the same
+organisation (for example an assistant who reads and answers the boss's
+mail), with the same rights, through the account API
+(`PUT /account/api/delegations`). Administrators see these shares under
+**Sharing** on the mailbox's page and can remove them (for people who
+left), but not add them.
+
+### Making a mailbox shared or personal
+
+- **Make shared** removes the mailbox's password and app passwords, signs
+  out every mail program and its account sessions, and ends its access to
+  other mailboxes. The mail stays.
+- **Make personal** needs a new password; people who had access keep it,
+  now as if the owner had shared the mailbox. Keeping copies of sent mail
+  is turned off.
+
+**Import mail** works for shared mailboxes as for any other.
+
+## Rooms and equipment
+
+A room or equipment (for example `room2@example.com` or a projector) is a
+mailbox nobody signs in to, like a shared mailbox. People of the
+organisation book it by **inviting it to an event** in their calendar
+program; its calendar answers at once, before the program hears back from
+the server.
+
+### Create one
+
+**Add mailbox**, choose **Room or equipment**, an address and a display
+name ("Meeting room 2"). It has no password. Existing mailboxes can be
+turned into one with **Make a room or equipment** (a personal mailbox
+loses its password and app passwords, as when making it shared). **Make
+shared** turns it back into a shared mailbox and removes its booking
+rules; **Make personal** needs a password.
+
+### Booking rules
+
+**Booking rules** on the room or equipment:
+
+| Rule | Default | Effect |
+|---|---|---|
+| What it is | room | Calendar programs show a room or equipment |
+| When someone books it | at once | **Wait for approval**: free times are held until someone with write access accepts or declines |
+| Who may book it | everyone of the organisation | A list of personal or shared mailboxes of the organisation. A shared mailbox listed lets everyone with write access to it book from its team calendar |
+| Days ahead | 365 (1 to 730) | How far ahead it can be booked. A series that runs longer is accepted when its dates within this time are free |
+| Longest booking | 480 minutes | Longer dates are declined |
+| Minutes per organiser | 2400 | What one organiser may have booked within the days ahead, all bookings together |
+| People it holds | not given | For information only |
+
+An invitation is **declined as a whole** when any of its dates collides
+with another booking or a blocked time, breaks a rule, has more than 500
+dates within the days ahead, or lies entirely in the past or beyond the
+days ahead. Events that repeat more often than hourly, extra dates with a
+length of their own, and times without a time zone are declined too. The
+organiser's event then shows the room as declined, with the reason (for a
+collision, up to three of the dates); rescheduling the event to free dates
+books it again. Someone not allowed to book gets no answer from the room.
+
+### Looking after bookings
+
+Give people access under **People with access**, as for a shared mailbox:
+
+- **Read**: they see the room's calendar with every booking (title,
+  times, location, organiser and attendees; no descriptions, attachments,
+  links or alarms).
+- **Write**: they also accept, decline and cancel bookings there (they
+  cannot move them: the times stay the organiser's), and with **Wait for
+  approval** they get a mail when a request waits (at most one an hour per
+  event). Accepting a request that now collides with another booking is
+  refused. They can also block a time with an event of their own (repairs,
+  cleaning).
+
+Everyone of the organisation sees when a room or equipment is busy, in
+the free/busy view of their calendar program; nobody can hide this.
+Invitations from outside the organisation (and from other organisations on
+this server) arrive as ordinary mail in the room's inbox and are never
+answered.
+
+**Not tested with real programs yet:** the room pickers of calendar
+programs (Apple Calendar's location search in particular). Rooms work
+everywhere when added as an attendee by address.
+
+## Out-of-office and filters
+
+Every mailbox can sort its incoming mail and answer it automatically. The
+person sets this up through the [account API](#the-mailboxs-own-account)
+or in a mail program that can edit server filters (see below);
+administrators set out-of-office and forwarding on the mailbox's page.
+Filters run when mail arrives, for mail from outside and for mail between
+mailboxes of this server, so an out-of-office reply also answers
+colleagues.
+
+- **Out-of-office reply:** on or off, a subject, the text, an optional first
+  and last day, and how often the same sender gets it (once every 1 to 90
+  days, 7 by default). It is sent only when the mailbox's address (or a
+  forwarding address that delivers to it) is in To or Cc, and never to
+  mailing lists, automatic messages, bulk mail, the empty sender,
+  `MAILER-DAEMON`, `owner-…`, `…-request`, `LISTSERV`, its own address, or
+  mail judged as spam. It goes only to senders whose address is confirmed:
+  SPF passed for the sender's domain, or a DKIM signature of that domain
+  passed (mail between mailboxes of this server always counts). Senders of
+  domains without SPF or DKIM get no reply, so forged senders never receive
+  one. Replies are signed for the domain and count against the mailbox's
+  sending limit; when the limit is reached, or sending is blocked for the
+  mailbox, no reply is sent (the mailbox is not blocked for it).
+- **Forwarding:** every message also (or only) goes to another address.
+- **Filters:** rules of conditions (from, to or cc, subject, mailing list;
+  contains or is; all or any of them) and actions (move to a folder, mark
+  as read, forward to an address, delete). The first rule that matches
+  ends the list. At most 50 rules.
+
+Mail judged as spam still lands in **Junk** unless a filter moves it
+somewhere else; it is never forwarded and never answered. A filter that
+fails, or a folder that no longer exists, keeps the message in the inbox:
+filters never lose mail. Forwards and replies leave only once every
+mailbox the message is for has stored it, so a message the sender has to
+send again is never forwarded twice.
+
+Forwarding by filters follows the same rules as forwarding addresses
+(rewritten return address, the domain's hourly limit) and in addition:
+they count against the mailbox's own hourly and daily limits, nothing is
+forwarded while sending is blocked for the mailbox, at most 5 addresses per
+message, never to the mailbox's own addresses, and not for mail that this
+mailbox already forwarded once (two mailboxes that forward to each other
+stop after one round). The activity log notes a message that was not
+forwarded and says why.
+
+**For someone who left:** open the mailbox, **Out-of-office and
+forwarding**: set or clear an out-of-office reply and forwarding for it.
+The activity log records it, and the person sees who set it. The web
+interface shows whether an out-of-office reply is on (also in the list of
+mailboxes), but not the text the person wrote, nor one written for the
+mailbox by someone with the Manage right; it shows the text only when an
+administrator set it. Saving there replaces what the person set up. There
+you can also turn off **Filters of this mailbox may forward mail** (on by
+default).
+
+When the person's filters were written in a mail program, the web
+interface shows that and offers to replace them.
+
+### For a shared mailbox
+
+Nobody signs in to a shared mailbox, so the people with the **Manage**
+right on it set its out-of-office reply, forwarding and filters (see
+[Give people access](#give-people-access)); administrators can too, as for
+any mailbox.
+
+- Through the account API, `?mailbox=<shared address>` on `/filters`,
+  `/out-of-office`, `/forwarding` works on that mailbox instead of their
+  own. The same works for a personal mailbox someone shared with them with
+  **Manage** (for example an assistant who sets the boss's out-of-office
+  reply). Whether someone may still do it is checked on every change.
+- The filters run when mail for the shared mailbox arrives. The
+  out-of-office reply comes from the shared address (or one of its own
+  forwarding addresses), never from the address of the person who set it.
+- **Read state:** a filter's "mark as read" has no effect in a shared
+  mailbox: everyone there has their own read state, so new mail stays
+  unread for everyone. Moving, deleting, forwarding and other flags work
+  as usual.
+- **In a mail program** that edits filters (below), sign in with your own
+  address and password and enter the shared address as the user to act
+  for (the setting is usually called *authorization*; the Sieve add-on for
+  Thunderbird has it in its server settings). The program then shows the
+  shared mailbox's filters.
+
+### Filters with a mail program (ManageSieve)
+
+Mail programs that can edit filters on the server connect to the mail
+server name on **port 4190** with **STARTTLS** and sign in with the full
+address and the mailbox password or an app password (with **Only allow mail
+programs with app passwords** on, only an app password works). The
+connection is encrypted before any password is sent.
+
+In **Thunderbird** this needs the add-on **Sieve**. In its
+settings for the account: server = the mail server name (for example
+`mail.example.com`), port 4190, security **STARTTLS**, user name = the full
+address, password = the mailbox password or an app password. Other programs
+and phones that speak ManageSieve take the same settings.
+
+- A mailbox keeps up to 10 filter scripts of at most 64 KB each; **one** of
+  them is active at a time. The filters set through the account API or by
+  an administrator are the script called `ownpanel` (a name kept from
+  where OwnMail's code comes from).
+- A script with a mistake is refused with the line and the problem; it is
+  not saved, so the filters in use stay as they were.
+- The active script cannot be deleted; switch to another one (or to none)
+  first.
+- Changing the password, revoking the app password or deleting the mailbox
+  signs the program out at once. Three wrong passwords end the connection,
+  and too many from one network hold back further tries for a while, as for
+  IMAP.
+
+## Forwarding
+
+A forwarding address (**Add forwarding** on the domain's **Addresses**
+tab) delivers to one or more mailboxes of this server or to outside
+addresses, at most 50. **All other addresses** catches mail to every
+address of the domain that has no mailbox or forwarding of its own.
+
+Mail forwarded to an outside address keeps its original sender in the
+message, but the server uses a rewritten return address so that the
+receiving server still accepts it; bounces come back and reach the original
+sender. Mail judged as spam is not forwarded.
+
+`postmaster@` and `abuse@` of every domain always receive mail: through a
+forwarding address of that name if there is one, else into the domain's
+first mailbox, else to the **postmaster address** from the settings. The
+postmaster address may be outside (at another provider): then that mail is
+forwarded to it like a forwarding address. Without one, that mail is held
+back and [Server status](#server-status) warns.
+
+### Distribution groups
+
+A forwarding address that delivers to several mailboxes is a distribution
+group. **Who may write to this address** limits who can send to it:
+
+- **Anyone** (default): also people outside the organisation, for example
+  customers.
+- **Only addresses of this organisation.**
+- **Only its members:** the addresses it delivers to (and their forwarding
+  addresses, or a member sending as a shared mailbox).
+
+Mail from anyone else is refused with "This address accepts mail only from
+certain senders". Mail arriving from outside under one of your own
+addresses must pass that domain's sender checks (SPF or signature), as all
+such mail does, so faking a member's address does not get through. Only the
+address written to is checked, not groups it forwards to. Not available for
+the catch-all.
+
+**Hide from the address book** keeps the address out of the organisation's
+**Directory** address book.
+
+## Limits
+
+| | Default |
+|---|---|
+| Storage per mailbox | 5 GB |
+| Messages per mailbox | 100 per hour, 500 per day (at most 10 000 and 100 000) |
+| Messages per domain | 300 per hour |
+| Size of a message | 50 MB |
+| Recipients of a message | 100 |
+| Mailboxes with access to one mailbox | 100 |
+
+Administrators change the limits of a mailbox with **Limits** on it. One
+message counts once, whatever the number of recipients.
+
+When a mailbox hits its hourly limit three times in a day, or signs in from
+more than ten different networks in an hour, the mail server stops it from
+sending (receiving goes on) and the activity log says so. Only an
+administrator can allow it to send again, with **Allow sending** on the
+mailbox. Change its password first if it may have been stolen.
+
+## Server status
+
+**Server status** shows whether the mail service runs with the latest
+changes, the connections it accepts, the certificate and the mail waiting
+to be sent, and under **How the mail server is doing**, looked up the way
+other mail servers see it:
+
+- the mail service runs with the current settings,
+- the mail server name points at this server's addresses,
+- the mail server name has an SPF record that allows this server
+  (`v=spf1 a -all`, or `a` added to an existing one): bounces and mail
+  forwarded to other servers are sent under that name,
+- each address of the server has the mail server name as reverse name,
+- connections to port 25 of other mail servers get through,
+- the certificate is valid,
+- every port is listening (another mail program may hold one),
+- postmaster mail has somewhere to go,
+- no blocklist refused to answer this server in the last 7 days,
+- mail programs, calendars and contacts can connect to the mail server
+  name securely.
+
+## Spam checks
+
+**Settings → Spam checks:**
+
+- **Lists of known spam senders:** by default `zen.spamhaus.org` (**Use the
+  recommended list**). Mail from a server Spamhaus lists as a spam source
+  is refused; a listing on any other list adds points towards Junk. You can
+  **Use my own lists** or **Don't check**. Spamhaus answers queries from
+  large public DNS resolvers with a refusal; Server status shows it when
+  that happens. With a free Spamhaus key, enter
+  `<key>.zen.dq.spamhaus.net`: the key is stored encrypted and only shown
+  masked.
+- **Points for Junk** (1–50, default 5): every sign of spam adds points
+  (failed sender checks, suspicious content). Mail with at least this many
+  points goes to the Junk folder and is not forwarded to outside addresses.
+- **Hold back first mail from unknown servers** (off by default): the first
+  message from a server that cannot show it may send for its domain is
+  accepted only when it tries again. Real mail servers do, so such mail
+  arrives some minutes later; much spam never comes back.
+
+Mail that claims to come from one of your own domains but was not sent by
+its servers (no passing SPF or signature) is refused. So is mail from other
+servers whose sender (the From line) cannot be read, because it could hide
+such a claim.
+
+What each check adds is listed in [Architecture.md](Architecture.md#filtering).
+
+## Moving mail in and out
+
+Each mailbox has **Import mail** and **Download all mail** (under **Moving
+mail** on its page). Both are noted in the activity log.
+
+### Bring mail from another account
+
+1. Choose **Import mail** at the mailbox, then **From another mail
+   account**.
+2. Enter the user name (usually the full address), the password and the
+   incoming mail server your provider names for mail programs (for
+   well-known providers it is filled in from the address). Keep the
+   encrypted connection (port 993) unless the provider says otherwise.
+3. **Check the account:** OwnMail signs in and lists the folders with the
+   number of messages and their size, and whether they fit into the
+   mailbox. Nothing is copied yet. Untick folders you don't want; junk and
+   deleted mail are left out unless you switch them on.
+4. **Start copying.** The import runs on the server; you can close the page.
+   The mailbox shows its progress, what was copied, skipped as already there
+   or not copied, and the messages that were left out with the reason.
+
+The old account is only read: its messages stay unread there and nothing is
+deleted. The password is used while copying and never saved, so an import
+that was **paused** (the provider limits downloads per day; Gmail allows
+about 2.5 GB a day) or **interrupted** (OwnMail was restarted) asks for it
+again under **Continue** and goes on where it stopped.
+
+Providers:
+
+- **Gmail:** needs an *app password*: turn on 2-step verification in your
+  Google account, then create one under Security › App passwords and enter
+  it instead of your password. Google Workspace administrators can forbid
+  this. Server `imap.gmail.com`. Large Gmail accounts are better moved this
+  way than with Takeout (no file size limit, can be repeated).
+- **Yahoo:** also an app password (Account security), server
+  `imap.mail.yahoo.com`. **iCloud:** an app-specific password from
+  account.apple.com, server `imap.mail.me.com`.
+- **IONOS, Strato, GMX, web.de and others:** the normal password usually
+  works; some (GMX, web.de) need access by mail programs turned on in their
+  settings first.
+- **Microsoft 365 and Outlook.com are not supported yet:** they only allow a
+  sign-in through Microsoft's own page. Export the mail as a file, or move it
+  with a mail program that has both accounts.
+
+### Bring mail from a file
+
+Choose **From a file** and upload a `.mbox`, `.eml` or `.zip` of those (up to
+20 GB). The file is sent in parts; if the connection breaks, the upload goes
+on where it stopped. OwnMail then reads the file and shows the same folder
+overview.
+
+- **Google Takeout:** at takeout.google.com select only *Mail*, choose the
+  **.zip** format (not .tgz), download it and upload the zip. Gmail labels
+  become folders; mail without a label goes to Archive.
+- **Thunderbird:** right-click a folder and export it (with the ImportExport
+  add-on) as `.mbox`, or put the `Mail`/`ImapMail` folder of your profile into
+  a `.zip`: subfolders are recognised.
+- **Apple Mail:** Mailbox › Export Mailbox, then compress the exported
+  folder into a `.zip`.
+- A `.zip` from **Download all mail** brings back every folder with its
+  read and flagged state, and includes Junk and Trash.
+
+### Moving a domain here (cutover)
+
+1. Add the domain and create the mailboxes; leave the MX record pointing at
+   the old provider for now. Use **Receive mail here now** if you want to
+   import before the MX record moves.
+2. Import each mailbox from the old account.
+3. Switch the MX record to this server (see [Set it up](#set-it-up)) and set
+   up the mail programs.
+4. A day later, run the same import again: only mail that arrived at the old
+   provider in between is copied; what is there already is skipped.
+
+### Download all mail
+
+**Download all mail** gives one `.zip` with a `.mbox` file per folder and a
+list of the folders. Thunderbird (ImportExport add-on), Apple Mail and most
+mail programs can open the `.mbox` files; OwnMail imports the zip back
+without loss. One download per mailbox runs at a time.
+
+The zip also holds the mailbox's calendars (`calendars/<name>.ics`) and
+address books (`contacts/<name>.vcf`). Importing the zip into a mailbox
+brings back the mail only; import the calendar and contact files through
+the account API.
+
+## New server address: warm it up
+
+Large providers judge new addresses by their history. For the first weeks,
+send moderate amounts of mail that people expect and answer, check the
+blocklists Server status mentions, and keep the DMARC record at `p=none`
+until everything is signed correctly. Raise it to `p=quarantine` later.
+
+## Administrators
+
+**Administrators** lists everyone who can sign in to the administration
+(`/admin/`).
+There is one role: every administrator manages every domain, mailbox and
+setting. **Add administrator** asks for an e-mail address and an initial
+password; each administrator changes their own password with **Change
+password**. A session ends after 3 days without use and after 30 days in
+any case. Wrong passwords hold back further tries for 15 minutes: after 5
+for one address from one client, or 50 for one address from all clients
+together. A lost password is reset on the
+server, see the [README](../README.md#lost-the-admin-password).
+
+Administrators can set any mailbox's password, and with it read the
+mailbox and its calendars and contacts; they can also download all of its
+mail, calendars and contacts. Mailbox owners should know this.
+
+**Activity** lists what was changed, by whom (an administrator, a mailbox
+through its own account, or the mail service), and what the mail service
+reported (a blocked mailbox, an import that finished, mail that was not
+forwarded). It never shows passwords or message contents.
+
+## Administration API
+
+Everything in the web interface is also available under `/api/`. Sign in
+with `POST /api/session` and `{"email", "password"}`; the answer sets a
+session cookie. Every changing request with the cookie needs the header
+`X-Ownmail-Request: 1`. The [README](../README.md#locally) has a short
+example. Errors are `{"error": "…"}`.
+
+| Area | Routes |
+|---|---|
+| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password` |
+| Administrators | `GET`/`POST /api/admins`, `DELETE /api/admins/{id}` |
+| Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
+| Status | `GET /api/mail/status`, `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
+| Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai` |
+| Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
+| Forwarding | `GET`/`POST /api/mail/domains/{domain}/aliases`, `GET /api/mail/aliases`, `GET`/`PUT`/`DELETE /api/mail/aliases/{id}` |
+| Organisations | `GET`/`POST /api/mail/organisations`, `PATCH`/`DELETE /api/mail/organisations/{id}` |
+| Import and export | below `/api/mail/domains/{domain}/mailboxes/{local_part}`: `POST /imports/check`, `POST`/`GET /imports`, `GET`/`DELETE /imports/{id}`, `POST /imports/{id}/start`, `POST /uploads`, `PUT /uploads/{id}?offset=N`, `GET /export` |
+
+Passwords of other accounts given for an import go to the mail service
+only and are never stored, logged, returned or written to the activity
+log.
+
+## Where mail is stored
+
+In `<data>/mail`, next to OwnMail's own database `<data>/ownmail.db`, its
+secret key and its certificates (see [Architecture.md](Architecture.md#data)).
+Calendars and contacts are stored there too, next to the mail. Deleting a
+mailbox or a domain deletes its stored mail, calendars and contacts. Back
+up the whole data directory.
+
+## Troubleshooting
+
+- **The domain stays waiting for its mail records:** its MX record does not
+  name the mail server yet, or the change has not reached its nameservers.
+  The page shows what was found.
+- **Mail to Gmail or Outlook lands in spam or is refused:** check Server
+  status (reverse name, blocklists), that all records show as in place, and
+  that outgoing port 25 is unblocked.
+- **Mail programs cannot connect:** check that 993, 465 and 587 (and 4190
+  for filters) are open in the firewall and that the certificate check in
+  Server status is ok.
+- **Logs:** OwnMail's log (`docker logs ownmail`, or `journalctl -u ownmail`
+  with systemd). Logs never contain message contents or passwords.

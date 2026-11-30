@@ -1,6 +1,11 @@
 # AGENTS.md
 
-Guidance for AI coding agents (and people) working on OwnMail.
+Guidance for AI coding agents (and people) working on OwnMail. The web
+interface has its own rules in [`web/AGENTS.md`](web/AGENTS.md); read both
+when you touch `web/`. User documentation lives in [`docs/`](docs/README.md).
+Project knowledge for maintainers (architecture, vocabulary, conventions
+and why decisions were made) is in [`.okf/`](.okf/index.md); see
+[Project knowledge](#project-knowledge-okf).
 
 ## What this is
 
@@ -32,6 +37,11 @@ internal/timeouts/    time limits of the HTTP server
 internal/mail/        the mail service (server/ is the process, config/ the pushed configuration)
 internal/mailsetup/   how mail programs connect, Apple setup profile
 internal/passwd/      argon2id hashing
+deploy/               running OwnMail: systemd, Coolify (deploy/coolify/)
+docker-compose.yml    OwnMail with Caddy in front, for any Docker server
+docs/                 user documentation (usage, architecture, groupware, running it)
+.okf/                 project knowledge bundle (Open Knowledge Format), see below
+.claude/skills/       agent skills for this repository (okf, okf-validate)
 ```
 
 ## Rules that are easy to break
@@ -50,9 +60,10 @@ internal/passwd/      argon2id hashing
   from ownpanel so its sealed values can be taken over. Never change them.
 
 - **Stored formats keep their old names.** Strings such as
-  `urn:ownpanel:sync:`, the HMAC labels (`"ownpanel app password\x00"`,
+  `urn:ownpanel:sync:`, `urn:ownpanel:directory:`, the HMAC labels (`"ownpanel app password\x00"`,
   `"ownpanel mcp grant\x00"`, `"ownpanel loop\x00"`, `"ownpanel directory\x00"`),
-  the Sieve script name `ownpanel`, `ownpanel-mail-export` and
+  the directory card ids `ownpanel-directory-<id>`, the Sieve script name
+  `ownpanel`, `ownpanel-mail-export` and
   `-//ownpanel//calendar//EN` are part of data and client caches that
   already exist. Never rename them, or existing mailboxes moved from
   ownpanel break (app passwords stop working, calendar programs resync).
@@ -74,6 +85,7 @@ make test                      # go vet + go test
 go test -race ./...            # what CI runs
 cd web && npm ci && npm run lint && npm test -- --run && npm run build
 make build                     # web build, then bin/ownmail with -tags webui
+uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict  # the .okf bundle (Python 3.11+, uv)
 ```
 
 Node comes from nvm on the maintainer's machine: load it first
@@ -81,6 +93,35 @@ Node comes from nvm on the maintainer's machine: load it first
 its own rules in [`web/AGENTS.md`](web/AGENTS.md); read both when you touch
 `web/`. For UI changes, run `bin/ownmail serve` (see README, "Locally") and
 click through the flow in a browser, light and dark, desktop and 375 px.
+
+## Documentation
+
+Update the page in [`docs/`](docs/README.md) (and the README where it
+covers the same) in the same PR as the behaviour it describes.
+
+## Project knowledge (.okf)
+
+[`.okf/`](.okf/index.md) is a knowledge bundle in the
+[Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf):
+one markdown file per concept, with YAML frontmatter. It explains the
+architecture, the vocabulary, the conventions and the reasons behind
+decisions, and links to the code, this file and `docs/`. When the bundle and
+the code disagree, the code and this file win; fix the bundle.
+
+- **Read** `.okf/index.md` first when you start on an unfamiliar area, then
+  follow links only into what the task needs.
+- **Keep it current:** a PR that changes a rule, a decision, a stored format
+  or how a subsystem works updates the matching concept in the same PR (new
+  `generated` date, `sources`, a dated line in `.okf/log.md`). Retired
+  concepts get `status: deprecated` instead of being deleted.
+- **Public repository:** no names of people, customers or private projects,
+  no internal ids or local paths, and no security findings that are not
+  fixed yet.
+- **Tools:** the skills in `.claude/skills/` (`okf` to write and maintain,
+  `okf-validate` to check; see `.claude/skills/README.md`). Before
+  committing changes to the bundle run
+  `uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict`;
+  CI runs it too (job `okf`).
 
 ## Git
 

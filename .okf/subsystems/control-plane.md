@@ -1,0 +1,75 @@
+---
+type: Subsystem
+title: Control plane
+description: "internal/control: the desired state, operations and permission checks, the push and the sync loop, events, the mail host's certificate and the DNS records to enter."
+resource: https://github.com/danielgtmn/ownmail/tree/main/internal/control
+tags: [control, sync, tls, dns, permissions]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+sources:
+  - id: control-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
+    title: internal/control/control.go
+  - id: mailsync
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailsync.go
+    title: internal/control/mailsync.go
+  - id: mailtls
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailtls.go
+    title: internal/control/mailtls.go
+  - id: settings-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/settings.go
+    title: internal/control/settings.go
+  - id: pr-2
+    resource: https://github.com/danielgtmn/ownmail/pull/2
+    title: "PR #2: run on its own with sign-in, administration and DNS records"
+---
+
+# Role
+
+`internal/control` is the single place where OwnMail's operations are
+defined, including who may do what. It keeps the desired state of the mail
+service (domains, mailboxes, aliases, DKIM keys, organisations, app
+passwords, sharing, filter settings) in `ownmail.db` and pushes the complete
+configuration over the admin socket on every change and in a background
+loop. It was ported from ownpanel's `internal/panel/mail*.go`.[^control-go] [^pr-2]
+
+# Files
+
+| File | Area |
+|------|------|
+| `auth.go`, `actor.go`, `password.go` | admins, sessions, setup code, sign-in limits |
+| `mail.go`, `mailboxes.go`, `mailaccounts.go`, `sharing.go`, `resources.go` | domains, DKIM, mailboxes, organisations, app passwords, grants, rooms |
+| `mailrules.go`, `mailfilter.go`, `mailai.go` | out-of-office, forwarding, spam settings, AI access |
+| `mailsync.go` | `buildMailConfig`, push, events |
+| `mailrecords.go`, `mailhealth.go` | DNS records to enter, server health |
+| `mailtls.go` | the mail host's certificate |
+| `mailtransfer.go`, `mailsetup.go`, `mailweb.go` | import/export, mail-program settings, the mail host's web paths |
+| `settings.go` | mail host, postmaster, server addresses, ACME e-mail, filter settings |
+
+# Settings locked by flags
+
+`-hostname`, `-acme-email` and `-server-ip` override the matching settings
+and lock them in the web interface.[^control-go] [^settings-go]
+
+# Certificate of the mail host
+
+`-tls acme` gets an ECDSA and an RSA certificate from Let's Encrypt
+(autocert) with the HTTP-01 challenge answered on the main listener;
+`-tls internal` makes a self-signed one; `-tls files` reads `-tls-cert`
+and `-tls-key` and reads them again when they change. Certificates and the
+ACME account live in `<data>/tls`. A mail host that does not point here yet
+is looked up again every 10 minutes without asking the CA; failed issuance
+backs off from 10 minutes to a day.[^mailtls] Behind a proxy that answers
+ACME challenges itself, use `files`; see
+[Certificate sharing on Coolify](/decisions/coolify-certificate-sharing.md).
+
+# Sync
+
+See [Request flow](/architecture/request-flow.md). `buildMailConfig`
+contains secrets (DKIM keys, the app password key), so the configuration is
+never logged. Nothing is pushed before the certificate was loaded once.[^mailsync]
+
+[^control-go]: internal/control/control.go
+[^pr-2]: "PR #2: run on its own with sign-in, administration and DNS records"
+[^settings-go]: internal/control/settings.go
+[^mailtls]: internal/control/mailtls.go
+[^mailsync]: internal/control/mailsync.go

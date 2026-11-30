@@ -1,0 +1,10 @@
+# Core concepts
+
+* [Admins, sessions and the setup code](admins-and-sessions.md) - One role: signed-in admins manage everything; cookie sessions with lifetimes and sign-in limits; the first admin needs the one-time setup code from the log.
+* [Actor and permission checks](actor-and-permissions.md) - Every operation takes the acting Actor, and permission checks exist only in internal/control; the API only translates.
+* [Domains, mailboxes, forwarding addresses and organisations](domains-and-mailboxes.md) - The administered state: mail domains with DKIM keys, mailboxes of three kinds, aliases and distribution groups, and organisations as the sharing boundary.
+* [DNS records to enter](dns-records-to-enter.md) - OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
+* [Sealed secrets and frozen purposes](secrets.md) - Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings are kept from ownpanel and must never change.
+* [Stored-format names that keep "ownpanel"](stored-format-names.md) - Strings in stored data and client caches that still say ownpanel, why they stay, and which other ownpanel names are only cosmetic.
+* [Mailbox self-service, app passwords and AI access](mailbox-self-service.md) - Mailbox owners never use the admin API; the mail service authenticates them itself for their account, DAV and MCP, and reports their changes back as events.
+* [Typed errors and the activity log](errors-and-activity.md) - Control errors carry a Kind that the API maps to a status; every change becomes an activity entry without secrets.
