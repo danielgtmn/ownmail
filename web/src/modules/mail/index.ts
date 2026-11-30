@@ -1,33 +1,21 @@
 import './mail.css'
-import { useQuery } from '../../shared/query/index.ts'
-import { hrefFor } from '../../shared/routing/index.ts'
 import { GlobeIcon, StackIcon } from '../../shared/ui/index.ts'
 import { AREA } from '../../shared/areas/index.ts'
-import type { NavRow, PanelModule } from '../types.ts'
-import { listMailDomains } from './api.ts'
-import { mailKeys } from './queries.ts'
-import { sidebarStatus } from './rules.ts'
-import type { MailDomain } from './types.ts'
+import type { PanelModule } from '../types.ts'
+import { useDomainCount, useOrganisationCount } from './sidebar.ts'
 
-// One row per domain under Domains in the sidebar, with whether it receives mail yet.
-export function domainRows(domains: Pick<MailDomain, 'domain' | 'active'>[], segments: string[]): NavRow[] {
-  return domains.map((mail) => {
-    const { status, text } = sidebarStatus(mail.active)
-    return {
-      key: mail.domain,
-      label: mail.domain,
-      href: hrefFor('domains', mail.domain),
-      status,
-      statusText: text,
-      current: segments[0] === 'domains' && segments[1] === mail.domain,
-    }
-  })
-}
-
-function useDomainRows(segments: string[]): NavRow[] {
-  const domains = useQuery({ queryKey: mailKeys.domains, queryFn: listMailDomains })
-  return domainRows(domains.data ?? [], segments)
-}
+// The domains are also the families of the sidebar's rail (see sidebar.ts).
+export {
+  familyRows,
+  familyStatus,
+  familySummary,
+  overviewSummary,
+  STATUS_TEXT,
+  useFamilyEntries,
+  useMailDomains,
+  type Family,
+  type FamilyStatus,
+} from './sidebar.ts'
 
 export const mailModule: PanelModule = {
   id: 'domains',
@@ -36,7 +24,7 @@ export const mailModule: PanelModule = {
   icon: GlobeIcon,
   group: 'main',
   page: () => import('./MailPage.tsx').then((page) => page.MailPage),
-  useRows: useDomainRows,
+  useCount: useDomainCount,
 }
 
 // Organisations group domains whose mailboxes may share; they are part of e-mail, but an area of their own.
@@ -47,4 +35,5 @@ export const organisationsModule: PanelModule = {
   icon: StackIcon,
   group: 'main',
   page: () => import('./OrganisationsPage.tsx').then((page) => page.OrganisationsPage),
+  useCount: useOrganisationCount,
 }

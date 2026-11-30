@@ -43,12 +43,16 @@ between the two are plain `<a href="/admin/">` and `<a href="/">`.
 
 ## Navigation
 
-The sidebar (`src/app/sidebar/`) is one dark column: the brand, the group "Mail" (Domains, with one
-row per domain and its state, then Organisations), the group "Server" (Server status, Activity,
-Settings, Administrators, Access tokens) and the account menu (change password, sign out). On a phone it is a drawer
-behind a menu button and the top bar shows the page's title. A module adds rows under its entry with
-`useRows` (a hook, it may load data). Sub-pages keep their place in the address as a segment
-(`/admin/#/domains/example.com/dns`) and show as `PageTabs`.
+The sidebar (`src/app/sidebar/`) is ownpanel's: a dark rail of tiles and a column next to it. The rail
+has "All domains" and "Add" at the top, one tile per domain (initials, a colour of its own and a dot:
+receives mail, or waits for its mail records; right-click or Shift+F10 for its menu) in a list that
+scrolls, and at the bottom the areas of the `server` group, the account menu and the toggle that shows
+names next to the tiles (`[`, remembered in the browser, `railPrefs.ts`). The column shows the rows of
+the selected tile: for "All" the start page and the areas of the `main` group with their counts
+(`useCount`), for a domain its pages, mailboxes and forwarding (`modules/mail/sidebar.ts`). Which tile a
+page belongs to is decided in `selection.ts`. On a phone the sidebar is a drawer behind a menu button
+and the top bar shows the page's title. The start page at `#/` is `src/app/start/`. Sub-pages keep their
+place in the address as a segment (`/admin/#/domains/example.com/dns`) and show as `PageTabs`.
 
 ## Data
 

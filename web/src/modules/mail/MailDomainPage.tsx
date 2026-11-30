@@ -11,7 +11,7 @@ import { ADD } from '../../shared/areas/index.ts'
 import { formatDateTime } from '../../shared/format/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
-import { hrefFor, hrefWithQuery, navigate } from '../../shared/routing/index.ts'
+import { clearQuery, hrefFor, hrefWithQuery, navigate, useSearchParams } from '../../shared/routing/index.ts'
 import {
   ArrowLeftIcon,
   EmptyState,
@@ -179,6 +179,8 @@ function MailboxesSection({ domain, active }: { domain: string; active: boolean 
   const mailboxes = useQuery({ queryKey: mailKeys.mailboxes(domain), queryFn: () => listMailboxes(domain) })
   const actions = useMailboxActions({ active })
   const [creating, setCreating] = useState(false)
+  // ?new=mailbox: "Add mailbox" from the sidebar opens the dialog.
+  const wantsNew = useSearchParams().get('new') === 'mailbox'
   const addMailbox = useMutation({ mutationFn: (mailbox: NewMailbox) => createMailbox(domain, mailbox), gcTime: 0 })
 
   async function create(mailbox: NewMailbox) {
@@ -195,6 +197,7 @@ function MailboxesSection({ domain, active }: { domain: string; active: boolean 
           : `${address} was created.`,
     )
     setCreating(false)
+    clearQuery()
     // The next step for a personal mailbox: a device to read it on.
     if (result.created && mailbox.kind === 'personal') actions.connect(result.created, true)
   }
@@ -224,8 +227,11 @@ function MailboxesSection({ domain, active }: { domain: string; active: boolean 
         </ul>
       ) : null}
       <CreateMailboxDialog
-        open={creating}
-        onOpenChange={setCreating}
+        open={creating || wantsNew}
+        onOpenChange={(open) => {
+          setCreating(open)
+          if (!open) clearQuery()
+        }}
         domain={domain}
         offerResource={actions.offerResource}
         onSubmit={create}
@@ -242,6 +248,10 @@ type AliasChange = { existing: MailAlias | null; localPart: string; targets: str
 function AliasesSection({ domain }: { domain: string }) {
   const aliases = useQuery({ queryKey: mailKeys.aliases(domain), queryFn: () => listAliases(domain) })
   const [dialog, setDialog] = useState<{ open: boolean; existing: MailAlias | null }>({ open: false, existing: null })
+  // From the sidebar: ?new=forwarding adds one, ?forwarding=<id> edits that one.
+  const query = useSearchParams()
+  const wantsNew = query.get('new') === 'forwarding'
+  const wanted = query.get('forwarding')
   const saveAlias = useMutation({
     mutationFn: ({ existing, localPart, targets, options }: AliasChange) =>
       existing
@@ -251,13 +261,14 @@ function AliasesSection({ domain }: { domain: string }) {
   const removeAlias = useMutation({ mutationFn: deleteAlias, meta: { errorToast: true } })
 
   async function save(localPart: string, targets: string[], options: AliasOptions) {
-    const existing = dialog.existing
+    const existing = shown.existing
     const label = localPart === '*' ? `Mail to all other addresses on ${domain}` : `Mail to ${localPart}@${domain}`
     await saved(
       () => saveAlias.mutateAsync({ existing, localPart, targets, options }),
       `${label} now goes to ${targets.join(', ')}.`,
     )
     setDialog((current) => ({ ...current, open: false }))
+    clearQuery()
   }
 
   async function remove(alias: MailAlias) {
@@ -273,6 +284,8 @@ function AliasesSection({ domain }: { domain: string }) {
 
   const addButton = <Button onClick={() => setDialog({ open: true, existing: null })}>{ADD.forwarding}</Button>
   const list = aliases.status === 'success' ? sortAliases(aliases.data) : []
+  const asked = wanted ? (list.find((alias) => alias.id === wanted) ?? null) : null
+  const shown = dialog.open ? dialog : asked ? { open: true, existing: asked } : wantsNew ? { open: true, existing: null } : dialog
 
   return (
     <Section
@@ -319,10 +332,13 @@ function AliasesSection({ domain }: { domain: string }) {
         </ul>
       ) : null}
       <AliasDialog
-        open={dialog.open}
-        onOpenChange={(open) => setDialog((current) => ({ ...current, open }))}
+        open={shown.open}
+        onOpenChange={(open) => {
+          setDialog({ open, existing: shown.existing })
+          if (!open) clearQuery()
+        }}
         domain={domain}
-        existing={dialog.existing}
+        existing={shown.existing}
         catchAllTaken={list.some((alias) => alias.catch_all)}
         onSubmit={save}
       />

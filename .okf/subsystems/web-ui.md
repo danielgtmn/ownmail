@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/danielgtmn/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T16:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
@@ -27,6 +27,9 @@ sources:
   - id: pr-4
     resource: https://github.com/danielgtmn/ownmail/pull/4
     title: "PR #4: administration in the browser"
+  - id: sidebar
+    resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/app/sidebar
+    title: web/src/app/sidebar
 ---
 
 # Stack and layout
@@ -42,6 +45,20 @@ has two entries:[^web-agents] [^pr-4] [^pr-6]
 
 Both share `src/shared/` and `src/app/global.css`; the mailbox area never
 imports from `src/modules/` and the reverse. Admin pages load on demand.[^web-agents]
+
+# Navigation and start page
+
+The administration's sidebar is ownpanel's, with the mail domains as its
+families: a rail of tiles ("All domains", "Add", one tile per domain with a
+dot for whether it receives mail yet, then the server's own areas, the
+account and a toggle for names, remembered per browser) and a column with
+the rows of the selected tile. For "All" these are the start page and the
+areas of the `main` group with their counts; for a domain its pages, its
+mailboxes and its forwarding. ownpanel's grouping of subdomains under their
+registrable domain, site icons and its separate family page are left out: a
+mail domain stands on its own and its page already is its overview.[^sidebar] [^web-agents]
+The start page at `#/` (`src/app/start/`) shows what needs attention, the
+server at a glance and, while the server is new, the first steps.
 
 # Serving
 
@@ -71,3 +88,4 @@ UI text rules: [UI text](/conventions/ui-text.md).
 [^api-go]: internal/api/api.go (BuildHeader)
 [^client-ts]: web/src/shared/api/client.ts
 [^pr-6]: "PR #6: mailbox area at /, administration at /admin"
+[^sidebar]: web/src/app/sidebar
