@@ -7,6 +7,9 @@ export const mailKeys = {
   domain: (domain: string) => ['mail', 'domains', domain] as const,
   mailboxes: (domain: string) => ['mail', 'domains', domain, 'mailboxes'] as const,
   aliases: (domain: string) => ['mail', 'domains', domain, 'aliases'] as const,
+  // Every mailbox and forwarding of every domain, for suggesting addresses.
+  allMailboxes: ['mail', 'mailboxes'] as const,
+  allAliases: ['mail', 'aliases'] as const,
   records: (domain: string) => ['mail', 'domains', domain, 'records'] as const,
   status: ['mail', 'status'] as const,
   kinds: ['mail', 'mailbox-kinds'] as const,

@@ -454,3 +454,96 @@ a[data-slot='menu-item'] {
   margin: 0;
   font-size: 0.875rem;
 }
+
+/* The e-mail address field with chips (AddressPicker.tsx). ui-sdk styles the input but not the chips, so the
+   box around chips and input looks like an input and the input inside it has no border of its own. */
+.address-picker {
+  display: flex;
+  width: 100%;
+  min-height: calc(var(--ui-spacing) * 8);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--ui-spacing) * 1);
+  padding: 3px calc(var(--ui-spacing) * 1);
+  border: 1px solid var(--ui-input);
+  border-radius: var(--ui-radius);
+  background: var(--ui-background);
+  cursor: text;
+}
+
+.address-picker:focus-within {
+  border-color: var(--ui-ring-border);
+  outline: 2px solid color-mix(in oklab, var(--ui-ring-border) 25%, transparent);
+  outline-offset: 0;
+}
+
+[data-slot='field'][data-invalid] .address-picker {
+  border-color: var(--ui-destructive);
+}
+
+.address-picker [data-slot='combobox-input'] {
+  height: calc(var(--ui-spacing) * 6);
+  min-width: 12rem;
+  flex: 1;
+  padding-inline: calc(var(--ui-spacing) * 1.5);
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.address-picker [data-slot='combobox-chip'] {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: calc(var(--ui-spacing) * 1);
+  min-height: calc(var(--ui-spacing) * 6);
+  padding-inline: calc(var(--ui-spacing) * 2) 2px;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) / 1.5);
+  background: var(--ui-muted);
+  color: var(--ui-foreground);
+  font-size: calc(var(--ui-font-size) - 0.0625rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.address-picker [data-slot='combobox-chip']:focus-visible,
+.address-picker [data-slot='combobox-chip'][data-highlighted] {
+  border-color: var(--ui-foreground);
+  outline: none;
+}
+
+.address-picker [data-slot='combobox-chip-remove'] {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--ui-spacing) * 5);
+  height: calc(var(--ui-spacing) * 5);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--ui-radius) / 2);
+  background: transparent;
+  color: var(--ui-muted-foreground);
+  cursor: pointer;
+}
+
+.address-picker [data-slot='combobox-chip-remove']:hover {
+  background: color-mix(in oklab, var(--ui-foreground) 10%, transparent);
+  color: var(--ui-foreground);
+}
+
+.address-picker-option {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.address-picker-address {
+  overflow-wrap: anywhere;
+}
+
+.address-picker-hint {
+  color: var(--ui-muted-foreground);
+  font-size: 0.8125rem;
+}

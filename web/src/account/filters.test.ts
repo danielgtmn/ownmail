@@ -52,6 +52,9 @@ describe('a filter rule', () => {
   it('checks the forwarding address and the name like the server', () => {
     expect(ruleErrors(draft({ forward: true, forwardTo: 'anna' })).forwardTo).toBeTruthy()
     expect(ruleErrors(draft({ forward: true, forwardTo: 'anna@example.com' })).forwardTo).toBeUndefined()
+    expect(ruleErrors(draft({ forward: true, forwardTo: 'anna@example.com', forwardPending: 'bo' })).forwardTo).toBe(
+      'Add the address you started typing, or remove it.',
+    )
     expect(ruleErrors(draft({ markRead: true, name: 'a <b>' })).name).toBeTruthy()
     expect(ruleErrors(draft({ markRead: true, name: 'x'.repeat(65) })).name).toBeTruthy()
     const long = draft({ markRead: true })

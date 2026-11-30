@@ -177,13 +177,20 @@ export const deleteMailbox = (id: string) => request<void>(`/mail/mailboxes/${en
 // A file download, opened as a link (the session cookie goes along).
 export const appleProfileHref = (id: string) => `/api/mail/mailboxes/${encodeSegment(id)}/apple-profile`
 
+export const listAllMailboxes = async () =>
+  ((await request<Mailbox[] | null>('/mail/mailboxes')) ?? []).map(withMailboxLists)
+
+const withAliasDefaults = (alias: MailAlias): MailAlias => ({
+  ...alias,
+  targets: alias.targets ?? [],
+  sender_policy: alias.sender_policy || 'anyone',
+  hide_from_directory: alias.hide_from_directory ?? false,
+})
+
 export const listAliases = async (domain: string) =>
-  ((await request<MailAlias[] | null>(`${domainPath(domain)}/aliases`)) ?? []).map((alias) => ({
-    ...alias,
-    targets: alias.targets ?? [],
-    sender_policy: alias.sender_policy || 'anyone',
-    hide_from_directory: alias.hide_from_directory ?? false,
-  }))
+  ((await request<MailAlias[] | null>(`${domainPath(domain)}/aliases`)) ?? []).map(withAliasDefaults)
+export const listAllAliases = async () =>
+  ((await request<MailAlias[] | null>('/mail/aliases')) ?? []).map(withAliasDefaults)
 export const createAlias = (domain: string, localPart: string, targets: string[], options: AliasOptions) =>
   request<MailAlias>(`${domainPath(domain)}/aliases`, {
     method: 'POST',

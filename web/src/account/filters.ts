@@ -36,6 +36,8 @@ export type RuleDraft = {
   markRead: boolean
   forward: boolean
   forwardTo: string
+  // Text typed into the forwarding address field that isn't an address yet.
+  forwardPending?: string
   delete: boolean
 }
 
@@ -122,7 +124,8 @@ export function ruleErrors(draft: RuleDraft): RuleErrors {
   if (Object.keys(conditions).length > 0) errors.conditions = conditions
 
   if (draft.move && !draft.folder) errors.folder = 'Choose a folder.'
-  if (draft.forward && !draft.forwardTo.trim()) errors.forwardTo = 'Enter the address to forward to.'
+  if (draft.forward && draft.forwardPending?.trim()) errors.forwardTo = 'Add the address you started typing, or remove it.'
+  else if (draft.forward && !draft.forwardTo.trim()) errors.forwardTo = 'Enter the address to forward to.'
   else if (draft.forward && !validForwardAddress(draft.forwardTo)) {
     errors.forwardTo = 'Enter a whole e-mail address, like anna@example.com.'
   }

@@ -82,15 +82,19 @@ describe('sharing in the panel', () => {
 
   it('asks who may write to a forwarding address', () => {
     const html = renderToStaticMarkup(
-      <AliasDialog
-        open
-        onOpenChange={() => undefined}
-        domain="example.com"
-        existing={null}
-        catchAllTaken={false}
-        onSubmit={done}
-      />,
+      withQuery(
+        <AliasDialog
+          open
+          onOpenChange={() => undefined}
+          domain="example.com"
+          existing={null}
+          catchAllTaken={false}
+          onSubmit={done}
+        />,
+      ),
     )
+    expect(html).toContain('Deliver to')
+    expect(html).toContain('Search or type an address, like info@example.com')
     expect(html).toContain('Who may write to this address')
     expect(html).toContain('Only addresses of this organisation')
     expect(html).toContain('Only its members')

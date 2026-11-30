@@ -11,6 +11,8 @@ import {
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { Textarea } from '@ui-sdk/react/textarea'
 import type { ReactNode } from 'react'
+import { AddressPicker } from '../ui/AddressPicker.tsx'
+import type { AddressSuggestion } from '../ui/addressPicker.ts'
 import {
   DAYS_MAX,
   DAYS_MIN,
@@ -137,29 +139,33 @@ export function ForwardingFields({
   draft,
   error,
   switchLabel,
+  suggestions,
+  exclude,
   onChange,
 }: {
   draft: ForwardingDraft
   error?: string | null
   switchLabel: string
+  // Addresses offered while typing; any other address can be typed.
+  suggestions?: readonly AddressSuggestion[]
+  exclude?: readonly string[]
   onChange: (change: Partial<ForwardingDraft>) => void
 }) {
   return (
     <div className="mailrules-fields">
       <SwitchChoice label={switchLabel} checked={draft.enabled} onCheckedChange={(enabled) => onChange({ enabled })} />
-      <Field name="forward_to" invalid={error ? true : undefined}>
-        <FieldLabel>Forward to</FieldLabel>
-        <Input
-          type="email"
-          value={draft.to}
-          placeholder="anna@example.com"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          onValueChange={(to) => onChange({ to })}
-        />
-        {error ? <FieldError match>{error}</FieldError> : null}
-      </Field>
+      <AddressPicker
+        label="Forward to"
+        name="forward_to"
+        value={draft.to ? [draft.to] : []}
+        onChange={(next) => onChange({ to: next[0] ?? '' })}
+        onTextChange={(pending) => onChange({ pending })}
+        suggestions={suggestions}
+        exclude={exclude}
+        max={1}
+        placeholder="Search or type an address, like anna@example.com"
+        error={error}
+      />
       <SwitchChoice
         label="Keep a copy in this mailbox"
         description="Without it, forwarded mail is not kept here."

@@ -17,7 +17,8 @@ export type OutOfOfficeDraft = {
   days: number | null
 }
 
-export type ForwardingDraft = { enabled: boolean; to: string; keepCopy: boolean }
+// pending: text typed into the address field that isn't an address yet.
+export type ForwardingDraft = { enabled: boolean; to: string; keepCopy: boolean; pending?: string }
 
 export type OutOfOfficeBody = {
   enabled: boolean
@@ -120,6 +121,7 @@ export function validForwardAddress(value: string): boolean {
 
 export function forwardingError(draft: ForwardingDraft): string | null {
   const to = draft.to.trim()
+  if (draft.pending?.trim()) return 'Add the address you started typing, or remove it.'
   if (!draft.enabled && !to) return null
   if (!to) return 'Enter the address to forward to.'
   if (!validForwardAddress(to)) return 'Enter a whole e-mail address, like anna@example.com.'

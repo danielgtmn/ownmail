@@ -15,7 +15,9 @@ import {
   domainState,
   formatBytes,
   limitsChange,
-  parseTargets,
+  addressSuggestions,
+  checkTargets,
+  TARGETS_MAX,
   recordName,
   recommendedOpen,
   recordPurpose,
@@ -104,13 +106,29 @@ describe('addresses', () => {
     expect(validateMailDomain('203.0.113.5')).toBeTruthy()
   })
 
-  it('reads the addresses to forward to', () => {
-    expect(parseTargets('A@example.com\nb@example.org, a@example.com')).toEqual({
-      targets: ['a@example.com', 'b@example.org'],
-      error: null,
-    })
-    expect(parseTargets('  ').error).toBe('Enter at least one address to deliver to.')
-    expect(parseTargets('nobody').error).toBe('nobody is not an e-mail address.')
+  it('checks the addresses to forward to', () => {
+    expect(checkTargets(['a@example.com'])).toBeNull()
+    expect(checkTargets([])).toBe('Add at least one address to deliver to.')
+    expect(checkTargets(Array.from({ length: TARGETS_MAX + 1 }, (_, i) => `a${i}@example.com`))).toBe(
+      'Add at most 50 addresses.',
+    )
+  })
+
+  it('suggests every mailbox and forwarding address, but not catch-alls', () => {
+    expect(
+      addressSuggestions(
+        [{ address: 'Bob@example.com' }, { address: 'anna@example.org' }],
+        [
+          { address: 'sales@example.com', catch_all: false },
+          { address: '*@example.com', catch_all: true },
+          { address: 'bob@example.com', catch_all: false },
+        ],
+      ),
+    ).toEqual([
+      { address: 'anna@example.org', hint: 'Mailbox' },
+      { address: 'bob@example.com', hint: 'Mailbox' },
+      { address: 'sales@example.com', hint: 'Forwarding' },
+    ])
   })
 
   it('names the catch-all and lists it last', () => {
