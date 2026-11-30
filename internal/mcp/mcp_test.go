@@ -136,7 +136,6 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
-	ctx := context.Background()
 	st, err := store.New(memstore.New())
 	if err != nil {
 		t.Fatal(err)
@@ -147,8 +146,17 @@ func newEnv(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc, err := control.New(ctx, control.Config{Store: st, Secrets: box, Mail: &fakeMail{}, MXResolver: mxHere{}, Resolver: noRecords{},
-		Interfaces: func() ([]netip.Addr, error) { return nil, nil }})
+	return newEnvWith(t, control.Config{Store: st, Secrets: box, Mail: &fakeMail{}})
+}
+
+// newEnvWith is newEnv with the store, secrets, mail service and data
+// directory of cfg.
+func newEnvWith(t *testing.T, cfg control.Config) *env {
+	t.Helper()
+	ctx := context.Background()
+	cfg.MXResolver, cfg.Resolver = mxHere{}, noRecords{}
+	cfg.Interfaces = func() ([]netip.Addr, error) { return nil, nil }
+	svc, err := control.New(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,12 +259,14 @@ func text(res *sdk.CallToolResult) string {
 // wantTools is every tool, sorted. A new tool is added here and to
 // docs/MCP.md.
 var wantTools = []string{
-	"activate_mail_domain", "cancel_mail_import", "check_mail_domain", "clear_mailbox_forwarding", "clear_mailbox_out_of_office",
+	"activate_mail_domain", "backup_status", "cancel_mail_import", "check_mail_domain", "clear_mailbox_forwarding", "clear_mailbox_out_of_office",
 	"create_mailbox", "delete_mail_alias", "delete_mail_domain", "delete_mail_organisation", "delete_mailbox", "enable_mail_domain",
-	"get_mail_health", "get_mail_records", "get_mail_status", "get_mailbox", "get_mailbox_rules", "get_mailbox_setup", "get_settings",
-	"list_activity", "list_mail_aliases", "list_mail_domains", "list_mail_imports", "list_mail_organisations", "list_mailbox_app_passwords",
-	"list_mailboxes", "remove_mailbox_access", "revoke_mailbox_app_password", "set_mail_alias", "set_mail_domain_ai_access",
-	"set_mail_domain_organisation", "set_mail_organisation", "set_mailbox_access", "set_mailbox_ai_access", "set_mailbox_display_name",
+	"get_mail_health", "get_mail_records", "get_mail_status", "get_mailbox", "get_mailbox_restore", "get_mailbox_rules", "get_mailbox_setup",
+	"get_settings", "list_activity", "list_backup_runs", "list_backup_snapshots", "list_mail_aliases", "list_mail_domains", "list_mail_imports",
+	"list_mail_organisations", "list_mailbox_app_passwords", "list_mailbox_backups", "list_mailboxes", "remove_mailbox_access",
+	"revoke_mailbox_app_password",
+	"run_backup_now", "set_mail_alias", "set_mail_domain_ai_access",
+	"set_mail_domain_organisation", "set_mail_organisation", "set_mailbox_access", "set_mailbox_ai_access", "set_mailbox_backup_excluded", "set_mailbox_display_name",
 	"set_mailbox_forwarding", "set_mailbox_kind", "set_mailbox_limits", "set_mailbox_may_forward", "set_mailbox_out_of_office",
 	"set_resource_booking", "unblock_mailbox", "update_settings",
 }
@@ -279,7 +289,10 @@ func TestToolList(t *testing.T) {
 		if strings.Contains(string(schema), `"password"`) {
 			t.Errorf("%s takes a password", tool.Name)
 		}
-		if strings.Contains(tool.Name, "backup") || strings.Contains(tool.Name, "restore") || strings.Contains(tool.Name, "set_up_") {
+		// No tool starts a restore, adds a backup target or shows the
+		// recovery key (backups.go).
+		if tool.Name == "restore_mailbox" || strings.Contains(tool.Name, "backup_target") || strings.Contains(tool.Name, "recovery") ||
+			strings.Contains(tool.Name, "set_up_") {
 			t.Errorf("unexpected tool %s", tool.Name)
 		}
 	}

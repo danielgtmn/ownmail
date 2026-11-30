@@ -11,7 +11,7 @@ Protocol) and from your own scripts, with an **access token**:
 | `https://<mail server name>/mcp` | one **mailbox's** mail for AI programs, with an app password (see [Usage.md](Usage.md#ai-programs)) |
 
 The two MCP endpoints are separate. `/api/mcp` manages the server
-(domains, mailboxes, aliases, organisations, settings) and never reads
+(domains, mailboxes, aliases, organisations, settings, backups) and never reads
 mail. `/mcp` works on the mail of one mailbox and never changes the
 server.
 
@@ -23,7 +23,7 @@ administration under **Access tokens** → **Add access token**:
 - **Name:** which program uses it. It shows in the activity log, e.g.
   "admin@example.com via token AI assistant added the domain example.com".
 - **What it may do:** **Read only** (look at domains, mailboxes, records,
-  settings, health and the activity log) or **Read and change** (everything
+  settings, health, backups and the activity log) or **Read and change** (everything
   an administrator can do through the tools below).
 - **Stops working after** 30 days, 90 days, 1 year or never.
 
@@ -50,7 +50,10 @@ What a token never does, whatever its access:
   with the password, also on the API (`403` with a token). A personal mailbox made with `create_mailbox` gets
   a random password nobody knows (the answer says `needs_password`); set
   its password in the web interface before the person signs in;
-- read mail, import or export mailboxes (also refused on the API);
+- read mail, import or export mailboxes, or restore one from a backup
+  (also refused on the API);
+- add or change a backup target, or show the recovery key (see
+  [Backups](#tools));
 - change DNS records: OwnMail never does. `get_mail_records` lists what to
   enter at the DNS provider and checks it live.
 
@@ -177,4 +180,32 @@ if the person wrote their filters in a mail program, the call fails until
 | `set_mail_domain_ai_access`, `set_mailbox_ai_access` | whether mailboxes may be used from AI programs at `/mcp` |
 | `list_mailbox_app_passwords`, `revoke_mailbox_app_password` | app passwords of a mailbox (made in the web interface) |
 
-Backups get their tools when OwnMail makes backups.
+**Backups**
+
+| Tool | What |
+|------|------|
+| `backup_status` | backup targets: where backups go (never credentials), what they hold, schedule, which are kept, last run, last run that worked, next run, whether one runs now and how far it is, overdue |
+| `list_backup_runs` | the runs of a target, newest first, with result, size and errors |
+| `list_backup_snapshots` | the backups stored on a target (connects to it, can take a while) |
+| `run_backup_now` | start a backup to a target now, or right after the one under way |
+| `set_mailbox_backup_excluded` | leave a mailbox out of backups made from now on, or back it up again |
+| `list_mailbox_backups` | the backups a mailbox can be restored from |
+| `get_mailbox_restore` | how a mailbox's restore is going, or how the last one ended |
+
+A read-only token can use the tools that look (`backup_status`,
+`list_backup_runs`, `list_backup_snapshots`, `list_mailbox_backups`,
+`get_mailbox_restore`); starting a backup and leaving a mailbox out need
+a token that may change. Some things about backups are never done with a
+token, so there are no tools for them (the API refuses tokens as well,
+`403`):
+
+- **adding a backup target, changing where one leads or testing new
+  settings:** a target is where all mail and the server's key go, so a
+  token could otherwise copy every mailbox out. Schedules, which backups
+  are kept and testing or removing a target are done in the web interface;
+- **the recovery key:** it opens every backup, and is shown only to an
+  administrator signed in with the password;
+- **restoring a mailbox:** a restore fills a mailbox with mail from a
+  backup, which access tokens never do, just as they never import mail.
+  Start it in the web interface on the mailbox's page; a program can
+  follow it with `get_mailbox_restore`.

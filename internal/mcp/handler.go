@@ -10,9 +10,9 @@
 // server: domains, mailboxes, aliases, organisations, settings. It never
 // reads mail.
 //
-// The tools come from ownpanel's panel MCP (its mail tools), without what
-// wrote DNS records (OwnMail never changes DNS) and without the backup
-// tools (added with backups).
+// The tools come from ownpanel's panel MCP (its mail and backup tools),
+// without what wrote DNS records (OwnMail never changes DNS) and without
+// starting a mailbox restore (backups.go says why).
 package mcp
 
 import (
@@ -38,7 +38,8 @@ const instructions = "OwnMail is a self-hosted mail server. These tools manage i
 	"mailboxes (personal, shared, rooms and equipment), aliases and distribution groups, organisations " +
 	"(groups of domains whose mailboxes can share with each other), out-of-office replies and forwarding " +
 	"set for a mailbox, whether mailboxes may be used from AI programs, app passwords, the server's " +
-	"settings, its health and the activity log. They never read mail. " +
+	"settings, its health, the activity log and backups (their state, starting one, leaving a mailbox out). " +
+	"They never read mail. " +
 	"A domain receives mail once its MX record points to the mail server: get_mail_records lists every DNS " +
 	"record to enter at the domain's DNS provider and checks them live. OwnMail never changes DNS itself; " +
 	"tell the user what to enter. Passwords never pass through these tools: mailbox passwords and new app " +
@@ -67,6 +68,7 @@ func Handler(svc *control.Service, version string) http.Handler {
 	addMailRulesTools(srv, svc)
 	addMailAIAccessTools(srv, svc)
 	addServerTools(srv, svc)
+	addBackupTools(srv, svc)
 	// Stateless: every request carries its own token, so there is no
 	// session to remember or to take over.
 	sdkHandler := sdk.NewStreamableHTTPHandler(
