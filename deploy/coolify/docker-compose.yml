@@ -1,4 +1,6 @@
-# OwnMail on Coolify. See docs/Coolify.md. Without Coolify, use the
+# OwnMail on Coolify whose proxy is Traefik (the default). See
+# docs/Coolify.md; for Coolify with Caddy as its proxy use
+# docker-compose.caddy.yml next to this file. Without Coolify, use the
 # docker-compose.yml at the root of the repository (docs/Docker.md).
 #
 # Coolify: New Resource -> Docker Compose from this repository, with the
