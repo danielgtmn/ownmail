@@ -61,7 +61,8 @@ that terminates HTTPS for the mail server's name):
 | `/mcp`, `/oauth/...`, `/.well-known/oauth-...` | access for AI programs per mailbox |
 | `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`; the reverse proxy must pass port 80's challenges for the mail server's name on, which Coolify's Traefik does not, see [docs/Coolify.md](docs/Coolify.md#certificates)) |
 | `/mail/config-v1.1.xml`, `/autodiscover/autodiscover.xml` | settings for mail programs |
-| `/` | the web interface (with the `webui` build tag; a short note otherwise) |
+| `/admin`, `/admin/...` | the administration in the browser (with the `webui` build tag) |
+| `/`, everything else | mailbox users sign in with their address and password and manage their own mailbox (with the `webui` build tag; a short note otherwise) |
 
 On the first start, OwnMail prints a one-time **setup code** to its log.
 Open the web interface and create the first admin with it (or
