@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, errorMessage } from '../../shared/api/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, wentThrough } from '../../shared/query/index.ts'
-import { clearQuery, navigate, useSearchParams } from '../../shared/routing/index.ts'
+import { clearQuery, replaceHash, useSearchParams } from '../../shared/routing/index.ts'
 import { EmptyState, ErrorState, LoadingState, PageHeader, Section, StatusBadge, scrollToSection } from '../../shared/ui/index.ts'
 import {
   removeTarget,
@@ -159,7 +159,8 @@ export function TargetPage({ id }: { id: string }) {
     if (!yes) return
     if (await wentThrough(removePlace.mutateAsync(current.id))) {
       toast.success(`${current.name} was removed.`)
-      navigate('backups')
+      // In place of this page: going back must not lead to the place that is gone.
+      replaceHash(BACKUPS_HREF)
     }
   }
 
