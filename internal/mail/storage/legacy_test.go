@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/danielgtmn/ablage"
+
 	"github.com/danielgtmn/ownmail/internal/mail/config"
 	"github.com/danielgtmn/ownmail/internal/mail/davobj"
 )
@@ -321,8 +323,16 @@ func TestLegacyMigration(t *testing.T) {
 	if o, _ := s.AccountOverlays(ctx); string(o[idA]) != `{"name": "Ä"}` {
 		t.Fatalf("overlay %q", o[idA])
 	}
-	if a, ok, _ := s.AccountSessionByHash(ctx, []byte{1, 2}); !ok || a.Credential != "cred" || a.Created.Unix() != legacyT || a.LastSeen.Unix() != legacyT+9 {
-		t.Fatalf("session %+v", a)
+	// Self-service sessions are converted, then cleared once their sign-in
+	// moved to sesam.
+	if r, err := s.r.sessions.Get(ctx, "0102"); err != nil || r.Credential != "cred" || r.Created.Unix() != legacyT || r.LastSeen.Unix() != legacyT+9 {
+		t.Fatalf("session %+v %v", r, err)
+	}
+	if err := s.ClearOldAccountSessions(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := s.r.sessions.Count(ctx, ablage.All); n != 0 {
+		t.Fatalf("%d old sessions left", n)
 	}
 	if name, content, ok, _ := s.ActiveSieveScript(ctx, idA); !ok || name != "main" || content != "keep;" {
 		t.Fatalf("active script %q", name)

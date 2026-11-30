@@ -2,7 +2,6 @@ package storage
 
 import (
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"time"
@@ -12,133 +11,72 @@ import (
 	"github.com/danielgtmn/ownmail/internal/mail/config"
 )
 
-// Sessions of the self-service area (package account). They are keyed by a
-// hash of the session id; the id itself is never stored.
+// Sessions of the self-service area (package account) are sesam's, in its
+// auth_* tables of mail.db: a mailbox signs in as the sesam user whose
+// username is its storage id. What the sessions of a mailbox were opened
+// with (address and password) is kept here, so they end as soon as either
+// changes.
 
-// AccountSession is a signed-in mailbox in the self-service area.
-type AccountSession struct {
-	StorageID string
-	Address   string
-	// Credential is a fingerprint of the password hash at sign-in.
+// SignInStore is the store sesam keeps the sessions in: the writer of
+// mail.db (sesam both reads and writes them). Its tables are declared in
+// Open.
+func (s *Store) SignInStore() ablage.Store { return s.ws }
+
+// AccountSignIn is what the self-service sessions of a mailbox were opened
+// with: the address and a fingerprint of the password hash.
+type AccountSignIn struct {
+	StorageID  string
+	Address    string
 	Credential string
-	Created    time.Time
-	LastSeen   time.Time
 }
 
-// MaxAccountSessions bounds the sessions of one mailbox; signing in once
-// more ends the oldest.
-const MaxAccountSessions = 20
-
-// sessionID is the row id of a session: its id hash in hex.
-func sessionID(idHash []byte) string { return hex.EncodeToString(idHash) }
-
-// CreateAccountSession stores a new session.
-func (s *Store) CreateAccountSession(ctx context.Context, idHash []byte, a AccountSession) error {
-	if err := checkID(a.StorageID); err != nil {
-		return err
-	}
-	id := sessionID(idHash)
-	return s.write(ctx, func(tx *repos, _ *changes) error {
-		if err := tx.sessions.Create(ctx, &sessionRec{ID: id, StorageID: a.StorageID, Address: a.Address, Credential: a.Credential,
-			Created: sec(a.Created), LastSeen: sec(a.LastSeen)}); err != nil {
-			return err
-		}
-		// Keep the new one and the newest others up to the bound.
-		others, err := tx.sessions.Find(ctx, ablage.Query{
-			Where:   ablage.And(ablage.Eq("storage_id", a.StorageID), ablage.Ne("id", id)),
-			OrderBy: []ablage.Order{ablage.Desc("created")},
-			Offset:  MaxAccountSessions - 1,
-		})
-		if err != nil || len(others) == 0 {
-			return err
-		}
-		drop := make([]string, len(others))
-		for i, o := range others {
-			drop[i] = o.ID
-		}
-		_, err = tx.sessions.DeleteWhere(ctx, ablage.In("id", drop...))
-		return err
-	})
-}
-
-// AccountSessionByHash returns the session with the id hash; ok is false
-// if there is none.
-func (s *Store) AccountSessionByHash(ctx context.Context, idHash []byte) (a AccountSession, ok bool, err error) {
-	r, err := s.r.sessions.Get(ctx, sessionID(idHash))
+// AccountSignIn returns what the sessions of a mailbox were opened with;
+// ok is false if it has none.
+func (s *Store) AccountSignIn(ctx context.Context, storageID string) (a AccountSignIn, ok bool, err error) {
+	r, err := s.r.signIns.Get(ctx, storageID)
 	if errors.Is(err, ablage.ErrNotFound) {
 		return a, false, nil
 	}
 	if err != nil {
 		return a, false, err
 	}
-	return AccountSession{StorageID: r.StorageID, Address: r.Address, Credential: r.Credential, Created: local(r.Created), LastSeen: local(r.LastSeen)}, true, nil
+	return AccountSignIn{StorageID: r.ID, Address: r.Address, Credential: r.Credential}, true, nil
 }
 
-// TouchAccountSession records the session's last request.
-func (s *Store) TouchAccountSession(ctx context.Context, idHash []byte, at time.Time) error {
-	return s.write(ctx, func(tx *repos, _ *changes) error {
-		_, err := tx.sessions.UpdateWhere(ctx, ablage.Eq("id", sessionID(idHash)), ablage.Row{"last_seen": sec(at)})
+// SetAccountSignIn records what the sessions of a mailbox are opened with
+// from now on.
+func (s *Store) SetAccountSignIn(ctx context.Context, a AccountSignIn) error {
+	if err := checkID(a.StorageID); err != nil {
 		return err
-	})
-}
-
-// SetAccountSessionCredential gives a session a new credential
-// fingerprint (after the mailbox changed its own password in it).
-func (s *Store) SetAccountSessionCredential(ctx context.Context, idHash []byte, credential string) error {
+	}
 	return s.write(ctx, func(tx *repos, _ *changes) error {
-		_, err := tx.sessions.UpdateWhere(ctx, ablage.Eq("id", sessionID(idHash)), ablage.Row{"credential": credential})
-		return err
-	})
-}
-
-// DeleteAccountSession ends a session.
-func (s *Store) DeleteAccountSession(ctx context.Context, idHash []byte) error {
-	return s.write(ctx, func(tx *repos, _ *changes) error {
-		_, err := tx.sessions.DeleteWhere(ctx, ablage.Eq("id", sessionID(idHash)))
-		return err
-	})
-}
-
-// DeleteAccountSessions ends every session of a mailbox except the one
-// with the id hash except (nil: all).
-func (s *Store) DeleteAccountSessions(ctx context.Context, storageID string, except []byte) error {
-	return s.write(ctx, func(tx *repos, _ *changes) error {
-		_, err := tx.sessions.DeleteWhere(ctx, ablage.And(ablage.Eq("storage_id", storageID), ablage.Ne("id", sessionID(except))))
-		return err
-	})
-}
-
-// PruneAccountSessions deletes the sessions last seen before idleBefore or
-// created before createdBefore, and those keep says no to (a mailbox that
-// is gone or has another password). It returns how many it deleted.
-func (s *Store) PruneAccountSessions(ctx context.Context, idleBefore, createdBefore time.Time, keep func(AccountSession) bool) (int, error) {
-	n := 0
-	err := s.write(ctx, func(tx *repos, _ *changes) error {
-		n = 0
-		d, err := tx.sessions.DeleteWhere(ctx, ablage.Or(ablage.Lt("last_seen", sec(idleBefore)), ablage.Lt("created", sec(createdBefore))))
-		if err != nil {
+		n, err := tx.signIns.UpdateWhere(ctx, ablage.Eq("id", a.StorageID), ablage.Row{"address": a.Address, "credential": a.Credential})
+		if err != nil || n > 0 {
 			return err
 		}
-		n += int(d)
-		list, err := tx.sessions.Find(ctx, ablage.Query{})
-		if err != nil {
-			return err
-		}
-		var drop []string
-		for _, r := range list {
-			if !keep(AccountSession{StorageID: r.StorageID, Address: r.Address, Credential: r.Credential}) {
-				drop = append(drop, r.ID)
-			}
-		}
-		if len(drop) > 0 {
-			if _, err := tx.sessions.DeleteWhere(ctx, ablage.In("id", drop...)); err != nil {
-				return err
-			}
-		}
-		n += len(drop)
-		return nil
+		return tx.signIns.Create(ctx, &accountSignInRec{ID: a.StorageID, Address: a.Address, Credential: a.Credential})
 	})
-	return n, err
+}
+
+// DeleteAccountSignIn forgets it, for a mailbox that is gone.
+func (s *Store) DeleteAccountSignIn(ctx context.Context, storageID string) error {
+	return s.write(ctx, func(tx *repos, _ *changes) error {
+		_, err := tx.signIns.DeleteWhere(ctx, ablage.Eq("id", storageID))
+		return err
+	})
+}
+
+// ClearOldAccountSessions removes the sessions kept before sesam; they
+// cannot be taken over (see package account) and end once.
+func (s *Store) ClearOldAccountSessions(ctx context.Context) error {
+	n, err := s.r.sessions.Count(ctx, ablage.All)
+	if err != nil || n == 0 {
+		return err
+	}
+	return s.write(ctx, func(tx *repos, _ *changes) error {
+		_, err := tx.sessions.DeleteWhere(ctx, ablage.All)
+		return err
+	})
 }
 
 // AppPasswordUse is the last reported use of an app password.

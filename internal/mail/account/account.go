@@ -9,12 +9,18 @@
 //   - Only the main password signs in here, also when the mailbox lets mail
 //     programs in with app passwords only; app passwords never do
 //     (signin.Checker.CheckMain on a Checker and hashing slots of its own).
-//   - Sessions live in mail.db, keyed by a hash of a random 256-bit id that
-//     only the cookie __Host-ownpanel_mailbox holds (Secure, HttpOnly,
-//     SameSite=Strict). They end after IdleTimeout without a request, after
-//     MaxAge in any case, on sign-out, and as soon as the mailbox is gone or
-//     its password is another one than at sign-in (checked on every request
-//     against the directory, so a reset by the panel ends them at once).
+//   - Sessions are sesam's (github.com/danielgtmn/sesam), in its auth_*
+//     tables of mail.db: the mailbox signs in as the sesam user whose
+//     username is its storage id. Only a hash of the 256-bit token is
+//     stored; the token is only in the cookie __Host-ownpanel_mailbox
+//     (Secure, HttpOnly, SameSite=Strict), which this package sets itself.
+//     Sessions end after IdleTimeout without a request, after MaxAge in any
+//     case, on sign-out, and as soon as the mailbox is gone or its address
+//     or password is another one than at sign-in (checked on every request
+//     against the directory, so a reset by an admin ends them at once).
+//     sesam lives here, in the mail service, and not in the control plane:
+//     the mail service keeps its own data in mail.db and gets mailboxes
+//     only through the pushed configuration.
 //   - Every request that changes something needs the header
 //     X-Ownpanel-Request: 1, and is refused when the browser says it comes
 //     from another site (Origin, Sec-Fetch-Site).
@@ -25,9 +31,7 @@ package account
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -44,6 +48,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/danielgtmn/sesam/v2"
 
 	"github.com/danielgtmn/ownmail/internal/mail/config"
 	"github.com/danielgtmn/ownmail/internal/mail/directory"
@@ -75,9 +81,10 @@ const (
 	WriteLimit  = 30
 	WriteWindow = 15 * time.Minute
 
-	// touchEvery: the last request of a session is written at most this
-	// often.
-	touchEvery = time.Minute
+	// MaxSessions bounds the sessions of one mailbox; signing in once more
+	// ends the oldest.
+	MaxSessions = 20
+
 	// pruneEvery: how often ended sessions are deleted.
 	pruneEvery = 10 * time.Minute
 	// maxWriteWindows bounds the table of write limits.
@@ -111,7 +118,10 @@ type Handler struct {
 	opts   Options
 	log    *slog.Logger
 	signIn *signin.Checker
-	mux    *http.ServeMux
+	// auth keeps the sessions (sesam, without sign-in plugins: the
+	// password is checked by signIn against the directory).
+	auth *sesam.Auth
+	mux  *http.ServeMux
 
 	wmu    sync.Mutex
 	writes map[[32]byte]*writeWindow
@@ -133,10 +143,25 @@ func New(opts Options) *Handler {
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
+	auth, err := sesam.New(sesam.Config{
+		Store: opts.Backend.Store().SignInStore(),
+		// sesam's HTTP handler, cookie and request checks are not used:
+		// this package sets its own cookie and checks requests itself.
+		BaseURL: "https://localhost",
+		Session: sesam.SessionConfig{IdleTimeout: IdleTimeout, MaxLifetime: MaxAge},
+		Now:     opts.Now,
+		Logger:  opts.Logger,
+	})
+	if err != nil {
+		// The configuration is fixed and the tables are declared by
+		// storage.Open: this is a programming error.
+		panic("account: " + err.Error())
+	}
 	h := &Handler{
 		opts:   opts,
 		log:    opts.Logger,
 		signIn: signin.New(signin.Options{Slots: opts.Slots, Event: opts.Backend.RecordEvent, Now: opts.Now}),
+		auth:   auth,
 		writes: map[[32]byte]*writeWindow{},
 	}
 	mux := http.NewServeMux()
@@ -186,19 +211,12 @@ func (h *Handler) Run(ctx context.Context) {
 }
 
 // Prune deletes the sessions that have ended: idle, too old, or of a
-// mailbox that is gone or has another password now.
+// mailbox that is gone or has another address or password now.
 func (h *Handler) Prune(ctx context.Context) {
-	now := h.opts.Now()
-	dir := h.opts.Backend.Directory()
-	n, err := h.opts.Backend.Store().PruneAccountSessions(ctx, now.Add(-IdleTimeout), now.Add(-MaxAge), func(a storage.AccountSession) bool {
-		_, ok := current(dir, a)
-		return ok
-	})
-	if err != nil && ctx.Err() == nil {
+	if err := h.prune(ctx); err != nil && ctx.Err() == nil {
 		h.log.Error("mail: prune self-service sessions", "err", err)
-	} else if n > 0 {
-		h.log.Debug("mail: self-service sessions ended", "count", n)
 	}
+	now := h.opts.Now()
 	h.wmu.Lock()
 	for k, w := range h.writes {
 		if now.Sub(w.start) >= WriteWindow {
@@ -206,6 +224,50 @@ func (h *Handler) Prune(ctx context.Context) {
 		}
 	}
 	h.wmu.Unlock()
+}
+
+func (h *Handler) prune(ctx context.Context) error {
+	st := h.opts.Backend.Store()
+	if err := h.auth.DeleteExpired(ctx); err != nil {
+		return err
+	}
+	if err := st.ClearOldAccountSessions(ctx); err != nil {
+		return err
+	}
+	dir := h.opts.Backend.Directory()
+	if dir.Hostname() == "" {
+		// No configuration yet (right after a start): every mailbox would
+		// look gone. The area answers nothing until there is one anyway.
+		return nil
+	}
+	for offset := 0; ; {
+		list, err := h.auth.Users(ctx, sesam.ListOptions{Limit: 100, Offset: offset})
+		if err != nil {
+			return err
+		}
+		for _, u := range list {
+			if _, ok := dir.MailboxByStorageID(u.Username); !ok {
+				if err := h.auth.DeleteUser(ctx, u.ID); err != nil && !errors.Is(err, sesam.ErrNotFound) {
+					return err
+				}
+				if err := st.DeleteAccountSignIn(ctx, u.Username); err != nil {
+					return err
+				}
+				continue
+			}
+			offset++
+			if _, ok, err := h.current(ctx, u.Username); err != nil {
+				return err
+			} else if !ok {
+				if _, err := h.auth.RevokeUserSessions(ctx, u.ID, ""); err != nil {
+					return err
+				}
+			}
+		}
+		if len(list) < 100 {
+			return nil
+		}
+	}
 }
 
 // ServeHTTP checks the host and, for changing requests, the CSRF rules.
@@ -254,30 +316,31 @@ func hostOnly(hostport string) string {
 
 // session is a signed-in request.
 type session struct {
-	hash    []byte
+	id      string         // sesam's id of the session (a hash of its token)
+	userID  string         // the mailbox's sesam user
 	mailbox config.Mailbox // a copy, as the directory has it now
 }
 
-// fingerprint ties a session to the password hash it was opened with.
+// fingerprint ties the sessions of a mailbox to the password hash they
+// were opened with.
 func fingerprint(passwordHash string) string {
 	s := sha256.Sum256([]byte("ownpanel self-service session\x00" + passwordHash))
 	return hex.EncodeToString(s[:])
 }
 
-// current returns the mailbox of a session if the session is still valid
-// for it: same storage, same address, same password.
-func current(dir *directory.Directory, a storage.AccountSession) (*config.Mailbox, bool) {
-	m, ok := dir.MailboxByStorageID(a.StorageID)
+// current returns the mailbox with the storage id if its sessions are still
+// valid for it: same address, same password as at sign-in.
+func (h *Handler) current(ctx context.Context, storageID string) (*config.Mailbox, bool, error) {
+	m, ok := h.opts.Backend.Directory().MailboxByStorageID(storageID)
 	// A mailbox made shared has no password: its sessions end.
-	if !ok || m.NoSignIn() || m.Address != a.Address || fingerprint(m.PasswordHash) != a.Credential {
-		return nil, false
+	if !ok || m.NoSignIn() {
+		return nil, false, nil
 	}
-	return m, true
-}
-
-func idHash(raw []byte) []byte {
-	s := sha256.Sum256(raw)
-	return s[:]
+	a, ok, err := h.opts.Backend.Store().AccountSignIn(ctx, storageID)
+	if err != nil || !ok || m.Address != a.Address || fingerprint(m.PasswordHash) != a.Credential {
+		return nil, false, err
+	}
+	return m, true, nil
 }
 
 func (h *Handler) setCookie(w http.ResponseWriter, value string, maxAge int) {
@@ -289,17 +352,13 @@ func (h *Handler) setCookie(w http.ResponseWriter, value string, maxAge int) {
 
 func (h *Handler) clearCookie(w http.ResponseWriter) { h.setCookie(w, "", -1) }
 
-// sessionHash reads the cookie; nil if there is none or it is malformed.
-func sessionHash(r *http.Request) []byte {
+// sessionToken reads the cookie; "" if there is none.
+func sessionToken(r *http.Request) string {
 	c, err := r.Cookie(CookieName)
-	if err != nil || len(c.Value) != 43 {
-		return nil
+	if err != nil {
+		return ""
 	}
-	raw, err := base64.RawURLEncoding.DecodeString(c.Value)
-	if err != nil || len(raw) != 32 {
-		return nil
-	}
-	return idHash(raw)
+	return c.Value
 }
 
 var errEnded = "Your session has ended. Sign in again."
@@ -308,56 +367,44 @@ var errEnded = "Your session has ended. Sign in again."
 // what is left of the session. Changes are limited per session.
 func (h *Handler) authed(fn func(http.ResponseWriter, *http.Request, *session)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		hash := sessionHash(r)
-		if hash == nil {
+		ended := func() {
 			h.clearCookie(w)
 			writeError(w, http.StatusUnauthorized, errEnded)
+		}
+		token := sessionToken(r)
+		sess, u, err := h.auth.Session(r.Context(), token)
+		if errors.Is(err, sesam.ErrUnauthenticated) {
+			ended()
 			return
 		}
-		st := h.opts.Backend.Store()
-		a, ok, err := st.AccountSessionByHash(r.Context(), hash)
 		if err != nil {
 			h.fail(w, err)
 			return
 		}
-		now := h.opts.Now()
-		var m *config.Mailbox
-		if ok {
-			if now.Sub(a.LastSeen) >= IdleTimeout || now.Sub(a.Created) >= MaxAge {
-				ok = false
-			} else {
-				m, ok = current(h.opts.Backend.Directory(), a)
-			}
-			if !ok {
-				if err := st.DeleteAccountSession(r.Context(), hash); err != nil {
-					h.fail(w, err)
-					return
-				}
-			}
-		}
-		if !ok {
-			h.clearCookie(w)
-			writeError(w, http.StatusUnauthorized, errEnded)
+		m, ok, err := h.current(r.Context(), u.Username)
+		if err != nil {
+			h.fail(w, err)
 			return
 		}
-		if now.Sub(a.LastSeen) >= touchEvery {
-			if err := st.TouchAccountSession(r.Context(), hash, now); err != nil {
+		if !ok {
+			if err := h.auth.SignOut(r.Context(), token); err != nil {
 				h.fail(w, err)
 				return
 			}
+			ended()
+			return
 		}
-		if r.Method != http.MethodGet && r.Method != http.MethodHead && !h.allowWrite(hash, now) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !h.allowWrite(sess.ID, h.opts.Now()) {
 			writeError(w, http.StatusTooManyRequests, "Too many changes in a short time. Wait a few minutes and try again.")
 			return
 		}
-		fn(w, r, &session{hash: hash, mailbox: *m})
+		fn(w, r, &session{id: sess.ID, userID: u.ID, mailbox: *m})
 	}
 }
 
 // allowWrite counts a change of the session; false when over WriteLimit.
-func (h *Handler) allowWrite(hash []byte, now time.Time) bool {
-	var k [32]byte
-	copy(k[:], hash)
+func (h *Handler) allowWrite(sessionID string, now time.Time) bool {
+	k := sha256.Sum256([]byte(sessionID))
 	h.wmu.Lock()
 	defer h.wmu.Unlock()
 	wnd := h.writes[k]
@@ -396,7 +443,8 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	dir := h.opts.Backend.Directory()
-	g, err := h.signIn.CheckMain(dir, clientIP(r), in.Address, in.Password)
+	ip := clientIP(r)
+	g, err := h.signIn.CheckMain(dir, ip, in.Address, in.Password)
 	switch {
 	case errors.Is(err, signin.ErrThrottled):
 		writeError(w, http.StatusTooManyRequests, "Too many failed sign-ins. Try again in 15 minutes.")
@@ -405,31 +453,73 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "Wrong address or password.")
 		return
 	}
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
+	token, sess, u, err := h.startSession(r.Context(), g.StorageID, g.Address, g.PasswordHash, sesam.SessionMeta{IP: ip.String(), UserAgent: r.UserAgent()})
+	if err != nil {
 		h.fail(w, err)
 		return
 	}
-	now := h.opts.Now()
-	hash := idHash(raw)
-	if err := h.opts.Backend.Store().CreateAccountSession(r.Context(), hash, storage.AccountSession{
-		StorageID: g.StorageID, Address: g.Address, Credential: fingerprint(g.PasswordHash), Created: now, LastSeen: now,
-	}); err != nil {
-		h.fail(w, err)
-		return
+	h.setCookie(w, token, int(MaxAge/time.Second))
+	h.writeMe(w, r, http.StatusOK, &session{id: sess.ID, userID: u.ID, mailbox: g.Mailbox})
+}
+
+// startSession opens a session for a mailbox whose password was just
+// checked. Sessions opened with another address or password end, and so
+// do the oldest beyond MaxSessions.
+func (h *Handler) startSession(ctx context.Context, storageID, address, passwordHash string, meta sesam.SessionMeta) (string, sesam.Session, sesam.User, error) {
+	fail := func(err error) (string, sesam.Session, sesam.User, error) {
+		return "", sesam.Session{}, sesam.User{}, err
 	}
-	h.setCookie(w, base64.RawURLEncoding.EncodeToString(raw), int(MaxAge/time.Second))
-	m := g.Mailbox
-	h.writeMe(w, r, http.StatusOK, &session{hash: hash, mailbox: m})
+	u, err := h.auth.UserByUsername(ctx, storageID)
+	if errors.Is(err, sesam.ErrNotFound) {
+		u, err = h.auth.CreateUser(ctx, sesam.NewUser{Username: storageID})
+		if errors.Is(err, sesam.ErrUsernameTaken) { // signed in at the same moment
+			u, err = h.auth.UserByUsername(ctx, storageID)
+		}
+	}
+	if err != nil {
+		return fail(err)
+	}
+	st := h.opts.Backend.Store()
+	cred := fingerprint(passwordHash)
+	if a, ok, err := st.AccountSignIn(ctx, storageID); err != nil {
+		return fail(err)
+	} else if !ok || a.Address != address || a.Credential != cred {
+		if _, err := h.auth.RevokeUserSessions(ctx, u.ID, ""); err != nil {
+			return fail(err)
+		}
+		if err := st.SetAccountSignIn(ctx, storage.AccountSignIn{StorageID: storageID, Address: address, Credential: cred}); err != nil {
+			return fail(err)
+		}
+	}
+	token, sess, err := h.auth.SignIn(ctx, u, meta)
+	if err != nil {
+		return fail(err)
+	}
+	// Keep the new one and the newest others up to the bound.
+	list, err := h.auth.Sessions(ctx, u.ID)
+	if err != nil {
+		return fail(err)
+	}
+	kept := 0
+	for _, o := range list {
+		if o.ID == sess.ID {
+			continue
+		}
+		if kept++; kept < MaxSessions {
+			continue
+		}
+		if err := h.auth.RevokeSession(ctx, u.ID, o.ID); err != nil && !errors.Is(err, sesam.ErrNotFound) {
+			return fail(err)
+		}
+	}
+	return token, sess, u, nil
 }
 
 // deleteSession signs out; it succeeds also without a valid session.
 func (h *Handler) deleteSession(w http.ResponseWriter, r *http.Request) {
-	if hash := sessionHash(r); hash != nil {
-		if err := h.opts.Backend.Store().DeleteAccountSession(r.Context(), hash); err != nil {
-			h.fail(w, err)
-			return
-		}
+	if err := h.auth.SignOut(r.Context(), sessionToken(r)); err != nil {
+		h.fail(w, err)
+		return
 	}
 	h.clearCookie(w)
 	w.WriteHeader(http.StatusNoContent)
@@ -633,21 +723,23 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request, s *sess
 		return
 	}
 	st := h.opts.Backend.Store()
-	// This session stays signed in: it gets the new password's
-	// fingerprint first (and back if the change fails), every other
-	// session of the mailbox ends with the change.
-	if err := st.SetAccountSessionCredential(r.Context(), s.hash, fingerprint(hash)); err != nil {
+	// This session stays signed in: the mailbox's sessions get the new
+	// password's fingerprint first (and the old one back if the change
+	// fails), every other session of the mailbox ends with the change.
+	signIn := storage.AccountSignIn{StorageID: s.mailbox.StorageID, Address: s.mailbox.Address, Credential: fingerprint(hash)}
+	if err := st.SetAccountSignIn(r.Context(), signIn); err != nil {
 		h.fail(w, err)
 		return
 	}
 	if _, err := h.opts.Backend.ApplyAccountChange(r.Context(), s.mailbox.StorageID, config.AccountChange{PasswordHash: hash}); err != nil {
-		if rerr := st.SetAccountSessionCredential(context.WithoutCancel(r.Context()), s.hash, fingerprint(s.mailbox.PasswordHash)); rerr != nil {
-			h.log.Error("mail: restore self-service session", "err", rerr)
+		signIn.Credential = fingerprint(s.mailbox.PasswordHash)
+		if rerr := st.SetAccountSignIn(context.WithoutCancel(r.Context()), signIn); rerr != nil {
+			h.log.Error("mail: restore self-service sessions", "err", rerr)
 		}
 		h.changeFailed(w, err)
 		return
 	}
-	if err := st.DeleteAccountSessions(r.Context(), s.mailbox.StorageID, s.hash); err != nil {
+	if _, err := h.auth.RevokeUserSessions(r.Context(), s.userID, s.id); err != nil {
 		h.log.Error("mail: end other self-service sessions", "err", err)
 	}
 	// The password is changed now: whatever happens to the app passwords,
