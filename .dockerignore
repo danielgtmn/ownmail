@@ -1,0 +1,13 @@
+.git
+.github
+.dockerignore
+Dockerfile
+docker-compose*.yml
+*.md
+!README.md
+bin
+dist
+data
+web/node_modules
+web/dist
+internal/webui/dist
