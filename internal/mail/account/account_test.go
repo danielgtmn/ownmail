@@ -15,6 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/danielgtmn/ablage"
+	"github.com/danielgtmn/sesam/v2"
+
 	"github.com/danielgtmn/ownmail/internal/mail/config"
 	"github.com/danielgtmn/ownmail/internal/mail/mailtest"
 	"github.com/danielgtmn/ownmail/internal/mail/server"
@@ -210,9 +213,10 @@ func TestSignIn(t *testing.T) {
 		len(v.AppPasswords) != 0 {
 		t.Fatalf("me %d %+v", code, v)
 	}
-	// Only a hash of the session id is stored.
-	if _, ok, _ := e.srv.Store().AccountSessionByHash(context.Background(), []byte(c[0].Value)); ok {
-		t.Fatal("session id stored as is")
+	// Only a hash of the session token is stored.
+	rows, err := e.srv.Store().SignInStore().Find(context.Background(), sesam.TableSessions, ablage.Query{})
+	if err != nil || len(rows) != 1 || rows[0]["id"] == c[0].Value || rows[0]["id"] != sesam.HashToken(c[0].Value) {
+		t.Fatalf("sessions %v %v", rows, err)
 	}
 
 	// Not signed in, or a made-up cookie.
@@ -518,5 +522,40 @@ func TestPasswordChangedButNotRevoked(t *testing.T) {
 	// Other answers carry no warning.
 	if rec := e.do(req{method: "GET", path: "/account/api/me", cookie: cookie}); strings.Contains(rec.Body.String(), "warning") {
 		t.Fatalf("me: %s", rec.Body)
+	}
+}
+
+// TestSessionBound: a mailbox keeps at most MaxSessions sessions; signing
+// in once more ends the oldest. Prune forgets the sign-in of a mailbox
+// that is gone.
+func TestSessionBound(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	first := e.signIn(address, password)
+	var last string
+	for range MaxSessions {
+		e.clk.add(time.Second)
+		last = e.signIn(address, password)
+	}
+	if _, code := e.me(first); code != 401 {
+		t.Fatal("the oldest session survived")
+	}
+	if _, code := e.me(last); code != 200 {
+		t.Fatal("the newest session ended")
+	}
+	st := e.srv.Store()
+	if n, _ := st.SignInStore().Count(ctx, sesam.TableSessions, ablage.All); n != MaxSessions {
+		t.Fatalf("%d sessions", n)
+	}
+	e.cfg.Mailboxes = e.cfg.Mailboxes[1:]
+	if err := e.srv.Load(ctx, e.cfg); err != nil {
+		t.Fatal(err)
+	}
+	e.h.Prune(ctx)
+	if n, _ := st.SignInStore().Count(ctx, sesam.TableUsers, ablage.All); n != 0 {
+		t.Fatalf("%d sign-in users left", n)
+	}
+	if _, ok, _ := st.AccountSignIn(ctx, idAlice); ok {
+		t.Fatal("sign-in of a deleted mailbox kept")
 	}
 }

@@ -183,7 +183,9 @@ type overlayRec struct {
 	Data string `db:"data"`
 }
 
-// sessionRec: the id is the hex SHA-256 of the session id.
+// sessionRec: a session of the self-service area from before its sign-in
+// moved to sesam; no longer used (sessions.go clears the table). The id is
+// the hex SHA-256 of the session id.
 type sessionRec struct {
 	ID         string    `db:"id,id"`
 	StorageID  string    `db:"storage_id"`
@@ -191,6 +193,15 @@ type sessionRec struct {
 	Credential string    `db:"credential"`
 	Created    time.Time `db:"created"`
 	LastSeen   time.Time `db:"last_seen"`
+}
+
+// accountSignInRec: what the self-service sessions of a mailbox were opened
+// with (sessions.go). The id is the storage id, which is also the username
+// of the mailbox's sesam user.
+type accountSignInRec struct {
+	ID         string `db:"id,id"`
+	Address    string `db:"address"`
+	Credential string `db:"credential"`
 }
 
 // davCollectionRec: ids are never reused (old ones are integers, new ones
@@ -339,6 +350,7 @@ type repos struct {
 	importMarks     *ablage.Repository[importWatermarkRec]
 	overlays        *ablage.Repository[overlayRec]
 	sessions        *ablage.Repository[sessionRec]
+	signIns         *ablage.Repository[accountSignInRec]
 	davCollections  *ablage.Repository[davCollectionRec]
 	davObjects      *ablage.Repository[davObjectRec]
 	davDeletions    *ablage.Repository[davDeletionRec]
@@ -377,6 +389,7 @@ func newRepos(st ablage.Store) (*repos, error) {
 		importMarks:    mk[importWatermarkRec](st, &err, "import_watermarks", ablage.WithUniqueIndex("storage_id", "host", "username", "folder")),
 		overlays:       mk[overlayRec](st, &err, "account_overlays"),
 		sessions:       mk[sessionRec](st, &err, "account_sessions", ablage.WithIndex("storage_id", "created")),
+		signIns:        mk[accountSignInRec](st, &err, "account_signins"),
 		davCollections: mk[davCollectionRec](st, &err, "dav_collections", ablage.WithUniqueIndex("storage_id", "kind", "name")),
 		davObjects: mk[davObjectRec](st, &err, "dav_objects", ablage.WithUniqueIndex("collection_id", "name"),
 			ablage.WithUniqueIndex("collection_id", "uid"), ablage.WithIndex("collection_id", "seq")),
@@ -432,6 +445,7 @@ func (r *repos) with(st ablage.Store) *repos {
 		importMarks:     r.importMarks.With(st),
 		overlays:        r.overlays.With(st),
 		sessions:        r.sessions.With(st),
+		signIns:         r.signIns.With(st),
 		davCollections:  r.davCollections.With(st),
 		davObjects:      r.davObjects.With(st),
 		davDeletions:    r.davDeletions.With(st),

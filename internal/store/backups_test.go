@@ -9,7 +9,7 @@ import (
 
 func TestBackupTargetsRunsAndKey(t *testing.T) {
 	eachStore(t, func(t *testing.T, s *Store) {
-		u, err := s.CreateAdmin(ctx, "alice@example.org", "h", true)
+		u, err := s.CreateAdmin(ctx, "alice@example.org", signInUser(t, s, "alice@example.org"), true)
 		if err != nil {
 			t.Fatal(err)
 		}

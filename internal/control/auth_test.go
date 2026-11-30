@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/danielgtmn/ownmail/internal/store"
 )
 
 // newPassword is a fresh password that meets the rules.
@@ -226,4 +228,111 @@ func TestAdmins(t *testing.T) {
 	}
 	wantKind(t, svc.DeleteAdmin(ctx, a, root.ID), Conflict)
 	wantKind(t, svc.DeleteAdmin(ctx, a, "missing"), NotFound)
+}
+
+// TestMoveAdminsToAuth: an admin from before sesam keeps their password,
+// their running session and their access tokens after the next start;
+// a session that had ended stays ended.
+func TestMoveAdminsToAuth(t *testing.T) {
+	ctx := context.Background()
+	svc, now := authService(t)
+	pw := newPassword()
+	hash, err := hashPassword(pw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old, err := svc.store.AddUnmovedAdmin(ctx, "old@example.org", hash)
+	if err != nil {
+		t.Fatal(err)
+	}
+	live, idle := randomString(32), randomString(32)
+	for _, o := range []store.OldSession{
+		{ID: sha256Hex(live), CreatedAt: now.Add(-24 * time.Hour), LastSeenAt: now.Add(-time.Hour), ExpiresAt: now.Add(29 * 24 * time.Hour)},
+		{ID: sha256Hex(idle), CreatedAt: now.Add(-10 * 24 * time.Hour), LastSeenAt: now.Add(-4 * 24 * time.Hour), ExpiresAt: now.Add(20 * 24 * time.Hour)},
+	} {
+		if err := svc.store.AddOldSession(ctx, old.ID, o); err != nil {
+			t.Fatal(err)
+		}
+	}
+	token := TokenPrefix + randomString(32)
+	if _, err := svc.store.CreateAdminToken(ctx, store.AdminToken{AdminID: old.ID, Name: "Script", Hash: sha256Hex(token), Access: "read"}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The next start moves the admin.
+	moved, err := New(ctx, Config{Store: svc.store, Resolver: noAddrs{}, Now: svc.now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if moved.SetupCode() != "" {
+		t.Fatal("setup offered with an admin")
+	}
+	if a, err := moved.SessionActor(ctx, live); err != nil || a.UserID != old.ID || a.Via != ViaSession {
+		t.Fatalf("running session: %+v %v", a, err)
+	}
+	_, err = moved.SessionActor(ctx, idle)
+	wantKind(t, err, Unauthenticated)
+	if a, err := moved.TokenActor(ctx, token); err != nil || a.UserID != old.ID || !a.ReadOnly {
+		t.Fatalf("token: %+v %v", a, err)
+	}
+	if _, _, err := moved.SignIn(ctx, Credentials{Email: "old@example.org", Password: pw, ClientIP: "192.0.2.1"}); err != nil {
+		t.Fatalf("old password: %v", err)
+	}
+	if un, _ := svc.store.UnmovedAdmins(ctx); len(un) != 0 {
+		t.Fatalf("still unmoved: %+v", un)
+	}
+	// Another start changes nothing.
+	again, err := New(ctx, Config{Store: svc.store, Resolver: noAddrs{}, Now: svc.now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := again.SessionActor(ctx, live); err != nil {
+		t.Fatalf("after another start: %v", err)
+	}
+}
+
+// TestSignInLimitsSurviveRestart: failed attempts are stored, so a restart
+// does not give a guessing client a fresh start.
+func TestSignInLimitsSurviveRestart(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := authService(t)
+	_, pw, _ := setUp(t, svc)
+	for range loginMaxPerName {
+		_, _, err := svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: "wrong-" + randomString(6), ClientIP: "192.0.2.3"})
+		wantKind(t, err, Unauthenticated)
+	}
+	restarted, err := New(ctx, Config{Store: svc.store, Resolver: noAddrs{}, Now: svc.now})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = restarted.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "192.0.2.3"})
+	wantKind(t, err, Throttled)
+}
+
+// TestDeleteAdminEndsSessions: a removed admin's sessions sign in nowhere.
+func TestDeleteAdminEndsSessions(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := authService(t)
+	_, _, secret := setUp(t, svc)
+	root, _ := svc.SessionActor(ctx, secret)
+	pw := newPassword()
+	second, err := svc.CreateAdmin(ctx, root, "second@example.org", pw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, other, err := svc.SignIn(ctx, Credentials{Email: "second@example.org", Password: pw, ClientIP: "192.0.2.2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.DeleteAdmin(ctx, root, second.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, err = svc.SessionActor(ctx, other)
+	wantKind(t, err, Unauthenticated)
+	_, _, err = svc.SignIn(ctx, Credentials{Email: "second@example.org", Password: pw, ClientIP: "192.0.2.2"})
+	wantKind(t, err, Unauthenticated)
+	// The address can be given to a new admin again.
+	if _, err := svc.CreateAdmin(ctx, root, "second@example.org", newPassword()); err != nil {
+		t.Fatal(err)
+	}
 }

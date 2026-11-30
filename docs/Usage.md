@@ -1061,7 +1061,9 @@ password; each administrator changes their own password with **Change
 password**. A session ends after 3 days without use and after 30 days in
 any case. Wrong passwords hold back further tries for 15 minutes: after 5
 for one address from one client, or 50 for one address from all clients
-together. A lost password is reset on the
+together; a client with many wrong tries for different addresses is
+answered "too many attempts" for further wrong ones, but a right password
+still signs in. These counts survive a restart. A lost password is reset on the
 server, see the [README](../README.md#lost-the-admin-password).
 
 Administrators can set any mailbox's password, and with it read the

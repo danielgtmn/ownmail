@@ -13,19 +13,28 @@ import (
 // that is not a pointer and is zero means "never".
 
 // adminRow is a person who manages the server. Email is unique, compared
-// after lowercasing (the store keeps it lowercased).
+// after lowercasing (the store keeps it lowercased). How the admin signs in
+// (password hash, sessions, attempt counters) lives in sesam's auth_* tables
+// in the same database; AuthUserID points at the admin's sesam user.
 type adminRow struct {
-	ID           string
-	Email        string `db:",unique"`
+	ID    string
+	Email string `db:",unique"`
+	// PasswordHash is only kept for admins from before sign-in moved to
+	// sesam, until they are moved at the next start (internal/control,
+	// moveAdminsToAuth); "" afterwards.
 	PasswordHash string
 	CreatedAt    time.Time
-	// PasswordAt is when the password was last set; sessions from before
-	// it end (a password change signs out everywhere else).
+	// PasswordAt is when the password was last set.
 	PasswordAt time.Time
+	// AuthUserID is the admin's sesam user (auth_users.id); nil until the
+	// admin was moved. While an admin points at it, the sesam user cannot
+	// be deleted (restrict): the admin goes first.
+	AuthUserID *string `db:",ref=auth_users,unique"`
 }
 
-// sessionRow is a signed-in admin. The id is the hex SHA-256 of the cookie
-// value, so the database never holds a usable session.
+// sessionRow is a session from before sign-in moved to sesam; only read to
+// move them over (signin.go). The id is the hex SHA-256 of the cookie
+// value, as in sesam's auth_sessions.
 type sessionRow struct {
 	ID        string
 	AdminID   string `db:",ref=admins,cascade,index"`
@@ -267,6 +276,9 @@ func newRepos(st ablage.Store) (repos, error) {
 	var errs []error
 	add := func(err error) { errs = append(errs, err) }
 	var err error
+	// sesam's tables (auth_*) live in the same store: admins reference
+	// auth_users, and one Migrate covers both.
+	add(declareSignIn(st))
 	r.admins, err = ablage.NewRepository[adminRow](st, "admins")
 	add(err)
 	r.sessions, err = ablage.NewRepository[sessionRow](st, "sessions")

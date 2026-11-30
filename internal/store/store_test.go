@@ -55,7 +55,7 @@ func TestReopenKeepsData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CreateAdmin(ctx, "Admin@Example.com", "hash", true); err != nil {
+	if _, err := s.CreateAdmin(ctx, "Admin@Example.com", signInUser(t, s, "admin@example.com"), true); err != nil {
 		t.Fatal(err)
 	}
 	s.Close()

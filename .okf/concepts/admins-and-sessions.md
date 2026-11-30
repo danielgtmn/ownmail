@@ -3,8 +3,11 @@ type: Core Concept
 title: Admins, sessions and the setup code
 description: "One role: signed-in admins manage everything; cookie sessions with lifetimes and sign-in limits; the first admin needs the one-time setup code from the log."
 tags: [auth, admins, sessions, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
 sources:
+  - id: signin-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/signin.go
+    title: internal/control/signin.go (sesam, limits, moving admins over)
   - id: auth-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/auth.go
     title: internal/control/auth.go
@@ -35,9 +38,19 @@ through the admin API.[^actor-go] See
 
 # Admins
 
-`admins` rows hold the e-mail address (lowercased, unique), an argon2id
-hash (`internal/passwd`) and `PasswordAt`; sessions from before a password
-change end. The last admin cannot be deleted.[^repos-go] [^auth-go]
+`admins` rows hold the e-mail address (lowercased, unique), `PasswordAt`
+and `auth_user_id`, the admin's user in
+[sesam](https://github.com/danielgtmn/sesam), which keeps the argon2id
+password hash, the sessions and the failed-attempt counters in its `auth_*`
+tables of `ownmail.db`. A password change ends the admin's other sessions.
+The last admin cannot be deleted; removing an admin removes their sesam
+user and with it their sessions. See
+[Sign-in with sesam](/decisions/sesam-sign-in.md).[^repos-go] [^auth-go] [^signin-go]
+
+Admins from before sesam are moved at start: the hash is imported as it
+is, running sessions are copied (sesam stores the same SHA-256 of the same
+cookie value), access tokens stay; `admins.password_hash` and the old
+`sessions` table are then unused.[^signin-go]
 
 # First run
 
@@ -50,10 +63,10 @@ logged on purpose: whoever reads the log runs the server anyway.[^auth-go]
 
 # Sessions
 
-* The session id stored is the hex SHA-256 of the cookie value, so the
-  database never holds a usable session.[^repos-go]
+* sesam stores the hex SHA-256 of the cookie value, so the database never
+  holds a usable session.[^signin-go]
 * Idle timeout 3 days, lifetime 30 days; last use written at most once a
-  minute; ended sessions removed hourly.[^auth-go]
+  minute; ended sessions and old counters removed hourly.[^auth-go]
 * Cookie `__Host-ownmail_session` (Secure, `Path=/`, no Domain) unless the
   request is for `localhost`/a loopback address or `-insecure-http` is set,
   then `ownmail_session`.[^api-go] [^commit-sessions]
@@ -62,13 +75,17 @@ logged on purpose: whoever reads the log runs the server anyway.[^auth-go]
 
 # Sign-in limits
 
-Failed attempts within 15 minutes, counted three ways: per address and
+Failed attempts within a 15-minute window (starting at the first failure),
+counted three ways in sesam's stored counters, so they survive a restart: per address and
 client (5), per address over all clients (50), per client over all
 addresses (20). The per-client limit only turns wrong attempts into "too
 many attempts"; a correct password still signs in, so a shared client
-address cannot lock everyone out. At most 8 password checks run at once; an
-unknown address is checked against a dummy hash so it takes as long as a
-wrong password.[^auth-go] [^commit-sessions]
+address cannot lock everyone out. The per-address count is the one of
+sesam's password plugin (and starts over on a correct password); the other
+two are OwnMail's own, because sesam's per-client limit would refuse a
+correct password too. At most 8 password checks run at once; an unknown
+address is checked against a dummy hash so it takes as long as a wrong
+password.[^auth-go] [^signin-go] [^commit-sessions]
 
 # Local recovery
 
@@ -76,6 +93,7 @@ wrong password.[^auth-go] [^commit-sessions]
 and ends every session of that admin. It works on the data directory, never
 over the network.[^admin-go]
 
+[^signin-go]: internal/control/signin.go (sesam, limits, moving admins over)
 [^actor-go]: internal/control/actor.go
 [^repos-go]: internal/store/repos.go (adminRow, sessionRow)
 [^auth-go]: internal/control/auth.go

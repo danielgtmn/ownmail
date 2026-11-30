@@ -27,6 +27,7 @@ algorithm again would only add risk:
 | `golang.org/x/crypto/acme/autocert`, `golang.org/x/net/publicsuffix` | the mail server's certificate; organisational domain for DMARC |
 | `github.com/danielgtmn/ablage`, `modernc.org/sqlite` | the databases |
 | `github.com/danielgtmn/panzerschrank` | sealing secrets in the database |
+| `github.com/danielgtmn/sesam` | sign-in in the browser: the administrators' passwords, sessions and attempt limits, and the sessions of the mailbox area |
 
 Everything that decides what happens to mail (who may receive and send,
 forwarding, queueing, retries, bounces, filtering, limits) is OwnMail's own
@@ -127,7 +128,9 @@ short.
 
 **OwnMail's database** `<data>/ownmail.db` (ablage repositories,
 `internal/store/repos.go`; ablage only adds tables, fields and indexes,
-and there are no joins): administrators and their sessions, mail domains,
+and there are no joins): administrators (their passwords, sessions and
+failed sign-in counts in [sesam](https://github.com/danielgtmn/sesam)'s
+`auth_*` tables of the same database), access tokens, mail domains,
 DKIM keys (sealed with `<data>/secret.key`), mailboxes (random 128-bit
 `storage_id`, never reused, password hash, quota, send limits, kind,
 display name, app password records), forwarding addresses (`*` is the

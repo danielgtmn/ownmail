@@ -21,7 +21,7 @@ func (s *Server) sessionRoutes(mux *http.ServeMux) {
 }
 
 func (s *Server) credentials(r *http.Request, email, password string) control.Credentials {
-	return control.Credentials{Email: email, Password: password, ClientIP: s.ClientIP(r)}
+	return control.Credentials{Email: email, Password: password, ClientIP: s.ClientIP(r), UserAgent: r.UserAgent()}
 }
 
 // setupState tells whether the first-run setup is needed.
