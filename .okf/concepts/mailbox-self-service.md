@@ -3,7 +3,7 @@ type: Core Concept
 title: Mailbox self-service, app passwords and AI access
 description: Mailbox owners never use the admin API; the mail service authenticates them itself for their account, DAV and MCP, and reports their changes back as events.
 tags: [mail, self-service, app-passwords, mcp, oauth]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
 sources:
   - id: actor-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
@@ -46,8 +46,12 @@ service.[^actor-go]
 in with its address and **main** password (never an app password) and
 manages its password, display name, app passwords, the
 app-passwords-only switch, delegation and connected AI programs. Sessions
-live in `mail.db` (30 minutes idle, 12 hours at most) and end as soon as the
-mailbox is gone or its password changed.[^account-go]
+are kept by sesam in `mail.db` (the mailbox is the sesam user named by its
+storage id; 30 minutes idle, 12 hours at most, 20 per mailbox) and end as
+soon as the mailbox is gone or its address or password changed
+(`account_signins`). The mail service checks the password itself, against
+the pushed configuration. Sessions from before sesam ended once. See
+[Sign-in with sesam](/decisions/sesam-sign-in.md).[^account-go]
 
 Changes are applied by the mail service at once and reported to the control
 plane as **events** carrying hashes and MACs, never a password. The control

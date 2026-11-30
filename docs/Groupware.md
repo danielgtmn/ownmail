@@ -101,9 +101,13 @@ and talks only to this API, never to the administration's `/api/`.
   way round. The client address comes from `X-Forwarded-For`, which
   `ownmail serve` sets to exactly the address the trusted proxies
   (`-trusted-proxies`) report.
-- **Sessions** in `mail.db`: SHA-256 of a 256-bit id, the storage id, the
-  address and a fingerprint of the password hash at sign-in; at most 20
-  per mailbox. The cookie `__Host-ownpanel_mailbox` is `Secure`,
+- **Sessions** in `mail.db`, kept by
+  [sesam](https://github.com/danielgtmn/sesam) in its `auth_*` tables:
+  only the SHA-256 of a 256-bit token is stored; the mailbox is the sesam
+  user named by its storage id, and `account_signins` holds the address
+  and a fingerprint of the password hash the sessions were opened with;
+  at most 20 per mailbox. The password itself is checked by the mail
+  service against the configuration, as for mail programs. The cookie `__Host-ownpanel_mailbox` is `Secure`,
   `HttpOnly`, `SameSite=Strict`. Every request checks the session against
   the current configuration, so a password reset, a change on another
   device, a deleted mailbox or one made shared ends it at once. Idle 30
