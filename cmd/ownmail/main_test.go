@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/danielgtmn/ownmail/internal/api"
+	"github.com/danielgtmn/ownmail/internal/control"
 )
 
 func TestFlagsFromEnvironment(t *testing.T) {
@@ -69,6 +70,37 @@ func TestForwardedFor(t *testing.T) {
 		h.ServeHTTP(httptest.NewRecorder(), r)
 		if len(got) != 1 || got[0] != c.want {
 			t.Errorf("%s %q: %v", c.remote, c.xff, got)
+		}
+	}
+}
+
+// TestRouting: the mail service's paths win over the web interface, which
+// gets everything else (the administration below /admin, the mailbox
+// users' area elsewhere).
+func TestRouting(t *testing.T) {
+	answer := func(name string) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(name)) })
+	}
+	h := handler(&api.Server{}, &control.Service{}, answer("mailweb"), answer("ui"))
+	for path, want := range map[string]string{
+		"/account/api/me":      "mailweb",
+		"/account/api/session": "mailweb",
+		"/dav":                 "mailweb",
+		"/dav/calendars/x":     "mailweb",
+		"/.well-known/caldav":  "mailweb",
+		"/.well-known/carddav": "mailweb",
+		"/mcp":                 "mailweb",
+		"/oauth/authorize":     "mailweb",
+		"/.well-known/oauth-authorization-server": "mailweb",
+		"/":         "ui",
+		"/admin":    "ui",
+		"/admin/x":  "ui",
+		"/settings": "ui",
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "https://mail.example.com"+path, nil))
+		if rec.Body.String() != want {
+			t.Errorf("%s: %q, want %q", path, rec.Body, want)
 		}
 	}
 }

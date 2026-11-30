@@ -21,7 +21,8 @@ var mailWebPaths = append([]string{"/account/api/", "/dav", "/dav/", "/.well-kno
 //	/account/api/, /dav, /mcp, ...    the mail service's web handler
 //	/.well-known/acme-challenge/...   the mail host's certificate (HTTP-01)
 //	autoconfig and autodiscover paths settings for mail programs
-//	everything else                   the web interface
+//	/admin, /admin/...                the administration (web interface)
+//	everything else                   mailbox users' own area (web interface)
 func handler(apiSrv *api.Server, svc *control.Service, mailWeb, ui http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiSrv.Handler())
