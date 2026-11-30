@@ -130,6 +130,10 @@ the rest) are listed in the [README](../README.md#flags).
      about mail problems (see [Forwarding](#forwarding)).
    - **Spam checks** (see [Spam checks](#spam-checks)).
 
+   A single value is changed right where it is shown (**Change**, then
+   **Save**, or Escape to leave it as it was); the spam checks are a form
+   on the page with their own **Save spam checks**.
+
    The mail server's certificate comes from Let's Encrypt by default
    (`-tls acme`), once the name points at the server and the web server in
    front passes port 80's challenges on; the deployment pages describe it.

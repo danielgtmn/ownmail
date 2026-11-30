@@ -1,6 +1,5 @@
 import { confirm } from '@ui-sdk/react/alert-dialog'
 import { Button } from '@ui-sdk/react/button'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import {
@@ -13,7 +12,7 @@ import {
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { Textarea } from '@ui-sdk/react/textarea'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
 import { AREA } from '../../shared/areas/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
@@ -32,8 +31,9 @@ import {
   validateMailHost,
   type ServerSettings,
 } from '../../shared/settings/index.ts'
-import { ErrorState, FormDialog, LoadingState, PageHeader, PageTabs, Section } from '../../shared/ui/index.ts'
+import { ErrorState, LoadingState, PageHeader, PageTabs, Section } from '../../shared/ui/index.ts'
 import type { ModuleProps } from '../types.ts'
+import { cancelOnEscape } from './inline.ts'
 import { UpdatesSection } from './UpdatesPage.tsx'
 import {
   JUNK_MAX,
@@ -41,7 +41,6 @@ import {
   MAX_LISTS,
   spamChange,
   spamDraft,
-  spamSummary,
   validateSpamDraft,
   type ListMode,
   type SpamDraft,
@@ -49,13 +48,13 @@ import {
 } from './spamChecks.ts'
 
 type FormProps = { settings: ServerSettings; onSaved: (settings: ServerSettings) => void }
-type DialogFormProps = FormProps & { onDone: () => void }
+type RowFormProps = FormProps & { onDone: () => void }
 
 const HOST_LABEL = 'Name of the mail server'
 const ADDRESSES_LABEL = 'Addresses of the server'
 const CERTIFICATE_LABEL = 'E-mail for certificate notices'
 
-function MailHostForm({ settings, onSaved, onDone }: DialogFormProps) {
+function MailHostForm({ settings, onSaved, onDone }: RowFormProps) {
   const [draft, setDraft] = useState(settings.mail_host)
   const [error, setError] = useState<string | null>(null)
   const saveMailHost = useMutation({ mutationFn: saveSettings })
@@ -94,9 +93,9 @@ function MailHostForm({ settings, onSaved, onDone }: DialogFormProps) {
   }
 
   return (
-    <form className="form" onSubmit={(event: FormEvent) => event.preventDefault()} noValidate>
+    <form className="form setting-form" onSubmit={(event: FormEvent) => event.preventDefault()} onKeyDown={cancelOnEscape(onDone)} noValidate>
       <Field invalid={error ? true : undefined}>
-        <FieldLabel>{HOST_LABEL}</FieldLabel>
+        <FieldLabel className="visually-hidden">{HOST_LABEL}</FieldLabel>
         <Input
           value={draft}
           placeholder="mail.example.com"
@@ -113,7 +112,7 @@ function MailHostForm({ settings, onSaved, onDone }: DialogFormProps) {
         {error ? <FieldError match>{error}</FieldError> : null}
       </Field>
       <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
+        <Button onClick={onDone}>Cancel</Button>
         <Button type="submit" data-variant="solid" pendingAnnouncement="Saving" onClick={save}>
           Save name
         </Button>
@@ -122,7 +121,7 @@ function MailHostForm({ settings, onSaved, onDone }: DialogFormProps) {
   )
 }
 
-function PostmasterForm({ settings, onSaved, onDone }: DialogFormProps) {
+function PostmasterForm({ settings, onSaved, onDone }: RowFormProps) {
   const [draft, setDraft] = useState(settings.postmaster_address)
   const [error, setError] = useState<string | null>(null)
   const savePostmaster = useMutation({ mutationFn: saveSettings })
@@ -150,9 +149,9 @@ function PostmasterForm({ settings, onSaved, onDone }: DialogFormProps) {
   }
 
   return (
-    <form className="form" onSubmit={(event: FormEvent) => event.preventDefault()} noValidate>
+    <form className="form setting-form" onSubmit={(event: FormEvent) => event.preventDefault()} onKeyDown={cancelOnEscape(onDone)} noValidate>
       <Field invalid={error ? true : undefined}>
-        <FieldLabel>Postmaster address</FieldLabel>
+        <FieldLabel className="visually-hidden">Postmaster address</FieldLabel>
         <Input
           type="email"
           value={draft}
@@ -168,7 +167,7 @@ function PostmasterForm({ settings, onSaved, onDone }: DialogFormProps) {
         {error ? <FieldError match>{error}</FieldError> : null}
       </Field>
       <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
+        <Button onClick={onDone}>Cancel</Button>
         <Button type="submit" data-variant="solid" pendingAnnouncement="Saving" onClick={save}>
           Save address
         </Button>
@@ -177,7 +176,9 @@ function PostmasterForm({ settings, onSaved, onDone }: DialogFormProps) {
   )
 }
 
-function SpamChecksForm({ settings, onSaved, onDone }: DialogFormProps) {
+// Always open on the page: four settings that belong together, saved at once. The page gives it a new key
+// whenever the saved settings change, so it starts again from them.
+function SpamChecksForm({ settings, onSaved }: FormProps) {
   const [draft, setDraft] = useState<SpamDraft>(() => spamDraft(settings))
   const [errors, setErrors] = useState<SpamErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -191,21 +192,23 @@ function SpamChecksForm({ settings, onSaved, onDone }: DialogFormProps) {
     setFormError(null)
   }
 
+  function undo() {
+    setDraft(spamDraft(settings))
+    setErrors({})
+    setFormError(null)
+  }
+
   async function save() {
     const problems = validateSpamDraft(draft)
     if (problems.lists || problems.junkScore) {
       setErrors(problems)
       return
     }
-    if (unchanged) {
-      onDone()
-      return
-    }
+    if (unchanged) return
     try {
       const result = await saveSpamChecks.mutateAsync(change)
       onSaved(result.settings)
       announceSaved(result, 'Saved the spam checks.')
-      onDone()
     } catch (caught) {
       setFormError(errorMessage(caught))
     }
@@ -307,8 +310,8 @@ function SpamChecksForm({ settings, onSaved, onDone }: DialogFormProps) {
         </Field>
       ) : null}
       <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
-        <Button type="submit" data-variant="solid" pendingAnnouncement="Saving" onClick={save}>
+        {unchanged ? null : <Button onClick={undo}>Undo changes</Button>}
+        <Button type="submit" data-variant="solid" disabled={unchanged} pendingAnnouncement="Saving" onClick={save}>
           Save spam checks
         </Button>
       </div>
@@ -318,42 +321,46 @@ function SpamChecksForm({ settings, onSaved, onDone }: DialogFormProps) {
 
 type RowProps = {
   label: string
-  // Given when the dialog is also opened from outside, like a link to Settings.
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
+  // Given when editing is also started from outside, like a link to Settings.
+  editing?: boolean
+  onEditingChange?: (editing: boolean) => void
   description: string
   locked?: boolean
-  dialog: { title: string; description: string }
   children: ReactNode
   form: (onDone: () => void) => ReactNode
 }
 
-/** One setting: its current value on the page, changed in a dialog. */
-function SettingRow({ label, description, locked, dialog, children, form, ...control }: RowProps) {
-  const [ownOpen, setOwnOpen] = useState(false)
-  const open = control.open ?? ownOpen
-  const setOpen = control.onOpenChange ?? setOwnOpen
+/** One setting: its current value on the page, changed right there in place of the value. */
+function SettingRow({ label, description, locked, children, form, ...control }: RowProps) {
+  const [ownEditing, setOwnEditing] = useState(false)
+  const editing = (control.editing ?? ownEditing) && !locked
+  const setEditing = control.onEditingChange ?? setOwnEditing
+  const change = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(editing)
+  useEffect(() => {
+    // Back from the form, the focus returns to the row's button instead of the start of the page.
+    if (wasEditing.current && !editing) change.current?.focus()
+    wasEditing.current = editing
+  }, [editing])
   return (
-    <li className="mail-setting">
+    <li className="mail-setting" data-editing={editing ? '' : undefined}>
       <div className="mail-setting-main">
         <h3>{label}</h3>
-        <div className="mail-setting-value">{children}</div>
+        {editing ? null : <div className="mail-setting-value">{children}</div>}
         <p className="muted">{locked ? `${LOCKED_NOTE}, so it can't be changed here.` : description}</p>
+        {editing ? form(() => setEditing(false)) : null}
       </div>
-      {locked ? null : (
-        <Button onClick={() => setOpen(true)}>
+      {locked || editing ? null : (
+        <Button ref={change} onClick={() => setEditing(true)}>
           Change<span className="visually-hidden"> {label.toLowerCase()}</span>
         </Button>
       )}
-      <FormDialog open={open} onOpenChange={setOpen} title={dialog.title} description={dialog.description}>
-        {form(() => setOpen(false))}
-      </FormDialog>
     </li>
   )
 }
 
 // One address per line; the addresses the server found itself are offered when none are saved.
-function AddressesForm({ settings, onSaved, onDone }: DialogFormProps) {
+function AddressesForm({ settings, onSaved, onDone }: RowFormProps) {
   const suggested = settings.detected_ips.filter((detected) => detected.public).map((detected) => detected.ip)
   const [draft, setDraft] = useState((settings.server_ips.length > 0 ? settings.server_ips : suggested).join('\n'))
   const [error, setError] = useState<string | null>(null)
@@ -381,9 +388,9 @@ function AddressesForm({ settings, onSaved, onDone }: DialogFormProps) {
   }
 
   return (
-    <form className="form" onSubmit={(event: FormEvent) => event.preventDefault()} noValidate>
+    <form className="form setting-form" onSubmit={(event: FormEvent) => event.preventDefault()} onKeyDown={cancelOnEscape(onDone)} noValidate>
       <Field invalid={error ? true : undefined}>
-        <FieldLabel>{ADDRESSES_LABEL}</FieldLabel>
+        <FieldLabel className="visually-hidden">{ADDRESSES_LABEL}</FieldLabel>
         <Textarea
           value={draft}
           rows={3}
@@ -409,7 +416,7 @@ function AddressesForm({ settings, onSaved, onDone }: DialogFormProps) {
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
+        <Button onClick={onDone}>Cancel</Button>
         <Button type="submit" data-variant="solid" pendingAnnouncement="Saving" onClick={save}>
           Save addresses
         </Button>
@@ -418,7 +425,7 @@ function AddressesForm({ settings, onSaved, onDone }: DialogFormProps) {
   )
 }
 
-function CertificateEmailForm({ settings, onSaved, onDone }: DialogFormProps) {
+function CertificateEmailForm({ settings, onSaved, onDone }: RowFormProps) {
   const [draft, setDraft] = useState(settings.acme_email)
   const [error, setError] = useState<string | null>(null)
   const saveEmail = useMutation({ mutationFn: saveSettings })
@@ -445,9 +452,9 @@ function CertificateEmailForm({ settings, onSaved, onDone }: DialogFormProps) {
   }
 
   return (
-    <form className="form" onSubmit={(event: FormEvent) => event.preventDefault()} noValidate>
+    <form className="form setting-form" onSubmit={(event: FormEvent) => event.preventDefault()} onKeyDown={cancelOnEscape(onDone)} noValidate>
       <Field invalid={error ? true : undefined}>
-        <FieldLabel>{CERTIFICATE_LABEL}</FieldLabel>
+        <FieldLabel className="visually-hidden">{CERTIFICATE_LABEL}</FieldLabel>
         <Input
           type="email"
           value={draft}
@@ -463,7 +470,7 @@ function CertificateEmailForm({ settings, onSaved, onDone }: DialogFormProps) {
         {error ? <FieldError match>{error}</FieldError> : null}
       </Field>
       <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
+        <Button onClick={onDone}>Cancel</Button>
         <Button type="submit" data-variant="solid" pendingAnnouncement="Saving" onClick={save}>
           Save e-mail
         </Button>
@@ -480,12 +487,12 @@ const CERTIFICATE_TEXT: Record<string, string> = {
 
 function SettingsForms({ settings, onSaved }: FormProps) {
   const wanted = useSearchParams().get('edit')
-  const [nameOpen, setNameOpen] = useState(false)
-  // A link from another page (?edit=name) opens the dialog that names the mail server.
+  const [nameEditing, setNameEditing] = useState(false)
+  // A link from another page (?edit=name) opens the field that names the mail server.
   const [seen, setSeen] = useState<string | null>(null)
   if (wanted !== seen) {
     setSeen(wanted)
-    if (wanted === 'name' && !settings.mail_host_locked) setNameOpen(true)
+    if (wanted === 'name' && !settings.mail_host_locked) setNameEditing(true)
   }
   useEffect(() => {
     if (wanted) clearQuery()
@@ -499,12 +506,8 @@ function SettingsForms({ settings, onSaved }: FormProps) {
             label={HOST_LABEL}
             description="Mail programs connect to this name, and the mail records of your domains point to it."
             locked={settings.mail_host_locked}
-            open={nameOpen}
-            onOpenChange={setNameOpen}
-            dialog={{
-              title: HOST_LABEL,
-              description: 'Mail programs connect to this name, and the mail records of your domains point to it.',
-            }}
+            editing={nameEditing}
+            onEditingChange={setNameEditing}
             form={(onDone) => <MailHostForm settings={settings} onSaved={onSaved} onDone={onDone} />}
           >
             {settings.mail_host ? <code>{settings.mail_host}</code> : <span>Not set yet. No domain receives mail until it is.</span>}
@@ -513,10 +516,6 @@ function SettingsForms({ settings, onSaved }: FormProps) {
             label={ADDRESSES_LABEL}
             description="The name of the mail server points to these. They also appear in the records your domains need."
             locked={settings.server_ips_locked}
-            dialog={{
-              title: ADDRESSES_LABEL,
-              description: 'The public addresses the name of the mail server should point to.',
-            }}
             form={(onDone) => <AddressesForm settings={settings} onSaved={onSaved} onDone={onDone} />}
           >
             {settings.server_ips.length > 0 ? (
@@ -528,10 +527,6 @@ function SettingsForms({ settings, onSaved }: FormProps) {
           <SettingRow
             label="Postmaster address"
             description="Other mail servers send reports about problems to postmaster@ and abuse@; they go on to this address."
-            dialog={{
-              title: 'Postmaster address',
-              description: 'Receives mail to postmaster@ and abuse@ of the mail server, where other mail servers report problems.',
-            }}
             form={(onDone) => <PostmasterForm settings={settings} onSaved={onSaved} onDone={onDone} />}
           >
             {settings.postmaster_address ? <span>{settings.postmaster_address}</span> : <span>Not set</span>}
@@ -539,16 +534,7 @@ function SettingsForms({ settings, onSaved }: FormProps) {
         </ul>
       </Section>
       <Section title="Spam checks" description="How incoming mail is checked before it reaches a mailbox.">
-        <ul className="mail-settings" aria-label="Spam checks">
-          <SettingRow
-            label="Spam checks"
-            description="Lists of known spam senders, when mail goes to Junk, and holding back first mail from unknown servers."
-            dialog={{ title: 'Spam checks', description: 'How incoming mail is checked before it reaches a mailbox.' }}
-            form={(onDone) => <SpamChecksForm settings={settings} onSaved={onSaved} onDone={onDone} />}
-          >
-            <span>{spamSummary(settings)}</span>
-          </SettingRow>
-        </ul>
+        <SpamChecksForm key={JSON.stringify(spamDraft(settings))} settings={settings} onSaved={onSaved} />
       </Section>
       <Section title="Certificate" description="Keeps connections of mail programs and other mail servers private.">
         <ul className="mail-settings" aria-label="Certificate">
@@ -564,10 +550,6 @@ function SettingsForms({ settings, onSaved }: FormProps) {
               label={CERTIFICATE_LABEL}
               description="The service that issues the certificate may write to this address, for example before it expires."
               locked={settings.acme_email_locked}
-              dialog={{
-                title: CERTIFICATE_LABEL,
-                description: 'The service that issues the certificate may write to this address about it.',
-              }}
               form={(onDone) => <CertificateEmailForm settings={settings} onSaved={onSaved} onDone={onDone} />}
             >
               {settings.acme_email ? <span>{settings.acme_email}</span> : <span>Not set</span>}

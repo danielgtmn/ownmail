@@ -109,11 +109,13 @@ On Coolify:
    **deploy**.
 2. Open the OwnMail resource → Webhooks: copy the **Deploy Webhook** address
    (`https://<coolify>/api/v1/deploy?uuid=…&force=false`).
-3. In OwnMail, Settings → Updates → How this server updates → Change →
-   **Deploy hook**: paste the address and the token, save.
+3. In OwnMail, Settings → Updates → How this server updates: choose
+   **Deploy hook**, paste the address and the token, save.
 
-The token is stored sealed with the server's secret key and never shown
-again; it does not appear in logs or the activity log. The page says
+The page never shows the saved address again, only where it goes (for
+example `https://coolify.example.com`), since some platforms put a secret
+into it; leave the field empty to keep it, or enter a new one. The token is
+stored sealed with the server's secret key and never shown again; it does not appear in logs or the activity log. The page says
 "Waiting" until the new version runs, then "Updated". The hook does not
 check releases itself: it redeploys whatever the moving tag names, which is
 the newest release.
