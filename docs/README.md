@@ -12,6 +12,8 @@
 - [Backups.md](Backups.md): backups to a Storage Box, SFTP, S3-compatible
   storage or a folder, leaving mailboxes out, restoring a mailbox or the
   whole server, moving mail over from ownpanel, the format.
+- [Releases.md](Releases.md): versions, image tags, which version runs,
+  and how releases are made.
 - [Groupware.md](Groupware.md): shared mailboxes, calendars and contacts,
   scheduling, rooms, and access for AI programs, in detail.
 

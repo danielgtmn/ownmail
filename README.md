@@ -27,8 +27,9 @@ One binary, one process. Ways to run it, simplest first:
   `docker compose logs ownmail | grep setup_code`. Step by step, with
   ports, reverse DNS and certificates: [docs/Docker.md](docs/Docker.md).
 - **`docker run` behind your own reverse proxy:** the image
-  `ghcr.io/danielgtmn/ownmail` (`edge` from `main`, `X.Y.Z`/`X.Y`/`latest`
-  from releases; `linux/amd64` and `linux/arm64`), see
+  `ghcr.io/danielgtmn/ownmail` (`X.Y.Z`/`X.Y`/`X`/`latest` from releases,
+  `edge` from `main`; `linux/amd64` and `linux/arm64`; see
+  [docs/Releases.md](docs/Releases.md)), see
   [docs/Docker.md](docs/Docker.md#behind-your-own-reverse-proxy).
 - **systemd** on a server without containers:
   [`deploy/ownmail.service`](deploy/ownmail.service), see

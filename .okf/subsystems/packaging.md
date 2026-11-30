@@ -4,7 +4,7 @@ title: Packaging and deployment
 description: One image and one binary; the generic Docker Compose setup with Caddy in front, systemd, and Coolify as one option.
 resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
 tags: [packaging, docker, systemd, coolify, deployment]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T15:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
 sources:
   - id: dockerfile
     resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
@@ -40,9 +40,11 @@ sources:
 
 # The image
 
-`ghcr.io/danielgtmn/ownmail`: `edge` from `main`, `X.Y.Z`, `X.Y` and
-`latest` from version tags (no `latest`/`X.Y` for pre-releases), for
-`linux/amd64` and `linux/arm64`.[^image-yml] Multi-stage: the web app is
+`ghcr.io/danielgtmn/ownmail`: `X.Y.Z`, `X.Y`, `X` and `latest` from a
+release (made by hand, see [Releases by hand](/decisions/releases-by-hand.md);
+pre-releases only their own tag), `edge` from `main`, for `linux/amd64` and
+`linux/arm64`. The binary carries its version (`-X main.version`):
+`X.Y.Z`, `edge-<commit>` or `dev`.[^image-yml] Multi-stage: the web app is
 built when `web/package.json` exists, the Go binary is cross-compiled with
 `CGO_ENABLED=0` (plus `-tags webui` with a web build), the runtime is
 Alpine pinned by digest, user 10001, `VOLUME /data`, a health check on

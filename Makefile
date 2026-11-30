@@ -4,9 +4,13 @@
 web:
 	@bash -c 'export NVM_DIR="$$HOME/.nvm"; [ -s "$$NVM_DIR/nvm.sh" ] && . "$$NVM_DIR/nvm.sh"; cd web && { [ -d node_modules ] || npm ci; } && npm run build'
 
-# The binary with the web interface built in.
+# The binary with the web interface built in. VERSION is what
+# "ownmail version" and the administration show; releases are built as X.Y.Z
+# by .github/workflows/release.yml, anything else counts as a development
+# build.
+VERSION ?= dev
 build: web
-	go build -tags webui -o bin/ownmail ./cmd/ownmail
+	go build -tags webui -ldflags "-X main.version=$(VERSION)" -o bin/ownmail ./cmd/ownmail
 
 test:
 	go vet ./... && go test ./...

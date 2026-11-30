@@ -11,8 +11,9 @@ starts two containers:
   mail server's name, with a certificate from Let's Encrypt, and redirects
   port 80 to it.
 
-The image is `ghcr.io/danielgtmn/ownmail`: `edge` follows `main`, `X.Y.Z`,
-`X.Y` and `latest` are releases, for `linux/amd64` and `linux/arm64`.
+The image is `ghcr.io/danielgtmn/ownmail`: `X.Y.Z`, `X.Y`, `X` and
+`latest` are releases, `edge` follows `main` (see
+[Releases.md](Releases.md)), for `linux/amd64` and `linux/arm64`.
 
 Already running a reverse proxy? See [Behind your own reverse
 proxy](#behind-your-own-reverse-proxy). On Coolify, see

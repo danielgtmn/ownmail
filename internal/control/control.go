@@ -91,6 +91,9 @@ type Config struct {
 	// BackupCacheDir keeps the cache of backups (which files are on a
 	// target already); "" means <DataDir>/backup-cache.
 	BackupCacheDir string
+	// Version is the version the binary was built as (main.version); ""
+	// means "dev".
+	Version string
 }
 
 // Service owns every operation of OwnMail.
@@ -99,6 +102,7 @@ type Service struct {
 	secrets *panzerschrank.Box
 	now     func() time.Time
 	opts    options
+	version string
 
 	resolver dns.Resolver
 	mx       dns.MXResolver
@@ -182,6 +186,10 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		certs:          newMailCerts(cfg.TLSDir, cfg.TLSMode, cfg.TLSCertFile, cfg.TLSKeyFile),
 		unhealthyRetry: 2 * time.Second,
 		backups:        newBackups(cfg.DataDir, cfg.BackupCacheDir),
+		version:        cfg.Version,
+	}
+	if s.version == "" {
+		s.version = "dev"
 	}
 	if s.now == nil {
 		s.now = time.Now

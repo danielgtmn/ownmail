@@ -28,6 +28,7 @@ and pushes the complete configuration to the mail service through
 
 ```
 cmd/ownmail/          entry point: serve, version, admin reset-password, backup, backup-target, restore; flags with OWNMAIL_* env
+scripts/              release version and notes from Conventional Commits (next-version.sh, commit-type.sh)
 internal/control/     the single place where operations and permission checks live
 internal/api/         the administration HTTP API, one file per area (routes as ownpanel's /api/mail/...)
 internal/mcp/         the administration for AI programs at /api/mcp (tools on top of internal/control, access tokens)
@@ -99,6 +100,8 @@ go test -race ./...            # what CI runs
 cd web && npm ci && npm run lint && npm test -- --run && npm run build
 make build                     # web build, then bin/ownmail with -tags webui
 uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict  # the .okf bundle (Python 3.11+, uv)
+scripts/commit-type_test.sh && scripts/next-version_test.sh  # the release scripts
+scripts/next-version.sh notes.md   # the next version and its notes (what a release would publish)
 ```
 
 Node comes from nvm on the maintainer's machine: load it first
@@ -139,5 +142,9 @@ the code disagree, the code and this file win; fix the bundle.
 ## Git
 
 - `main` is protected: pull requests only, merged with a merge commit.
-- Conventional Commits for every commit and PR title.
+- Conventional Commits for every commit and PR title (the `commits` check
+  enforces it); release versions are computed from them.
+- Releases are made by hand: the `release` workflow from `main`
+  (`dry-run` first). Never push a `v*` tag or publish a release yourself;
+  the maintainer decides when a version goes out (docs/Releases.md).
 - Done means tested end to end; say explicitly what could not be tested.
