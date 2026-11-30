@@ -107,15 +107,18 @@ type req struct {
 	headers            map[string]string
 	remote             string
 	tls                bool
-	host               string // Host header; "" means example.com
+	host               string // Host header; "" means localhost
 }
 
 func (e *env) do(r req) *httptest.ResponseRecorder {
 	e.t.Helper()
 	hr := httptest.NewRequest(r.method, r.path, strings.NewReader(r.body))
+	if r.host == "" {
+		r.host = "localhost"
+	}
 	if r.cookie != "" {
 		name := SessionCookie
-		if r.tls || r.headers["X-Forwarded-Proto"] == "https" {
+		if r.tls || r.headers["X-Forwarded-Proto"] == "https" || !localHost(r.host) {
 			name = SecureSessionCookie
 		}
 		hr.AddCookie(&http.Cookie{Name: name, Value: r.cookie})
@@ -355,3 +358,52 @@ func TestSettingsRoutes(t *testing.T) {
 
 var _ control.MailService = (*fakeMailService)(nil)
 var _ = config.Config{}
+
+// TestCookieBehindProxy: plain HTTP to a real name means a reverse proxy
+// terminates HTTPS in front, trusted or not: the cookie is secure anyway.
+// Only localhost, loopback addresses or -insecure-http get a plain one.
+func TestCookieBehindProxy(t *testing.T) {
+	e := newEnv(t, nil)
+	pw := newPassword()
+	body := jsonOf("code", e.svc.SetupCode(), "email", "a@example.org", "password", pw)
+	// The proxy is not trusted: its X-Forwarded-Proto is not believed, but
+	// the cookie is secure all the same.
+	rec := e.do(req{method: "POST", path: "/api/setup", body: body, host: "mail.example.com", remote: "10.0.0.1:1",
+		headers: map[string]string{"X-Forwarded-Proto": "https", "X-Forwarded-For": "198.51.100.1"}})
+	wantStatus(t, rec, 201, "")
+	c := rec.Result().Cookies()[0]
+	if c.Name != SecureSessionCookie || !c.Secure || !c.HttpOnly {
+		t.Fatalf("cookie %+v", c)
+	}
+	cookie := c.Value
+	wantStatus(t, e.do(req{method: "GET", path: "/api/settings", cookie: cookie, host: "mail.example.com"}), 200, "")
+	// The same cookie under the plain name is not taken on that host.
+	hr := httptest.NewRequest("GET", "/api/settings", nil)
+	hr.Host = "mail.example.com"
+	hr.AddCookie(&http.Cookie{Name: SessionCookie, Value: cookie})
+	plain := httptest.NewRecorder()
+	e.h.ServeHTTP(plain, hr)
+	wantStatus(t, plain, 401, "")
+
+	for _, c := range []struct {
+		host     string
+		insecure bool
+		secure   bool
+	}{
+		{"localhost:8080", false, false},
+		{"127.0.0.1:8080", false, false},
+		{"[::1]:8080", false, false},
+		{"mail.localhost", false, false},
+		{"mail.example.com", false, true},
+		{"mail.example.com", true, false},
+		{"192.0.2.10:8080", false, true},
+	} {
+		e.srv.InsecureHTTP = c.insecure
+		rec := e.do(req{method: "POST", path: "/api/session", body: jsonOf("email", "a@example.org", "password", pw), host: c.host})
+		wantStatus(t, rec, 200, "")
+		got := rec.Result().Cookies()[0]
+		if got.Secure != c.secure || (got.Name == SecureSessionCookie) != c.secure {
+			t.Errorf("%s insecure=%v: %+v", c.host, c.insecure, got)
+		}
+	}
+}

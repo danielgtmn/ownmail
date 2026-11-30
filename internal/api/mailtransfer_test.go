@@ -177,6 +177,7 @@ func TestMailTransferRoutes(t *testing.T) {
 	wantStatus(t, e.as("PUT", base+"/uploads/2", "abc"), 400, "offset")
 	wantStatus(t, e.as("PUT", base+"/uploads/X?offset=0", "abc"), 404, "")
 	big := httptest.NewRequest("PUT", base+"/uploads/2?offset=0", strings.NewReader("x"))
+	big.Host = "localhost"
 	big.ContentLength = config.MaxUploadPart + 1
 	big.AddCookie(&http.Cookie{Name: SessionCookie, Value: e.cookie})
 	big.Header.Set(CSRFHeader, "1")

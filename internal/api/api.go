@@ -16,6 +16,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/danielgtmn/ownmail/internal/control"
@@ -24,11 +25,10 @@ import (
 // maxJSONBytes caps request bodies that are JSON.
 const maxJSONBytes = 1 << 20
 
-// The session secret is kept in SecureSessionCookie when OwnMail is
-// reached over HTTPS (directly or through a trusted proxy): the prefix makes
-// the browser insist on Secure, Path=/ and no Domain, so no other host or
-// plain-HTTP page can set or overwrite it. Over plain HTTP (local
-// development) it is SessionCookie.
+// The session secret is kept in SecureSessionCookie (see secureCookie): the
+// prefix makes the browser insist on Secure, Path=/ and no Domain, so no
+// other host or plain-HTTP page can set or overwrite it. Over plain HTTP to
+// localhost (local development) or with InsecureHTTP it is SessionCookie.
 const (
 	SessionCookie       = "ownmail_session"
 	SecureSessionCookie = "__Host-ownmail_session"
@@ -53,6 +53,38 @@ type Server struct {
 	// reverse proxy in front of OwnMail). Requests from anywhere else are
 	// taken as they are.
 	TrustedProxies []netip.Prefix
+	// InsecureHTTP lets the session cookie work over plain HTTP on any
+	// host (-insecure-http). Without it the cookie is Secure with the
+	// __Host- prefix unless the request is for localhost or a loopback
+	// address, so it is protected even when the reverse proxy is not in
+	// TrustedProxies.
+	InsecureHTTP bool
+
+	// lastUntrusted is when untrustedForward last logged (Unix seconds).
+	lastUntrusted atomic.Int64
+}
+
+// untrustedWarnEvery is how often a request with forwarding headers from a
+// peer that is not a trusted proxy is logged.
+const untrustedWarnEvery = 10 * time.Minute
+
+// untrustedForward logs, at most every untrustedWarnEvery, that a request
+// with X-Forwarded-For or X-Forwarded-Proto came from a peer that is not a
+// trusted proxy: OwnMail is probably behind a reverse proxy without
+// -trusted-proxies, so every client looks like the proxy (and shares its
+// sign-in limits).
+func (s *Server) untrustedForward(r *http.Request, peer netip.Addr) {
+	if r.Header.Get("X-Forwarded-For") == "" && r.Header.Get("X-Forwarded-Proto") == "" {
+		return
+	}
+	now := time.Now().Unix()
+	last := s.lastUntrusted.Load()
+	if now-last < int64(untrustedWarnEvery/time.Second) || !s.lastUntrusted.CompareAndSwap(last, now) {
+		return
+	}
+	slog.Warn("a request with X-Forwarded-For or X-Forwarded-Proto came from an address that is not a trusted proxy; "+
+		"if OwnMail runs behind a reverse proxy, set -trusted-proxies (OWNMAIL_TRUSTED_PROXIES) to its address, "+
+		"or every client looks like the proxy and shares its sign-in limits", "peer", peer.String())
 }
 
 // routeGroups registers every group of routes. A new group is a new file
@@ -193,6 +225,7 @@ func (s *Server) ClientIP(r *http.Request) string {
 		return r.RemoteAddr
 	}
 	if !s.trusted(peer) {
+		s.untrustedForward(r, peer)
 		return peer.String()
 	}
 	var hops []string
@@ -219,22 +252,51 @@ func (s *Server) IsHTTPS(r *http.Request) bool {
 		return true
 	}
 	peer, ok := peerAddr(r)
+	if ok && !s.trusted(peer) {
+		s.untrustedForward(r, peer)
+	}
 	return ok && s.trusted(peer) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+// secureCookie tells whether the session cookie is Secure with the __Host-
+// prefix: over HTTPS always, and over plain HTTP too unless the request is
+// for localhost or a loopback address or InsecureHTTP is set. Plain HTTP to
+// a real name means a reverse proxy in front that terminates HTTPS (one
+// that is not in TrustedProxies, or OwnMail could tell).
+func (s *Server) secureCookie(r *http.Request) bool {
+	if s.IsHTTPS(r) {
+		return true
+	}
+	return !s.InsecureHTTP && !localHost(r.Host)
+}
+
+// localHost: host (with or without port) is localhost, a name below
+// .localhost or a loopback address.
+func localHost(host string) bool {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return true
+	}
+	ip, err := netip.ParseAddr(host)
+	return err == nil && ip.Unmap().IsLoopback()
 }
 
 // sessionCookieName is the cookie that holds the session for r.
 func (s *Server) sessionCookieName(r *http.Request) string {
-	if s.IsHTTPS(r) {
+	if s.secureCookie(r) {
 		return SecureSessionCookie
 	}
 	return SessionCookie
 }
 
-// sessionSecret returns the session cookie value of r, or "". Over HTTPS a
-// cookie under the plain name is ignored and removed: it was set without
-// the protection of the prefix.
+// sessionSecret returns the session cookie value of r, or "". Where the
+// cookie is secure, one under the plain name is ignored and removed: it was
+// set without the protection of the prefix.
 func (s *Server) sessionSecret(w http.ResponseWriter, r *http.Request) string {
-	if s.IsHTTPS(r) {
+	if s.secureCookie(r) {
 		if _, err := r.Cookie(SessionCookie); err == nil {
 			writeSessionCookie(w, SessionCookie, "", -1, true)
 		}
@@ -261,11 +323,11 @@ func writeSessionCookie(w http.ResponseWriter, name, value string, maxAge int, s
 // setSessionCookie stores the session secret. The cookie may live as long
 // as a session can; internal/control ends idle sessions earlier.
 func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, secret string) {
-	writeSessionCookie(w, s.sessionCookieName(r), secret, int(control.SessionLifetime/time.Second), s.IsHTTPS(r))
+	writeSessionCookie(w, s.sessionCookieName(r), secret, int(control.SessionLifetime/time.Second), s.secureCookie(r))
 }
 
 func (s *Server) clearSessionCookie(w http.ResponseWriter, r *http.Request) {
-	writeSessionCookie(w, s.sessionCookieName(r), "", -1, s.IsHTTPS(r))
+	writeSessionCookie(w, s.sessionCookieName(r), "", -1, s.secureCookie(r))
 }
 
 // decodeJSON reads a JSON body into v; on failure it answers 400 with

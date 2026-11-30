@@ -32,11 +32,11 @@ func TestMergeSPF(t *testing.T) {
 		{"+all", "v=spf1 a +all", "", false, "+all"},
 		{"bare all", "v=spf1 all", "", false, "+all"},
 		{"?all", "v=spf1 include:x.example ?all", "", false, "?all"},
-		{"-mx", "v=spf1 -mx -all", "", false, "not allowed"},
-		{"ten lookups plus mx", long + " -all", "", false, "11 DNS lookups"},
+		{"-mx", "v=spf1 -mx -all", "", false, "forbids"},
+		{"ten lookups plus mx", long + " -all", "", false, "11 look-ups"},
 		{"nine lookups plus mx", "v=spf1 a ptr exists:x.example include:1 include:2 include:3 include:4 include:5 include:6 -all",
 			"v=spf1 mx a ptr exists:x.example include:1 include:2 include:3 include:4 include:5 include:6 -all", false, ""},
-		{"redirect counts", "v=spf1 include:1 include:2 include:3 include:4 include:5 include:6 include:7 include:8 include:9 redirect=x.example", "", false, "11 DNS lookups"},
+		{"redirect counts", "v=spf1 include:1 include:2 include:3 include:4 include:5 include:6 include:7 include:8 include:9 redirect=x.example", "", false, "11 look-ups"},
 		{"ip and exp do not count", "v=spf1 ip4:192.0.2.0/24 ip6:2001:db8::/32 exp=explain.example -all", "v=spf1 mx ip4:192.0.2.0/24 ip6:2001:db8::/32 exp=explain.example -all", false, ""},
 	}
 	for _, c := range cases {
@@ -58,7 +58,7 @@ func TestMergeSPF(t *testing.T) {
 	if j := judge(spec, testMailHost, []string{"google-site-verification=x"}); j.status != RecordMissing || j.want != defaultSPF {
 		t.Fatalf("none: %+v", j)
 	}
-	if j := judge(spec, testMailHost, []string{"v=spf1 -all", "v=spf1 mx -all"}); j.status != RecordConflict || !strings.Contains(j.note, "several SPF") {
+	if j := judge(spec, testMailHost, []string{"v=spf1 -all", "v=spf1 mx -all"}); j.status != RecordConflict || !strings.Contains(j.note, "several entries") {
 		t.Fatalf("two: %+v", j)
 	}
 	if j := judge(spec, testMailHost, []string{"v=spf1 a +all"}); j.status != RecordConflict {
@@ -236,7 +236,7 @@ func TestMailRecordStatuses(t *testing.T) {
 		t.Fatalf("mx %+v", mx)
 	}
 	spf := recordOf(t, r, MailRecordSPF)
-	if spf.Status != RecordDifferent || spf.Want != "v=spf1 mx include:_spf.google.com ~all" || len(spf.Found) != 2 {
+	if spf.Status != RecordDifferent || spf.Want != "v=spf1 mx include:_spf.google.com ~all" || len(spf.Found) != 1 {
 		t.Fatalf("spf %+v", spf)
 	}
 	dkim := recordOf(t, r, MailRecordDKIM)
@@ -248,7 +248,7 @@ func TestMailRecordStatuses(t *testing.T) {
 		t.Fatalf("no split hint for a long DKIM record: %q", dkim.Note)
 	}
 	dmarc := recordOf(t, r, MailRecordDMARC)
-	if dmarc.Status != RecordOK || dmarc.Want != "v=DMARC1; p=reject" || !strings.Contains(dmarc.Note, "left as it is") || dmarc.FQDN != "_dmarc.bobzone.org" {
+	if dmarc.Status != RecordOK || dmarc.Want != "v=DMARC1; p=reject" || !strings.Contains(dmarc.Note, "keep them as they are") || dmarc.FQDN != "_dmarc.bobzone.org" {
 		t.Fatalf("dmarc %+v", dmarc)
 	}
 	if sub := recordOf(t, r, MailRecordSRVSubmissions); sub.Status != RecordUnknown || sub.Want != "0 1 465 mail.host.test." || len(sub.Found) != 0 {
@@ -286,7 +286,7 @@ func TestMailRecordStatuses(t *testing.T) {
 	w.dns.put(testMailHost, "A", "198.51.100.7")
 	w.dns.ptr[serverV4.String()] = []string{testMailHost + "."}
 	r, _ = w.svc.MailRecords(ctx, bob, "bobzone.org")
-	if spf := recordOf(t, r, MailRecordSPF); spf.Status != RecordDifferent || !strings.Contains(spf.Note, "several SPF") {
+	if spf := recordOf(t, r, MailRecordSPF); spf.Status != RecordDifferent || !strings.Contains(spf.Note, "several entries") {
 		t.Fatalf("two SPF %+v", spf)
 	}
 	if mx := recordOf(t, r, MailRecordMX); mx.Status != RecordOK {

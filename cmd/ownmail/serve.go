@@ -48,7 +48,7 @@ type serveFlags struct {
 	tls, tlsCert, tlsKey, acmeEmail, acmeDirectory    string
 	trustedProxies, serverIP                          string
 	smtp, submission, submissions, imaps, managesieve string
-	ipv6Outbound, allowPrivateMX                      bool
+	ipv6Outbound, allowPrivateMX, insecureHTTP        bool
 	syncEvery                                         time.Duration
 }
 
@@ -70,6 +70,7 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs.StringVar(&f.imaps, "imaps", ":993", "address for mail programs reading mail with IMAP over TLS (\"\" to disable)")
 	fs.StringVar(&f.managesieve, "managesieve", ":4190", "address for mail programs managing their filters, STARTTLS required before sign-in (\"\" to disable)")
 	fs.BoolVar(&f.ipv6Outbound, "ipv6-outbound", false, "also deliver outgoing mail over IPv6 (only if the server's IPv6 address has a reverse name naming the mail server)")
+	fs.BoolVar(&f.insecureHTTP, "insecure-http", false, "let the admin session cookie work over plain HTTP on any host name (only for test setups without HTTPS; localhost always works)")
 	fs.BoolVar(&f.allowPrivateMX, "allow-private-mx", false, "for test setups only: deliver outgoing mail to mail servers with loopback or private network addresses")
 	fs.DurationVar(&f.syncEvery, "sync-every", syncPeriod, "how often the mail service is checked against the stored state")
 	return fs
@@ -101,15 +102,8 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
-	for _, d := range []string{data, filepath.Join(data, runDir), filepath.Join(data, tlsDir)} {
-		if err := os.MkdirAll(d, 0o700); err != nil {
-			return err
-		}
-		// Only OwnMail's own user may look inside (the admin socket gives
-		// full control over the mail service).
-		if err := os.Chmod(d, 0o700); err != nil {
-			return err
-		}
+	if err := prepareDataDir(data); err != nil {
+		return err
 	}
 
 	st, err := store.Open(filepath.Join(data, dbFile))
@@ -195,7 +189,7 @@ func runServe(args []string) error {
 		svc.Run(ctx, f.syncEvery)
 	}()
 
-	apiSrv := &api.Server{Control: svc, Build: webui.Build(webui.FS()), TrustedProxies: trusted}
+	apiSrv := &api.Server{Control: svc, Build: webui.Build(webui.FS()), TrustedProxies: trusted, InsecureHTTP: f.insecureHTTP}
 	h := handler(apiSrv, svc, web.Handler(web.Options{Account: acct, DAV: davH, MCP: mcpH, OAuth: oa}), webui.Handler(webui.FS()))
 	httpSrv := timeouts.Server(f.listen, h)
 	ln, err := net.Listen("tcp", f.listen)

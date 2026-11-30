@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -100,15 +101,40 @@ func TestSignInAndSessions(t *testing.T) {
 	_, err = svc.SessionActor(ctx, "")
 	wantKind(t, err, Unauthenticated)
 
-	// Too many failures for one address: even the right password waits.
-	for range loginMaxPerName - 1 {
+	// Too many failures for one address from one client: that client
+	// waits even with the right password; others are not locked out.
+	for range loginMaxPerName {
 		_, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: "wrong-" + randomString(6), ClientIP: "192.0.2.3"})
 		wantKind(t, err, Unauthenticated)
 	}
-	_, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "192.0.2.4"})
+	_, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "192.0.2.3"})
+	wantKind(t, err, Throttled)
+	if _, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "192.0.2.4"}); err != nil {
+		t.Fatalf("another client locked out: %v", err)
+	}
+
+	// A client over its limit (many people behind one address) gets "too
+	// many attempts" for wrong guesses, but the right password still works.
+	for i := range loginMaxPerClient {
+		_, _, err = svc.SignIn(ctx, Credentials{Email: fmt.Sprintf("guess%d@example.org", i), Password: "wrong-" + randomString(6), ClientIP: "198.51.100.7"})
+		wantKind(t, err, Unauthenticated)
+	}
+	_, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: "wrong-" + randomString(6), ClientIP: "198.51.100.7"})
+	wantKind(t, err, Throttled)
+	_, _, err = svc.SignIn(ctx, Credentials{Email: "nobody@example.org", Password: pw, ClientIP: "198.51.100.7"})
+	wantKind(t, err, Throttled)
+	if _, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "198.51.100.7"}); err != nil {
+		t.Fatalf("right password from a busy client: %v", err)
+	}
+
+	// Guessing spread over many clients is bounded per address.
+	for i := range loginMaxPerAddress {
+		_, _, _ = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: "wrong-" + randomString(6), ClientIP: fmt.Sprintf("203.0.113.%d", i)})
+	}
+	_, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "192.0.2.5"})
 	wantKind(t, err, Throttled)
 	*now = now.Add(loginWindow)
-	if _, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "192.0.2.4"}); err != nil {
+	if _, _, err = svc.SignIn(ctx, Credentials{Email: "root@example.org", Password: pw, ClientIP: "192.0.2.3"}); err != nil {
 		t.Fatalf("after the window: %v", err)
 	}
 

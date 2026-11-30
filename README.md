@@ -14,7 +14,7 @@ provider; you add them there yourself.
 > [ownpanel](https://github.com/danielgtmn/ownpanel), where it ran under the
 > panel's control. OwnMail now runs on its own with its own sign-in,
 > administration API and list of DNS records; the web interface and the
-> container image follow.
+> container image are in progress in separate pull requests.
 
 ## Running
 
@@ -58,8 +58,30 @@ on the command line wins.
 | `-tls-cert`, `-tls-key` | | certificate and key for `-tls files` |
 | `-acme-email` | | e-mail for the certificate authority |
 | `-trusted-proxies` | | CIDRs whose `X-Forwarded-For`/`X-Forwarded-Proto` are believed |
+| `-insecure-http` | off | let the admin cookie work over plain HTTP on any name (test setups only) |
 | `-server-ip` | | the server's public addresses, for the DNS records to enter |
 | `-smtp`, `-submission`, `-submissions`, `-imaps`, `-managesieve` | `:25`, `:587`, `:465`, `:993`, `:4190` | mail ports (`""` turns one off) |
+
+### Behind a reverse proxy
+
+Tell OwnMail which proxy terminates HTTPS in front of it, so it sees each
+client's real address (sign-in limits count per client) and knows the
+connection is secure. For example with Coolify's Traefik on the Docker
+network:
+
+```sh
+OWNMAIL_DATA=/data \
+OWNMAIL_HOSTNAME=mail.example.com \
+OWNMAIL_ACME_EMAIL=you@example.com \
+OWNMAIL_TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12 \
+ownmail serve
+```
+
+Without it every client looks like the proxy; OwnMail logs a warning when
+requests with forwarding headers come from an address it does not trust.
+The admin session cookie is always marked secure (`__Host-` prefix) unless
+OwnMail is opened as `localhost` or a loopback address, or `-insecure-http`
+is set.
 
 ### Locally
 

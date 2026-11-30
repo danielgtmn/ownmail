@@ -219,9 +219,9 @@ func (s *Service) healthSelfService(host string, st *config.Status) MailHealthCh
 		return check("", HealthUnknown, "The name of the mail server is not set yet.")
 	}
 	if len(s.mailCertificates()) == 0 {
-		return check("", HealthWarning, "Mailbox users get their own sign-in page at "+host+" once the mail server has a certificate.")
+		return check("", HealthWarning, "Mail programs, calendars and contacts can connect to "+host+" securely once the mail server has a certificate.")
 	}
-	return check("", HealthOK, "Mailbox users sign in at "+host+".")
+	return check("", HealthOK, "Mail programs, calendars and contacts of mailbox users connect to "+host+".")
 }
 
 func (s *Service) healthService(ctx context.Context, st *config.Status, stErr error) MailHealthCheck {
@@ -287,14 +287,14 @@ func (s *Service) healthMailHostSPF(ctx context.Context, host string) MailHealth
 	found, err := s.lookupRecord(lctx, hostSPFSpec, host)
 	c := check("", HealthUnknown, "")
 	if err != nil {
-		c.Detail = "The SPF record of " + host + " could not be looked up; try again in a moment."
+		c.Detail = "It could not be looked up which servers may send under the name " + host + "; try again in a moment."
 		return c
 	}
 	j := judge(hostSPFSpec, host, found)
 	c.Found = keptValues(hostSPFSpec, found)
 	switch j.status {
 	case RecordOK:
-		c.State, c.Detail = HealthOK, host+" has an SPF record that allows this server."
+		c.State, c.Detail = HealthOK, "Receivers can tell that mail from this server under the name "+host+" is genuine."
 		return c
 	case RecordConflict:
 		// Left to a person; there is no value to suggest.
@@ -303,7 +303,7 @@ func (s *Service) healthMailHostSPF(ctx context.Context, host string) MailHealth
 	}
 	c.Expected = []string{j.want}
 	c.State = HealthWarning
-	c.Detail = fmt.Sprintf("Bounces and forwarded mail are sent under the name %s; without an SPF record there that allows this server (%s), receivers may treat them as spam.", host, j.want)
+	c.Detail = fmt.Sprintf("Bounces and forwarded mail are sent under the name %s, but receivers cannot tell yet that this server may do so and may treat them as spam. Add the record from the list of DNS records of any domain at your DNS provider (%s).", host, j.want)
 	return c
 }
 
@@ -379,10 +379,10 @@ func (s *Service) healthPTR(ctx context.Context, host string) MailHealthCheck {
 	switch {
 	case len(bad4) > 0:
 		c.State = HealthError
-		c.Detail = fmt.Sprintf("The reverse name (PTR) of %s is not %s; many receivers refuse mail from such an address. Set it at your hosting provider.", strings.Join(bad4, ", "), host)
+		c.Detail = fmt.Sprintf("The name that the address %s answers with is not %s; many receivers refuse mail from such an address. Ask your hosting provider to set it (reverse DNS).", strings.Join(bad4, ", "), host)
 	case len(bad6) > 0:
 		c.State = HealthWarning
-		c.Detail = fmt.Sprintf("The reverse name (PTR) of %s is not %s, so mail is sent over IPv4 only. Set it at your hosting provider to send over IPv6 too.", strings.Join(bad6, ", "), host)
+		c.Detail = fmt.Sprintf("The name that the address %s answers with is not %s, so mail is sent over IPv4 only. Ask your hosting provider to set it (reverse DNS) to send over IPv6 too.", strings.Join(bad6, ", "), host)
 	case len(unknown) > 0:
 		c.Detail = fmt.Sprintf("The reverse name of %s could not be looked up; try again in a moment.", strings.Join(unknown, ", "))
 	default:

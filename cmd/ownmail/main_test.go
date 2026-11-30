@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -67,6 +69,22 @@ func TestForwardedFor(t *testing.T) {
 		h.ServeHTTP(httptest.NewRecorder(), r)
 		if len(got) != 1 || got[0] != c.want {
 			t.Errorf("%s %q: %v", c.remote, c.xff, got)
+		}
+	}
+}
+
+func TestPrepareDataDir(t *testing.T) {
+	data := filepath.Join(t.TempDir(), "data")
+	if err := os.MkdirAll(data, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := prepareDataDir(data); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{data, filepath.Join(data, runDir), filepath.Join(data, tlsDir), filepath.Join(data, mailDir)} {
+		fi, err := os.Stat(d)
+		if err != nil || fi.Mode().Perm() != 0o700 {
+			t.Fatalf("%s: %v %v", d, fi.Mode().Perm(), err)
 		}
 	}
 }

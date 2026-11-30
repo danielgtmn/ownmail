@@ -35,13 +35,28 @@ const (
 	sessionCleanupEvery = time.Hour
 )
 
-// Sign-in throttling: failed attempts per address (or unknown name), and
-// per client across all names (so trying many names from one place is
-// slowed too). The setup code counts per client.
+// Sign-in throttling, counted in failed attempts within loginWindow:
+//
+//   - per address and client (loginMaxPerName): the client that guesses
+//     an admin's password is stopped, also for the right password, without
+//     locking that admin out everywhere else;
+//   - per address over all clients (loginMaxPerAddress): bounds guessing
+//     spread over many clients. It is what can still lock an admin out, and
+//     only after that many failures within the window;
+//   - per client over all addresses (loginMaxPerClient): once exceeded,
+//     every wrong attempt from the client is answered "too many attempts",
+//     but a correct password still signs in (as long as the two limits
+//     above allow it). Many people may share one client address (an office,
+//     a reverse proxy without -trusted-proxies), so this limit alone must
+//     never shut out someone who knows their password; guessing is bounded
+//     by the per-address limits anyway.
+//
+// The setup code counts per client. ChangePassword counts per admin.
 const (
-	loginWindow       = 15 * time.Minute
-	loginMaxPerName   = 5
-	loginMaxPerClient = 20
+	loginWindow        = 15 * time.Minute
+	loginMaxPerName    = 5
+	loginMaxPerAddress = 50
+	loginMaxPerClient  = 20
 	// maxPasswordChecks bounds the sign-ins and password changes in flight;
 	// beyond it requests are turned away instead of queueing for the
 	// memory-hungry password hashing.
@@ -301,13 +316,21 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin,
 // SignIn checks an admin's address and password and starts a session.
 func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, error) {
 	email := store.NormalizeEmail(c.Email)
-	nameKey, ck := "name:"+email, "client:"+clientKey(c.ClientIP)
-	if s.limited(nameKey, loginMaxPerName) || s.limited(ck, loginMaxPerClient) {
+	client := clientKey(c.ClientIP)
+	pairKey, nameKey, ck := "pair:"+email+"|"+client, "name:"+email, "client:"+client
+	if s.limited(pairKey, loginMaxPerName) || s.limited(nameKey, loginMaxPerAddress) {
 		return Admin{}, "", errThrottled
 	}
+	clientLimited := s.limited(ck, loginMaxPerClient)
+	wrong := func() error {
+		s.failed(pairKey, nameKey, ck)
+		if clientLimited {
+			return errThrottled
+		}
+		return errorf(Unauthenticated, "the e-mail address or the password is wrong")
+	}
 	if c.Password == "" || len(c.Password) > maxPasswordLen*4 {
-		s.failed(nameKey, ck)
-		return Admin{}, "", errorf(Unauthenticated, "the e-mail address or the password is wrong")
+		return Admin{}, "", wrong()
 	}
 	a, err := s.store.AdminByEmail(ctx, email)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
@@ -324,10 +347,11 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, err
 	good := mailboxHashSlots.Verify(hash, c.Password)
 	release()
 	if err != nil || !good {
-		s.failed(nameKey, ck)
-		return Admin{}, "", errorf(Unauthenticated, "the e-mail address or the password is wrong")
+		return Admin{}, "", wrong()
 	}
-	s.forget(nameKey)
+	// Only this client's count for the address starts over: failures of
+	// others keep counting against the address.
+	s.forget(pairKey)
 	secret, err := s.newSession(ctx, a.ID)
 	if err != nil {
 		return Admin{}, "", err
@@ -400,7 +424,7 @@ func (s *Service) ChangePassword(ctx context.Context, a Actor, current, next str
 	if err := needSession(a, "changing the password"); err != nil {
 		return err
 	}
-	key := "name:" + a.Name
+	key := "change:" + a.UserID
 	if s.limited(key, loginMaxPerName) {
 		return errThrottled
 	}

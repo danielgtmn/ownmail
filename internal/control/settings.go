@@ -368,7 +368,7 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, u SettingsUpdate)
 		if !slices.Equal(ips, cur.serverIPs) {
 			joined := strings.Join(ipStrings(ips), ",")
 			next.serverIPs, values[keyServerIPs] = ips, joined
-			changed = append(changed, "server addresses "+orRemoved(strings.ReplaceAll(joined, ",", ", ")))
+			changed = append(changed, "public addresses of the server "+orRemoved(strings.ReplaceAll(joined, ",", ", ")))
 		}
 	}
 	if u.ACMEEmail != nil {
@@ -386,9 +386,9 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, u SettingsUpdate)
 			next.acmeEmail, values[keyACMEEmail] = e, e
 			// The address itself stays out of the log.
 			if e == "" {
-				changed = append(changed, "certificate e-mail removed")
+				changed = append(changed, "no e-mail for certificate notices")
 			} else {
-				changed = append(changed, "certificate e-mail changed")
+				changed = append(changed, "e-mail for certificate notices changed")
 			}
 		}
 	}
@@ -399,7 +399,7 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, u SettingsUpdate)
 		}
 		if e != cur.postmasterAddress {
 			next.postmasterAddress, values[keyPostmaster] = e, e
-			changed = append(changed, "postmaster address "+orRemoved(e))
+			changed = append(changed, "address for postmaster and abuse mail "+orRemoved(e))
 		}
 	}
 	if err := s.updateFilterSettings(u, cur, &next, values, &changed); err != nil {

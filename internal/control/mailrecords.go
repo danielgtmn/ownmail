@@ -230,7 +230,7 @@ type spfMerge struct {
 func mergeSPF(existing, mech string) spfMerge {
 	terms := strings.Fields(existing)
 	if len(terms) == 0 || !strings.EqualFold(terms[0], "v=spf1") {
-		return spfMerge{value: existing, conflict: "The SPF record does not start with v=spf1; fix it by hand."}
+		return spfMerge{value: existing, conflict: "The entry that lists who may send for this name is not valid. Correct it at your DNS provider so it starts with the value shown here."}
 	}
 	rest := terms[1:]
 	lookups := 0
@@ -252,9 +252,9 @@ func mergeSPF(existing, mech string) spfMerge {
 			lookups++
 		case isModifier:
 		case name == "all" && q == '+':
-			return spfMerge{value: existing, conflict: "The SPF record allows every server on the internet to send for this domain (+all). Replace it by hand with one that ends in -all or ~all."}
+			return spfMerge{value: existing, conflict: "The entry that lists who may send for this name allows every server on the internet, so it protects nothing. At your DNS provider, change its end from +all to -all or ~all."}
 		case name == "all" && q == '?':
-			return spfMerge{value: existing, conflict: "The SPF record makes no statement about other servers (?all), so it protects nothing. Change it by hand to end in -all or ~all."}
+			return spfMerge{value: existing, conflict: "The entry that lists who may send for this name says nothing about other servers, so it protects nothing. At your DNS provider, change its end from ?all to -all or ~all."}
 		case name == mech:
 			lookups++
 			bare := l == mech || strings.HasPrefix(l, mech+"/")
@@ -265,7 +265,7 @@ func mergeSPF(existing, mech string) spfMerge {
 				if mech == "a" {
 					who = "the mail server itself"
 				}
-				return spfMerge{value: existing, conflict: "The SPF record marks " + who + " as not allowed (" + t + "). Change it by hand."}
+				return spfMerge{value: existing, conflict: "The entry that lists who may send for this name forbids " + who + " (" + t + "). At your DNS provider, remove that part and use the value shown here."}
 			}
 		case name == "include" || name == "a" || name == "mx" || name == "ptr" || name == "exists":
 			lookups++
@@ -275,7 +275,7 @@ func mergeSPF(existing, mech string) spfMerge {
 		return spfMerge{value: existing, ok: true}
 	}
 	if lookups+1 > maxSPFLookups {
-		return spfMerge{value: existing, conflict: fmt.Sprintf("With %s added, the SPF record would need %d DNS lookups; receivers allow at most %d. Shorten it by hand (fewer include: entries) and add %s.", mech, lookups+1, maxSPFLookups, mech)}
+		return spfMerge{value: existing, conflict: fmt.Sprintf("The entry that lists who may send for this name is too long for receivers to follow once this server is added (%d look-ups, at most %d are allowed). At your DNS provider, remove some include: parts and add %s.", lookups+1, maxSPFLookups, mech)}
 	}
 	return spfMerge{value: strings.Join(append([]string{"v=spf1", mech}, rest...), " ")}
 }
@@ -337,22 +337,22 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 				return j
 			}
 			if h == "" {
-				j.status, j.note = RecordDifferent, "The domain's MX record says it receives no e-mail (null MX). Replacing it moves the domain's mail to this server."
+				j.status, j.note = RecordDifferent, "The domain says it receives no e-mail at all. At your DNS provider, replace this record with the value shown here so mail for the domain comes to this server."
 				j.values = []string{spec.want}
 				return j
 			}
 			targets = append(targets, h)
 		}
 		if len(found) == 0 {
-			j.status, j.note = RecordMissing, "The domain has no MX record yet; without it the domain receives no mail here."
+			j.status, j.note = RecordMissing, "Other servers do not know yet that this server receives the domain's mail. Add this record at your DNS provider."
 		} else {
-			j.status, j.note = RecordDifferent, fmt.Sprintf("Mail for this domain goes to %s now. Replacing the MX records moves the domain's mail to this server.", strings.Join(targets, ", "))
+			j.status, j.note = RecordDifferent, fmt.Sprintf("Mail for this domain goes to %s now. At your DNS provider, replace those records with the value shown here to move the domain's mail to this server.", strings.Join(targets, ", "))
 		}
 		j.values = []string{spec.want}
 	case MailRecordSPF, MailRecordHostSPF:
-		mech, missing := "mx", "There is no SPF record yet; receivers cannot tell that this server may send for the domain."
+		mech, missing := "mx", "Receivers cannot tell yet that this server may send for the domain, so its mail may land in spam. Add this record at your DNS provider."
 		if spec.kind == MailRecordHostSPF {
-			mech, missing = "a", "There is no SPF record for the mail server's name yet; receivers cannot tell that bounces and forwarded mail from this server are genuine."
+			mech, missing = "a", "Receivers cannot tell yet that bounces and forwarded mail from this server are genuine. Add this record at your DNS provider."
 		}
 		var spfs []string
 		for _, v := range found {
@@ -374,23 +374,23 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 			case m.ok:
 				j.status = RecordOK
 			default:
-				j.status, j.note = RecordDifferent, "The SPF record does not allow this server yet. "+mech+" is added after v=spf1; everything else in it stays as it is."
+				j.status, j.note = RecordDifferent, "The entry that lists who may send for this name does not include this server yet. At your DNS provider, change it to the value shown here (only "+mech+" is added after v=spf1)."
 				j.values = []string{m.value}
 			}
 		default:
 			j.want = ""
-			j.status, j.note = RecordConflict, "There are several SPF records; receivers then treat SPF as broken. Merge them into one by hand and include "+mech+"."
+			j.status, j.note = RecordConflict, "There are several entries that list who may send for this name, so receivers ignore them all. At your DNS provider, merge them into one and include "+mech+"."
 		}
 	case MailRecordDKIM:
 		switch {
 		case len(found) == 1 && dkimEqual(found[0], spec.want):
 			j.status = RecordOK
 		case len(found) == 0:
-			j.status, j.note = RecordMissing, "The DKIM key is not published yet; receivers cannot verify the signature of sent mail."
+			j.status, j.note = RecordMissing, "Receivers cannot check the signature of mail sent from this domain yet. Add this record at your DNS provider."
 		case len(found) > 1:
-			j.status, j.note = RecordDifferent, "There are several TXT records at this name; only the domain's DKIM key belongs there."
+			j.status, j.note = RecordDifferent, "There are several values at this name. At your DNS provider, keep only the value shown here."
 		default:
-			j.status, j.note = RecordDifferent, "A different DKIM key is published at this name; it is replaced by the domain's key."
+			j.status, j.note = RecordDifferent, "A different signature key is published at this name. At your DNS provider, replace it with the value shown here."
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -405,17 +405,17 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		j.keepOthers = true
 		switch len(dmarcs) {
 		case 0:
-			j.status, j.note = RecordMissing, "There is no DMARC policy yet. The suggested one only asks receivers to report and changes nothing about delivery."
+			j.status, j.note = RecordMissing, "Receivers have no instructions for mail that fails the checks. The suggested value only asks them to report and changes nothing about delivery. Add it at your DNS provider."
 			j.values = []string{spec.want}
 		case 1:
 			j.want = dmarcs[0]
 			j.status = RecordOK
 			if !strings.EqualFold(strings.TrimSpace(dmarcs[0]), defaultDMARC) {
-				j.note = "A DMARC policy is already published; it is left as it is."
+				j.note = "Instructions for receivers are already published; keep them as they are."
 			}
 		default:
 			j.want = ""
-			j.status, j.note = RecordConflict, "There are several DMARC records; receivers then ignore all of them. Keep only one by hand."
+			j.status, j.note = RecordConflict, "There are several sets of instructions for receivers, so they ignore all of them. At your DNS provider, keep only one."
 		}
 	case MailRecordSRVSubmissions, MailRecordSRVIMAPS, MailRecordSRVCalDAV, MailRecordSRVCardDAV:
 		port, who := "465", "Mail programs"
@@ -429,9 +429,9 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		case srvPointsHere(found, host, port):
 			j.status = RecordOK
 		case len(found) == 0:
-			j.status, j.note = RecordMissing, who+" use this record to find the server by themselves."
+			j.status, j.note = RecordMissing, who+" use this record to find the server by themselves. Add it at your DNS provider."
 		default:
-			j.status, j.note = RecordDifferent, "This record points "+strings.ToLower(who[:1])+who[1:]+" to another server; it is replaced."
+			j.status, j.note = RecordDifferent, "This record points "+strings.ToLower(who[:1])+who[1:]+" to another server. At your DNS provider, change it to the value shown here."
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -443,7 +443,7 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		case len(found) == 0:
 			j.status, j.note = RecordMissing, "Calendar and contacts programs read here where on the server to start."
 		default:
-			j.status, j.note = RecordDifferent, "This record sends calendar and contacts programs elsewhere on the server; it is replaced."
+			j.status, j.note = RecordDifferent, "This record sends calendar and contacts programs elsewhere on the server. At your DNS provider, change it to the value shown here."
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -607,8 +607,10 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 		if res[i].err != nil {
 			r.Status, r.Note = RecordUnknown, "The record could not be looked up at the domain's nameservers; try again in a moment."
 		} else {
-			r.Found = res[i].found
-			j := judge(spec, host, r.Found)
+			j := judge(spec, host, res[i].found)
+			// Other values at the same name (site verifications and the
+			// like) do not concern this row.
+			r.Found = keptValues(spec, res[i].found)
 			r.Status, r.Want, r.Note = j.status, j.want, j.note
 		}
 		r.Status = answeredStatus(r.Status)

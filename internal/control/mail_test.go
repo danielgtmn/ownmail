@@ -399,7 +399,7 @@ func TestEnableMailDomainRules(t *testing.T) {
 	if err != nil || md.Domain != "shop.other.org" || md.Active {
 		t.Fatalf("domain: %+v %v", md, err)
 	}
-	if !strings.Contains(md.Problem, "no MX record") || !strings.Contains(md.Problem, testMailHost) {
+	if !strings.Contains(md.Problem, "does not come here yet") || !strings.Contains(md.Problem, testMailHost) {
 		t.Fatalf("problem %q", md.Problem)
 	}
 	if md.DKIMSelector != "op202611" || !strings.HasPrefix(md.DKIMRecord, "v=DKIM1; k=rsa; p=MII") {
@@ -446,7 +446,7 @@ func TestMailActivation(t *testing.T) {
 	w.mx.point("bobother.example.com", "")
 	w.now = w.now.Add(time.Minute)
 	md, _ = svc.CheckMailDomain(ctx, bob, "bobother.example.com")
-	if md.Active || !strings.Contains(md.Problem, "null MX") {
+	if md.Active || !strings.Contains(md.Problem, "no e-mail at all") {
 		t.Fatalf("null MX: %+v", md)
 	}
 	w.mx.set(func(f *fakeMX) { f.errs["bobother.example.com"] = errors.New("timeout") })

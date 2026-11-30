@@ -140,9 +140,9 @@ func describeBlocklists(e []blocklistEntry) string {
 	zones, def := blocklistView(e)
 	switch {
 	case def:
-		return "default"
+		return "the usual ones"
 	case len(zones) == 0:
-		return "off"
+		return "none"
 	}
 	return strings.Join(zones, ", ")
 }
@@ -305,7 +305,7 @@ func (s *Service) updateFilterSettings(u SettingsUpdate, cur settingsState, next
 				// "" would mean the default list.
 				values[keyMailBlocklists] = "[]"
 			}
-			*changed = append(*changed, "blocklists "+describeBlocklists(entries))
+			*changed = append(*changed, "lists of known spam senders checked: "+describeBlocklists(entries))
 		}
 	}
 	if u.MailJunkScore != nil {
@@ -322,17 +322,17 @@ func (s *Service) updateFilterSettings(u SettingsUpdate, cur settingsState, next
 				v = strconv.FormatFloat(f, 'f', -1, 64)
 			}
 			next.junkScore, values[keyMailJunkScore] = f, v
-			*changed = append(*changed, "junk threshold "+strconv.FormatFloat(effectiveJunkScore(f), 'f', -1, 64))
+			*changed = append(*changed, "mail goes to Junk from spam score "+strconv.FormatFloat(effectiveJunkScore(f), 'f', -1, 64))
 		}
 	}
 	if u.MailGreylisting != nil && *u.MailGreylisting != cur.greylisting {
 		next.greylisting = *u.MailGreylisting
 		if next.greylisting {
 			values[keyMailGreylisting] = "true"
-			*changed = append(*changed, "greylisting on")
+			*changed = append(*changed, "mail from unknown senders is delayed briefly (spam protection on)")
 		} else {
 			values[keyMailGreylisting] = ""
-			*changed = append(*changed, "greylisting off")
+			*changed = append(*changed, "mail from unknown senders is no longer delayed")
 		}
 	}
 	return nil

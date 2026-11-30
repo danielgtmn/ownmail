@@ -291,7 +291,7 @@ func (s *Service) ActivateMailDomain(ctx context.Context, a Actor, domain string
 		return MailDomain{}, err
 	}
 	if !a.administers() {
-		return MailDomain{}, errorf(Forbidden, "only administrators can turn on receiving before the domain's MX record points here")
+		return MailDomain{}, errorf(Forbidden, "only administrators can turn on receiving before the domain's mail points here")
 	}
 	if !md.Active {
 		now := s.now()
@@ -367,9 +367,9 @@ func (s *Service) mxPointsHere(ctx context.Context, domain string) (bool, string
 	var de *net.DNSError
 	switch {
 	case errors.As(err, &de) && de.IsNotFound:
-		return false, fmt.Sprintf("The domain has no MX record yet. Add one that points to %s.", host)
+		return false, fmt.Sprintf("Mail for the domain does not come here yet. Add the MX record from the list of DNS records at your DNS provider; it points to %s.", host)
 	case err != nil:
-		return false, "The MX record could not be looked up; it is tried again in a few minutes."
+		return false, "It could not be looked up where mail for the domain goes; it is tried again in a few minutes."
 	}
 	var found []string
 	for _, m := range mx {
@@ -378,11 +378,11 @@ func (s *Service) mxPointsHere(ctx context.Context, domain string) (bool, string
 			return true, ""
 		}
 		if h == "" {
-			return false, "The domain's MX record says it receives no e-mail (null MX). Replace it with one that points to " + host + "."
+			return false, "The domain says it receives no e-mail at all. At your DNS provider, replace that MX record with one that points to " + host + "."
 		}
 		found = append(found, h)
 	}
-	return false, fmt.Sprintf("The MX record points to %s, not to %s.", strings.Join(found, ", "), host)
+	return false, fmt.Sprintf("Mail for the domain goes to %s, not to %s. At your DNS provider, change the MX record to the value from the list of DNS records.", strings.Join(found, ", "), host)
 }
 
 // activateMailDomains checks the inactive domains that were not looked at
