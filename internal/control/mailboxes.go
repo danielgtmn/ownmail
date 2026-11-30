@@ -42,8 +42,8 @@ type Mailbox struct {
 	SharedWith []MailboxGrant  `json:"shared_with"`
 	AccessTo   []MailboxAccess `json:"access_to"`
 	// BackupExcluded: its mail, calendars and contacts are left out of
-	// every backup. BackupExclusionOffered is false until OwnMail makes
-	// backups (kept so the answer has the same shape as ownpanel's).
+	// every backup. BackupExclusionOffered: the switch for it is offered
+	// (a backup target backs up mail, or the mailbox is left out).
 	BackupExcluded         bool `json:"backup_excluded"`
 	BackupExclusionOffered bool `json:"backup_exclusion_offered"`
 	// MayUseAI: the mailbox may be used from AI programs (on by default).
@@ -375,7 +375,9 @@ func (s *Service) createMailbox(ctx context.Context, a Actor, domain string, in 
 		detail = "a room or equipment; " + detail
 	}
 	s.record(ctx, a, "mail.mailbox.create", l+"@"+md.Domain, detail)
-	return mailboxView(saved, nil), s.mailChanged(ctx, md.Domain)
+	views := []Mailbox{mailboxView(saved, nil)}
+	s.offerMailboxExclusion(ctx, views)
+	return views[0], s.mailChanged(ctx, md.Domain)
 }
 
 // SetMailboxPassword replaces a mailbox's password. Mail clients signed in

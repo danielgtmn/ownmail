@@ -82,6 +82,13 @@ type Config struct {
 	MXResolver dns.MXResolver
 	// Now is the clock; nil means time.Now.
 	Now func() time.Time
+	// DataDir is the data directory (ownmail.db, secret.key, mail, tls):
+	// what backups read, and where restores of mailboxes do their work.
+	// "" means backups do not run here (tests).
+	DataDir string
+	// BackupCacheDir keeps the cache of backups (which files are on a
+	// target already); "" means <DataDir>/backup-cache.
+	BackupCacheDir string
 }
 
 // Service owns every operation of OwnMail.
@@ -127,6 +134,9 @@ type Service struct {
 	// (mailaccounts.go).
 	appKeyMu sync.Mutex
 	appKey   string
+	// backups are the backup targets' runs and the restores of mailboxes
+	// (backups.go, backuprun.go, mailrestore.go).
+	backups *backups
 	// unhealthyRetry is how soon Run retries while the mail service is out
 	// of sync. A field so tests can lower it.
 	unhealthyRetry time.Duration
@@ -165,6 +175,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		mail:           cfg.Mail,
 		certs:          newMailCerts(cfg.TLSDir, cfg.TLSMode, cfg.TLSCertFile, cfg.TLSKeyFile),
 		unhealthyRetry: 2 * time.Second,
+		backups:        newBackups(cfg.DataDir, cfg.BackupCacheDir),
 	}
 	if s.now == nil {
 		s.now = time.Now
