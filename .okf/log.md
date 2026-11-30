@@ -1,0 +1,8 @@
+# Update Log
+
+## 2026-11-30
+* **Update**: review of #8 — the Caddy variant of the Coolify compose file (`deploy/coolify/docker-compose.caddy.yml`); `AGENTS.md` lists `urn:ownpanel:directory:` and `ownpanel-directory-<id>` too — [Packaging](/subsystems/packaging.md), [Certificate sharing on Coolify](/decisions/coolify-certificate-sharing.md), [Stored-format names](/concepts/stored-format-names.md).
+* **Update**: the administration at `/admin/` and the mailbox area at `/` are built (#6): two apps from one build served by `internal/webui`, the mailbox area (`web/src/account/`, ported from ownpanel) talking only to `/account/api/`, the connect page for AI programs at `/?connect=…`; web-paths decision accepted, the two gaps (no mailbox page, connect flow not completing) removed — [Web paths](/decisions/web-paths-admin-and-mailbox.md), [Web UI](/subsystems/web-ui.md), [Mailbox self-service](/concepts/mailbox-self-service.md), [Request flow](/architecture/request-flow.md).
+* **Update**: a Coolify server's proxy can be Traefik or Caddy; the certificate copy helper is only for Traefik, behind Caddy OwnMail can get its own certificate — [Certificate sharing on Coolify](/decisions/coolify-certificate-sharing.md), [Packaging](/subsystems/packaging.md).
+* **Creation**: first version of the bundle, distilled from `AGENTS.md`, `README.md`, `docs/`, issue #1, PRs #2–#4, the code at `243fedc`, and the concepts of ownpanel's bundle that apply to the mail server — [index](/index.md).
+* **Note**: deployment is described per the restructure done in parallel (root `docker-compose.yml` with Caddy for any Docker server, `docs/Docker.md`, `docs/systemd.md`, Coolify in `deploy/coolify/` and `docs/Coolify.md`) — [Packaging](/subsystems/packaging.md).

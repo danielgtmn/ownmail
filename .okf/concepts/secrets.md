@@ -1,0 +1,58 @@
+---
+type: Core Concept
+title: Sealed secrets and frozen purposes
+description: Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings are kept from ownpanel and must never change.
+tags: [secrets, security, storage-format]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+sources:
+  - id: agents
+    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    title: AGENTS.md, purpose strings and secrets rules
+    last_modified: 2026-11-30
+  - id: purpose-dkim
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mail.go
+    title: internal/control/mail.go (dkimPurpose)
+  - id: purpose-apppw
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailaccounts.go
+    title: internal/control/mailaccounts.go (appPasswordKeyPurpose)
+  - id: purpose-blocklist
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailfilter.go
+    title: internal/control/mailfilter.go (blocklistPurpose)
+  - id: pr-2
+    resource: https://github.com/danielgtmn/ownmail/pull/2
+    title: "PR #2: run on its own with sign-in, administration and DNS records"
+---
+
+# Rule
+
+Passwords, app passwords, DKIM private keys, tokens and sessions never
+appear in logs, activity entries, API responses after creation or error
+messages. The one exception is the one-time setup code (see
+[Admins](/concepts/admins-and-sessions.md)).[^agents]
+
+Secrets stored in `ownmail.db` are sealed with
+[panzerschrank](https://github.com/danielgtmn/panzerschrank) and the key in
+`<data>/secret.key`. The purpose passed to `Seal`/`Open` is authenticated
+data: **changing it makes existing values unreadable**.[^agents]
+
+# Purpose strings in use
+
+| Constant | Value |
+|----------|-------|
+| `dkimPurpose` | `ownpanel dkim key` |
+| `appPasswordKeyPurpose` | `ownpanel mail app password key` |
+| `blocklistPurpose` | `ownpanel blocklist zone` |
+
+[^purpose-dkim] [^purpose-apppw] [^purpose-blocklist]
+
+They are kept from ownpanel so values sealed there can be taken over when
+an ownpanel installation is imported.[^pr-2] A new kind of secret gets a
+**new** purpose string, which may say `ownmail`.
+
+See also [Stored-format names](/concepts/stored-format-names.md).
+
+[^agents]: AGENTS.md, purpose strings and secrets rules
+[^purpose-dkim]: internal/control/mail.go (dkimPurpose)
+[^purpose-apppw]: internal/control/mailaccounts.go (appPasswordKeyPurpose)
+[^purpose-blocklist]: internal/control/mailfilter.go (blocklistPurpose)
+[^pr-2]: "PR #2: run on its own with sign-in, administration and DNS records"

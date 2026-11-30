@@ -1,0 +1,44 @@
+---
+type: Convention
+title: Documentation
+description: User docs live in docs/ and change in the same PR as the behaviour; this bundle changes with the rules it describes.
+tags: [docs, process, okf]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+sources:
+  - id: agents
+    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    title: AGENTS.md, incl. "Project knowledge (.okf)"
+    last_modified: 2026-11-30
+  - id: docs-readme
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/README.md
+    title: docs/README.md
+  - id: skills-readme
+    resource: https://github.com/danielgtmn/ownmail/blob/main/.claude/skills/README.md
+    title: .claude/skills/README.md
+---
+
+# Rules
+
+* User documentation lives in `docs/` (Usage, Architecture, Groupware,
+  Docker, systemd, Coolify; index in `docs/README.md`) and in `README.md`
+  for flags, paths and a local start. Update the page that covers a
+  behaviour in the same PR as the behaviour.[^docs-readme]
+* The mail pages came from ownpanel's wiki (`E-Mail.md`,
+  `E-Mail-Architecture.md`, `Groupware-Architecture.md`), rewritten for
+  OwnMail; links to ownpanel issues and PRs stay as history.
+* Rules for agents are in `AGENTS.md` and `web/AGENTS.md`; this bundle
+  (`.okf/`) summarises them and the reasons behind them and links back
+  rather than replacing them. Where they disagree, the code and `AGENTS.md`
+  win; fix the bundle.[^agents]
+* A PR that changes a rule, decision, stored format or subsystem updates the
+  matching concept here in the same PR (new `generated` date, `sources`, a
+  dated line in `log.md`). Retired concepts get `status: deprecated`, not
+  deleted. Planned work described here is marked as planned.[^agents]
+* The skills `okf` and `okf-validate` in `.claude/skills/` write and check
+  the bundle; CI runs the validator with `--strict` (job `okf`).[^skills-readme]
+* Public repository: no names of people, customers or private projects, no
+  internal ids or local paths, no security findings that are not fixed yet.[^agents]
+
+[^docs-readme]: docs/README.md
+[^agents]: AGENTS.md, incl. "Project knowledge (.okf)"
+[^skills-readme]: .claude/skills/README.md

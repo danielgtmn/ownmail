@@ -1,0 +1,10 @@
+# Decisions
+
+* [Own mail server in Go](own-mail-server-in-go.md) - OwnMail implements SMTP, IMAP, queue, filtering and groupware itself in Go instead of running Postfix, Dovecot or another mail product, using libraries only for wire formats and well-specified algorithms.
+* [Own Sieve interpreter for mail filters](own-sieve-interpreter.md) - Mail filters and out-of-office use a Sieve interpreter written for the project, because the available Go library lacked needed extensions and limits.
+* [Split out of ownpanel](split-out-of-ownpanel.md) - The mail service left ownpanel to run on its own (container, Coolify, systemd) with its own state, sign-in and web interface, and without writing DNS.
+* [One admin role](one-admin-role.md) - Every signed-in admin manages everything; mailbox owners use the mail service's self-service instead of admin accounts.
+* [OwnMail never writes DNS](never-write-dns.md) - Records are listed and checked, never written; there is no DNS provider connection.
+* [Certificate sharing on Coolify](coolify-certificate-sharing.md) - On Coolify with Traefik as the proxy, the mail ports use the certificate Traefik already holds, copied by a helper, because Traefik answers every ACME HTTP challenge itself; with Caddy as the proxy this is not needed.
+* [Web paths: /admin for admins, / for mailbox users](web-paths-admin-and-mailbox.md) - The administration is served at /admin/ and everything else is the area for mailbox users; /api stays.
+* [Typed ablage repositories instead of hand-written SQL](ablage-store.md) - The store is typed ablage repositories with string ids, no joins and additive-only schema changes, as in ownpanel.

@@ -1,0 +1,73 @@
+---
+type: Subsystem
+title: Web UI
+description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
+resource: https://github.com/danielgtmn/ownmail/tree/main/web
+tags: [web, react, ui]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
+sources:
+  - id: web-agents
+    resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
+    title: web/AGENTS.md
+  - id: webui-handler
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/webui/handler.go
+    title: internal/webui/handler.go
+  - id: api-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/api.go
+    title: internal/api/api.go (BuildHeader)
+  - id: client-ts
+    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/shared/api/client.ts
+    title: web/src/shared/api/client.ts
+  - id: pr-6
+    resource: https://github.com/danielgtmn/ownmail/pull/6
+    title: "PR #6: mailbox area at /, administration at /admin"
+  - id: makefile
+    resource: https://github.com/danielgtmn/ownmail/blob/main/Makefile
+    title: Makefile
+  - id: pr-4
+    resource: https://github.com/danielgtmn/ownmail/pull/4
+    title: "PR #4: administration in the browser"
+---
+
+# Stack and layout
+
+React 19, TypeScript, Vite, ui-sdk and TanStack Query, the same stack and
+conventions as ownpanel's web app, which it was ported from. One Vite build
+has two entries:[^web-agents] [^pr-4] [^pr-6]
+
+| Entry | Served at | Code | Talks to |
+|-------|-----------|------|----------|
+| `admin/index.html` → `src/main.tsx` | `/admin/` (routes in the hash, `/admin/#/domains/…`) | `src/app/` shell, `src/modules/<name>/` per area (`mail`, `status`, `activity`, `settings`, `admins`) | `/api/` |
+| `index.html` → `src/account/main.tsx` | `/` and every other page path | `src/account/` (sign-in, account page, connecting AI programs) | `/account/api/` only, with its own client |
+
+Both share `src/shared/` and `src/app/global.css`; the mailbox area never
+imports from `src/modules/` and the reverse. Admin pages load on demand.[^web-agents]
+
+# Serving
+
+`make build` builds `web/` into `internal/webui/dist` and then
+`bin/ownmail` with `-tags webui`, which embeds both apps (`index.html`,
+`admin/index.html`, `assets/`). Without the tag `/` answers a short note
+and the API still works.[^makefile] [^webui-handler]
+Every answer carries a strict Content-Security-Policy (`script-src 'self'`,
+no inline script, `frame-ancestors 'none'`); unknown page paths get the matching app's index
+so deep links survive a reload; reserved prefixes (`/api`, `/account`,
+`/dav`, `/mcp`, …) are never answered with an app page.[^webui-handler]
+
+# Reload after an update
+
+Every API answer carries `X-Ownmail-Build`; when it changes the page
+reloads itself, but holds the reload back while something shown only once
+(a new app password) is on screen.[^api-go] [^client-ts]
+
+See [Web paths](/decisions/web-paths-admin-and-mailbox.md).
+
+UI text rules: [UI text](/conventions/ui-text.md).
+
+[^web-agents]: web/AGENTS.md
+[^pr-4]: "PR #4: administration in the browser"
+[^makefile]: Makefile
+[^webui-handler]: internal/webui/handler.go
+[^api-go]: internal/api/api.go (BuildHeader)
+[^client-ts]: web/src/shared/api/client.ts
+[^pr-6]: "PR #6: mailbox area at /, administration at /admin"
