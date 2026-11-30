@@ -1,0 +1,20 @@
+name: Feature request
+description: An idea for OwnMail
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do?
+      description: The task or problem, in your own words. What do you do today instead?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could OwnMail help?
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Mail, Calendars and contacts, Administration, Mailbox area, DNS records, Backups, Running and updates, Security, MCP / API, Docs, Other]
