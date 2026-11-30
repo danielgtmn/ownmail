@@ -1,5 +1,4 @@
 import { Button } from '@ui-sdk/react/button'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import {
   NumberInput,
@@ -12,11 +11,14 @@ import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { Textarea } from '@ui-sdk/react/textarea'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
-import { FormDialog } from '../../shared/ui/index.ts'
+import { useMutation } from '../../shared/query/index.ts'
+import { Section } from '../../shared/ui/index.ts'
+import { setResourceBooking } from './api.ts'
+import { saved } from './mailboxActions.tsx'
 import { BOOKERS_MAX, parseBookers, validateBookingNumbers, type BookingErrors } from './rules.ts'
 import type { BookingChange, Mailbox } from './types.ts'
 
-// The booking rules of a room or equipment: changed here, shown on the page.
+// The booking rules of a room or equipment, changed right on its page.
 
 type Errors = BookingErrors & { bookers?: string; form?: string }
 
@@ -96,12 +98,13 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
       })
     } catch (failure) {
       setErrors({ form: errorMessage(failure) })
+    } finally {
       setBusy(false)
     }
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
+    <form className="form mail-booking-form" onSubmit={submit} noValidate>
       <Field>
         <FieldLabel>What it is</FieldLabel>
         <RadioGroup
@@ -239,7 +242,6 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
           {busy ? 'Saving…' : 'Save booking rules'}
         </Button>
@@ -248,27 +250,19 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
   )
 }
 
-export function BookingDialog({
-  mailbox,
-  onClose,
-  onSubmit,
-}: {
-  mailbox: Mailbox | null
-  onClose: () => void
-  onSubmit: (change: BookingChange) => Promise<void>
-}) {
-  const [shown, setShown] = useState(mailbox)
-  if (mailbox && mailbox !== shown) setShown(mailbox)
+export function BookingSection({ mailbox }: { mailbox: Mailbox }) {
+  const changeBooking = useMutation({ mutationFn: (change: BookingChange) => setResourceBooking(mailbox.id, change) })
   return (
-    <FormDialog
-      open={mailbox !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
+    <Section
       title="Booking rules"
-      description={`People of the organisation book ${shown?.address ?? 'it'} by inviting it to an event. An invitation that collides with another booking or breaks a rule is declined as a whole.`}
+      description={`People of the organisation book ${mailbox.address} by inviting it to an event. An invitation that collides with another booking or breaks a rule is declined as a whole.`}
     >
-      {shown ? <BookingForm key={shown.id} mailbox={shown} onSubmit={onSubmit} /> : null}
-    </FormDialog>
+      <BookingForm
+        // The saved rules come back with the mailbox; the form starts again from them.
+        key={JSON.stringify(mailbox.booking)}
+        mailbox={mailbox}
+        onSubmit={(change) => saved(() => changeBooking.mutateAsync(change), `The booking rules of ${mailbox.address} were saved.`)}
+      />
+    </Section>
   )
 }

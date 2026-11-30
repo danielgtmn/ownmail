@@ -2,7 +2,7 @@ import { Dialog } from '@ui-sdk/react/dialog'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { withQuery } from '../../shared/query/testing.tsx'
-import { AliasDialog } from './AliasDialog.tsx'
+import { AliasForm } from './ForwardingPage.tsx'
 import { CreateMailboxDialog } from './MailboxDialogs.tsx'
 import { GrantForm, PersonalAccessPanel, SharedAccessPanel } from './MailboxSharing.tsx'
 import type { Mailbox } from './types.ts'
@@ -83,9 +83,8 @@ describe('sharing in the panel', () => {
   it('asks who may write to a forwarding address', () => {
     const html = renderToStaticMarkup(
       withQuery(
-        <AliasDialog
-          open
-          onOpenChange={() => undefined}
+        <AliasForm
+          onCancel={() => undefined}
           domain="example.com"
           existing={null}
           catchAllTaken={false}

@@ -148,7 +148,7 @@ function TileMenu({ family }: { family: Family }) {
           </MenuItemIcon>
           {ADD.mailbox}
         </MenuItem>
-        <MenuItem render={<a href={hrefWithQuery(['domains', family.domain], { new: 'forwarding' })} />}>
+        <MenuItem render={<a href={hrefFor('domains', family.domain, 'forwarding', 'new')} />}>
           <MenuItemIcon>
             <PlusIcon />
           </MenuItemIcon>
@@ -241,7 +241,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
                   <MenuItem render={<a href={hrefWithQuery(['domains', selected.domain], { new: 'mailbox' })} />}>
                     {ADD.mailbox}
                   </MenuItem>
-                  <MenuItem render={<a href={hrefWithQuery(['domains', selected.domain], { new: 'forwarding' })} />}>
+                  <MenuItem render={<a href={hrefFor('domains', selected.domain, 'forwarding', 'new')} />}>
                     {ADD.forwarding}
                   </MenuItem>
                 </MenuGroup>

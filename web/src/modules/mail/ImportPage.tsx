@@ -1,6 +1,5 @@
 import { Button } from '@ui-sdk/react/button'
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import {
   FileInput,
@@ -17,9 +16,12 @@ import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { toast } from '@ui-sdk/react/toast'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
-import { useMutation } from '../../shared/query/index.ts'
-import { FormDialog, PasswordField, UploadIcon } from '../../shared/ui/index.ts'
+import { useMutation, useQuery } from '../../shared/query/index.ts'
+import { LoadingState, PasswordField, UploadIcon } from '../../shared/ui/index.ts'
 import { cancelImport, checkImport, createUpload, getImport, startFileImport, startImport, uploadPart } from './api.ts'
+import { goBack, mailboxHref } from './links.ts'
+import { MailboxFormPage } from './MailboxFormPage.tsx'
+import { mailKeys } from './queries.ts'
 import { formatBytes } from './rules.ts'
 import {
   canImport,
@@ -54,6 +56,7 @@ function FolderChoice({
   error,
   startLabel,
   onBack,
+  onCancel,
   onStart,
 }: {
   check: ImportCheck
@@ -61,6 +64,7 @@ function FolderChoice({
   error: string | null
   startLabel: string
   onBack: (() => void) | null
+  onCancel: () => void
   onStart: (folders: string[]) => void
 }) {
   const [selected, setSelected] = useState(() => initialSelection(check))
@@ -158,7 +162,9 @@ function FolderChoice({
             Back
           </Button>
         ) : (
-          <DialogClose disabled={busy}>Cancel</DialogClose>
+          <Button disabled={busy} onClick={onCancel}>
+            Cancel
+          </Button>
         )}
         <Button type="submit" data-variant="solid" disabled={busy || selected.length === 0}>
           {busy ? 'Starting…' : startLabel}
@@ -170,7 +176,15 @@ function FolderChoice({
 
 // ---- another mail account ----
 
-function AccountForm({ target, onStarted }: { target: Target; onStarted: (job: MailImport) => void }) {
+function AccountForm({
+  target,
+  onStarted,
+  onCancel,
+}: {
+  target: Target
+  onStarted: (job: MailImport) => void
+  onCancel: () => void
+}) {
   const [host, setHost] = useState('')
   const [port, setPort] = useState(SECURE_PORT)
   const [username, setUsername] = useState('')
@@ -228,6 +242,7 @@ function AccountForm({ target, onStarted }: { target: Target; onStarted: (job: M
           setCheck(null)
           setErrors({})
         }}
+        onCancel={onCancel}
         onStart={start}
       />
     )
@@ -314,7 +329,9 @@ function AccountForm({ target, onStarted }: { target: Target; onStarted: (job: M
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <Button disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
         <Button type="submit" data-variant="solid" disabled={busy}>
           {busy ? 'Signing in…' : 'Check the account'}
         </Button>
@@ -342,11 +359,13 @@ function FileForm({
   ready,
   onStarted,
   onBusyChange,
+  onCancel,
 }: {
   target: Target
   ready: MailImport | null
   onStarted: (job: MailImport) => void
   onBusyChange: (busy: boolean) => void
+  onCancel: () => void
 }) {
   const [files, setFiles] = useState<File[]>([])
   const [problem, setProblem] = useState<string | null>(null)
@@ -388,7 +407,7 @@ function FileForm({
       startFileImport(target.domain, target.local_part, id, choices),
   })
 
-  // Closing the dialog during the upload stops it and drops the half file.
+  // Leaving the page during the upload stops it and drops the half file.
   useEffect(() => {
     return () => {
       const running = abort.current
@@ -453,7 +472,17 @@ function FileForm({
   }
 
   if (phase === 'choose' && job?.check) {
-    return <FolderChoice check={job.check} busy={busy} error={problem} startLabel="Start copying" onBack={null} onStart={start} />
+    return (
+      <FolderChoice
+        check={job.check}
+        busy={busy}
+        error={problem}
+        startLabel="Start copying"
+        onBack={null}
+        onCancel={onCancel}
+        onStart={start}
+      />
+    )
   }
 
   if (phase === 'upload' || phase === 'read') {
@@ -471,10 +500,10 @@ function FileForm({
         <p className="muted">
           {phase === 'read'
             ? 'Looking at what the file holds. Nothing is copied yet.'
-            : `${formatFileSize(sent)} of ${formatFileSize(size)}. If the connection breaks, the upload goes on where it stopped. Keep this window open.`}
+            : `${formatFileSize(sent)} of ${formatFileSize(size)}. If the connection breaks, the upload goes on where it stopped. Stay on this page until it is done.`}
         </p>
         <div className="form-actions">
-          <DialogClose>Stop</DialogClose>
+          <Button onClick={onCancel}>Stop</Button>
         </div>
       </div>
     )
@@ -518,7 +547,7 @@ function FileForm({
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
+        <Button onClick={onCancel}>Cancel</Button>
         <Button data-variant="solid" disabled={!file || fileProblem(file) !== null} onClick={upload}>
           Upload and check
         </Button>
@@ -527,69 +556,91 @@ function FileForm({
   )
 }
 
-// ---- the dialog ----
+// ---- the page ----
 
-export function ImportDialog({
-  target,
-  ready,
-  open,
-  onOpenChange,
-}: {
-  target: Target | null
-  // A file job that was read already: go straight to choosing folders.
-  ready?: MailImport | null
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}) {
+function ImportForms({ target, ready, onDone }: { target: Target; ready: MailImport | null; onDone: () => void }) {
   const [way, setWay] = useState<Way>('account')
   const [uploading, setUploading] = useState(false)
-  if (!target) return null
 
-  function started(job: MailImport) {
-    toast.success(`Copying mail into ${target?.address ?? job.address} started. You can close this page; it goes on.`)
-    onOpenChange(false)
+  function started() {
+    toast.success(`Copying mail into ${target.address} started. You can leave this page; it goes on.`)
+    onDone()
   }
 
+  if (ready) return <FileForm target={target} ready={ready} onStarted={started} onBusyChange={setUploading} onCancel={onDone} />
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={`Import mail into ${target.address}`}
-      description="Copies mail from another account or a file into this mailbox. Mail that is there already stays."
-    >
-      {ready ? (
-        <FileForm target={target} ready={ready} onStarted={started} onBusyChange={setUploading} />
+    <div className="import-dialog">
+      {!uploading ? (
+        <RadioGroup className="import-ways" value={way} onValueChange={(value) => value && setWay(value as Way)}>
+          <Field>
+            <Radio value="account">
+              <RadioIndicator />
+            </Radio>
+            <div className="choice-text">
+              <FieldLabel>From another mail account</FieldLabel>
+              <FieldDescription>Signs in to your old provider and copies the folders you choose.</FieldDescription>
+            </div>
+          </Field>
+          <Field>
+            <Radio value="file">
+              <RadioIndicator />
+            </Radio>
+            <div className="choice-text">
+              <FieldLabel>From a file</FieldLabel>
+              <FieldDescription>Mail you exported from a mail program or provider.</FieldDescription>
+            </div>
+          </Field>
+        </RadioGroup>
+      ) : null}
+      {way === 'account' ? (
+        <AccountForm target={target} onStarted={started} onCancel={onDone} />
       ) : (
-        <div className="import-dialog">
-          {!uploading ? (
-            <RadioGroup className="import-ways" value={way} onValueChange={(value) => value && setWay(value as Way)}>
-              <Field>
-                <Radio value="account">
-                  <RadioIndicator />
-                </Radio>
-                <div className="choice-text">
-                  <FieldLabel>From another mail account</FieldLabel>
-                  <FieldDescription>Signs in to your old provider and copies the folders you choose.</FieldDescription>
-                </div>
-              </Field>
-              <Field>
-                <Radio value="file">
-                  <RadioIndicator />
-                </Radio>
-                <div className="choice-text">
-                  <FieldLabel>From a file</FieldLabel>
-                  <FieldDescription>Mail you exported from a mail program or provider.</FieldDescription>
-                </div>
-              </Field>
-            </RadioGroup>
-          ) : null}
-          {way === 'account' ? (
-            <AccountForm target={target} onStarted={started} />
-          ) : (
-            <FileForm target={target} ready={null} onStarted={started} onBusyChange={setUploading} />
-          )}
-        </div>
+        <FileForm target={target} ready={null} onStarted={started} onBusyChange={setUploading} onCancel={onDone} />
       )}
-    </FormDialog>
+    </div>
+  )
+}
+
+// A file that was uploaded and read already (?upload=<id>): straight to choosing its folders.
+function ReadyImport({ target, id, onDone }: { target: Target; id: string; onDone: () => void }) {
+  const job = useQuery({
+    queryKey: mailKeys.import(target, id),
+    queryFn: () => getImport(target.domain, target.local_part, id),
+  })
+  if (job.status === 'pending') return <LoadingState label="Loading the file…" />
+  if (job.status === 'success' && job.data.state === 'ready' && job.data.check) {
+    return <ImportForms target={target} ready={job.data} onDone={onDone} />
+  }
+  return (
+    <>
+      <p className="notice">
+        {job.status === 'error' ? errorMessage(job.error) : 'This file has no folders to choose any more.'} Start a new
+        import instead.
+      </p>
+      <ImportForms target={target} ready={null} onDone={onDone} />
+    </>
+  )
+}
+
+// #/domains/<domain>/mailboxes/<local part>/import[?upload=<id>]: copying mail from another account or a file.
+export function ImportPage({ domain, localPart, upload }: { domain: string; localPart: string; upload: string | null }) {
+  return (
+    <MailboxFormPage
+      domain={domain}
+      localPart={localPart}
+      title={() => 'Import mail'}
+      description={(mailbox) =>
+        `Copies mail from another account or a file into ${mailbox.address}. Mail that is there already stays.`
+      }
+    >
+      {({ mailbox }) => {
+        const done = () => goBack(mailboxHref(mailbox))
+        return upload ? (
+          <ReadyImport target={mailbox} id={upload} onDone={done} />
+        ) : (
+          <ImportForms target={mailbox} ready={null} onDone={done} />
+        )
+      }}
+    </MailboxFormPage>
   )
 }

@@ -1,9 +1,10 @@
 import { Button } from '@ui-sdk/react/button'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { useId } from 'react'
 import { useQuery } from '../../shared/query/index.ts'
-import { copyText, FormDialog, LoadingState } from '../../shared/ui/index.ts'
+import { copyText, LoadingState } from '../../shared/ui/index.ts'
 import { appleProfileHref, getMailStatus } from './api.ts'
+import { goBack, mailboxHref } from './links.ts'
+import { MailboxFormPage } from './MailboxFormPage.tsx'
 import { mailKeys } from './queries.ts'
 import { clientRows } from './rules.ts'
 import type { MailClientSettings, Mailbox } from './types.ts'
@@ -29,7 +30,7 @@ export function ClientSettingsList({ client, address }: { client: MailClientSett
   )
 }
 
-export function ConnectSteps({ mailbox, active }: { mailbox: Mailbox; active: boolean }) {
+export function ConnectSteps({ mailbox, active, onDone }: { mailbox: Mailbox; active: boolean; onDone?: () => void }) {
   const appleId = useId()
   const otherId = useId()
   // The mail service's own state: changes don't wait for it.
@@ -45,7 +46,7 @@ export function ConnectSteps({ mailbox, active }: { mailbox: Mailbox; active: bo
         <p className="notice">Devices can't connect yet: the mail server has no name.</p>
       ) : null}
       <section className="mail-connect-step" aria-labelledby={appleId}>
-        <h3 id={appleId}>iPhone, iPad or Mac</h3>
+        <h2 id={appleId}>iPhone, iPad or Mac</h2>
         <p className="muted">Open the file on the device and install it. It asks for the mailbox's password.</p>
         <div>
           <Button render={<a className="mail-download" href={appleProfileHref(mailbox.id)} download />}>
@@ -54,7 +55,7 @@ export function ConnectSteps({ mailbox, active }: { mailbox: Mailbox; active: bo
         </div>
       </section>
       <section className="mail-connect-step" aria-labelledby={otherId}>
-        <h3 id={otherId}>Other phones and mail programs</h3>
+        <h2 id={otherId}>Other phones and mail programs</h2>
         <p className="muted">
           Most set themselves up from the address and password. If one asks for more, enter these.
         </p>
@@ -62,39 +63,37 @@ export function ConnectSteps({ mailbox, active }: { mailbox: Mailbox; active: bo
       </section>
       {mailbox.app_passwords_only ? (
         <p className="muted">
-          This mailbox signs in with app passwords only: create one per device under More, App passwords.
+          This mailbox signs in with app passwords only: create one per device under App passwords on its page.
         </p>
       ) : null}
-      <div className="form-actions">
-        <DialogClose>Done</DialogClose>
-      </div>
+      {onDone ? (
+        <div className="form-actions">
+          <Button data-variant="solid" onClick={onDone}>
+            Done
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
 }
 
-type Props = {
-  mailbox: Mailbox | null
-  active: boolean
-  onClose: () => void
-  // Shown right after the mailbox was created: says so in the title.
-  created?: boolean
-}
-
-export function ConnectDeviceDialog({ mailbox, active, onClose, created }: Props) {
+// #/domains/<domain>/mailboxes/<local part>/connect: setting up a phone or mail program, step by step.
+// created: opened right after the mailbox was created, so the page says it is ready.
+export function ConnectPage({ domain, localPart, created }: { domain: string; localPart: string; created: boolean }) {
   return (
-    <FormDialog
-      open={mailbox !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-      title={created && mailbox ? `${mailbox.address} is ready` : 'Connect a device'}
-      description={
+    <MailboxFormPage
+      domain={domain}
+      localPart={localPart}
+      title={(mailbox) => (created ? `${mailbox.address} is ready` : 'Connect a device')}
+      description={(mailbox) =>
         created
           ? 'Next, connect a phone or mail program to read and send its mail.'
-          : `Read and send the mail of ${mailbox?.address ?? 'the mailbox'} on a phone or in a mail program.`
+          : `Read and send the mail of ${mailbox.address} on a phone or in a mail program.`
       }
     >
-      {mailbox ? <ConnectSteps mailbox={mailbox} active={active} /> : null}
-    </FormDialog>
+      {({ mailbox, mail }) => (
+        <ConnectSteps mailbox={mailbox} active={mail.active} onDone={() => goBack(mailboxHref(mailbox))} />
+      )}
+    </MailboxFormPage>
   )
 }

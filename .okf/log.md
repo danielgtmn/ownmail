@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-11-30
+* **Update**: fewer dialogs on the mail pages — a domain's sub-pages only in the sidebar (no tabs), importing mail, connecting a device and forwarding as pages with an address, display name, organisation name and booking rules changed in place — [Web UI](/subsystems/web-ui.md).
 * **Update**: dialog or page — anything bigger than a confirmation, a one-time secret or a quick change of about three fields gets its own page with an address; backup places are set up at `#/backups/new` and changed at `#/backups/<id>` (schedule and keeping is a section there), the recovery key stays a dialog — [Web UI](/subsystems/web-ui.md).
 * **Update**: fewer dialogs in Settings — single values are changed in place, the spam checks and how this server updates are forms on the page; the deploy hook's address is shown only as scheme and host — [Web UI](/subsystems/web-ui.md), [Updates](/subsystems/updates.md).
 * **Creation**: updates from the administration (#28) — check every 6 h, notice and Settings → Updates, the update container `ownmail updater` (Docker Engine API, request/status files, digest-pinned releases, labelled container, health wait, rollback), the deploy hook (sealed token, new purpose `ownmail update hook token`), read-only MCP tool `get_update_status`; compose files default to `latest` — [Updates](/subsystems/updates.md), [Update container](/decisions/update-container.md), [Sealed secrets](/concepts/secrets.md), [Packaging](/subsystems/packaging.md).

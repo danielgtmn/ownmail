@@ -1,9 +1,9 @@
 import { useQuery } from '../../shared/query/index.ts'
-import { hrefFor, hrefWithQuery, type Route } from '../../shared/routing/index.ts'
+import { hrefFor, type Route } from '../../shared/routing/index.ts'
 import { MailIcon, RecordsIcon, RedirectIcon, ListIcon, SettingsIcon } from '../../shared/ui/index.ts'
 import type { NavRow } from '../types.ts'
 import { listAliases, listMailboxes, listMailDomains, listOrganisations } from './api.ts'
-import { mailboxHref } from './links.ts'
+import { forwardingHref, mailboxHref } from './links.ts'
 import { mailKeys } from './queries.ts'
 import { sortAliases } from './rules.ts'
 import type { MailAlias, MailDomain, Mailbox } from './types.ts'
@@ -44,7 +44,11 @@ export function overviewSummary(families: Pick<Family, 'mailboxes' | 'aliases'>[
 }
 
 const on = (route: Route, ...segments: string[]) =>
-  route.segments.length === segments.length && segments.every((segment, index) => route.segments[index] === segment)
+  route.segments.length === segments.length && within(route, ...segments)
+
+// The page or one of the pages below it (a mailbox's import and connect pages).
+const within = (route: Route, ...segments: string[]) =>
+  route.segments.length >= segments.length && segments.every((segment, index) => route.segments[index] === segment)
 
 // The pages of a domain, then its mailboxes and its forwarding. Lists still loading (null) leave their
 // section out.
@@ -95,18 +99,17 @@ export function familyRows(
         hint: mailbox.display_name || kind || undefined,
         section: 'Mailboxes',
         ...(blocked ? { status: 'attention' as const, statusText: "Can't send" } : {}),
-        isCurrent: (route) => on(route, 'domains', domain, 'mailboxes', mailbox.local_part),
+        isCurrent: (route) => within(route, 'domains', domain, 'mailboxes', mailbox.local_part),
       }
     })
   const forwarding: NavRow[] = sortAliases(aliases ?? []).map((alias) => ({
     key: `forwarding:${alias.id}`,
     label: alias.catch_all ? 'All other addresses' : `${alias.local_part}@`,
-    href: hrefWithQuery(['domains', domain], { forwarding: alias.id }),
+    href: forwardingHref(alias),
     icon: RedirectIcon,
     hint: `To ${alias.targets.join(', ')}`,
     section: 'Forwarding',
-    // Opens the forwarding's editor on the domain's page; the address it came from is used up at once.
-    isCurrent: () => false,
+    isCurrent: (route) => on(route, 'domains', domain, 'forwarding', alias.address),
   }))
   return [...pages, ...boxes, ...forwarding]
 }

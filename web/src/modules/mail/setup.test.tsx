@@ -1,8 +1,7 @@
-import { Dialog } from '@ui-sdk/react/dialog'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { createTestQueryClient, withQuery } from '../../shared/query/testing.tsx'
-import { ConnectSteps } from './ConnectDeviceDialog.tsx'
+import { ConnectSteps } from './ConnectPage.tsx'
 import { AddDomainDialog } from './AddDomainDialog.tsx'
 import { MailboxRow } from './MailDomainPage.tsx'
 import { mailKeys } from './queries.ts'
@@ -32,11 +31,8 @@ const later = async () => {}
 const actions: MailboxActions = {
   offerResource: false,
   setPassword: noop,
-  connect: noop,
-  displayName: noop,
   limits: noop,
   addAppPassword: noop,
-  importMail: noop,
   refreshImports: noop,
   download: later,
   unblock: later,
@@ -44,7 +40,6 @@ const actions: MailboxActions = {
   makeShared: later,
   makePersonal: noop,
   makeResource: later,
-  booking: noop,
   dialogs: null,
 }
 
@@ -104,12 +99,7 @@ const status: MailStatus = {
 function connect(active: boolean, data: MailStatus = status) {
   const client = createTestQueryClient()
   client.setQueryData(mailKeys.status, data)
-  return renderToStaticMarkup(withQuery(
-      <Dialog open>
-        <ConnectSteps mailbox={mailbox} active={active} />
-      </Dialog>,
-      client,
-    ))
+  return renderToStaticMarkup(withQuery(<ConnectSteps mailbox={mailbox} active={active} onDone={noop} />, client))
 }
 
 describe('connecting a device', () => {

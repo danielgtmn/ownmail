@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { withQuery } from '../../shared/query/testing.tsx'
-import { BookingDialog } from './BookingDialog.tsx'
+import { BookingSection } from './BookingSection.tsx'
 import { CreateMailboxDialog } from './MailboxDialogs.tsx'
 import { SharedAccessPanel } from './MailboxSharing.tsx'
 import { accessFacts, bookingFacts, minutesText, parseBookers, validateBookingNumbers } from './rules.ts'
@@ -81,14 +81,16 @@ describe('rooms and equipment', () => {
     expect(html).toContain('People book it by inviting it to an event')
   })
 
-  it('shows the booking rules in their dialog, in plain words', () => {
-    const html = renderToStaticMarkup(<BookingDialog mailbox={room} onClose={() => undefined} onSubmit={done} />)
+  it('shows the booking rules on the page, in plain words', () => {
+    const html = renderToStaticMarkup(withQuery(<BookingSection mailbox={room} />))
     expect(html).toContain('Booking rules')
     expect(html).toContain('Wait for approval')
     expect(html).toContain('Who may book it')
     expect(html).toContain('anna@example.com')
     expect(html).toContain('Days ahead')
     expect(html).toContain('People it holds')
+    expect(html).toContain('Save booking rules')
+    expect(html).not.toContain('role="dialog"')
     expect(html).not.toMatch(/caldav|itip|imip|partstat|json|resource/i)
   })
 

@@ -44,8 +44,8 @@ describe('the rows of a domain', () => {
       ['', 'Settings', '#/domains/example.com/settings'],
       ['Mailboxes', 'anna@', '#/domains/example.com/mailboxes/anna'],
       ['Mailboxes', 'sales@', '#/domains/example.com/mailboxes/sales'],
-      ['Forwarding', 'info@', '#/domains/example.com?forwarding=a1'],
-      ['Forwarding', 'All other addresses', '#/domains/example.com?forwarding=a2'],
+      ['Forwarding', 'info@', '#/domains/example.com/forwarding/info@example.com'],
+      ['Forwarding', 'All other addresses', '#/domains/example.com/forwarding/*@example.com'],
     ])
   })
 
@@ -69,6 +69,11 @@ describe('the rows of a domain', () => {
     expect(current('#/domains/example.com?forwarding=a1')).toBe('addresses')
     expect(current('#/domains/example.com/dns')).toBe('dns')
     expect(current('#/domains/example.com/mailboxes/anna')).toBe('mailbox:m1')
+    expect(current('#/domains/example.com/mailboxes/anna/import')).toBe('mailbox:m1')
+    expect(current('#/domains/example.com/mailboxes/anna/connect?created=1')).toBe('mailbox:m1')
+    expect(current('#/domains/example.com/forwarding/info@example.com')).toBe('forwarding:a1')
+    expect(current('#/domains/example.com/forwarding/*@example.com')).toBe('forwarding:a2')
+    expect(current('#/domains/example.com/forwarding/new')).toBeNull()
     expect(current('#/domains/other.org')).toBeNull()
   })
 })
