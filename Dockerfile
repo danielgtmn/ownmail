@@ -71,7 +71,7 @@ LABEL org.opencontainers.image.title="OwnMail" \
 # runtime does not open low ports to everyone (Docker does, Podman,
 # Kubernetes and host networking do not).
 COPY --from=build /out/ownmail /usr/local/bin/ownmail
-COPY deploy/traefik-certs.sh /usr/local/bin/ownmail-traefik-certs
+COPY deploy/coolify/traefik-certs.sh /usr/local/bin/ownmail-traefik-certs
 RUN set -e; \
     apk add --no-cache ca-certificates tzdata jq openssl; \
     apk add --no-cache --virtual .setcap libcap-setcap; \

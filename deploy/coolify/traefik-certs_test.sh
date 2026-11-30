@@ -1,10 +1,10 @@
 #!/bin/sh
 # Tests ownmail-traefik-certs inside the image, run the way
-# docker-compose.yml runs it (root, no capability but CHOWN, no network,
+# deploy/coolify/docker-compose.yml runs it (root, no capability but CHOWN, no network,
 # read-only, no-new-privileges), against acme.json files with bad and good
 # entries. Needs Docker.
 #
-#   docker build -t ownmail:test . && deploy/traefik-certs_test.sh ownmail:test
+#   docker build -t ownmail:test . && deploy/coolify/traefik-certs_test.sh ownmail:test
 set -eu
 
 image=${1:-ownmail:test}

@@ -1,15 +1,17 @@
-# OwnMail on Coolify (or plain Docker Compose). See docs/Coolify.md.
+# OwnMail on Coolify. See docs/Coolify.md. Without Coolify, use the
+# docker-compose.yml at the root of the repository (docs/Docker.md).
 #
-# Coolify: New Resource -> Docker Compose (from this repository, or paste
-# this file), set OWNMAIL_HOSTNAME and OWNMAIL_ACME_EMAIL, set the domain
-# of the "ownmail" service to https://<OWNMAIL_HOSTNAME>, deploy.
+# Coolify: New Resource -> Docker Compose from this repository, with the
+# compose file location /deploy/coolify/docker-compose.yml (or Empty and
+# paste this file); set OWNMAIL_HOSTNAME, set the domain of the "ownmail"
+# service to https://<OWNMAIL_HOSTNAME>, deploy.
 #
 # The web interface and API (port 8080) are served by Coolify's proxy under
 # the mail host's name, which also gets Traefik a certificate for it. The
 # mail ports are published directly on the server. Traefik answers every
 # ACME challenge on port 80 itself, so OwnMail uses Traefik's certificate
 # for the mail host (-tls files); the "certs" service copies it out of
-# Traefik's store. Without Coolify's Traefik, see docs/Coolify.md.
+# Traefik's store.
 
 services:
   ownmail:
