@@ -52,7 +52,8 @@ What a token never does, whatever its access:
   its password in the web interface before the person signs in;
 - read mail, import or export mailboxes, or restore one from a backup
   (also refused on the API);
-- add or change a backup target, or show the recovery key (see
+- add, change or remove a backup target (also its parts, schedule and
+  keeping), leave a mailbox out of backups, or show the recovery key (see
   [Backups](#tools));
 - change DNS records: OwnMail never does. `get_mail_records` lists what to
   enter at the DNS provider and checks it live.
@@ -188,21 +189,22 @@ if the person wrote their filters in a mail program, the call fails until
 | `list_backup_runs` | the runs of a target, newest first, with result, size and errors |
 | `list_backup_snapshots` | the backups stored on a target (connects to it, can take a while) |
 | `run_backup_now` | start a backup to a target now, or right after the one under way |
-| `set_mailbox_backup_excluded` | leave a mailbox out of backups made from now on, or back it up again |
 | `list_mailbox_backups` | the backups a mailbox can be restored from |
 | `get_mailbox_restore` | how a mailbox's restore is going, or how the last one ended |
 
 A read-only token can use the tools that look (`backup_status`,
 `list_backup_runs`, `list_backup_snapshots`, `list_mailbox_backups`,
-`get_mailbox_restore`); starting a backup and leaving a mailbox out need
-a token that may change. Some things about backups are never done with a
+`get_mailbox_restore`); starting a backup needs a token that may change. Some things about backups are never done with a
 token, so there are no tools for them (the API refuses tokens as well,
 `403`):
 
 - **adding a backup target, changing where one leads or testing new
   settings:** a target is where all mail and the server's key go, so a
-  token could otherwise copy every mailbox out. Schedules, which backups
-  are kept and testing or removing a target are done in the web interface;
+  token could otherwise copy every mailbox out;
+- **what a target keeps:** its parts, schedule and keeping, removing it,
+  and leaving a mailbox out of backups. Backing up less (or leaving a
+  mailbox out) and keeping only the newest backup would let the next run
+  remove every backup of the mail; these are done in the web interface;
 - **the recovery key:** it opens every backup, and is shown only to an
   administrator signed in with the password;
 - **restoring a mailbox:** a restore fills a mailbox with mail from a

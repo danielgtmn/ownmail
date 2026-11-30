@@ -337,6 +337,12 @@ func TestBackupAndRestoreMailbox(t *testing.T) {
 	if v, _ := w.svc.MailboxOf(ctx, admin, info); !v.BackupExclusionOffered || v.BackupExcluded {
 		t.Fatalf("info: %+v", v)
 	}
+	// An access token never leaves a mailbox out (its mail would be lost
+	// from every later backup).
+	writer := Actor{UserID: admin.UserID, Name: admin.Name, Admin: true, Via: ViaToken, tokenName: "writer"}
+	if _, err := w.svc.SetMailboxBackupExcluded(ctx, writer, info, true); KindOf(err) != Forbidden {
+		t.Fatalf("token left a mailbox out: %v", err)
+	}
 
 	id := added.Target.ID
 	if _, err := w.svc.RunBackupNow(ctx, admin, id); err != nil {
@@ -835,11 +841,27 @@ func TestBackupTokens(t *testing.T) {
 	if _, err := w.svc.SetBackupSchedule(ctx, reader, id, BackupSchedule{Times: []string{"04:00"}}); KindOf(err) != Forbidden {
 		t.Fatalf("read-only token changed the schedule: %v", err)
 	}
-	if _, err := w.svc.SetBackupSchedule(ctx, writer, id, BackupSchedule{Times: []string{"04:00"}, AlertAfterDays: 3}); err != nil {
-		t.Fatalf("write token schedule: %v", err)
-	}
+	// A write token may start a backup, but nothing that decides what
+	// survives: with fewer parts and keeping one backup, a run would prune
+	// every backup of the mail.
+	server := []string{"server"}
 	name := "Renamed"
-	if _, err := w.svc.UpdateBackupTarget(ctx, writer, id, BackupTargetChange{Name: &name}); err != nil {
-		t.Fatalf("write token rename: %v", err)
+	for what, err := range map[string]error{
+		"parts":     second(w.svc.UpdateBackupTarget(ctx, writer, id, BackupTargetChange{Parts: &server})),
+		"rename":    second(w.svc.UpdateBackupTarget(ctx, writer, id, BackupTargetChange{Name: &name})),
+		"retention": second(w.svc.SetBackupRetention(ctx, writer, id, BackupRetention{Last: 1})),
+		"schedule":  second(w.svc.SetBackupSchedule(ctx, writer, id, BackupSchedule{Times: nil, AlertAfterDays: 3})),
+		"remove":    w.svc.RemoveBackupTarget(ctx, writer, id),
+	} {
+		if KindOf(err) != Forbidden {
+			t.Fatalf("write token %s: %v", what, err)
+		}
+	}
+	got, err := w.svc.BackupTarget(ctx, admin, id)
+	if err != nil || len(got.Parts) != 3 || got.Retention.Last != 0 || len(got.Schedule.Times) != 1 {
+		t.Fatalf("target changed by a token: %+v %v", got, err)
+	}
+	if _, err := w.svc.RunBackupNow(ctx, writer, id); err != nil {
+		t.Fatalf("write token run: %v", err)
 	}
 }

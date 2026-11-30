@@ -66,8 +66,11 @@ server instead (below). Removing a place keeps the backups on it.
 
 Every change is in the activity log (`backup.target_add`,
 `backup.run`, …). Access tokens (see [MCP.md](MCP.md)) can see backups
-and start one, but never add a place, change where one leads or see the
-recovery key: a place receives every mailbox and the server's key.
+and start one, nothing else: they never add, change or remove a place
+(where it leads, what it backs up, its schedule and keeping), leave a
+mailbox out or see the recovery key. A place receives every mailbox and
+the server's key, and backing up less with a short keeping rule would
+let the next run remove every backup of the mail.
 
 ### Leaving a mailbox out
 
@@ -77,7 +80,8 @@ calendars and contacts are then not read at all; the mailbox itself
 backed up, and the mail index keeps its folder names and flags but not
 the messages. Each run records how many mailboxes it left out
 (`mailbox.backup_excluded` in the activity log, on or off). Backups made
-before keep what they hold.
+before keep what they hold. Only an admin signed in with a password can
+leave a mailbox out (taking it in again also works with an access token).
 
 ### Restoring one mailbox
 

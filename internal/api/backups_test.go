@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"net/http/httptest"
 	"net/netip"
 	"path/filepath"
 	"strings"
@@ -197,4 +198,57 @@ func TestMailboxBackupEndpoints(t *testing.T) {
 		wantStatus(t, e.as(m, "/api/mail/domains/example.com/mailboxes/nobody/restore", `{}`), 404, "")
 	}
 	wantStatus(t, e.as("GET", "/api/mail/domains/example.com/mailboxes/nobody/backups", ""), 404, "")
+}
+
+// Access tokens see backups and start one, and nothing else: with the
+// parts, the keeping, the schedule, removing a target or leaving a mailbox
+// out, a write token could make the next run prune every mail backup.
+func TestBackupTokens(t *testing.T) {
+	e := newBackupEnv(t)
+	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"mail.example.net"}`), 200, "")
+	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
+	rec := e.as("POST", "/api/mail/domains/example.com/mailboxes", `{"local_part":"info","password":"`+newPassword()+`"}`)
+	wantStatus(t, rec, 201, "")
+	mid := decode[control.Mailbox](t, rec).ID
+	rec = e.as("POST", "/api/backups/targets", localTargetBody(t, "Disk"))
+	wantStatus(t, rec, 201, "")
+	id := decode[control.BackupTargetAdded](t, rec).Target.ID
+
+	token := func(access string) string {
+		rec := e.as("POST", "/api/tokens", jsonOf("name", "t-"+access, "access", access))
+		wantStatus(t, rec, 201, "")
+		var v struct{ Token string }
+		json.Unmarshal(rec.Body.Bytes(), &v)
+		return "Bearer " + v.Token
+	}
+	write, read := token("write"), token("read")
+	bearer := func(tok, method, path, body string) *httptest.ResponseRecorder {
+		return e.do(req{method: method, path: path, body: body, headers: map[string]string{"Authorization": tok}})
+	}
+	tgt := "/api/backups/targets/" + id
+	for _, tok := range []string{write, read} {
+		for _, path := range []string{"/api/backups", tgt, tgt + "/runs", tgt + "/snapshots"} {
+			wantStatus(t, bearer(tok, "GET", path, ""), 200, "")
+		}
+		for _, c := range []struct{ method, path, body string }{
+			{"PATCH", tgt, `{"parts":["server"]}`},
+			{"PATCH", tgt, `{"name":"Other"}`},
+			{"PUT", tgt + "/retention", `{"last":1,"daily":0,"weekly":0,"monthly":0}`},
+			{"PUT", tgt + "/schedule", `{"times":[],"alert_after_days":3}`},
+			{"DELETE", tgt, ""},
+			{"POST", "/api/backups/targets", localTargetBody(t, "Mine")},
+			{"PUT", "/api/mail/mailboxes/" + mid + "/backup", `{"excluded":true}`},
+			{"GET", "/api/backups/recovery-key", ""},
+		} {
+			if rec := bearer(tok, c.method, c.path, c.body); rec.Code != 403 && rec.Code != 404 {
+				t.Fatalf("%s %s %s: %d %s", c.method, c.path, c.body, rec.Code, rec.Body)
+			}
+		}
+	}
+	wantStatus(t, bearer(read, "POST", tgt+"/run", ""), 403, "")
+	wantStatus(t, bearer(write, "POST", tgt+"/run", ""), 202, "")
+	rec = e.as("GET", tgt, "")
+	if !strings.Contains(rec.Body.String(), `"parts":["server","mail","certificates"]`) || !strings.Contains(rec.Body.String(), `"name":"Disk"`) {
+		t.Fatalf("changed by a token: %s", rec.Body)
+	}
 }

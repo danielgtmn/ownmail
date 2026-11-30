@@ -77,11 +77,14 @@ backups (`restore_only`) has its own sealed key and is only read.[^control-backu
 
 # Permissions
 
-Read: admins and read-only tokens. Start a backup, schedule, retention,
-remove: admins and write tokens. Add a target, change where it leads,
-test new settings: people only (a target receives every mailbox and the
-key). Recovery key: password sessions only. Restoring a mailbox: people
-only, like imports.[^control-backups]
+Read: admins and read-only tokens. Start a backup or test a stored
+target: admins and write tokens. Everything else is for people only
+(`needPerson`): adding, changing (settings, parts, schedule, keeping) or
+removing a target, testing new settings, and leaving a mailbox out —
+fewer parts plus keeping one backup would let a token make the next run
+prune every mail backup, and a target receives every mailbox and the key.
+Recovery key: password sessions only. Restoring a mailbox: people only,
+like imports.[^control-backups]
 
 # Restore
 

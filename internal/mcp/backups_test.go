@@ -123,21 +123,12 @@ func TestBackupTools(t *testing.T) {
 		t.Fatalf("status after: %+v", st)
 	}
 
-	// Leaving a mailbox out needs a token that may change; repeating it
-	// changes nothing.
+	// No token leaves a mailbox out of backups (there is no tool, and
+	// control refuses tokens).
 	run[mailDomainOutput](t, w, "enable_mail_domain", map[string]any{"domain": "example.com"})
 	anna := run[createdMailboxOutput](t, w, "create_mailbox", map[string]any{"domain": "example.com", "local_part": "anna"}).Mailbox
-	if msg := failing(t, r, "set_mailbox_backup_excluded", map[string]any{"id": anna.ID, "excluded": true}); !strings.Contains(msg, "only read") {
-		t.Fatalf("exclude with read token: %s", msg)
-	}
-	for range 2 {
-		ex := run[mailboxBackupExclusionOutput](t, w, "set_mailbox_backup_excluded", map[string]any{"id": anna.ID, "excluded": true})
-		if !ex.BackupExcluded || !ex.BackupExclusionOffered || ex.Mailbox.ID != anna.ID {
-			t.Fatalf("excluded: %+v", ex)
-		}
-	}
-	if ex := run[mailboxBackupExclusionOutput](t, w, "set_mailbox_backup_excluded", map[string]any{"id": anna.ID, "excluded": false}); ex.BackupExcluded {
-		t.Fatalf("included: %+v", ex)
+	if _, err := e.svc.SetMailboxBackupExcluded(ctx, actorOf(t, e, e.write), anna.ID, true); control.KindOf(err) != control.Forbidden {
+		t.Fatalf("token left a mailbox out: %v", err)
 	}
 
 	// No restore was started; there is none to show.

@@ -10,13 +10,16 @@ import (
 )
 
 // Backups (#9, as ownpanel's backup tools): a program can see the state of
-// backups, their runs and the backups on a target, start a backup, leave a
-// mailbox out of backups, list the backups a mailbox can be restored from
-// and follow a restore. internal/control decides who may: reading works
-// with a read-only token, starting a backup and leaving a mailbox out need
-// a token that may change.
+// backups, their runs and the backups on a target, start a backup, list
+// the backups a mailbox can be restored from and follow a restore.
+// internal/control decides who may: reading works with a read-only token,
+// starting a backup needs a token that may change.
 //
 // Not here, on purpose:
+//   - changing a target's parts, schedule or keeping, removing it, or
+//     leaving a mailbox out of backups: fewer parts or a mailbox left out
+//     plus keeping one backup would let the next run prune every backup of
+//     the mail, so control refuses tokens;
 //   - adding a target or changing where one leads, and testing new
 //     settings: a target is where every mailbox's mail goes, so a token
 //     could copy all mail out (control refuses tokens);
@@ -163,17 +166,6 @@ type runBackupOutput struct {
 	Target backupTargetInfo `json:"target"`
 }
 
-type mailboxBackupExcludedInput struct {
-	ID       string `json:"id" jsonschema:"mailbox id from list_mailboxes"`
-	Excluded bool   `json:"excluded" jsonschema:"true leaves the mailbox out of backups made from now on; false backs it up again from the next backup on"`
-}
-
-type mailboxBackupExclusionOutput struct {
-	Mailbox                mailboxInfo `json:"mailbox"`
-	BackupExcluded         bool        `json:"backup_excluded" jsonschema:"whether the mailbox's mail, calendars and contacts are left out of backups"`
-	BackupExclusionOffered bool        `json:"backup_exclusion_offered" jsonschema:"whether leaving it out matters: a target backs up mail, or it is left out already"`
-}
-
 type mailboxBackupInfo struct {
 	Target      string `json:"target" jsonschema:"id of the backup target"`
 	TargetName  string `json:"target_name" jsonschema:"name of the backup target"`
@@ -293,20 +285,6 @@ func addBackupTools(s *sdk.Server, svc *control.Service) {
 			return runBackupOutput{}, err
 		}
 		return runBackupOutput{Target: backupTargetInfoOf(t)}, nil
-	})
-
-	add(s, &sdk.Tool{
-		Name:  "set_mailbox_backup_excluded",
-		Title: "Leave a mailbox out of backups",
-		Description: "Leave a mailbox's mail, calendars and contacts out of every backup made from now on, or back them " +
-			"up again. While it is left out, they can't be restored from backups made from then on; backups made " +
-			"before keep what they hold. Only call it with excluded true when the user asked for it. Safe to repeat. " +
-			"Returns the mailbox and whether it is left out.",
-		Annotations: annotations("Leave a mailbox out of backups", false, true, true),
-	}, func(ctx context.Context, c call, in mailboxBackupExcludedInput) (mailboxBackupExclusionOutput, error) {
-		m, err := svc.SetMailboxBackupExcluded(ctx, c.actor, in.ID, in.Excluded)
-		return mailboxBackupExclusionOutput{Mailbox: mailboxInfoOf(m), BackupExcluded: m.BackupExcluded,
-			BackupExclusionOffered: m.BackupExclusionOffered}, err
 	})
 
 	add(s, &sdk.Tool{

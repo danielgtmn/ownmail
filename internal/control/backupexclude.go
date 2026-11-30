@@ -21,6 +21,14 @@ func (s *Service) SetMailboxBackupExcluded(ctx context.Context, a Actor, id stri
 	if err := needMailWrite(a); err != nil {
 		return Mailbox{}, err
 	}
+	// Leaving a mailbox out loses its mail in every later backup, and so,
+	// once older ones are pruned, everywhere: never with an access token.
+	// Taking it in again is harmless.
+	if excluded {
+		if err := needPerson(a, "leaving a mailbox out of backups"); err != nil {
+			return Mailbox{}, err
+		}
+	}
 	if m.BackupExcluded != excluded {
 		b := s.backups
 		b.mu.Lock()

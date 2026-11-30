@@ -333,13 +333,16 @@ type BackupSnapshot struct {
 //
 //   - see targets, runs and backups: admins, also with a read-only access
 //     token (needBackupsRead);
-//   - start a backup, change the schedule or the keeping, test or remove a
-//     target: admins, also with an access token that may write
-//     (needBackups); a backup only goes where an admin already sent them;
-//   - add a target or change where one leads (settings, credentials), and
-//     test new settings: never with an access token (needBackupsPerson),
-//     since a target is where every mailbox's mail and the server's key
-//     go, so a token could otherwise copy all mail out;
+//   - start a backup now, test a stored target: admins, also with an
+//     access token that may write (needBackups); a backup only goes where
+//     an admin already sent them and removes nothing the keeping rule
+//     would not;
+//   - everything else, never with an access token (needBackupsPerson):
+//     adding, changing or removing a target (its settings decide where
+//     every mailbox's mail and the server's key go; its parts, schedule
+//     and keeping decide what survives: backing up less plus keeping one
+//     backup would let a token wipe every mail backup there), and testing
+//     new settings;
 //   - see the recovery key: only signed in with a password (needSession).
 func (s *Service) needBackups(a Actor) error {
 	if err := needAdmin(a); err != nil {
@@ -1223,13 +1226,8 @@ func (s *Service) needRecoveryKey(a Actor) error {
 // credentials, another address) or parts. New settings must still lead to
 // this target's backups.
 func (s *Service) UpdateBackupTarget(ctx context.Context, a Actor, id string, ch BackupTargetChange) (BackupTarget, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsPerson(a, "changing a place for backups"); err != nil {
 		return BackupTarget{}, err
-	}
-	if ch.Settings != nil {
-		if err := needPerson(a, "changing where backups go"); err != nil {
-			return BackupTarget{}, err
-		}
 	}
 	b := s.backups
 	b.mu.Lock()
@@ -1317,7 +1315,7 @@ func (s *Service) UpdateBackupTarget(ctx context.Context, a Actor, id string, ch
 // days without a backup it counts as overdue. Times that passed already
 // today wait for tomorrow.
 func (s *Service) SetBackupSchedule(ctx context.Context, a Actor, id string, in BackupSchedule) (BackupTarget, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsPerson(a, "changing when backups run"); err != nil {
 		return BackupTarget{}, err
 	}
 	sched, err := backupSchedule(in)
@@ -1367,7 +1365,7 @@ func (s *Service) notRestoreOnly(ctx context.Context, id string) error {
 
 // SetBackupRetention sets which backups of a target are kept.
 func (s *Service) SetBackupRetention(ctx context.Context, a Actor, id string, r BackupRetention) (BackupTarget, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsPerson(a, "changing how long backups are kept"); err != nil {
 		return BackupTarget{}, err
 	}
 	if err := r.validate(); err != nil {
@@ -1393,7 +1391,7 @@ func (s *Service) SetBackupRetention(ctx context.Context, a Actor, id string, r 
 // RemoveBackupTarget removes a target. The backups on it stay there; a
 // backup to it under way is stopped.
 func (s *Service) RemoveBackupTarget(ctx context.Context, a Actor, id string) error {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsPerson(a, "removing a place for backups"); err != nil {
 		return err
 	}
 	b := s.backups
