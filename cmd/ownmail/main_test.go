@@ -1,0 +1,72 @@
+package main
+
+import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"strings"
+	"testing"
+
+	"github.com/danielgtmn/ownmail/internal/api"
+)
+
+func TestFlagsFromEnvironment(t *testing.T) {
+	if got := envName("trusted-proxies"); got != "OWNMAIL_TRUSTED_PROXIES" {
+		t.Fatal(got)
+	}
+	env := map[string]string{"OWNMAIL_DATA": "/srv/mail", "OWNMAIL_LISTEN": ":9000", "OWNMAIL_ALLOW_PRIVATE_MX": "true"}
+	lookup := func(k string) (string, bool) { v, ok := env[k]; return v, ok }
+	var f serveFlags
+	fs := serveFlagSet(&f)
+	if err := parseFlags(fs, []string{"-listen", ":7000"}, lookup); err != nil {
+		t.Fatal(err)
+	}
+	// The command line wins over the environment.
+	if f.data != "/srv/mail" || f.listen != ":7000" || !f.allowPrivateMX || f.smtp != ":25" || f.tls != "acme" {
+		t.Fatalf("%+v", f)
+	}
+	env["OWNMAIL_ALLOW_PRIVATE_MX"] = "maybe"
+	if err := parseFlags(serveFlagSet(&serveFlags{}), nil, lookup); err == nil || !strings.Contains(err.Error(), "OWNMAIL_ALLOW_PRIVATE_MX") {
+		t.Fatalf("bad value: %v", err)
+	}
+}
+
+func TestRunCommands(t *testing.T) {
+	var out, errOut bytes.Buffer
+	if err := run([]string{"version"}, &out, &errOut); err != nil || !strings.HasPrefix(out.String(), "ownmail ") {
+		t.Fatalf("%q %v", out.String(), err)
+	}
+	if err := run(nil, &out, &errOut); err == nil {
+		t.Fatal("no command accepted")
+	}
+	if err := run([]string{"admin", "reset-password", "-data", t.TempDir(), "a@example.org"}, &out, &errOut); err == nil || !strings.Contains(err.Error(), "no OwnMail data") {
+		t.Fatalf("reset without data: %v", err)
+	}
+}
+
+// TestForwardedFor: the mail service's web handler sees only the address
+// the trusted proxies vouch for, never one the client made up.
+func TestForwardedFor(t *testing.T) {
+	var got []string
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = r.Header.Values("X-Forwarded-For") })
+	srv := &api.Server{TrustedProxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}}
+	h := forwardedFor(srv, next)
+	for _, c := range []struct {
+		remote, xff, want string
+	}{
+		{"203.0.113.7:1000", "198.51.100.1", "203.0.113.7"},
+		{"10.0.0.2:1000", "6.6.6.6, 198.51.100.1", "198.51.100.1"},
+		{"10.0.0.2:1000", "", "10.0.0.2"},
+	} {
+		r := httptest.NewRequest("GET", "/dav/", nil)
+		r.RemoteAddr = c.remote
+		if c.xff != "" {
+			r.Header.Set("X-Forwarded-For", c.xff)
+		}
+		h.ServeHTTP(httptest.NewRecorder(), r)
+		if len(got) != 1 || got[0] != c.want {
+			t.Errorf("%s %q: %v", c.remote, c.xff, got)
+		}
+	}
+}

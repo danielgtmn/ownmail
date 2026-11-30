@@ -1,0 +1,52 @@
+package main
+
+import (
+	"net/http"
+	"strings"
+
+	"github.com/danielgtmn/ownmail/internal/api"
+	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/danielgtmn/ownmail/internal/mail/web"
+)
+
+// mailWebPaths are served by the mail service's web handler (package
+// web): the mailbox's own account API, calendars and contacts, the
+// mailbox's endpoint for AI programs and its authorization server.
+var mailWebPaths = append([]string{"/account/api/", "/dav", "/dav/", "/.well-known/caldav", "/.well-known/carddav", web.MCPPath},
+	web.OAuthPaths...)
+
+// handler routes the main HTTP listener:
+//
+//	/api/...                          the administration API
+//	/account/api/, /dav, /mcp, ...    the mail service's web handler
+//	/.well-known/acme-challenge/...   the mail host's certificate (HTTP-01)
+//	autoconfig and autodiscover paths settings for mail programs
+//	everything else                   the web interface
+func handler(apiSrv *api.Server, svc *control.Service, mailWeb, ui http.Handler) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/api/", apiSrv.Handler())
+	mux.Handle("/api", http.RedirectHandler("/api/", http.StatusMovedPermanently))
+	mw := forwardedFor(apiSrv, mailWeb)
+	for _, p := range mailWebPaths {
+		mux.Handle(p, mw)
+	}
+	mux.Handle("/", ui)
+	return svc.MailChallengeHandler(apiSrv.MailSetupHandler(mux))
+}
+
+// forwardedFor hands requests to the mail service's web handler with
+// exactly one X-Forwarded-For entry: the client's address as the trusted
+// proxies tell it (api.Server.ClientIP). The web handler believes the
+// right-most entry (it was written for a socket only the local web server
+// could reach), so whatever the client sent itself is dropped here.
+func forwardedFor(apiSrv *api.Server, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ip := apiSrv.ClientIP(r)
+		r = r.Clone(r.Context())
+		r.Header.Del("X-Forwarded-For")
+		if ip != "" && !strings.ContainsAny(ip, ",\r\n") {
+			r.Header.Set("X-Forwarded-For", ip)
+		}
+		next.ServeHTTP(w, r)
+	})
+}

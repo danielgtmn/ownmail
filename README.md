@@ -12,8 +12,91 @@ provider; you add them there yourself.
 > **Status:** early. The mail server itself (SMTP, IMAP, filtering, queue,
 > calendars and contacts) was moved here from
 > [ownpanel](https://github.com/danielgtmn/ownpanel), where it ran under the
-> panel's control. The standalone administration (its own sign-in, web
-> interface and the list of DNS records) is being built now.
+> panel's control. OwnMail now runs on its own with its own sign-in,
+> administration API and list of DNS records; the web interface and the
+> container image follow.
+
+## Running
+
+One binary, one process:
+
+```sh
+go build -o ownmail ./cmd/ownmail
+./ownmail serve -data /var/lib/ownmail -hostname mail.example.com
+```
+
+`serve` runs the mail service (ports 25, 587, 465, 993, 4190) and serves on
+`-listen` (default `:8080`, plain HTTP meant to sit behind a reverse proxy
+that terminates HTTPS for the mail server's name):
+
+| Path | What |
+|------|------|
+| `/api/...` | the administration API |
+| `/account/api/`, `/dav/`, `/.well-known/caldav`, `/.well-known/carddav` | the mailbox's own account, calendars and contacts |
+| `/mcp`, `/oauth/...`, `/.well-known/oauth-...` | access for AI programs per mailbox |
+| `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`) |
+| `/mail/config-v1.1.xml`, `/autodiscover/autodiscover.xml` | settings for mail programs |
+| `/` | the web interface (with the `webui` build tag; a short note otherwise) |
+
+On the first start, OwnMail prints a one-time **setup code** to its log.
+Create the first admin with it (`POST /api/setup` with
+`{"code", "email", "password"}`, or the web interface once it is built
+in); without the code nobody can take over a fresh server.
+
+### Flags
+
+Every flag can also be set in the environment as `OWNMAIL_<NAME>` (`-data`
+is `OWNMAIL_DATA`, `-trusted-proxies` is `OWNMAIL_TRUSTED_PROXIES`); a flag
+on the command line wins.
+
+| Flag | Default | |
+|------|---------|---|
+| `-data` | `/data` | database, secret key, mail, certificates |
+| `-listen` | `:8080` | web interface and API |
+| `-hostname` | | the mail server's name; set here, it cannot be changed in the settings |
+| `-tls` | `acme` | `acme` (Let's Encrypt over HTTP on `-listen`), `internal` (self-signed) or `files` |
+| `-tls-cert`, `-tls-key` | | certificate and key for `-tls files` |
+| `-acme-email` | | e-mail for the certificate authority |
+| `-trusted-proxies` | | CIDRs whose `X-Forwarded-For`/`X-Forwarded-Proto` are believed |
+| `-server-ip` | | the server's public addresses, for the DNS records to enter |
+| `-smtp`, `-submission`, `-submissions`, `-imaps`, `-managesieve` | `:25`, `:587`, `:465`, `:993`, `:4190` | mail ports (`""` turns one off) |
+
+### Locally
+
+```sh
+go build -o /tmp/ownmail ./cmd/ownmail
+/tmp/ownmail serve -data /tmp/ownmail-data -listen 127.0.0.1:8080 \
+  -hostname mail.localhost -tls internal \
+  -smtp 127.0.0.1:2525 -submission 127.0.0.1:2587 -submissions 127.0.0.1:2465 \
+  -imaps 127.0.0.1:2993 -managesieve 127.0.0.1:4190
+```
+
+Keep `-data` short: the mail service's admin socket lives in
+`<data>/run/admin.sock`, and Unix socket paths are limited to about 100
+characters. Then, with the setup code from the log:
+
+```sh
+curl -c jar -X POST localhost:8080/api/setup \
+  -d '{"code":"…","email":"you@example.com","password":"…"}'
+H='X-Ownmail-Request: 1'   # every changing request with a session needs it
+curl -b jar -H "$H" -X POST localhost:8080/api/mail/domains -d '{"domain":"example.test"}'
+curl -b jar -H "$H" -X POST localhost:8080/api/mail/domains/example.test/activate
+curl -b jar -H "$H" -X POST localhost:8080/api/mail/domains/example.test/mailboxes \
+  -d '{"local_part":"info","password":"…"}'
+curl -b jar localhost:8080/api/mail/domains/example.test/records
+```
+
+`activate` makes a domain receive mail before its MX record points here
+(useful locally); otherwise OwnMail activates it by itself once the MX
+record is in place.
+
+### Lost the admin password
+
+```sh
+ownmail admin reset-password -data /var/lib/ownmail you@example.com
+```
+
+prints a new password and ends every session of that admin.
 
 ## Development
 
