@@ -57,6 +57,8 @@ export function TokensPage() {
     setCreating(false)
     setSecretName(result.name)
     setSecret(result.token)
+    // The answer holds the token: don't keep it with the mutation.
+    createNewToken.reset()
   }
 
   async function remove(token: Token) {

@@ -76,8 +76,8 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
             <div className="choice-text">
               <FieldLabel>Read and change</FieldLabel>
               <FieldDescription>
-                Can also add and delete domains and mailboxes and change settings, like you. It can't read mail, see
-                passwords or add administrators.
+                Can also add and delete domains and mailboxes and change settings, like you. It can't read or move mail, set or see
+                passwords, or add administrators.
               </FieldDescription>
             </div>
           </Field>
