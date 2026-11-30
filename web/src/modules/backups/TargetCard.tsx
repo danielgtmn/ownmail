@@ -8,6 +8,7 @@ import { formatDateTime, isoTimestamp } from '../../shared/format/index.ts'
 import { keepPreviousData, useQuery } from '../../shared/query/index.ts'
 import { hrefFor } from '../../shared/routing/index.ts'
 import { StatusBadge } from '../../shared/ui/index.ts'
+import { placeHref } from './links.ts'
 import { listRuns, listSnapshots, type BackupRun, type BackupTarget } from './api.ts'
 import {
   chosenPartsText,
@@ -268,21 +269,27 @@ function Snapshots({ target }: { target: BackupTarget }) {
 type TargetCardProps = {
   target: BackupTarget
   onRun: (target: BackupTarget) => Promise<void>
-  onEdit: (target: BackupTarget) => void
-  /** Opens the settings at what is backed up; defaults to onEdit. */
-  onChooseParts?: (target: BackupTarget) => void
-  onSchedule: (target: BackupTarget) => void
   onTest: (target: BackupTarget) => Promise<void>
   onRemove: (target: BackupTarget) => Promise<void>
 }
 
-function Foot({ target, onEdit, onTest, onRemove }: Pick<TargetCardProps, 'target' | 'onEdit' | 'onTest' | 'onRemove'>) {
+function Title({ target }: { target: BackupTarget }) {
+  return (
+    <h2 id={`backup-${target.id}`}>
+      <a className="backup-target-link" href={placeHref(target)}>
+        {target.name}
+      </a>
+    </h2>
+  )
+}
+
+function Foot({ target, onTest, onRemove }: Pick<TargetCardProps, 'target' | 'onTest' | 'onRemove'>) {
   return (
     <div className="backup-target-foot">
       <Button pendingAnnouncement="Testing" onClick={() => onTest(target)}>
         Test connection<span className="visually-hidden"> ({target.name})</span>
       </Button>
-      <Button onClick={() => onEdit(target)}>
+      <Button render={<a href={placeHref(target)} />}>
         Change settings<span className="visually-hidden"> ({target.name})</span>
       </Button>
       <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => onRemove(target)}>
@@ -305,13 +312,13 @@ function CheckAlert({ target, repeats }: { target: BackupTarget; repeats: boolea
 }
 
 // A place with backups of another server: OwnMail only reads from it, to restore mailboxes.
-function RestoreOnlyCard({ target, onEdit, onTest, onRemove }: Pick<TargetCardProps, 'target' | 'onEdit' | 'onTest' | 'onRemove'>) {
+function RestoreOnlyCard({ target, onTest, onRemove }: Pick<TargetCardProps, 'target' | 'onTest' | 'onRemove'>) {
   const state = targetState(target)
   return (
     <article className="backup-target" aria-labelledby={`backup-${target.id}`}>
       <div className="backup-target-head">
         <div className="backup-target-title">
-          <h2 id={`backup-${target.id}`}>{target.name}</h2>
+          <Title target={target} />
           <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
         </div>
       </div>
@@ -347,13 +354,13 @@ function RestoreOnlyCard({ target, onEdit, onTest, onRemove }: Pick<TargetCardPr
         </CollapsiblePanel>
       </Collapsible>
 
-      <Foot target={target} onEdit={onEdit} onTest={onTest} onRemove={onRemove} />
+      <Foot target={target} onTest={onTest} onRemove={onRemove} />
     </article>
   )
 }
 
-export function TargetCard({ target, onRun, onEdit, onChooseParts = onEdit, onSchedule, onTest, onRemove }: TargetCardProps) {
-  if (target.restore_only) return <RestoreOnlyCard target={target} onEdit={onEdit} onTest={onTest} onRemove={onRemove} />
+export function TargetCard({ target, onRun, onTest, onRemove }: TargetCardProps) {
+  if (target.restore_only) return <RestoreOnlyCard target={target} onTest={onTest} onRemove={onRemove} />
   const state = targetState(target)
   const busy = isBusy(target)
   const failed = target.last_run?.status === 'failed' ? target.last_run : null
@@ -363,7 +370,7 @@ export function TargetCard({ target, onRun, onEdit, onChooseParts = onEdit, onSc
     <article className="backup-target" aria-labelledby={`backup-${target.id}`}>
       <div className="backup-target-head">
         <div className="backup-target-title">
-          <h2 id={`backup-${target.id}`}>{target.name}</h2>
+          <Title target={target} />
           <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
         </div>
         <div className="record-actions">
@@ -385,7 +392,7 @@ export function TargetCard({ target, onRun, onEdit, onChooseParts = onEdit, onSc
           <dd>
             {chosenPartsText(target.parts)}
             <div>
-              <Button data-variant="ghost" className="backup-fact-action" onClick={() => onChooseParts(target)}>
+              <Button data-variant="ghost" className="backup-fact-action" render={<a href={placeHref(target, 'parts')} />}>
                 Choose what is backed up<span className="visually-hidden"> ({target.name})</span>
               </Button>
             </div>
@@ -404,7 +411,7 @@ export function TargetCard({ target, onRun, onEdit, onChooseParts = onEdit, onSc
             <br />
             <span className="muted">{retentionText(target.retention)}</span>
             <div>
-              <Button data-variant="ghost" className="backup-fact-action" onClick={() => onSchedule(target)}>
+              <Button data-variant="ghost" className="backup-fact-action" render={<a href={placeHref(target, 'schedule')} />}>
                 Schedule and keeping<span className="visually-hidden"> ({target.name})</span>
               </Button>
             </div>
@@ -460,7 +467,7 @@ export function TargetCard({ target, onRun, onEdit, onChooseParts = onEdit, onSc
         </CollapsiblePanel>
       </Collapsible>
 
-      <Foot target={target} onEdit={onEdit} onTest={onTest} onRemove={onRemove} />
+      <Foot target={target} onTest={onTest} onRemove={onRemove} />
     </article>
   )
 }

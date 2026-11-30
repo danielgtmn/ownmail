@@ -43,11 +43,14 @@ export function usePendingRecoveryKey(): string | null {
   return useSyncExternalStore(subscribeRecoveryKey, getRecoveryKey)
 }
 
-// The page the key is shown on. While a key waits, any other address leads back there.
+// The page the key is shown on. While a key waits, any other address leads back there; the page of
+// one place (#/backups/<id>, where adding a place lands) may stay. The page that adds a place may
+// not: going back to it would offer to set backups up again.
 export const RECOVERY_KEY_HASH = '#/backups'
+const PLACE_PAGE = /^#\/backups\/(?!new$)[^/?#]+$/
 
 export function hashWhileKeyPending(hash: string): string | null {
-  return hash === RECOVERY_KEY_HASH ? null : RECOVERY_KEY_HASH
+  return hash === RECOVERY_KEY_HASH || PLACE_PAGE.test(hash) ? null : RECOVERY_KEY_HASH
 }
 
 export function recoveryKeyGroups(key: string): string[] {

@@ -394,12 +394,6 @@ export function excludedText(run: BackupRun): string | null {
   return `${plural(mailboxes, 'mailbox', 'mailboxes')} not backed up, as set on ${mailboxes === 1 ? 'its page' : 'their pages'}.`
 }
 
-// A form dialog stays open while it saves: closed early, the answer (like a
-// new recovery key) would arrive with nobody there to show it.
-export function mayClose(nextOpen: boolean, saving: boolean): boolean {
-  return nextOpen || !saving
-}
-
 // Where the backups go, in words: "u12345.your-storagebox.de, folder ownmail".
 export function placeText(target: BackupTarget): string {
   const s = target.settings
@@ -644,13 +638,13 @@ export type SaveRequest = {
   restore: { recoveryKey: string } | null
 }
 
-export function dialogText(target: BackupTarget | null, mode: Mode, first: boolean): { title: string; description: string } {
-  if (target) {
-    return {
-      title: `Change ${target.name}`,
-      description: 'Changes are tested before they are saved. They must lead to the same place, with the same backups.',
-    }
-  }
+// What a new place is for, from its address (#/backups/new?for=restore): backing up unless it says restore.
+export function modeFromQuery(query: URLSearchParams): Mode {
+  return query.get('for') === 'restore' ? 'restore' : 'backup'
+}
+
+// The title and description of the page that adds a place.
+export function newPageText(mode: Mode, first: boolean): { title: string; description: string } {
   if (mode === 'restore') {
     return {
       title: 'Add backups from another server',
@@ -660,7 +654,7 @@ export function dialogText(target: BackupTarget | null, mode: Mode, first: boole
   }
   let description = 'Backups are encrypted on this server before they leave it. The storage only ever sees scrambled data.'
   if (first) description += ' After setting it up you get a recovery key: keep it ready to write down.'
-  return { title: 'Where should backups go?', description }
+  return { title: first ? 'Set up backups' : 'Add a place for backups', description }
 }
 
 // What adding a place sends: a place to back up to with its parts, or one with backups of another

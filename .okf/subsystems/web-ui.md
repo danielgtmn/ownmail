@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/danielgtmn/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:30:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
@@ -30,6 +30,9 @@ sources:
   - id: sidebar
     resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/app/sidebar
     title: web/src/app/sidebar
+  - id: backups-module
+    resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/modules/backups
+    title: web/src/modules/backups
 ---
 
 # Stack and layout
@@ -60,6 +63,25 @@ mail domain stands on its own and its page already is its overview.[^sidebar] [^
 The start page at `#/` (`src/app/start/`) shows what needs attention, the
 server at a glance and, while the server is new, the first steps.
 
+# Dialogs and pages
+
+A dialog is for something done in passing: a confirmation, something shown
+once (a new secret, the recovery key), or one quick change with at most
+about three fields and no sections. Anything bigger gets its own page with
+an address, as a segment under its area (`ModuleProps.segments`), opened by
+a link rather than local state, with Cancel going back: setting something
+up, forms that change with a choice, several sections, instructions people
+come back to, anything worth linking to or going back from. A single value
+already shown on a page is edited inline where possible.[^web-agents]
+
+Backups follow it: adding a place is `#/backups/new?for=backup|restore`, and
+each place has `#/backups/<id>` with sections for what is backed up,
+schedule and keeping, the connection and removing it (the list links there
+with `?section=parts|schedule`, which scrolls once). Saving a new place
+replaces the form's address with the place's page, so Back never returns to
+a filled form. The recovery key stays a dialog above the pages; while it
+waits, only `#/backups` and a place's page may stay in the address.[^backups-module]
+
 # Serving
 
 `make build` builds `web/` into `internal/webui/dist` and then
@@ -89,3 +111,4 @@ UI text rules: [UI text](/conventions/ui-text.md).
 [^client-ts]: web/src/shared/api/client.ts
 [^pr-6]: "PR #6: mailbox area at /, administration at /admin"
 [^sidebar]: web/src/app/sidebar
+[^backups-module]: web/src/modules/backups

@@ -51,6 +51,14 @@ describe('a new recovery key', () => {
     expect(hashWhileKeyPending('#/domains')).toBe('#/backups')
     expect(hashWhileKeyPending('')).toBe('#/backups')
     expect(hashWhileKeyPending('#/backups?new=1')).toBe('#/backups')
+    expect(hashWhileKeyPending('#/backups/new?for=backup')).toBe('#/backups')
+    expect(hashWhileKeyPending('#/backups/new')).toBe('#/backups')
+    expect(hashWhileKeyPending('#/backups/t1/x')).toBe('#/backups')
+  })
+
+  it('lets the page of one place stay, where adding a place lands', () => {
+    expect(hashWhileKeyPending('#/backups/t1')).toBeNull()
+    expect(hashWhileKeyPending('#/backups/t1?section=schedule')).toBe('#/backups')
   })
 
   it('stays on screen when the person is signed out meanwhile', async () => {
