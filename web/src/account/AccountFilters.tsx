@@ -4,7 +4,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { toast } from '@ui-sdk/react/toast'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { formatDateTime } from '../shared/format/index.ts'
 import { useMutation, useQuery } from '../shared/query/index.ts'
 import {
@@ -40,20 +40,10 @@ import {
   type OutOfOfficeInput,
 } from './api.ts'
 import { filtersKey } from './queries.ts'
-import { FilterRuleDialog } from './FilterRuleDialog.tsx'
+import { confirmReplace } from './confirmReplace.ts'
+import { chosenMailbox, FILTERS_SECTION, openPage, replaceAllowed, revealRules, ruleHref, RULES_GROUP } from './router.ts'
 import { usePeopleSuggestions } from './usePeopleSuggestions.ts'
-import {
-  describeRule,
-  keyRules,
-  moveRule,
-  putRule,
-  removeRule,
-  RULES_MAX,
-  ruleTitle,
-  rulesBody,
-  sameRules,
-  type KeyedRule,
-} from './filters.ts'
+import { describeRule, moveRule, RULES_MAX, ruleTitle } from './filters.ts'
 
 function FormError({ message }: { message?: string | null }) {
   return message ? (
@@ -241,104 +231,124 @@ export function ForwardingSection({ data, locked, save }: { data: Filters; locke
 
 // ---- filters ----
 
+// The list of rules. Each change (order, deleting) is saved at once; a rule itself is added and changed on its
+// own page (FilterRulePage), which saves it too.
 export function FiltersSection({ data, locked, save }: { data: Filters; locked: boolean; save: Save }) {
-  const savedRules = data.rules.filters ?? []
-  const [list, setList] = useState<KeyedRule[]>(() => keyRules(savedRules))
-  const [base, setBase] = useState<FilterRule[]>(savedRules)
-  const [editing, setEditing] = useState<{ key: string | null; rule: FilterRule | null } | null>(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
-  const [form, setForm] = useState<string | null>(null)
+  const rules = data.rules.filters ?? []
   const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState<string | null>(null)
   const saveRules = useMutation({
     mutationFn: ({ value, replace, mailbox }: Change<FilterRule[]>) => setFilterRules(value, replace, mailbox),
   })
-  const folders = data.folders ?? []
-  const changed = !sameRules(rulesBody(list), base)
+  // Opening a rule's page keeps the permission to replace the filters from a mail program.
+  const replace = !locked && !data.rules.managed
 
-  function open(entry: KeyedRule | null) {
-    setEditing(entry ? { key: entry.key, rule: entry.rule } : { key: null, rule: null })
-    setDialogOpen(true)
+  useEffect(() => {
+    // Back from a rule's page: the list the rule is in, not only the top of the group.
+    revealRules()
+  }, [])
+
+  function open(index: number | null) {
+    openPage(ruleHref(index, data.mailbox), RULES_GROUP, { replace, mailbox: data.mailbox })
   }
 
-  function update(next: KeyedRule[]) {
-    setList(next)
-    setForm(null)
-  }
-
-  async function remove(entry: KeyedRule, index: number) {
-    const yes = await confirm({
-      title: `Delete “${ruleTitle(entry.rule, index)}”?`,
-      description: 'Mail is no longer sorted by this rule once you save your filters.',
-      confirmLabel: 'Delete rule',
-      cancelLabel: 'Keep it',
-    })
-    if (yes) update(removeRule(list, entry.key))
-  }
-
-  async function submit() {
+  async function store(next: FilterRule[], done: string) {
     setBusy(true)
     setForm(null)
-    let next: Filters | null = null
+    let saved: Filters | null = null
     try {
-      next = await save(() =>
-        saveRules.mutateAsync({ value: rulesBody(list), replace: !data.rules.managed, mailbox: data.mailbox }),
-      )
+      saved = await save(() => saveRules.mutateAsync({ value: next, replace: !data.rules.managed, mailbox: data.mailbox }))
     } catch (failure) {
       setForm(accountErrorMessage(failure))
     }
     setBusy(false)
-    if (!next) return
-    const now = next.rules.filters ?? []
-    setList(keyRules(now))
-    setBase(now)
-    const saved = `${whose(data, 'Your')} filters were saved.`
-    toast.success(now.length === 0 ? `${saved} No rules sort ${whose(data, 'your')} mail now.` : saved)
+    if (saved) toast.success(done)
   }
+
+  async function remove(rule: FilterRule, index: number) {
+    const title = ruleTitle(rule, index)
+    const yes = await confirm({
+      title: `Delete “${title}”?`,
+      description: 'Mail is no longer sorted by this rule.',
+      confirmLabel: 'Delete rule',
+      cancelLabel: 'Keep it',
+    })
+    if (!yes) return
+    const next = rules.filter((_, at) => at !== index)
+    await store(
+      next,
+      next.length === 0
+        ? `The rule “${title}” was deleted. No rules sort ${whose(data, 'your')} mail now.`
+        : `The rule “${title}” was deleted.`,
+    )
+  }
+
+  function move(index: number, by: -1 | 1) {
+    // Rules without a name are called by their place, so the toast uses the new one.
+    const title = ruleTitle(rules[index], index + by)
+    void store(moveRule(rules, index, by), `“${title}” was moved ${by < 0 ? 'up' : 'down'}.`)
+  }
+
+  const addRule = (
+    <Button disabled={locked || busy || rules.length >= RULES_MAX} onClick={() => open(null)}>
+      Add rule
+    </Button>
+  )
 
   return (
     <Section
+      id={FILTERS_SECTION}
       title="Filters"
       description="Sort new mail as it arrives. Rules are tried from the top; only the first rule that fits is used."
-      actions={
-        <Button disabled={locked || busy || list.length >= RULES_MAX} onClick={() => open(null)}>
-          Add rule
-        </Button>
-      }
+      actions={rules.length > 0 ? addRule : null}
     >
       <div className="account-filters">
-        {list.length === 0 ? (
-          <p className="muted account-empty">
-            No rules yet. Add one to move newsletters into a folder, for example.
-          </p>
+        {rules.length === 0 ? (
+          <div className="account-sharing-empty">
+            <p className="muted account-empty">No rules yet. Add one to move newsletters into a folder, for example.</p>
+            <div className="record-actions">{addRule}</div>
+          </div>
         ) : (
-          <ol aria-label="Your filter rules" className="account-rules">
-            {list.map((entry, index) => {
-              const title = ruleTitle(entry.rule, index)
-              const text = describeRule(entry.rule)
+          <ol aria-label={data.mailbox ? `Filter rules of ${data.mailbox}` : 'Your filter rules'} className="account-rules">
+            {rules.map((rule, index) => {
+              const title = ruleTitle(rule, index)
+              const text = describeRule(rule)
               return (
-                <li className="account-rule" key={entry.key}>
+                <li className="account-rule" key={index}>
                   <div className="account-app-main">
                     <strong>{title}</strong>
                     <span className="muted account-rule-text">{text.when}</span>
                     <span className="account-rule-text">{text.then}</span>
                   </div>
                   <div className="account-rule-actions">
-                    <Button
-                      disabled={locked || busy || index === 0}
-                      onClick={() => update(moveRule(list, index, -1))}
-                    >
+                    <Button disabled={locked || busy || index === 0} onClick={() => move(index, -1)}>
                       Up<span className="visually-hidden"> {title}</span>
                     </Button>
-                    <Button
-                      disabled={locked || busy || index === list.length - 1}
-                      onClick={() => update(moveRule(list, index, 1))}
-                    >
+                    <Button disabled={locked || busy || index === rules.length - 1} onClick={() => move(index, 1)}>
                       Down<span className="visually-hidden"> {title}</span>
                     </Button>
-                    <Button disabled={locked || busy} onClick={() => open(entry)}>
-                      Change<span className="visually-hidden"> {title}</span>
-                    </Button>
-                    <Button data-variant="destructive" disabled={locked || busy} onClick={() => remove(entry, index)}>
+                    {locked ? (
+                      <Button disabled>
+                        Change<span className="visually-hidden"> {title}</span>
+                      </Button>
+                    ) : (
+                      <Button
+                        render={
+                          <a
+                            href={ruleHref(index, data.mailbox)}
+                            onClick={(event) => {
+                              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                              event.preventDefault()
+                              open(index)
+                            }}
+                          />
+                        }
+                        disabled={busy}
+                      >
+                        Change<span className="visually-hidden"> {title}</span>
+                      </Button>
+                    )}
+                    <Button data-variant="destructive" disabled={locked || busy} onClick={() => remove(rule, index)}>
                       Delete<span className="visually-hidden"> {title}</span>
                     </Button>
                   </div>
@@ -348,12 +358,6 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
           </ol>
         )}
         <FormError message={form} />
-        <div className="record-actions account-filters-save">
-          <Button data-variant="solid" disabled={locked || busy || (!changed && data.rules.managed)} onClick={submit}>
-            {busy ? 'Saving…' : 'Save filters'}
-          </Button>
-          {changed ? <span className="muted">You have changes that aren't saved yet.</span> : null}
-        </div>
         {data.rules.script ? (
           <Collapsible className="account-advanced">
             <CollapsibleTrigger>Advanced</CollapsibleTrigger>
@@ -368,17 +372,6 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
           </Collapsible>
         ) : null}
       </div>
-      <FilterRuleDialog
-        open={dialogOpen}
-        rule={editing?.rule ?? null}
-        folders={folders}
-        mayForward={data.may_forward}
-        onOpenChange={setDialogOpen}
-        onSubmit={(rule) => {
-          update(putRule(list, editing?.key ?? null, rule))
-          setDialogOpen(false)
-        }}
-      />
     </Section>
   )
 }
@@ -388,7 +381,8 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
 // The person's own settings and, with a choice above them, those of the mailboxes they manage (above all
 // shared ones, which nobody signs in to). managed comes from managedMailboxes.
 export function AccountFilters({ managed = [] }: { managed?: MailboxAccess[] }) {
-  const [chosen, setChosen] = useState('')
+  // Coming back from a rule's page shows the mailbox it belonged to again.
+  const [chosen, setChosen] = useState(chosenMailbox)
   // A mailbox that is no longer managed falls back to the person's own.
   const mailbox = managed.some((entry) => entry.address === chosen) ? chosen : ''
   return (
@@ -443,7 +437,7 @@ function MailboxFilters({ mailbox }: { mailbox?: string }) {
     gcTime: 0,
   })
   const [latest, setLatest] = useState<Filters | null>(null)
-  const [replace, setReplace] = useState(false)
+  const [replace, setReplace] = useState(replaceAllowed)
   const data = latest ?? (resource.status === 'success' ? resource.data : null)
 
   if (!data) {
@@ -493,14 +487,7 @@ function MailboxFilters({ mailbox }: { mailbox?: string }) {
   }
 
   async function allowReplace() {
-    const yes = await confirm({
-      title: 'Replace the filters from your mail program?',
-      description:
-        'The filters written in your mail program stop working once you save here, and only what you set on this page is used. Your mail program may still show its old filters.',
-      confirmLabel: 'Replace them',
-      cancelLabel: 'Cancel',
-    })
-    if (yes) setReplace(true)
+    if (await confirmReplace()) setReplace(true)
   }
 
   return (

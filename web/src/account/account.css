@@ -444,9 +444,6 @@
   font-size: 0.8125rem;
 }
 
-.account-filters-save {
-  align-items: center;
-}
 
 .account-advanced [data-slot='collapsible-trigger'] {
   width: fit-content;
@@ -625,4 +622,47 @@
 
 .connect-actions > * {
   flex: 1 1 8rem;
+}
+
+/* A filter rule on its own page (FilterRulePage). */
+.filter-rule-form > .mailrules-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.filter-rule-actions {
+  justify-content: flex-start;
+}
+
+/* The name, changed right in the summary at the top (DisplayName). */
+.account-name-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.account-name-field {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.account-name-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#account-filters {
+  scroll-margin-top: 3.5rem;
+}
+
+/* The label "Name" stays next to the field's first line while the name is changed. */
+.account-summary > div:has(.account-name-form) {
+  align-items: start;
+}
+
+.account-summary > div:has(.account-name-form) > dt {
+  padding-top: 0.4rem;
 }

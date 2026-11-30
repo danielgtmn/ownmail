@@ -1,13 +1,26 @@
 import { Button } from '@ui-sdk/react/button'
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
+import { toast } from '@ui-sdk/react/toast'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { AddressPicker, FormDialog } from '../shared/ui/index.ts'
-import type { FilterField, FilterOp, FilterRule } from './api.ts'
+import { useMutation, useQuery } from '../shared/query/index.ts'
+import { AddressPicker, ArrowLeftIcon, ErrorState, LoadingState, PageHeader, Section } from '../shared/ui/index.ts'
+import {
+  AccountError,
+  accountErrorMessage,
+  isSessionEnded,
+  loadFilters,
+  setFilterRules,
+  type FilterField,
+  type FilterOp,
+  type FilterRule,
+} from './api.ts'
+import { confirmReplace } from './confirmReplace.ts'
+import { filtersKey } from './queries.ts'
+import { leavePage, replaceAllowed, RULES_GROUP, rulesGroupHref } from './router.ts'
 import { usePeopleSuggestions } from './usePeopleSuggestions.ts'
 import {
   addCondition,
@@ -21,10 +34,13 @@ import {
   OP_LABELS,
   OPS,
   RULE_NAME_MAX,
+  RULES_MAX,
   ruleDraft,
   ruleErrors,
   ruleFromDraft,
+  ruleTitle,
   VALUE_MAX,
+  withRule,
   type ConditionDraft,
   type RuleDraft,
   type RuleErrors,
@@ -123,25 +139,33 @@ function ConditionRow({
   )
 }
 
-function RuleForm({
+export function RuleForm({
   rule,
   folders,
   mayForward,
+  disabled = false,
   onSubmit,
+  onCancel,
 }: {
   rule: FilterRule | null
   folders: string[]
   mayForward: boolean
-  onSubmit: (rule: FilterRule) => void
+  disabled?: boolean
+  // Saves the rule; throws what the form shows.
+  onSubmit: (rule: FilterRule) => Promise<void>
+  onCancel: () => void
 }) {
   const [draft, setDraft] = useState<RuleDraft>(() => (rule ? ruleDraft(rule, folders) : newRuleDraft(folders)))
   const [errors, setErrors] = useState<RuleErrors>({})
+  const [form, setForm] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
   const targets = moveTargets(folders, rule?.folder)
   const suggestions = usePeopleSuggestions()
 
   function change(next: Partial<RuleDraft>) {
     setDraft((current) => ({ ...current, ...next }))
     setErrors({})
+    setForm(null)
   }
 
   function changeCondition(key: string, next: Partial<ConditionDraft>) {
@@ -150,18 +174,26 @@ function RuleForm({
     })
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const found = ruleErrors(draft)
     if (hasRuleErrors(found)) {
       setErrors(found)
       return
     }
-    onSubmit(ruleFromDraft(draft))
+    setBusy(true)
+    setForm(null)
+    try {
+      await onSubmit(ruleFromDraft(draft))
+    } catch (failure) {
+      setForm(accountErrorMessage(failure))
+      setBusy(false)
+    }
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate>
+    <form className="form filter-rule-form" onSubmit={submit} noValidate>
+      <fieldset className="mailrules-fieldset" disabled={disabled || busy}>
       <Field name="name" invalid={errors.name ? true : undefined}>
         <FieldLabel>Name</FieldLabel>
         <Input
@@ -274,45 +306,151 @@ function RuleForm({
           onCheckedChange={(remove) => change(remove ? { delete: true, move: false } : { delete: false })}
         />
       </fieldset>
+      </fieldset>
       {errors.actions ? (
         <p className="form-error" role="alert">
           {errors.actions}
         </p>
       ) : null}
-      <p className="muted account-dialog-note">The rule takes effect once you save your filters.</p>
-      <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
-        <Button type="submit" data-variant="solid">
-          {rule ? 'Change rule' : 'Add rule'}
+      {form ? (
+        <p className="form-error" role="alert">
+          {form}
+        </p>
+      ) : null}
+      <div className="form-actions filter-rule-actions">
+        <Button type="submit" data-variant="solid" disabled={disabled || busy}>
+          {busy ? 'Saving…' : rule ? 'Save rule' : 'Add rule'}
+        </Button>
+        <Button onClick={onCancel} disabled={busy}>
+          Cancel
         </Button>
       </div>
     </form>
   )
 }
 
-export function FilterRuleDialog({
-  open,
-  rule,
-  folders,
-  mayForward,
-  onOpenChange,
-  onSubmit,
-}: {
-  open: boolean
-  rule: FilterRule | null
-  folders: string[]
-  mayForward: boolean
-  onOpenChange: (open: boolean) => void
-  onSubmit: (rule: FilterRule) => void
-}) {
-  return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={rule ? 'Change rule' : 'Add rule'}
-      description="What happens to new mail that fits. Only the first rule that fits is used."
+// The page of one filter rule (/rules/new, /rules/<position>). Saving puts the rule into the mailbox's
+// filters at once and goes back to the rules of the account page.
+export function FilterRulePage({ index, mailbox }: { index: number | null; mailbox?: string }) {
+  const resource = useQuery({
+    queryKey: filtersKey(mailbox),
+    queryFn: () => loadFilters(mailbox),
+    // The form takes its first values from the answer: a page opened again asks afresh.
+    gcTime: 0,
+  })
+  const [replace, setReplace] = useState(replaceAllowed)
+  const saveRules = useMutation({
+    mutationFn: ({ value, replace, mailbox }: { value: FilterRule[]; replace: boolean; mailbox?: string }) =>
+      setFilterRules(value, replace, mailbox),
+  })
+  const leave = () => leavePage(RULES_GROUP, mailbox)
+  const adding = index === null
+  const title = adding ? 'Add rule' : 'Change rule'
+
+  const back = (
+    <a
+      className="inline-link"
+      href={rulesGroupHref}
+      onClick={(event) => {
+        event.preventDefault()
+        leave()
+      }}
     >
-      <RuleForm rule={rule} folders={folders} mayForward={mayForward} onSubmit={onSubmit} />
-    </FormDialog>
+      <ArrowLeftIcon />
+      Rules
+    </a>
+  )
+  const description = mailbox
+    ? `What happens to new mail of ${mailbox} that fits. Rules are tried from the top; only the first rule that fits is used.`
+    : 'What happens to new mail that fits. Rules are tried from the top; only the first rule that fits is used.'
+
+  if (resource.status === 'pending') {
+    return (
+      <>
+        <PageHeader title={title} back={back} />
+        <LoadingState label="Loading your filters…" />
+      </>
+    )
+  }
+  if (resource.status === 'error') {
+    if (isSessionEnded(resource.error)) return null
+    return (
+      <>
+        <PageHeader title={title} back={back} />
+        <ErrorState
+          title="Couldn't load your filters"
+          message={accountErrorMessage(resource.error)}
+          onRetry={() => resource.refetch()}
+        />
+      </>
+    )
+  }
+
+  const data = resource.data
+  const rules = data.rules.filters ?? []
+  const rule = index === null ? null : (rules[index] ?? null)
+  if (index !== null && !rule) {
+    return (
+      <>
+        <PageHeader title={title} back={back} />
+        <p className="notice">This rule doesn't exist any more. It may have been deleted or moved in the meantime.</p>
+      </>
+    )
+  }
+  if (adding && rules.length >= RULES_MAX) {
+    return (
+      <>
+        <PageHeader title={title} back={back} />
+        <p className="notice">There are already {RULES_MAX} rules, the most a mailbox can have. Delete one first.</p>
+      </>
+    )
+  }
+  const locked = !data.rules.managed && !replace
+
+  async function save(next: FilterRule) {
+    try {
+      await saveRules.mutateAsync({ value: withRule(rules, index, next), replace: !data.rules.managed, mailbox })
+    } catch (error) {
+      if (isSessionEnded(error)) return
+      // Filters from a mail program arrived meanwhile: show the current state, which locks the form again.
+      if (error instanceof AccountError && error.status === 409) {
+        setReplace(false)
+        void resource.refetch()
+      }
+      throw error
+    }
+    const name = ruleTitle(next, index ?? rules.length)
+    toast.success(adding ? `The rule “${name}” was added.` : `The rule “${name}” was saved.`)
+    leave()
+  }
+
+  return (
+    <>
+      <PageHeader title={rule ? `Change “${ruleTitle(rule, index ?? 0)}”` : title} description={description} back={back} />
+      {data.rules.managed ? null : (
+        <Section
+          title="Filters from a mail program"
+          description="The out-of-office reply, forwarding and filters of this mailbox were set up in a mail program."
+        >
+          {replace ? (
+            <p className="notice account-notice-first">
+              Saving this rule replaces them: the filters from the mail program stop working.
+            </p>
+          ) : (
+            <div className="record-actions">
+              <Button onClick={async () => setReplace(await confirmReplace())}>Replace them</Button>
+            </div>
+          )}
+        </Section>
+      )}
+      <RuleForm
+        rule={rule}
+        folders={data.folders ?? []}
+        mayForward={data.may_forward}
+        disabled={locked}
+        onSubmit={save}
+        onCancel={leave}
+      />
+    </>
   )
 }

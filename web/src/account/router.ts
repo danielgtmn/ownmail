@@ -1,0 +1,163 @@
+import { useMemo, useSyncExternalStore } from 'react'
+
+// The mailbox area's own pages live in the path (the server answers every page path with this app):
+// "/" is the account page, its groups are anchors on it ("/#account-rules"), and a filter rule has a page of
+// its own at "/rules/new" or "/rules/<position>", with "?mailbox=" for a mailbox the person manages.
+
+export type AccountRoute =
+  | { view: 'account' }
+  // index is the rule's place in the list (0-based), null for a new rule.
+  | { view: 'rule'; index: number | null; mailbox?: string }
+
+export const RULES_GROUP = 'account-rules'
+// The list of filter rules inside that group.
+export const FILTERS_SECTION = 'account-filters'
+
+export function parseAccountRoute(pathname: string, search: string): AccountRoute {
+  const parts = pathname.split('/').filter(Boolean)
+  if (parts.length === 2 && parts[0] === 'rules') {
+    const mailbox = new URLSearchParams(search).get('mailbox')?.trim() || undefined
+    if (parts[1] === 'new') return { view: 'rule', index: null, mailbox }
+    if (/^[1-9][0-9]{0,2}$/.test(parts[1])) return { view: 'rule', index: Number(parts[1]) - 1, mailbox }
+  }
+  return { view: 'account' }
+}
+
+// The address of a rule's page: its place in the list counted from 1, or "new".
+export function ruleHref(index: number | null, mailbox?: string): string {
+  const path = `/rules/${index === null ? 'new' : index + 1}`
+  return mailbox ? `${path}?${new URLSearchParams({ mailbox })}` : path
+}
+
+export const rulesGroupHref = `/#${RULES_GROUP}`
+
+// What a page opened from the account page carries in its history entry.
+type PageState = { fromAccount: true; replace?: boolean }
+// What the account page's own entry keeps while a page is open: the mailbox whose rules were shown.
+type AccountState = { mailbox?: string }
+
+// The current history entry's state; nothing when rendered outside a browser (tests).
+function historyState(): unknown {
+  return typeof window === 'undefined' ? null : window.history.state
+}
+
+function pageState(): PageState | null {
+  const state = historyState()
+  return state && typeof state === 'object' && (state as PageState).fromAccount === true ? (state as PageState) : null
+}
+
+// Whether the account page allowed replacing the filters from a mail program before it opened this page.
+export function replaceAllowed(): boolean {
+  return pageState()?.replace === true
+}
+
+const changed = 'ownmail:route'
+
+function announce() {
+  window.dispatchEvent(new Event(changed))
+}
+
+function subscribe(onChange: () => void) {
+  window.addEventListener('popstate', onChange)
+  window.addEventListener(changed, onChange)
+  return () => {
+    window.removeEventListener('popstate', onChange)
+    window.removeEventListener(changed, onChange)
+  }
+}
+
+const snapshot = () => window.location.pathname + window.location.search
+// Rendering on the server (tests) shows the account page.
+const serverSnapshot = () => '/'
+
+export function useAccountRoute(): AccountRoute {
+  const where = useSyncExternalStore(subscribe, snapshot, serverSnapshot)
+  return useMemo(() => {
+    const at = where.indexOf('?')
+    return at === -1 ? parseAccountRoute(where, '') : parseAccountRoute(where.slice(0, at), where.slice(at))
+  }, [where])
+}
+
+// The mailbox whose rules the account page showed before a page was opened from it ('' for the person's own).
+export function chosenMailbox(): string {
+  const state = historyState()
+  const mailbox = state && typeof state === 'object' ? (state as AccountState).mailbox : undefined
+  return typeof mailbox === 'string' ? mailbox : ''
+}
+
+// Opens a page from a group of the account page. The account page's entry first gets the group's anchor, so
+// going back (the browser's or Cancel) returns to that group.
+export function openPage(href: string, group: string, extra: { replace?: boolean; mailbox?: string } = {}) {
+  window.history.replaceState({ mailbox: extra.mailbox } satisfies AccountState, '', `/#${group}`)
+  window.history.pushState({ fromAccount: true, replace: extra.replace } satisfies PageState, '', href)
+  rememberGroup(group)
+  announce()
+}
+
+// Leaves a page: back to where it was opened from, or, for a page opened by its address, to the group.
+export function leavePage(group: string, mailbox?: string) {
+  rememberGroup(group)
+  if (pageState()) {
+    window.history.back()
+    return
+  }
+  window.history.replaceState({ mailbox } satisfies AccountState, '', `/#${group}`)
+  announce()
+}
+
+// After leaving a page, the account page brings back the place it was opened from. The rules load after the
+// page, so their list is brought into view by whichever comes last: the account page or the loaded list.
+let pending: string | null = null
+
+function rememberGroup(group: string) {
+  pending = group
+}
+
+// Back from a rule's page, the list of rules comes into view once it has loaded. When the list is there at
+// once, its effect runs before the account page's, so it leaves a mark for revealGroup not to scroll away.
+export function revealRules() {
+  if (pending !== RULES_GROUP || !document.getElementById(FILTERS_SECTION)) return
+  pending = FILTERS_SECTION
+  showGroup(FILTERS_SECTION)
+}
+
+// The account page shows the group named in its address; back from a rule's page, the list of rules (now if it
+// is already there, else revealRules does it once it has loaded).
+export function revealGroup(group: string | null) {
+  if (pending === FILTERS_SECTION) {
+    pending = null
+    return
+  }
+  if (!group) return
+  showGroup(group)
+  if (group === RULES_GROUP) revealRules()
+}
+
+// The group named by the address's anchor ("#account-rules"), if any.
+export function groupInAddress(): string | null {
+  const id = window.location.hash.replace(/^#/, '')
+  return /^account-[a-z-]+$/.test(id) ? id : null
+}
+
+// Brings a group into view and keeps it there for a moment while parts above it finish loading (calendars,
+// the rules), unless the person scrolls or acts first.
+let unpin: (() => void) | null = null
+
+export function showGroup(id: string) {
+  unpin?.()
+  const target = () => document.getElementById(id)
+  target()?.scrollIntoView({ block: 'start' })
+  if (typeof ResizeObserver === 'undefined') return
+  const observer = new ResizeObserver(() => target()?.scrollIntoView({ block: 'start' }))
+  observer.observe(document.body)
+  const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+  const timer = window.setTimeout(() => unpin?.(), 2000)
+  const stop = () => {
+    observer.disconnect()
+    window.clearTimeout(timer)
+    for (const name of events) window.removeEventListener(name, stop, true)
+    if (unpin === stop) unpin = null
+  }
+  for (const name of events) window.addEventListener(name, stop, { capture: true, passive: true })
+  unpin = stop
+}

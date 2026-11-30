@@ -5,17 +5,13 @@ import {
   CONDITIONS_MAX,
   describeRule,
   hasRuleErrors,
-  keyRules,
   moveRule,
   moveTargets,
   newRuleDraft,
-  putRule,
-  removeRule,
   ruleDraft,
   ruleErrors,
   ruleFromDraft,
-  rulesBody,
-  sameRules,
+  withRule,
   type RuleDraft,
 } from './filters.ts'
 
@@ -126,21 +122,15 @@ describe('the list of rules', () => {
   }))
 
   it('moves rules up and down within the list', () => {
-    const list = keyRules(rules)
-    expect(rulesBody(moveRule(list, 0, 1)).map((rule) => rule.name)).toEqual(['b', 'a', 'c'])
-    expect(rulesBody(moveRule(list, 2, -1)).map((rule) => rule.name)).toEqual(['a', 'c', 'b'])
-    expect(moveRule(list, 0, -1)).toBe(list)
-    expect(moveRule(list, 2, 1)).toBe(list)
+    expect(moveRule(rules, 0, 1).map((rule) => rule.name)).toEqual(['b', 'a', 'c'])
+    expect(moveRule(rules, 2, -1).map((rule) => rule.name)).toEqual(['a', 'c', 'b'])
+    expect(moveRule(rules, 0, -1)).toBe(rules)
+    expect(moveRule(rules, 2, 1)).toBe(rules)
   })
 
-  it('removes, replaces and adds by key', () => {
-    const list = keyRules(rules)
-    expect(rulesBody(removeRule(list, list[1].key)).map((rule) => rule.name)).toEqual(['a', 'c'])
-    const changed = putRule(list, list[0].key, { ...rules[0], name: 'z' })
-    expect(rulesBody(changed).map((rule) => rule.name)).toEqual(['z', 'b', 'c'])
-    expect(changed[0].key).toBe(list[0].key)
-    expect(rulesBody(putRule(list, null, { ...rules[0], name: 'd' }))).toHaveLength(4)
-    expect(sameRules(rulesBody(list), rules)).toBe(true)
-    expect(sameRules(rulesBody(changed), rules)).toBe(false)
+  it('replaces the rule at its place or adds a new one at the end', () => {
+    expect(withRule(rules, 1, { ...rules[1], name: 'z' }).map((rule) => rule.name)).toEqual(['a', 'z', 'c'])
+    expect(withRule(rules, null, { ...rules[0], name: 'd' }).map((rule) => rule.name)).toEqual(['a', 'b', 'c', 'd'])
+    expect(rules.map((rule) => rule.name)).toEqual(['a', 'b', 'c'])
   })
 })

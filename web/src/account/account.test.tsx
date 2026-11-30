@@ -6,6 +6,8 @@ import { AccountPage } from './AccountPage.tsx'
 import { AccountFilters, FiltersSection, ForwardingSection, OutOfOfficeSection } from './AccountFilters.tsx'
 import { managedMailboxes } from './filters.ts'
 import type { Filters, Me } from './api.ts'
+import { DisplayName } from './DisplayName.tsx'
+import { RuleForm } from './FilterRulePage.tsx'
 import { SignInForm } from './SignInForm.tsx'
 import { withQuery } from '../shared/query/testing.tsx'
 
@@ -236,5 +238,49 @@ describe('account area', () => {
       </Dialog>,
     )
     expect(without).not.toContain('Also sign out')
+  })
+
+  it('changes the name right on the page instead of in a window', () => {
+    const shown = renderToStaticMarkup(<DisplayName current="Anna Example" onSubmit={async () => undefined} />)
+    expect(shown).toContain('Anna Example')
+    expect(shown).toContain('Change<span class="visually-hidden"> name</span>')
+    expect(shown).not.toContain('<input')
+    const editing = renderToStaticMarkup(<DisplayName current="Anna Example" editing onSubmit={async () => undefined} />)
+    expect(editing).toContain('value="Anna Example"')
+    expect(editing).toContain('Leave it empty to send without a name.')
+    expect(editing).toContain('Cancel')
+    expect(editing).not.toContain('role="dialog"')
+    const page = renderToStaticMarkup(withQuery(<AccountPage host="mail.example.com" me={me} onChange={noop} onSignedOut={noop} />))
+    expect(page).not.toContain('Change your name')
+  })
+
+  it('links each rule to its own page and offers adding one on its page', () => {
+    const html = renderToStaticMarkup(withQuery(<FiltersSection data={{ ...filters, rules: { ...filters.rules, managed: true } }} locked={false} save={async () => null} />))
+    expect(html).toContain('href="/rules/1"')
+    expect(html).toContain('Add rule')
+    expect(html).not.toContain('Save filters')
+    const managed = renderToStaticMarkup(
+      withQuery(<FiltersSection data={{ ...filters, mailbox: 'team@example.com' }} locked={false} save={async () => null} />),
+    )
+    expect(managed).toContain('href="/rules/1?mailbox=team%40example.com"')
+  })
+
+  it('shows the whole rule on its page with Cancel and the button that saves it', () => {
+    const rule = filters.rules.filters![0]
+    const html = renderToStaticMarkup(
+      withQuery(
+        <RuleForm rule={rule} folders={filters.folders!} mayForward onSubmit={async () => undefined} onCancel={noop} />,
+      ),
+    )
+    expect(html).toContain('value="Newsletters"')
+    expect(html).toContain('When mail fits')
+    expect(html).toContain('Move to a folder')
+    expect(html).toContain('Cancel')
+    expect(html).toContain('Save rule')
+    const locked = renderToStaticMarkup(
+      withQuery(<RuleForm rule={null} folders={[]} mayForward disabled onSubmit={async () => undefined} onCancel={noop} />),
+    )
+    expect(locked).toContain('Add rule')
+    expect(locked).toMatch(/<fieldset class="mailrules-fieldset" disabled=""/)
   })
 })
