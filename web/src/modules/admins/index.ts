@@ -1,0 +1,12 @@
+import { PeopleIcon } from '../../shared/ui/index.ts'
+import { AREA } from '../../shared/areas/index.ts'
+import type { PanelModule } from '../types.ts'
+
+export const adminsModule: PanelModule = {
+  id: 'admins',
+  label: AREA.admins,
+  basePath: '/admins',
+  icon: PeopleIcon,
+  group: 'server',
+  page: () => import('./AdminsPage.tsx').then((page) => page.AdminsPage),
+}

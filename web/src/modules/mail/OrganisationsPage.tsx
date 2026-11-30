@@ -1,0 +1,176 @@
+import { confirm } from '@ui-sdk/react/alert-dialog'
+import { Button } from '@ui-sdk/react/button'
+import { DialogClose } from '@ui-sdk/react/dialog'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
+import { Input } from '@ui-sdk/react/input'
+import { toast } from '@ui-sdk/react/toast'
+import { useState, type FormEvent } from 'react'
+import { errorMessage } from '../../shared/api/index.ts'
+import { ADD, AREA } from '../../shared/areas/index.ts'
+import { usePageTitle } from '../../shared/hooks/index.ts'
+import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
+import { hrefFor } from '../../shared/routing/index.ts'
+import { EmptyState, ErrorState, FormDialog, LoadingState, PageHeader, RowActions } from '../../shared/ui/index.ts'
+import { createOrganisation, deleteOrganisation, listOrganisations, renameOrganisation } from './api.ts'
+import { BOUNDARY, RenameForm } from './OrganisationSection.tsx'
+import { mailKeys } from './queries.ts'
+import { ORGANISATION_NAME_MAX, validateOrganisationName } from './rules.ts'
+import type { MailOrganisation } from './types.ts'
+
+function AddForm({ onSubmit }: { onSubmit: (name: string) => Promise<void> }) {
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const problem = validateOrganisationName(name)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    setBusy(true)
+    try {
+      await onSubmit(name.trim())
+    } catch (failure) {
+      setError(errorMessage(failure))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="form" onSubmit={submit} noValidate>
+      <Field name="organisation_name" invalid={error ? true : undefined}>
+        <FieldLabel>Name of the organisation</FieldLabel>
+        <Input
+          value={name}
+          placeholder="Example Ltd"
+          maxLength={ORGANISATION_NAME_MAX}
+          autoComplete="off"
+          autoFocus
+          onValueChange={(value) => {
+            setName(value)
+            setError(null)
+          }}
+        />
+        <FieldDescription>Usually the name of the company. Add domains to it on their Settings tab.</FieldDescription>
+        {error ? <FieldError match>{error}</FieldError> : null}
+      </Field>
+      <div className="form-actions">
+        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <Button type="submit" data-variant="solid" disabled={busy}>
+          {busy ? 'Adding…' : ADD.organisation}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+export function OrganisationsPage() {
+  const organisations = useQuery({ queryKey: mailKeys.organisations, queryFn: listOrganisations })
+  const [adding, setAdding] = useState(false)
+  const [renaming, setRenaming] = useState<MailOrganisation | null>(null)
+  const addOrganisation = useMutation({ mutationFn: createOrganisation })
+  const changeName = useMutation({ mutationFn: ({ id, name }: { id: string; name: string }) => renameOrganisation(id, name) })
+  const removeOrganisation = useMutation({ mutationFn: deleteOrganisation, meta: { errorToast: true } })
+  usePageTitle(AREA.organisations)
+
+  async function add(name: string) {
+    await addOrganisation.mutateAsync(name)
+    setAdding(false)
+    toast.success(`${name} was added.`)
+  }
+
+  async function rename(name: string) {
+    if (!renaming) return
+    if (name !== renaming.name) {
+      await changeName.mutateAsync({ id: renaming.id, name })
+      toast.success(`The organisation is now called ${name}.`)
+    }
+    setRenaming(null)
+  }
+
+  async function remove(organisation: MailOrganisation) {
+    const yes = await confirm({
+      title: `Delete the organisation ${organisation.name}?`,
+      description: 'Its domains then stand alone; their mailboxes can no longer share with each other.',
+      confirmLabel: 'Delete organisation',
+      cancelLabel: 'Cancel',
+    })
+    if (!yes) return
+    if (await wentThrough(removeOrganisation.mutateAsync(organisation.id))) {
+      toast.success(`The organisation ${organisation.name} was deleted.`)
+    }
+  }
+
+  const addButton = (
+    <Button data-variant="solid" onClick={() => setAdding(true)}>
+      {ADD.organisation}
+    </Button>
+  )
+  const list = organisations.status === 'success' ? organisations.data : []
+
+  return (
+    <>
+      <PageHeader title={AREA.organisations} description={BOUNDARY} actions={list.length > 0 ? addButton : null} />
+      {organisations.status === 'pending' ? <LoadingState label="Loading organisations…" /> : null}
+      {organisations.status === 'error' ? (
+        <ErrorState
+          title="Couldn't load the organisations"
+          message={errorMessage(organisations.error)}
+          onRetry={() => organisations.refetch()}
+        />
+      ) : null}
+      {organisations.status === 'success' && list.length === 0 ? (
+        <EmptyState
+          title="No organisations yet"
+          description="Group the domains of one company, so their mailboxes can share mail, calendars and contacts."
+          action={addButton}
+        />
+      ) : null}
+      {list.length > 0 ? (
+        <ul className="record-list" aria-label={AREA.organisations}>
+          {list.map((organisation) => (
+            <li className="record-row organisation-row" key={organisation.id}>
+              <div className="record-main">
+                <h2 className="record-title">{organisation.name}</h2>
+                {organisation.domains.length > 0 ? (
+                  <ul className="record-facts">
+                    {organisation.domains.map((domain) => (
+                      <li key={domain}>
+                        <a href={hrefFor('domains', domain, 'settings')}>{domain}</a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted record-note">No domains yet. Add one on a domain's Settings tab.</p>
+                )}
+              </div>
+              <RowActions
+                subject={organisation.name}
+                more={[{ id: 'delete', label: 'Delete organisation', destructive: true, onSelect: () => remove(organisation) }]}
+              >
+                <Button onClick={() => setRenaming(organisation)}>
+                  Rename<span className="visually-hidden"> {organisation.name}</span>
+                </Button>
+              </RowActions>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <FormDialog open={adding} onOpenChange={setAdding} title={ADD.organisation} description={BOUNDARY}>
+        <AddForm onSubmit={add} />
+      </FormDialog>
+      <FormDialog
+        open={renaming !== null}
+        onOpenChange={(open) => {
+          if (!open) setRenaming(null)
+        }}
+        title="Rename the organisation"
+        description="The new name is shown for every domain of the organisation."
+      >
+        <RenameForm key={renaming?.id ?? 'none'} current={renaming?.name ?? ''} onSubmit={rename} />
+      </FormDialog>
+    </>
+  )
+}
