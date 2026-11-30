@@ -1,0 +1,353 @@
+// Package api is the HTTP front door of OwnMail's administration: it
+// authenticates requests, decodes them, calls internal/control and encodes
+// the result. Permissions are decided by internal/control, not here.
+//
+// The mail routes have the same paths and JSON shapes as ownpanel's
+// /api/mail/... (without what was about panel users, sites and DNS
+// providers), so its web module ports with few changes.
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/danielgtmn/ownmail/internal/control"
+)
+
+// maxJSONBytes caps request bodies that are JSON.
+const maxJSONBytes = 1 << 20
+
+// The session secret is kept in SecureSessionCookie when OwnMail is
+// reached over HTTPS (directly or through a trusted proxy): the prefix makes
+// the browser insist on Secure, Path=/ and no Domain, so no other host or
+// plain-HTTP page can set or overwrite it. Over plain HTTP (local
+// development) it is SessionCookie.
+const (
+	SessionCookie       = "ownmail_session"
+	SecureSessionCookie = "__Host-ownmail_session"
+)
+
+// CSRFHeader must be sent (with value "1") on every changing request that
+// is authenticated by the session cookie. Other sites cannot set custom
+// headers without a CORS preflight, which this API never allows.
+const CSRFHeader = "X-Ownmail-Request"
+
+// BuildHeader carries Server.Build on every API answer: the web app reloads
+// itself when it changes (after an update).
+const BuildHeader = "X-Ownmail-Build"
+
+// Server exposes internal/control over HTTP.
+type Server struct {
+	Control *control.Service
+	// Build names the embedded web app (webui.Build); "" sends no
+	// BuildHeader.
+	Build string
+	// TrustedProxies may set X-Forwarded-For and X-Forwarded-Proto (the
+	// reverse proxy in front of OwnMail). Requests from anywhere else are
+	// taken as they are.
+	TrustedProxies []netip.Prefix
+}
+
+// routeGroups registers every group of routes. A new group is a new file
+// with a method like these, added here.
+var routeGroups = []func(*Server, *http.ServeMux){
+	(*Server).sessionRoutes,
+	(*Server).settingsRoutes,
+	(*Server).mailRoutes,
+	(*Server).mailTransferRoutes,
+	(*Server).mailAccountRoutes,
+	(*Server).mailRulesRoutes,
+}
+
+// Handler returns the API routes (everything below /api/).
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	for _, register := range routeGroups {
+		register(s, mux)
+	}
+	// Anything else below /api/ is a JSON 404, like every other API error.
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusNotFound, "no such API endpoint")
+	})
+	return apiHeaders(s.Build, s.authenticate(mux))
+}
+
+// apiContentSecurityPolicy is sent with every API answer. They are data,
+// never a page, so nothing in them may load or run and no page may frame
+// them.
+const apiContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'"
+
+func apiHeaders(build string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", apiContentSecurityPolicy)
+		if build != "" {
+			h.Set(BuildHeader, build)
+		}
+		h.Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
+}
+
+type actorKey struct{}
+
+// actorOf returns the authenticated actor, or the zero Actor (which
+// internal/control refuses with Unauthenticated).
+func actorOf(r *http.Request) control.Actor {
+	a, _ := r.Context().Value(actorKey{}).(control.Actor)
+	return a
+}
+
+// authenticate resolves the actor from the session cookie. A stale cookie
+// just means nobody is signed in. Changing requests must come from the same
+// site, and those signed in must carry the CSRF header.
+func (s *Server) authenticate(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var actor control.Actor
+		if secret := s.sessionSecret(w, r); secret != "" {
+			a, err := s.Control.SessionActor(r.Context(), secret)
+			if err == nil {
+				actor = a
+			} else if control.KindOf(err) != control.Unauthenticated {
+				writeFailure(w, err)
+				return
+			}
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			if origin := r.Header.Get("Origin"); origin != "" && !sameHost(origin, r.Host) {
+				writeError(w, http.StatusForbidden, "requests from other web sites are not allowed")
+				return
+			}
+			if actor.Via == control.ViaSession && r.Header.Get(CSRFHeader) != "1" {
+				writeError(w, http.StatusForbidden, "this request is missing the "+CSRFHeader+" header")
+				return
+			}
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), actorKey{}, actor)))
+	})
+}
+
+func sameHost(origin, host string) bool {
+	u, err := url.Parse(origin)
+	return err == nil && u.Host != "" && strings.EqualFold(u.Host, host)
+}
+
+// ParseTrustedProxies parses -trusted-proxies: CIDRs or single addresses,
+// separated by commas.
+func ParseTrustedProxies(v string) ([]netip.Prefix, error) {
+	var out []netip.Prefix
+	for _, part := range strings.Split(v, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		if p, err := netip.ParsePrefix(part); err == nil {
+			out = append(out, p.Masked())
+			continue
+		}
+		a, err := netip.ParseAddr(part)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, netip.PrefixFrom(a.Unmap(), a.Unmap().BitLen()))
+	}
+	return out, nil
+}
+
+func (s *Server) trusted(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	for _, p := range s.TrustedProxies {
+		if p.Contains(ip) {
+			return true
+		}
+	}
+	return false
+}
+
+func peerAddr(r *http.Request) (netip.Addr, bool) {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
+		return netip.Addr{}, false
+	}
+	return ip.Unmap().WithZone(""), true
+}
+
+// ClientIP is the address of the client of r: the direct peer, or, when the
+// peer is a trusted proxy, the right-most address in X-Forwarded-For that is
+// not a trusted proxy itself (entries further left come from the client and
+// are ignored).
+func (s *Server) ClientIP(r *http.Request) string {
+	peer, ok := peerAddr(r)
+	if !ok {
+		return r.RemoteAddr
+	}
+	if !s.trusted(peer) {
+		return peer.String()
+	}
+	var hops []string
+	for _, v := range r.Header.Values("X-Forwarded-For") {
+		hops = append(hops, strings.Split(v, ",")...)
+	}
+	for i := len(hops) - 1; i >= 0; i-- {
+		ip, err := netip.ParseAddr(strings.TrimSpace(hops[i]))
+		if err != nil || ip.Zone() != "" {
+			break
+		}
+		ip = ip.Unmap()
+		if !s.trusted(ip) {
+			return ip.String()
+		}
+	}
+	return peer.String()
+}
+
+// IsHTTPS tells whether the client reached OwnMail over HTTPS: directly, or
+// through a trusted proxy that says so.
+func (s *Server) IsHTTPS(r *http.Request) bool {
+	if r.TLS != nil {
+		return true
+	}
+	peer, ok := peerAddr(r)
+	return ok && s.trusted(peer) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+// sessionCookieName is the cookie that holds the session for r.
+func (s *Server) sessionCookieName(r *http.Request) string {
+	if s.IsHTTPS(r) {
+		return SecureSessionCookie
+	}
+	return SessionCookie
+}
+
+// sessionSecret returns the session cookie value of r, or "". Over HTTPS a
+// cookie under the plain name is ignored and removed: it was set without
+// the protection of the prefix.
+func (s *Server) sessionSecret(w http.ResponseWriter, r *http.Request) string {
+	if s.IsHTTPS(r) {
+		if _, err := r.Cookie(SessionCookie); err == nil {
+			writeSessionCookie(w, SessionCookie, "", -1, true)
+		}
+	}
+	c, err := r.Cookie(s.sessionCookieName(r))
+	if err != nil {
+		return ""
+	}
+	return c.Value
+}
+
+func writeSessionCookie(w http.ResponseWriter, name, value string, maxAge int, secure bool) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     name,
+		Value:    value,
+		Path:     "/",
+		MaxAge:   maxAge,
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteStrictMode,
+	})
+}
+
+// setSessionCookie stores the session secret. The cookie may live as long
+// as a session can; internal/control ends idle sessions earlier.
+func (s *Server) setSessionCookie(w http.ResponseWriter, r *http.Request, secret string) {
+	writeSessionCookie(w, s.sessionCookieName(r), secret, int(control.SessionLifetime/time.Second), s.IsHTTPS(r))
+}
+
+func (s *Server) clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+	writeSessionCookie(w, s.sessionCookieName(r), "", -1, s.IsHTTPS(r))
+}
+
+// decodeJSON reads a JSON body into v; on failure it answers 400 with
+// example as a hint and returns false.
+func decodeJSON(w http.ResponseWriter, r *http.Request, v any, example string) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxJSONBytes)).Decode(v); err != nil {
+		writeError(w, http.StatusBadRequest, "request body must be JSON like "+example)
+		return false
+	}
+	return true
+}
+
+// writeFailure maps a service error to an HTTP answer. Internal errors are
+// logged, never sent to the client.
+func writeFailure(w http.ResponseWriter, err error) {
+	status := http.StatusInternalServerError
+	switch control.KindOf(err) {
+	case control.NotFound:
+		status = http.StatusNotFound
+	case control.Invalid:
+		status = http.StatusBadRequest
+	case control.Conflict:
+		status = http.StatusConflict
+	case control.NotSynced:
+		status = http.StatusBadGateway
+	case control.Forbidden:
+		status = http.StatusForbidden
+	case control.Unauthenticated:
+		status = http.StatusUnauthorized
+	case control.Throttled:
+		status = http.StatusTooManyRequests
+	case control.Unavailable:
+		status = http.StatusBadGateway
+	case control.TooLarge:
+		status = http.StatusRequestEntityTooLarge
+	case control.NoSpace:
+		status = http.StatusInsufficientStorage
+	default:
+		slog.Error("request failed", "err", err)
+		writeError(w, status, "something went wrong on the server")
+		return
+	}
+	if code := errorCode(err); code != "" {
+		writeErrorCode(w, status, err.Error(), code)
+		return
+	}
+	writeError(w, status, err.Error())
+}
+
+// errorCode is the "code" answered with err: its own, or not_applied for a
+// change that is saved while the mail server catches up (502, like an
+// outside service that failed, which has no code).
+func errorCode(err error) string {
+	if code := control.CodeOf(err); code != "" {
+		return code
+	}
+	if control.KindOf(err) == control.NotSynced {
+		return control.CodeNotApplied
+	}
+	return ""
+}
+
+// writeErrorCode is writeError with a machine-readable "code".
+func writeErrorCode(w http.ResponseWriter, status int, msg, code string) {
+	writeJSON(w, status, map[string]string{"error": capitalize(msg), "code": code})
+}
+
+// capitalize: messages are shown to people as they are; Go errors start lowercase.
+func capitalize(msg string) string {
+	if msg == "" {
+		return msg
+	}
+	return strings.ToUpper(msg[:1]) + msg[1:]
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+
+func writeError(w http.ResponseWriter, status int, msg string) {
+	writeJSON(w, status, map[string]string{"error": capitalize(msg)})
+}

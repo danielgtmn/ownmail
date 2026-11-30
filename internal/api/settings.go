@@ -1,0 +1,66 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/danielgtmn/ownmail/internal/control"
+)
+
+func (s *Server) settingsRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/settings", s.getSettings)
+	mux.HandleFunc("PUT /api/settings", s.putSettings)
+}
+
+func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.Settings(r.Context(), actorOf(r))
+	answer(w, http.StatusOK, v, err)
+}
+
+// stringList decodes an optional list: missing or null leaves it unchanged
+// (nil), [] clears it.
+func stringList(raw *json.RawMessage) (*[]string, bool) {
+	if raw == nil || string(*raw) == "null" {
+		return nil, true
+	}
+	var list []string
+	if err := json.Unmarshal(*raw, &list); err != nil {
+		return nil, false
+	}
+	if list == nil {
+		list = []string{}
+	}
+	return &list, true
+}
+
+func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
+	// A field that is missing (or null) stays unchanged; "" or [] clears it.
+	var body struct {
+		MailHost          *string          `json:"mail_host"`
+		PostmasterAddress *string          `json:"postmaster_address"`
+		ServerIPs         *json.RawMessage `json:"server_ips"`
+		ACMEEmail         *string          `json:"acme_email"`
+		// null or missing: unchanged; [] turns blocklists off.
+		MailBlocklists        *json.RawMessage `json:"mail_blocklists"`
+		MailBlocklistsDefault *bool            `json:"mail_blocklists_default"`
+		MailJunkScore         *float64         `json:"mail_junk_score"`
+		MailGreylisting       *bool            `json:"mail_greylisting"`
+	}
+	example := `{"mail_host": "mail.example.com", "postmaster_address": "you@example.com", "server_ips": ["203.0.113.5"], "acme_email": "you@example.com"}`
+	if !decodeJSON(w, r, &body, example) {
+		return
+	}
+	u := control.SettingsUpdate{MailHost: body.MailHost, PostmasterAddress: body.PostmasterAddress, ACMEEmail: body.ACMEEmail,
+		MailBlocklistsDefault: body.MailBlocklistsDefault, MailJunkScore: body.MailJunkScore, MailGreylisting: body.MailGreylisting}
+	var ok bool
+	if u.MailBlocklists, ok = stringList(body.MailBlocklists); !ok {
+		writeError(w, http.StatusBadRequest, `the blocklists must be a list of names like ["zen.spamhaus.org"]`)
+		return
+	}
+	if u.ServerIPs, ok = stringList(body.ServerIPs); !ok {
+		writeError(w, http.StatusBadRequest, `the server addresses must be a list like ["203.0.113.5"]`)
+		return
+	}
+	v, err := s.Control.UpdateSettings(r.Context(), actorOf(r), u)
+	answer(w, http.StatusOK, v, err)
+}

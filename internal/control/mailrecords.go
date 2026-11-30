@@ -1,0 +1,758 @@
+package control
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/netip"
+	"slices"
+	"strings"
+	"sync"
+
+	"github.com/danielgtmn/ownmail/internal/dns"
+	"github.com/danielgtmn/ownmail/internal/mailsetup"
+	"github.com/danielgtmn/ownmail/internal/store"
+)
+
+// DNS records of a mail domain: OwnMail knows which records a mail domain
+// needs, lists them for the person to enter at their DNS provider and
+// checks them at the authoritative nameservers. It never writes DNS.
+//
+//	MX    @                      10 <mail_host>.
+//	TXT   @ (SPF)                v=spf1 mx -all         mx inserted into an existing SPF record
+//	TXT   <selector>._domainkey  v=DKIM1; k=rsa; p=…
+//	TXT   _dmarc                 v=DMARC1; p=none; …    an existing policy is fine
+//	SRV   _submissions._tcp      0 1 465 <mail_host>.
+//	SRV   _imaps._tcp            0 1 993 <mail_host>.
+//	CNAME autoconfig             <mail_host>.           optional
+//	CNAME autodiscover           <mail_host>.           optional
+//	SRV   _caldavs._tcp          0 1 443 <mail_host>.   optional (calendars)
+//	TXT   _caldavs._tcp          path=/dav/             optional
+//	SRV   _carddavs._tcp         0 1 443 <mail_host>.   optional (contacts)
+//	TXT   _carddavs._tcp         path=/dav/             optional
+//
+// The mail host itself needs records too, listed with every domain:
+//
+//	A/AAAA <mail_host>           the server's public addresses
+//	TXT    <mail_host> (SPF)     v=spf1 a -all          a inserted into an existing SPF record
+//
+// because mail programs connect to it, and bounces (null sender: SPF checks
+// the HELO name) and mail forwarded with an SRS address of the mail host
+// are sent under its name. Its reverse name (PTR) can only be set by the
+// hosting provider; MailRecords says whether it fits.
+
+// Kinds of mail records.
+const (
+	MailRecordMX             = "mx"
+	MailRecordSPF            = "spf"
+	MailRecordDKIM           = "dkim"
+	MailRecordDMARC          = "dmarc"
+	MailRecordSRVSubmissions = "srv-submissions"
+	MailRecordSRVIMAPS       = "srv-imaps"
+	MailRecordAutoconfig     = "autoconfig"
+	MailRecordAutodiscover   = "autodiscover"
+	// Discovery of calendars and contacts (RFC 6764).
+	MailRecordSRVCalDAV  = "srv-caldav"
+	MailRecordTXTCalDAV  = "txt-caldav"
+	MailRecordSRVCardDAV = "srv-carddav"
+	MailRecordTXTCardDAV = "txt-carddav"
+	// MailRecordHostSPF is the SPF record of the mail host itself;
+	// MailRecordHostA and MailRecordHostAAAA its addresses.
+	MailRecordHostSPF  = "mail-host-spf"
+	MailRecordHostA    = "mail-host-a"
+	MailRecordHostAAAA = "mail-host-aaaa"
+)
+
+// States of a mail record. RecordConflict is used inside (judge) and
+// answered as RecordDifferent: what is there must be changed by hand.
+const (
+	RecordOK        = "ok"
+	RecordMissing   = "missing"
+	RecordDifferent = "different"
+	RecordConflict  = "conflict"
+	RecordUnknown   = "unknown"
+)
+
+// recordTTL is the TTL suggested for every record, in seconds.
+const recordTTL = 3600
+
+const (
+	defaultSPF = "v=spf1 mx -all"
+	// defaultHostSPF allows the mail host's own addresses.
+	defaultHostSPF = "v=spf1 a -all"
+	defaultDMARC   = "v=DMARC1; p=none; adkim=r; aspf=r"
+	// maxSPFLookups is RFC 7208's limit of mechanisms that need a lookup.
+	maxSPFLookups = 10
+	// maxTXTString is the longest single string of a TXT record; longer
+	// values are split, which some providers need done by hand.
+	maxTXTString = 255
+)
+
+// MailRecord is one record a mail domain needs, with what the
+// authoritative nameservers answer for it.
+type MailRecord struct {
+	Kind string `json:"kind"`
+	Type string `json:"type"`
+	// Name is relative to the mail domain ("@" is the name itself); names
+	// outside it (the mail host) are given in full.
+	Name string `json:"name"`
+	FQDN string `json:"fqdn"`
+	// Want is the value to enter; TTL a suggestion in seconds.
+	Want  string   `json:"want"`
+	TTL   int      `json:"ttl"`
+	Found []string `json:"found"`
+	// Status is ok, missing, different or unknown (the lookup failed).
+	Status string `json:"status"`
+	Note   string `json:"note"`
+	// Optional records are recommended, not needed for mail to work.
+	Optional bool `json:"optional"`
+}
+
+// MailRecords lists the records of a mail domain to enter at its DNS
+// provider, with how they stand now. PTR says whether the reverse name of
+// the server's addresses is the mail host (only the hosting provider can
+// set it). CanApply is always false and ApplyNote says why: OwnMail never
+// changes DNS (kept so the answer has the same shape as ownpanel's).
+type MailRecords struct {
+	Domain    string          `json:"domain"`
+	MailHost  string          `json:"mail_host"`
+	Records   []MailRecord    `json:"records"`
+	PTR       MailHealthCheck `json:"ptr"`
+	CanApply  bool            `json:"can_apply"`
+	ApplyNote string          `json:"apply_note"`
+}
+
+const applyNote = "Enter these records at your DNS provider. They are checked again every time this list is opened."
+
+// mailRecordSpec is one record a mail domain needs.
+type mailRecordSpec struct {
+	kind string
+	typ  string
+	sub  string // name relative to the mail domain
+	want string // the value to publish (for SPF: when there is none yet)
+	// optional records are recommended only (the names for setting up
+	// mail programs).
+	optional bool
+}
+
+func (s *Service) mailRecordSpecs(ctx context.Context, domain, host string) ([]mailRecordSpec, error) {
+	specs := []mailRecordSpec{
+		{kind: MailRecordMX, typ: "MX", sub: "@", want: "10 " + host + "."},
+		{kind: MailRecordSPF, typ: "TXT", sub: "@", want: defaultSPF},
+	}
+	keys, err := s.store.DKIMKeys(ctx, domain)
+	if err != nil {
+		return nil, storeError(err)
+	}
+	for _, k := range keys {
+		if k.State == store.DKIMActive {
+			specs = append(specs, mailRecordSpec{kind: MailRecordDKIM, typ: "TXT", sub: k.Selector + "._domainkey", want: "v=DKIM1; k=rsa; p=" + k.PublicKey})
+			break
+		}
+	}
+	specs = append(specs,
+		mailRecordSpec{kind: MailRecordDMARC, typ: "TXT", sub: "_dmarc", want: defaultDMARC},
+		mailRecordSpec{kind: MailRecordSRVSubmissions, typ: "SRV", sub: "_submissions._tcp", want: "0 1 465 " + host + "."},
+		mailRecordSpec{kind: MailRecordSRVIMAPS, typ: "SRV", sub: "_imaps._tcp", want: "0 1 993 " + host + "."},
+		mailRecordSpec{kind: MailRecordAutoconfig, typ: "CNAME", sub: "autoconfig", want: host + ".", optional: true},
+		mailRecordSpec{kind: MailRecordAutodiscover, typ: "CNAME", sub: "autodiscover", want: host + ".", optional: true},
+	)
+	if s.selfServiceProblem() == "" {
+		specs = append(specs,
+			mailRecordSpec{kind: MailRecordSRVCalDAV, typ: "SRV", sub: "_caldavs._tcp", want: "0 1 443 " + host + ".", optional: true},
+			mailRecordSpec{kind: MailRecordTXTCalDAV, typ: "TXT", sub: "_caldavs._tcp", want: davPathTXT, optional: true},
+			mailRecordSpec{kind: MailRecordSRVCardDAV, typ: "SRV", sub: "_carddavs._tcp", want: "0 1 443 " + host + ".", optional: true},
+			mailRecordSpec{kind: MailRecordTXTCardDAV, typ: "TXT", sub: "_carddavs._tcp", want: davPathTXT, optional: true},
+		)
+	}
+	return specs, nil
+}
+
+// davPathTXT tells calendar and contacts programs where to start on the
+// mail host (RFC 6764 section 4).
+const davPathTXT = "path=" + mailsetup.DAVPath
+
+// hostSPFSpec is the SPF record of the mail host (relative to the mail
+// host itself).
+var hostSPFSpec = mailRecordSpec{kind: MailRecordHostSPF, typ: "TXT", sub: "@", want: defaultHostSPF}
+
+// subName returns the full name of a name relative to the mail domain.
+func subName(sub, domain string) string {
+	if sub == "@" {
+		return domain
+	}
+	return sub + "." + domain
+}
+
+// ---- judging records ----
+
+// normalValues normalizes record values for comparison like they would be
+// written; values that do not parse stay as they are.
+func normalValues(typ string, values []string) []string {
+	out := []string{}
+	for _, v := range values {
+		if typ == "MX" || typ == "SRV" || typ == "CNAME" {
+			v = strings.ToLower(strings.Join(strings.Fields(v), " "))
+			if v != "" && !strings.HasSuffix(v, ".") {
+				v += "."
+			}
+		}
+		if !slices.Contains(out, v) {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
+func isSPF(v string) bool {
+	l := strings.ToLower(strings.TrimSpace(v))
+	return l == "v=spf1" || strings.HasPrefix(l, "v=spf1 ")
+}
+
+func isDMARC(v string) bool {
+	l := strings.ToLower(strings.TrimSpace(v))
+	return strings.HasPrefix(l, "v=dmarc1") && (len(l) == 8 || l[8] == ';' || l[8] == ' ')
+}
+
+// spfMerge is the outcome of mergeSPF.
+type spfMerge struct {
+	value    string // the record to publish
+	ok       bool   // the record already allows the domain's MX hosts
+	conflict string // why the record is not changed automatically
+}
+
+// mergeSPF inserts mech ("mx" for a mail domain, "a" for the mail host)
+// after "v=spf1" of an existing SPF record, keeping everything else
+// (qualifiers, includes, redirect=). A record that allows every server
+// (+all, ?all), excludes what mech allows or would need more than 10 DNS
+// lookups is a conflict: it is left to a person.
+func mergeSPF(existing, mech string) spfMerge {
+	terms := strings.Fields(existing)
+	if len(terms) == 0 || !strings.EqualFold(terms[0], "v=spf1") {
+		return spfMerge{value: existing, conflict: "The SPF record does not start with v=spf1; fix it by hand."}
+	}
+	rest := terms[1:]
+	lookups := 0
+	has := false
+	for _, t := range rest {
+		l := strings.ToLower(t)
+		q := byte('+')
+		if l != "" && strings.ContainsRune("+-~?", rune(l[0])) {
+			q, l = l[0], l[1:]
+		}
+		name := l
+		if i := strings.IndexAny(name, ":/="); i >= 0 {
+			name = name[:i]
+		}
+		eq := strings.Index(l, "=")
+		isModifier := eq > 0 && !strings.ContainsAny(l[:eq], ":/")
+		switch {
+		case isModifier && name == "redirect":
+			lookups++
+		case isModifier:
+		case name == "all" && q == '+':
+			return spfMerge{value: existing, conflict: "The SPF record allows every server on the internet to send for this domain (+all). Replace it by hand with one that ends in -all or ~all."}
+		case name == "all" && q == '?':
+			return spfMerge{value: existing, conflict: "The SPF record makes no statement about other servers (?all), so it protects nothing. Change it by hand to end in -all or ~all."}
+		case name == mech:
+			lookups++
+			bare := l == mech || strings.HasPrefix(l, mech+"/")
+			if bare && q == '+' {
+				has = true
+			} else if bare {
+				who := "the domain's own mail servers"
+				if mech == "a" {
+					who = "the mail server itself"
+				}
+				return spfMerge{value: existing, conflict: "The SPF record marks " + who + " as not allowed (" + t + "). Change it by hand."}
+			}
+		case name == "include" || name == "a" || name == "mx" || name == "ptr" || name == "exists":
+			lookups++
+		}
+	}
+	if has {
+		return spfMerge{value: existing, ok: true}
+	}
+	if lookups+1 > maxSPFLookups {
+		return spfMerge{value: existing, conflict: fmt.Sprintf("With %s added, the SPF record would need %d DNS lookups; receivers allow at most %d. Shorten it by hand (fewer include: entries) and add %s.", mech, lookups+1, maxSPFLookups, mech)}
+	}
+	return spfMerge{value: strings.Join(append([]string{"v=spf1", mech}, rest...), " ")}
+}
+
+func dkimEqual(a, b string) bool {
+	strip := func(s string) string {
+		return strings.Map(func(r rune) rune {
+			if r == ' ' || r == '\t' {
+				return -1
+			}
+			return r
+		}, strings.TrimSuffix(strings.TrimSpace(s), ";"))
+	}
+	return strip(a) == strip(b)
+}
+
+// srvPointsHere: every value is an SRV record for host and port.
+func srvPointsHere(values []string, host string, port string) bool {
+	if len(values) == 0 {
+		return false
+	}
+	for _, v := range values {
+		f := strings.Fields(v)
+		if len(f) != 4 || f[2] != port || strings.ToLower(strings.TrimSuffix(f[3], ".")) != host {
+			return false
+		}
+	}
+	return true
+}
+
+// judgement is what a record's values mean for the mail domain.
+type judgement struct {
+	status string
+	want   string
+	note   string
+	// values is the full record set to write for a change (only for
+	// missing and different), others are the values that stay (TXT).
+	values []string
+	// keepOthers: other values of the record set are kept (TXT at @ and
+	// _dmarc).
+	keepOthers bool
+}
+
+// judge looks at the values found for a record (all values of the record
+// set, normalized) and tells its status and the values to publish.
+func judge(spec mailRecordSpec, host string, found []string) judgement {
+	j := judgement{want: spec.want}
+	switch spec.kind {
+	case MailRecordMX:
+		var targets []string
+		for _, v := range found {
+			f := strings.Fields(v)
+			if len(f) != 2 {
+				continue
+			}
+			h := strings.ToLower(strings.TrimSuffix(f[1], "."))
+			if h == host {
+				j.status = RecordOK
+				return j
+			}
+			if h == "" {
+				j.status, j.note = RecordDifferent, "The domain's MX record says it receives no e-mail (null MX). Replacing it moves the domain's mail to this server."
+				j.values = []string{spec.want}
+				return j
+			}
+			targets = append(targets, h)
+		}
+		if len(found) == 0 {
+			j.status, j.note = RecordMissing, "The domain has no MX record yet; without it the domain receives no mail here."
+		} else {
+			j.status, j.note = RecordDifferent, fmt.Sprintf("Mail for this domain goes to %s now. Replacing the MX records moves the domain's mail to this server.", strings.Join(targets, ", "))
+		}
+		j.values = []string{spec.want}
+	case MailRecordSPF, MailRecordHostSPF:
+		mech, missing := "mx", "There is no SPF record yet; receivers cannot tell that this server may send for the domain."
+		if spec.kind == MailRecordHostSPF {
+			mech, missing = "a", "There is no SPF record for the mail server's name yet; receivers cannot tell that bounces and forwarded mail from this server are genuine."
+		}
+		var spfs []string
+		for _, v := range found {
+			if isSPF(v) {
+				spfs = append(spfs, v)
+			}
+		}
+		j.keepOthers = true
+		switch len(spfs) {
+		case 0:
+			j.status, j.note = RecordMissing, missing
+			j.values = []string{spec.want}
+		case 1:
+			m := mergeSPF(spfs[0], mech)
+			j.want = m.value
+			switch {
+			case m.conflict != "":
+				j.status, j.note = RecordConflict, m.conflict
+			case m.ok:
+				j.status = RecordOK
+			default:
+				j.status, j.note = RecordDifferent, "The SPF record does not allow this server yet. "+mech+" is added after v=spf1; everything else in it stays as it is."
+				j.values = []string{m.value}
+			}
+		default:
+			j.want = ""
+			j.status, j.note = RecordConflict, "There are several SPF records; receivers then treat SPF as broken. Merge them into one by hand and include "+mech+"."
+		}
+	case MailRecordDKIM:
+		switch {
+		case len(found) == 1 && dkimEqual(found[0], spec.want):
+			j.status = RecordOK
+		case len(found) == 0:
+			j.status, j.note = RecordMissing, "The DKIM key is not published yet; receivers cannot verify the signature of sent mail."
+		case len(found) > 1:
+			j.status, j.note = RecordDifferent, "There are several TXT records at this name; only the domain's DKIM key belongs there."
+		default:
+			j.status, j.note = RecordDifferent, "A different DKIM key is published at this name; it is replaced by the domain's key."
+		}
+		if j.status != RecordOK {
+			j.values = []string{spec.want}
+		}
+	case MailRecordDMARC:
+		var dmarcs []string
+		for _, v := range found {
+			if isDMARC(v) {
+				dmarcs = append(dmarcs, v)
+			}
+		}
+		j.keepOthers = true
+		switch len(dmarcs) {
+		case 0:
+			j.status, j.note = RecordMissing, "There is no DMARC policy yet. The suggested one only asks receivers to report and changes nothing about delivery."
+			j.values = []string{spec.want}
+		case 1:
+			j.want = dmarcs[0]
+			j.status = RecordOK
+			if !strings.EqualFold(strings.TrimSpace(dmarcs[0]), defaultDMARC) {
+				j.note = "A DMARC policy is already published; it is left as it is."
+			}
+		default:
+			j.want = ""
+			j.status, j.note = RecordConflict, "There are several DMARC records; receivers then ignore all of them. Keep only one by hand."
+		}
+	case MailRecordSRVSubmissions, MailRecordSRVIMAPS, MailRecordSRVCalDAV, MailRecordSRVCardDAV:
+		port, who := "465", "Mail programs"
+		switch spec.kind {
+		case MailRecordSRVIMAPS:
+			port = "993"
+		case MailRecordSRVCalDAV, MailRecordSRVCardDAV:
+			port, who = "443", "Calendar and contacts programs"
+		}
+		switch {
+		case srvPointsHere(found, host, port):
+			j.status = RecordOK
+		case len(found) == 0:
+			j.status, j.note = RecordMissing, who+" use this record to find the server by themselves."
+		default:
+			j.status, j.note = RecordDifferent, "This record points "+strings.ToLower(who[:1])+who[1:]+" to another server; it is replaced."
+		}
+		if j.status != RecordOK {
+			j.values = []string{spec.want}
+		}
+	case MailRecordTXTCalDAV, MailRecordTXTCardDAV:
+		switch {
+		case len(found) == 1 && strings.TrimSpace(found[0]) == spec.want:
+			j.status = RecordOK
+		case len(found) == 0:
+			j.status, j.note = RecordMissing, "Calendar and contacts programs read here where on the server to start."
+		default:
+			j.status, j.note = RecordDifferent, "This record sends calendar and contacts programs elsewhere on the server; it is replaced."
+		}
+		if j.status != RecordOK {
+			j.values = []string{spec.want}
+		}
+	}
+	return j
+}
+
+// ---- looking records up ----
+
+// noMailLookups fails every TXT and SRV lookup; used when the resolver
+// cannot do them (tests), so nothing goes to the network.
+type noMailLookups struct{}
+
+func (noMailLookups) LookupTXT(context.Context, string) ([]string, error) {
+	return nil, errors.New("no TXT resolver configured")
+}
+
+func (noMailLookups) LookupSRV(context.Context, string, string, string) (string, []*net.SRV, error) {
+	return "", nil, errors.New("no SRV resolver configured")
+}
+
+type txtSRVResolver interface {
+	dns.TXTResolver
+	dns.SRVResolver
+}
+
+func (s *Service) txtSRV() txtSRVResolver {
+	if r, ok := s.resolver.(txtSRVResolver); ok {
+		return r
+	}
+	return noMailLookups{}
+}
+
+// lookupRecord asks the authoritative nameservers for the values of one
+// record; a name without such records gives no values and no error.
+func (s *Service) lookupRecord(ctx context.Context, spec mailRecordSpec, domain string) ([]string, error) {
+	full := subName(spec.sub, domain)
+	var out []string
+	var err error
+	switch spec.typ {
+	case "MX":
+		var mx []*net.MX
+		mx, err = s.mx.LookupMX(ctx, full)
+		for _, m := range mx {
+			out = append(out, fmt.Sprintf("%d %s", m.Pref, strings.ToLower(strings.TrimSuffix(m.Host, "."))+"."))
+		}
+	case "TXT":
+		out, err = s.txtSRV().LookupTXT(ctx, full)
+	case "SRV":
+		var srv []*net.SRV
+		_, srv, err = s.txtSRV().LookupSRV(ctx, "", "", full)
+		for _, r := range srv {
+			out = append(out, fmt.Sprintf("%d %d %d %s", r.Priority, r.Weight, r.Port, strings.ToLower(strings.TrimSuffix(r.Target, "."))+"."))
+		}
+	}
+	var de *net.DNSError
+	if errors.As(err, &de) && de.IsNotFound {
+		return []string{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return normalValues(spec.typ, out), nil
+}
+
+func (s *Service) mailHostOrConflict() (string, error) {
+	host := s.MailHost()
+	if host == "" {
+		return "", errorf(Conflict, "set the mail server name in Settings first")
+	}
+	return host, nil
+}
+
+// MailRecords lists the DNS records the mail domain needs and how they
+// stand at the authoritative nameservers right now.
+func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (MailRecords, error) {
+	md, err := s.visibleMailDomain(ctx, a, domain)
+	if err != nil {
+		return MailRecords{}, err
+	}
+	host, err := s.mailHostOrConflict()
+	if err != nil {
+		return MailRecords{}, err
+	}
+	specs, err := s.mailRecordSpecs(ctx, md.Domain, host)
+	if err != nil {
+		return MailRecords{}, err
+	}
+	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
+	defer cancel()
+	ips := s.effectiveServerIPs()
+
+	// Where the names for setting up mail programs should lead: the
+	// server's addresses, else wherever the mail host points now.
+	var hostIPs []netip.Addr
+	var hostErr error
+	if len(ips) == 0 {
+		hostIPs, hostErr = s.resolver.LookupNetIP(lctx, "ip", host)
+		for i, ip := range hostIPs {
+			hostIPs[i] = ip.Unmap().WithZone("")
+		}
+	}
+	setupTarget := ips
+	if len(setupTarget) == 0 {
+		setupTarget = hostIPs
+	}
+
+	type looked struct {
+		found []string
+		err   error
+		check dns.Check // for the names that set up mail programs
+	}
+	res := make([]looked, len(specs))
+	var wg sync.WaitGroup
+	for i, spec := range specs {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if spec.typ == "CNAME" {
+				if len(setupTarget) > 0 {
+					res[i].check = dns.CheckDomain(lctx, s.resolver, subName(spec.sub, md.Domain), setupTarget)
+				}
+				return
+			}
+			f, err := s.lookupRecord(lctx, spec, md.Domain)
+			res[i] = looked{found: f, err: err}
+		}()
+	}
+	var hostRecords []MailRecord
+	var ptr MailHealthCheck
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		hostRecords = s.mailHostRecords(lctx, host, ips)
+		ptr = s.healthPTR(lctx, host)
+		ptr.ID = HealthPTR
+		if ptr.Found == nil {
+			ptr.Found = []string{}
+		}
+		if ptr.Expected == nil {
+			ptr.Expected = []string{}
+		}
+	}()
+	wg.Wait()
+	if ctx.Err() != nil {
+		return MailRecords{}, newError(Internal, ctx.Err())
+	}
+
+	out := MailRecords{Domain: md.Domain, MailHost: host, Records: []MailRecord{}, PTR: ptr, ApplyNote: applyNote}
+	for i, spec := range specs {
+		full := subName(spec.sub, md.Domain)
+		r := MailRecord{Kind: spec.kind, Type: spec.typ, Name: spec.sub, FQDN: full, Want: spec.want, TTL: recordTTL, Found: []string{}, Optional: spec.optional}
+		if spec.typ == "CNAME" {
+			c := res[i].check
+			r.Status, r.Note = judgeSetupName(c, len(setupTarget) > 0, hostErr)
+			r.Found = nonNil(c.Found)
+			out.Records = append(out.Records, r)
+			continue
+		}
+		if res[i].err != nil {
+			r.Status, r.Note = RecordUnknown, "The record could not be looked up at the domain's nameservers; try again in a moment."
+		} else {
+			r.Found = res[i].found
+			j := judge(spec, host, r.Found)
+			r.Status, r.Want, r.Note = j.status, j.want, j.note
+		}
+		r.Status = answeredStatus(r.Status)
+		if spec.typ == "TXT" && len(r.Want) > maxTXTString && r.Status != RecordOK {
+			r.Note = strings.TrimSpace(r.Note + fmt.Sprintf(" The value is longer than %d characters; if your DNS provider asks for it, split it into several quoted parts of at most %d characters each, written one after the other.", maxTXTString, maxTXTString))
+		}
+		out.Records = append(out.Records, r)
+	}
+	out.Records = append(out.Records, hostRecords...)
+	return out, nil
+}
+
+// answeredStatus maps the states of judge to the ones answered.
+func answeredStatus(st string) string {
+	if st == RecordConflict {
+		return RecordDifferent
+	}
+	return st
+}
+
+// mailHostRecords are the records of the mail host itself: its addresses
+// and its SPF record.
+func (s *Service) mailHostRecords(ctx context.Context, host string, ips []netip.Addr) []MailRecord {
+	var out []MailRecord
+	var v4, v6 []string
+	for _, ip := range ips {
+		if ip.Is4() {
+			v4 = append(v4, ip.String())
+		} else {
+			v6 = append(v6, ip.String())
+		}
+	}
+	var addrs []netip.Addr
+	addrs, addrErr := s.resolver.LookupNetIP(ctx, "ip", host)
+	var found4, found6 []string
+	for _, a := range addrs {
+		a = a.Unmap().WithZone("")
+		if a.Is4() {
+			found4 = appendNew(found4, a.String())
+		} else {
+			found6 = appendNew(found6, a.String())
+		}
+	}
+	var de *net.DNSError
+	notFound := errors.As(addrErr, &de) && de.IsNotFound
+	addrRecord := func(kind, typ string, want, found []string, required bool) MailRecord {
+		slices.Sort(want)
+		slices.Sort(found)
+		r := MailRecord{Kind: kind, Type: typ, Name: host, FQDN: host, Want: strings.Join(want, ", "), TTL: recordTTL,
+			Found: nonNil(found), Optional: !required}
+		switch {
+		case addrErr != nil && !notFound:
+			r.Status, r.Note = RecordUnknown, "The address of the mail server could not be looked up; try again in a moment."
+		case len(ips) == 0:
+			r.Status = RecordUnknown
+			r.Note = "The server's public addresses are not set, so it cannot be told what to enter here. Enter them in the settings."
+			if len(found) > 0 {
+				r.Note = "The mail server's name points to " + strings.Join(found, ", ") + ". Enter the server's public addresses in the settings to check that this is right."
+			}
+		case len(want) == 0 && len(found) == 0:
+			r.Status = RecordOK
+		case len(want) == 0:
+			r.Status, r.Note = RecordDifferent, "The server has no address of this kind; remove this record so mail programs do not try an address that does not lead here."
+		case slices.Equal(want, found):
+			r.Status = RecordOK
+		case len(found) == 0:
+			r.Status, r.Note = RecordMissing, "Mail programs and other mail servers find this server by this name."
+		default:
+			r.Status, r.Note = RecordDifferent, "The mail server's name points to "+strings.Join(found, ", ")+"; it must point to this server."
+		}
+		return r
+	}
+	a := addrRecord(MailRecordHostA, "A", v4, found4, len(v6) == 0 || len(v4) > 0)
+	aaaa := addrRecord(MailRecordHostAAAA, "AAAA", v6, found6, len(v6) > 0)
+	if len(ips) > 0 && len(v4) == 0 && len(found4) == 0 {
+		a.Optional = true
+	}
+	if len(ips) == 0 || len(v6) > 0 || len(found6) > 0 {
+		out = append(out, a, aaaa)
+	} else {
+		out = append(out, a)
+	}
+	spf := MailRecord{Kind: MailRecordHostSPF, Type: "TXT", Name: host, FQDN: host, Want: hostSPFSpec.want, TTL: recordTTL, Found: []string{}}
+	found, err := s.lookupRecord(ctx, hostSPFSpec, host)
+	if err != nil {
+		spf.Status, spf.Note = RecordUnknown, "The record could not be looked up at the nameservers; try again in a moment."
+	} else {
+		j := judge(hostSPFSpec, host, found)
+		spf.Found = keptValues(hostSPFSpec, found)
+		spf.Status, spf.Want, spf.Note = answeredStatus(j.status), j.want, j.note
+	}
+	return append(out, spf)
+}
+
+func appendNew(list []string, v string) []string {
+	if slices.Contains(list, v) {
+		return list
+	}
+	return append(list, v)
+}
+
+// judgeSetupName judges an optional name for setting up mail programs by
+// where it leads: a CNAME to the mail host and A/AAAA records with the
+// server's addresses both end at this server.
+func judgeSetupName(c dns.Check, haveTarget bool, hostErr error) (status, note string) {
+	switch {
+	case !haveTarget:
+		if hostErr != nil {
+			return RecordUnknown, "The mail server's name has no address yet, so it cannot be checked where this name points."
+		}
+		return RecordUnknown, "The server's addresses are not set in the settings, so it cannot be checked where this name points."
+	case c.State == dns.PointsHere:
+		return RecordOK, ""
+	case c.State == dns.NoRecord:
+		return RecordMissing, "Recommended: mail programs such as Thunderbird and Outlook look up this name to set themselves up with just the address and password."
+	case c.State == dns.PointsElsewhere:
+		return RecordDifferent, "This name points to another server, so mail programs that look here are not set up for this one. Point it to the mail server's name."
+	}
+	return RecordUnknown, "The record could not be looked up at the domain's nameservers; try again in a moment."
+}
+
+// keptValues are the values of a record set that concern the record (for
+// TXT at @ only the SPF value).
+func keptValues(spec mailRecordSpec, values []string) []string {
+	out := []string{}
+	for _, v := range values {
+		switch spec.kind {
+		case MailRecordSPF, MailRecordHostSPF:
+			if !isSPF(v) {
+				continue
+			}
+		case MailRecordDMARC:
+			if !isDMARC(v) {
+				continue
+			}
+		}
+		out = append(out, v)
+	}
+	return out
+}
+
+func nonNil(v []string) []string {
+	if v == nil {
+		return []string{}
+	}
+	return v
+}
