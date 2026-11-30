@@ -12,7 +12,7 @@ import {
 } from '@ui-sdk/react/combobox'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
-import { addAddresses, matchSuggestions, SEPARATOR_KEYS, type AddressSuggestion } from './addressPicker.ts'
+import { addAddresses, limitMessage, matchSuggestions, SEPARATOR_KEYS, type AddressSuggestion } from './addressPicker.ts'
 
 const SHOWN_SUGGESTIONS = 50
 
@@ -87,7 +87,7 @@ export function AddressPicker({
     setOwnError(null)
     if (max === 1 && next.length > 1) next = next.slice(-1)
     if (next.length > max) {
-      setOwnError(`Add at most ${max} addresses.`)
+      setOwnError(limitMessage(max))
       return
     }
     onChange(next)
