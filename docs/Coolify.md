@@ -1,0 +1,247 @@
+# OwnMail on Coolify
+
+OwnMail runs on [Coolify](https://coolify.io) as one Docker Compose
+resource built from [`docker-compose.yml`](../docker-compose.yml):
+
+- **`ownmail`**: the mail server. Its mail ports (25, 465, 587, 993, 4190)
+  are published directly on the server; its web interface and API (port
+  8080, plain HTTP) are served by Coolify's proxy (Traefik) under the mail
+  server's name, for example `https://mail.example.com`.
+- **`certs`**: a small helper that copies the certificate Traefik holds for
+  the mail server's name into a volume, so the mail ports use the same
+  certificate as the web interface (see [Certificates](#certificates)).
+
+The image is `ghcr.io/danielgtmn/ownmail`: `edge` follows `main`, `X.Y.Z`,
+`X.Y` and `latest` are releases. It runs for `linux/amd64` and
+`linux/arm64`.
+
+## Before you start
+
+A mail server depends on things outside Coolify. Check them first; most
+problems with mail come from here, not from OwnMail.
+
+### Port 25 outgoing
+
+Many hosters block outgoing connections to port 25 to stop spam from
+compromised servers. Without it OwnMail can receive mail but cannot
+deliver any to other servers.
+
+- Hetzner Cloud blocks ports 25 and 465 outgoing for new accounts; you can
+  ask support to unblock them once the first invoice is paid.
+- AWS, Google Cloud and Azure block port 25 outgoing (AWS on request,
+  Google Cloud permanently); DigitalOcean blocks it too.
+- Others (Vultr, OVH, netcup, …) differ by product and account age.
+
+Test from the server, not from your computer:
+
+```sh
+nc -vz -w 5 gmail-smtp-in.l.google.com 25
+```
+
+`succeeded`/`open` is good; a timeout means the hoster (or a firewall)
+blocks it. OwnMail also checks this itself (`POST /api/mail/checks/outbound`,
+and in the web interface).
+
+### Reverse DNS (PTR)
+
+Set the reverse DNS of the server's IPv4 address (and IPv6 address, if it
+has one) to the mail server's name, e.g. `mail.example.com`. This is done
+at the hoster (Hetzner: Server, Networking, "Reverse DNS"), not at your DNS
+provider. Big providers reject or junk mail from addresses whose reverse
+name does not match.
+
+OwnMail delivers outgoing mail over IPv4 only, unless
+`OWNMAIL_IPV6_OUTBOUND=true` is set; set it only when the IPv6 address has
+a matching reverse name too.
+
+### Firewall
+
+Open these TCP ports inbound, in the hoster's firewall (e.g. a Hetzner
+Cloud Firewall) and on the server:
+
+| Port | What |
+|------|------|
+| 25 | mail from other servers (required) |
+| 465 | sending from mail programs over TLS |
+| 587 | sending from mail programs with STARTTLS |
+| 993 | reading mail with IMAP over TLS |
+| 4190 | managing filters from mail programs (ManageSieve; optional) |
+| 80, 443 | Coolify's proxy: web interface and certificates (already open for Coolify) |
+
+Ports published by Docker bypass `ufw` on the server, so `ufw` alone does
+not close them; use the hoster's firewall to restrict access.
+
+### DNS for the mail server's name
+
+Point the mail server's name at the server before you deploy (an `A`
+record, and `AAAA` if the server has IPv6): Traefik needs it to get the
+certificate.
+
+Everything else (MX, SPF, DKIM, DMARC, autoconfig, …) comes later:
+OwnMail lists the records to enter for each domain you add, with the exact
+values, and checks them. **OwnMail never changes DNS itself**; you enter
+the records at your DNS provider. A domain starts receiving mail once its
+MX record points to the mail server (OwnMail notices that and activates
+the domain).
+
+## Deploy
+
+1. In Coolify: **New Resource**, then **Docker Compose** (from this
+   repository, or **Empty** and paste [`docker-compose.yml`](../docker-compose.yml)).
+2. **Environment Variables**:
+
+   | Variable | |
+   |----------|---|
+   | `OWNMAIL_HOSTNAME` | the mail server's name, e.g. `mail.example.com` (required) |
+   | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail asks the internet |
+   | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:edge`; pin a release for production |
+   | `TZ` | time zone, default `UTC` |
+
+   The other variables in the file have defaults that fit Coolify (see
+   below).
+3. **Domains**: set the domain of the `ownmail` service to
+   `https://mail.example.com`, the same name as `OWNMAIL_HOSTNAME`. The
+   file already tells Coolify to route it to port 8080
+   (`SERVICE_FQDN_OWNMAIL_8080`).
+4. **Deploy.**
+
+### The setup code
+
+On the first start OwnMail prints a one-time setup code to its log. Open
+the resource in Coolify, then **Logs** of the `ownmail` container, and
+look for
+
+```
+level=WARN msg="OwnMail is not set up yet: …" setup_code=ABCD-EFGH-…
+```
+
+(or on the server: `docker logs <ownmail container> 2>&1 | grep setup_code`).
+Open `https://mail.example.com` and enter it with your e-mail address and
+a password to create the first admin; without the web interface built in,
+use the API:
+
+```sh
+curl -c jar -X POST https://mail.example.com/api/setup \
+  -d '{"code":"ABCD-EFGH-…","email":"you@example.com","password":"…"}'
+```
+
+The code is useless once the first admin exists. A new code is printed on
+every start until then.
+
+### Add a domain
+
+Add your domain, create mailboxes and enter the DNS records OwnMail lists
+for the domain at your DNS provider (web interface, or
+`GET /api/mail/domains/<domain>/records`). The mail ports open once the
+mail server's name, its certificate and at least one active domain are in
+place; until then OwnMail's status (`GET /api/mail/status`) says what is
+missing.
+
+## Certificates
+
+The mail ports need a certificate for the mail server's name. On Coolify
+it comes from Traefik:
+
+- Traefik gets a certificate for `mail.example.com` anyway, because the web
+  interface is served under that name.
+- Traefik (v3, which Coolify uses) answers **every** ACME HTTP-01 challenge
+  on port 80 itself, whichever router would match, and never passes
+  `/.well-known/acme-challenge/` on to a container. OwnMail's own ACME
+  client (`OWNMAIL_TLS=acme`) therefore cannot get a certificate through
+  Coolify's proxy.
+- So the compose file runs OwnMail with `OWNMAIL_TLS=files`, and the
+  `certs` service copies Traefik's certificate and key for
+  `OWNMAIL_HOSTNAME` from Traefik's store (`/data/coolify/proxy/acme.json`,
+  mounted read-only) into the `ownmail-certs` volume, looking again every
+  5 minutes. OwnMail reads the files again when they change, so Traefik's
+  renewals reach the mail ports by themselves.
+
+The helper copies only what it has checked: certificate and key must be
+PEM, parse, belong together, name `OWNMAIL_HOSTNAME` and not have expired.
+Of several entries it takes the one whose main name is the mail server's
+name and that ends last; one that only lists it as an additional name
+(SAN) is used only when there is none. Wildcard certificates
+(`*.example.com`) are not used. When nothing usable is there, it logs why
+and leaves the files as they are, so a broken entry never replaces a good
+certificate. `deploy/traefik-certs_test.sh` tests this against the image
+with broken and good stores.
+
+The `certs` service runs as root because Traefik's store is readable only
+by root. It contains the keys of every site on the server, so the service
+is locked down: no capability except `CHOWN` (to hand the files to
+OwnMail's user), no network (`network_mode: none`), a read-only file
+system and `no-new-privileges`; it writes nothing but the mail server's
+certificate and key. Its health check turns healthy once the certificate
+is there; right after the first deploy Traefik may need a minute to get
+it. The store is mounted with `create_host_path: false`: if it is not
+where `TRAEFIK_ACME_JSON` says, the deploy fails instead of mounting an
+empty directory. Should your Coolify version refuse `network_mode: none`,
+remove that line; the service never uses the network.
+
+If Coolify's proxy keeps its data elsewhere, set `TRAEFIK_ACME_JSON` to
+the path of `acme.json` on the server.
+
+### Other ways
+
+- **`OWNMAIL_TLS=acme`** works where port 80 of the mail server's name
+  reaches OwnMail's port 8080 unchanged: OwnMail answers the challenge
+  there. On Coolify that needs `--entrypoints.http.allowACMEBypass=true` in
+  the proxy's configuration, which lowers the priority of Traefik's own
+  challenge router for every site on the server; sites whose HTTP router
+  redirects to HTTPS can then fail to renew their certificates. Not
+  recommended on a shared Coolify server. Set `OWNMAIL_ACME_EMAIL` with it
+  and remove the `certs` service.
+- **`OWNMAIL_TLS=files`** with your own certificate: mount it and set
+  `OWNMAIL_TLS_CERT`/`OWNMAIL_TLS_KEY`; remove the `certs` service.
+- **`OWNMAIL_TLS=internal`** makes a self-signed certificate; for tests
+  only, mail programs and other servers will warn or refuse.
+
+## What the defaults do
+
+| Variable | Default | |
+|----------|---------|---|
+| `OWNMAIL_TLS` | `files` | certificate from Traefik, see above |
+| `OWNMAIL_TRUSTED_PROXIES` | private address ranges | whose `X-Forwarded-For`/`X-Forwarded-Proto` are believed. Port 8080 is not published, so only containers on Docker's networks (Coolify's proxy) reach it; their headers tell OwnMail the visitor's real address (sign-in limits, activity). Narrow it to Coolify's network (`docker network inspect coolify`) if other containers you do not trust share it. |
+| `OWNMAIL_SERVER_IP` | empty | addresses for the DNS records; set it when the server has several or sits behind NAT |
+| `CERTS_INTERVAL` | `300` | seconds between looks of the `certs` service |
+
+Every flag of `ownmail serve` can be set as `OWNMAIL_<FLAG>` (see the
+[README](../README.md#flags)).
+
+## Data, updates, backups
+
+- Everything lives in the `ownmail-data` volume (`/data`): database, secret
+  key, mail, certificates for `internal`/`acme`. Back it up as a whole;
+  without `secret.key` the stored DKIM keys and app passwords cannot be
+  read. Coolify's volume backups or `docker run --rm -v <volume>:/data …`
+  with `tar` both work; stop the container for a consistent copy.
+- Updating: redeploy in Coolify (with `edge` it pulls the newest image;
+  with a release tag, change `OWNMAIL_IMAGE`). OwnMail stops cleanly on
+  `SIGTERM` within the 40 s the compose file allows.
+- Lost the admin password: in Coolify's terminal for the `ownmail`
+  container (or `docker exec`), run
+  `ownmail admin reset-password you@example.com`.
+
+## Good to know
+
+- **Client addresses.** OwnMail checks the sending server's address
+  against blocklists and its reverse name; it must see the real address.
+  Docker keeps it for IPv4 on published ports. For IPv6, Docker without
+  IPv6 enabled forwards connections through a proxy and OwnMail sees a
+  private address instead (those checks are skipped for private
+  addresses). Either enable IPv6 for Docker or leave out the `AAAA` record
+  of the mail server's name.
+- **Capabilities.** The image runs as user 10001 and binds the low mail
+  ports through a file capability (`cap_net_bind_service`) on the binary.
+  If you drop all capabilities (`cap_drop: [ALL]`), add
+  `NET_BIND_SERVICE` back (`cap_add: [NET_BIND_SERVICE]`) or the binary
+  will not start ("operation not permitted").
+- **Health check.** The image's health check asks
+  `http://127.0.0.1:8080/api/setup`; the mail service runs in the same
+  process and stops it when it fails.
+- **Without Coolify.** The same compose file works with plain
+  `docker compose` behind any reverse proxy that serves HTTPS for the mail
+  server's name and forwards to port 8080 (publish it, or put the proxy on
+  the same network). With a proxy that passes ACME challenges it is not
+  solving itself on to OwnMail (Caddy does), `OWNMAIL_TLS=acme` is the
+  simpler choice; then drop the `certs` service.
