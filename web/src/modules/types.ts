@@ -1,18 +1,26 @@
 import type { ComponentType } from 'react'
+import type { Route } from '../shared/routing/index.ts'
 
 export type ModuleProps = {
   segments: string[]
 }
 
-// A row under a module's entry in the sidebar, like one domain under Domains.
+// A row in the sidebar's column: an area in the overview, or a page, mailbox or forwarding of one domain.
 export type NavRow = {
   key: string
   label: string
   href: string
-  // A dot after the label: working, needs attention, or waiting.
-  status?: 'live' | 'attention' | 'idle'
+  icon: ComponentType
+  // A second line under the label, like a mailbox's display name.
+  hint?: string
+  // Right-aligned and small, like a count.
+  detail?: string
+  // A dot after the label: working, or needs attention.
+  status?: 'live' | 'attention'
   statusText?: string
-  current: boolean
+  // Rows of one section are shown under its heading, like the mailboxes of a domain.
+  section?: string
+  isCurrent: (route: Route) => boolean
 }
 
 export type PanelModule = {
@@ -21,11 +29,13 @@ export type PanelModule = {
   label: string
   basePath: string
   icon: ComponentType
-  // main: what is managed; server: the mail server itself and who manages it.
+  // main: what is managed, a row in the sidebar's overview column; server: the mail server itself and who
+  // manages it, a tile at the bottom of the sidebar's rail.
   group: 'main' | 'server'
   // Loads the page on demand, so its code stays out of the first download:
   // `() => import('./DomainsPage.tsx').then((page) => page.DomainsPage)`.
   page: () => Promise<ComponentType<ModuleProps>>
-  // Rows shown under the entry, loaded by the sidebar (a hook: it may load data).
-  useRows?: (segments: string[]) => NavRow[]
+  // main only: the number shown next to the area's row in the overview column, null while it loads
+  // (a hook: it may load data).
+  useCount?: () => number | null
 }

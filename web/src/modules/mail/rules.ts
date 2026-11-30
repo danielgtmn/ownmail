@@ -27,12 +27,6 @@ export function domainState(mail: Pick<MailDomain, 'domain' | 'active' | 'proble
   }
 }
 
-export function sidebarStatus(active: boolean): { status: 'live' | 'attention'; text: string } {
-  return active
-    ? { status: 'live', text: 'Receives mail' }
-    : { status: 'attention', text: 'Waiting for its mail records' }
-}
-
 // ---- sizes and limits ----
 
 const GB = 1024 ** 3
