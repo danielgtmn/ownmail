@@ -173,7 +173,8 @@ func (s *Store) BackupTarget(ctx context.Context, id string) (BackupTarget, erro
 }
 
 // AddBackupTarget stores a new backup target; by is the id of the admin
-// who adds it ("" for none). The id is made by the store.
+// who adds it ("" for none; an admin that is gone counts as none). The id
+// is made by the store.
 func (s *Store) AddBackupTarget(ctx context.Context, t BackupTarget, by string) (BackupTarget, error) {
 	if t.Name == "" || t.Kind == "" || t.RepositoryID == "" {
 		return BackupTarget{}, invalidf("a backup target needs a name, a type and the id it was set up with")
@@ -188,10 +189,13 @@ func (s *Store) AddBackupTarget(ctx context.Context, t BackupTarget, by string) 
 		KeepWeekly: t.KeepWeekly, KeepMonthly: t.KeepMonthly, AlertDays: t.AlertDays, DueFrom: secondsPtr(t.DueFrom),
 		CheckedAt: secondsPtr(t.CheckedAt), CheckError: t.CheckError, CreatedBy: optional(by), CreatedAt: now, UpdatedAt: now,
 		Parts: partsPtr(t.Parts)}
-	if err := s.r.backupTgts.Create(ctx, &row); err != nil {
-		if errors.Is(err, ablage.ErrReference) {
-			return BackupTarget{}, notFoundf("the admin is gone")
-		}
+	err := s.r.backupTgts.Create(ctx, &row)
+	if errors.Is(err, ablage.ErrReference) {
+		// The admin was removed meanwhile: the target has no creator.
+		row.ID, row.CreatedBy = "", nil
+		err = s.r.backupTgts.Create(ctx, &row)
+	}
+	if err != nil {
 		return BackupTarget{}, dup(err, errBackupTargetName)
 	}
 	return s.BackupTarget(ctx, row.ID)
