@@ -793,3 +793,53 @@ func TestBackupSettingsProblems(t *testing.T) {
 		}
 	}
 }
+
+// Access tokens see backups and may start one, but never decide where
+// backups go, see the recovery key or restore mail (#9).
+func TestBackupTokens(t *testing.T) {
+	ctx := context.Background()
+	w := newBackupWorld(t)
+	added, err := w.svc.AddBackupTarget(ctx, admin, BackupTargetInput{Name: "Disk", Settings: localTarget(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := added.Target.ID
+	writer := Actor{UserID: admin.UserID, Name: admin.Name, Admin: true, Via: ViaToken, tokenName: "writer"}
+	reader := writer
+	reader.ReadOnly, reader.tokenName = true, "reader"
+
+	for _, a := range []Actor{writer, reader} {
+		if _, err := w.svc.BackupStatus(ctx, a); err != nil {
+			t.Fatalf("%s status: %v", a.tokenName, err)
+		}
+		if _, err := w.svc.BackupRuns(ctx, a, id, 10); err != nil {
+			t.Fatalf("%s runs: %v", a.tokenName, err)
+		}
+		if _, err := w.svc.AddBackupTarget(ctx, a, BackupTargetInput{Name: "Mine", Settings: localTarget(t)}); KindOf(err) != Forbidden {
+			t.Fatalf("%s add: %v", a.tokenName, err)
+		}
+		if _, err := w.svc.TestBackupSettings(ctx, a, localTarget(t)); KindOf(err) != Forbidden {
+			t.Fatalf("%s test settings: %v", a.tokenName, err)
+		}
+		s := localTarget(t)
+		if _, err := w.svc.UpdateBackupTarget(ctx, a, id, BackupTargetChange{Settings: &s}); KindOf(err) != Forbidden {
+			t.Fatalf("%s change settings: %v", a.tokenName, err)
+		}
+		if _, err := w.svc.RecoveryKey(ctx, a); err == nil {
+			t.Fatalf("%s got the recovery key", a.tokenName)
+		}
+	}
+	if _, err := w.svc.RunBackupNow(ctx, reader, id); KindOf(err) != Forbidden {
+		t.Fatalf("read-only token started a backup: %v", err)
+	}
+	if _, err := w.svc.SetBackupSchedule(ctx, reader, id, BackupSchedule{Times: []string{"04:00"}}); KindOf(err) != Forbidden {
+		t.Fatalf("read-only token changed the schedule: %v", err)
+	}
+	if _, err := w.svc.SetBackupSchedule(ctx, writer, id, BackupSchedule{Times: []string{"04:00"}, AlertAfterDays: 3}); err != nil {
+		t.Fatalf("write token schedule: %v", err)
+	}
+	name := "Renamed"
+	if _, err := w.svc.UpdateBackupTarget(ctx, writer, id, BackupTargetChange{Name: &name}); err != nil {
+		t.Fatalf("write token rename: %v", err)
+	}
+}

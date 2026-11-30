@@ -329,11 +329,43 @@ type BackupSnapshot struct {
 
 // ---- permissions and plumbing ----
 
-// needBackups: only admins see or change backups.
+// Who may do what with backups (#9):
+//
+//   - see targets, runs and backups: admins, also with a read-only access
+//     token (needBackupsRead);
+//   - start a backup, change the schedule or the keeping, test or remove a
+//     target: admins, also with an access token that may write
+//     (needBackups); a backup only goes where an admin already sent them;
+//   - add a target or change where one leads (settings, credentials), and
+//     test new settings: never with an access token (needBackupsPerson),
+//     since a target is where every mailbox's mail and the server's key
+//     go, so a token could otherwise copy all mail out;
+//   - see the recovery key: only signed in with a password (needSession).
 func (s *Service) needBackups(a Actor) error {
 	if err := needAdmin(a); err != nil {
 		return err
 	}
+	return s.backupsReady()
+}
+
+func (s *Service) needBackupsRead(a Actor) error {
+	if err := needAdminRead(a); err != nil {
+		return err
+	}
+	return s.backupsReady()
+}
+
+func (s *Service) needBackupsPerson(a Actor, what string) error {
+	if err := needAdmin(a); err != nil {
+		return err
+	}
+	if err := needPerson(a, what); err != nil {
+		return err
+	}
+	return s.backupsReady()
+}
+
+func (s *Service) backupsReady() error {
 	if s.secrets == nil {
 		return errorf(Internal, "backups need the server's secret key")
 	}
@@ -824,7 +856,7 @@ func (s *Service) oneBackupTargetView(ctx context.Context, t store.BackupTarget)
 // BackupStatus returns the targets with their schedule, retention, last
 // runs and what runs now.
 func (s *Service) BackupStatus(ctx context.Context, a Actor) (BackupStatus, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsRead(a); err != nil {
 		return BackupStatus{}, err
 	}
 	list, err := s.store.BackupTargets(ctx)
@@ -857,7 +889,7 @@ func (s *Service) BackupStatus(ctx context.Context, a Actor) (BackupStatus, erro
 
 // BackupTarget returns one target.
 func (s *Service) BackupTarget(ctx context.Context, a Actor, id string) (BackupTarget, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsRead(a); err != nil {
 		return BackupTarget{}, err
 	}
 	t, err := s.backupTargetByID(ctx, id)
@@ -871,7 +903,7 @@ func (s *Service) BackupTarget(ctx context.Context, a Actor, id string) (BackupT
 // reads and deletes a small object there and tells whether backups are
 // there already. A failed connection is a result, not an error.
 func (s *Service) TestBackupSettings(ctx context.Context, a Actor, in BackupTargetSettings) (BackupTestResult, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsPerson(a, "testing new backup settings"); err != nil {
 		return BackupTestResult{}, err
 	}
 	c, err := s.backupConfigOf(in, nil)
@@ -953,7 +985,7 @@ func (s *Service) TestBackupTarget(ctx context.Context, a Actor, id string) (Bac
 // was removed and is added again) is taken as it is. A restore-only target
 // must hold backups that its own recovery key (in.RecoveryKey) opens.
 func (s *Service) AddBackupTarget(ctx context.Context, a Actor, in BackupTargetInput) (BackupTargetAdded, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsPerson(a, "adding a place for backups"); err != nil {
 		return BackupTargetAdded{}, err
 	}
 	name, err := backupName(in.Name)
@@ -1179,7 +1211,7 @@ func (s *Service) ConfirmRecoveryKey(ctx context.Context, a Actor) error {
 // needRecoveryKey: the recovery key is for admins only; anyone else is
 // told there is none.
 func (s *Service) needRecoveryKey(a Actor) error {
-	err := s.needBackups(a)
+	err := s.needBackupsRead(a)
 	var e *Error
 	if errors.As(err, &e) && e.Kind == Forbidden {
 		return errorf(NotFound, "no recovery key to show")
@@ -1193,6 +1225,11 @@ func (s *Service) needRecoveryKey(a Actor) error {
 func (s *Service) UpdateBackupTarget(ctx context.Context, a Actor, id string, ch BackupTargetChange) (BackupTarget, error) {
 	if err := s.needBackups(a); err != nil {
 		return BackupTarget{}, err
+	}
+	if ch.Settings != nil {
+		if err := needPerson(a, "changing where backups go"); err != nil {
+			return BackupTarget{}, err
+		}
 	}
 	b := s.backups
 	b.mu.Lock()
@@ -1376,7 +1413,7 @@ func (s *Service) RemoveBackupTarget(ctx context.Context, a Actor, id string) er
 
 // BackupSnapshots lists the backups on a target, newest first.
 func (s *Service) BackupSnapshots(ctx context.Context, a Actor, id string) ([]BackupSnapshot, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsRead(a); err != nil {
 		return nil, err
 	}
 	t, err := s.backupTargetByID(ctx, id)
@@ -1439,7 +1476,7 @@ func (s *Service) listSnapshots(ctx context.Context, c target.Config, k repo.Rec
 // BackupRuns returns the runs of a target, newest first (at most limit,
 // 1 to 100; 0 means 20).
 func (s *Service) BackupRuns(ctx context.Context, a Actor, id string, limit int) ([]BackupRun, error) {
-	if err := s.needBackups(a); err != nil {
+	if err := s.needBackupsRead(a); err != nil {
 		return nil, err
 	}
 	if limit == 0 {

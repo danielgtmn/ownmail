@@ -193,8 +193,8 @@ func (j *mailRestoreJob) finished() bool {
 
 // restoreMailbox checks that the actor may restore into the mailbox and
 // that restores work here.
-func (s *Service) restoreMailbox(ctx context.Context, a Actor, id string) (store.Mailbox, MailTransfer, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+func (s *Service) restoreMailbox(ctx context.Context, a Actor, id string, need transferNeed) (store.Mailbox, MailTransfer, error) {
+	m, t, err := s.transferMailbox(ctx, a, id, need)
 	if err != nil {
 		return m, t, err
 	}
@@ -212,7 +212,7 @@ func (s *Service) restoreMailbox(ctx context.Context, a Actor, id string) (store
 // the same address.
 func (s *Service) MailboxBackupList(ctx context.Context, a Actor, id string) (MailboxBackups, error) {
 	out := MailboxBackups{Backups: []MailboxBackup{}, Unavailable: []MailboxBackupTarget{}}
-	m, _, err := s.restoreMailbox(ctx, a, id)
+	m, _, err := s.restoreMailbox(ctx, a, id, transferLook)
 	if err != nil {
 		return out, err
 	}
@@ -429,7 +429,7 @@ func isControl(r rune) bool { return r < 0x20 || r == 0x7f || (r >= 0x80 && r < 
 // RestoreMailbox starts restoring a mailbox's mail from a backup into a new
 // folder. It returns once the work has started.
 func (s *Service) RestoreMailbox(ctx context.Context, a Actor, id string, in MailRestoreInput) (MailRestore, error) {
-	m, t, err := s.restoreMailbox(ctx, a, id)
+	m, t, err := s.restoreMailbox(ctx, a, id, transferMoveMail)
 	if err != nil {
 		return MailRestore{}, err
 	}
