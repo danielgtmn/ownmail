@@ -3,7 +3,7 @@ type: Core Concept
 title: Sealed secrets and frozen purposes
 description: Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings are kept from ownpanel and must never change.
 tags: [secrets, security, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
@@ -18,6 +18,12 @@ sources:
   - id: purpose-blocklist
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailfilter.go
     title: internal/control/mailfilter.go (blocklistPurpose)
+  - id: purpose-backup
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/backups.go
+    title: internal/control/backups.go (backupCredentialsPurpose, backupKeyPurpose)
+  - id: issue-9
+    resource: https://github.com/danielgtmn/ownmail/issues/9
+    title: "Issue #9: Backups: format and contract"
   - id: pr-2
     resource: https://github.com/danielgtmn/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
@@ -42,8 +48,16 @@ data: **changing it makes existing values unreadable**.[^agents]
 | `dkimPurpose` | `ownpanel dkim key` |
 | `appPasswordKeyPurpose` | `ownpanel mail app password key` |
 | `blocklistPurpose` | `ownpanel blocklist zone` |
+| `backupCredentialsPurpose` | `ownpanel/backup/target-credentials` |
+| `backupKeyPurpose` | `ownpanel/backup/recovery-key` (the server's recovery key, and that of a target with another server's backups) |
+| key file of `ownmail backup-target` | `ownpanel/backup-target/recovery-key` |
 
-[^purpose-dkim] [^purpose-apppw] [^purpose-blocklist]
+[^purpose-dkim] [^purpose-apppw] [^purpose-blocklist] [^purpose-backup]
+
+The backup purposes are ownpanel's for the same values, so both read
+them alike ([Backups use ownpanel's format](/decisions/backup-format-from-ownpanel.md)).[^issue-9]
+The recovery key itself is never derived from `secret.key`: a backup can
+be read with it alone, after the server and its key are gone.
 
 They are kept from ownpanel so values sealed there can be taken over when
 an ownpanel installation is imported.[^pr-2] A new kind of secret gets a
@@ -55,4 +69,6 @@ See also [Stored-format names](/concepts/stored-format-names.md).
 [^purpose-dkim]: internal/control/mail.go (dkimPurpose)
 [^purpose-apppw]: internal/control/mailaccounts.go (appPasswordKeyPurpose)
 [^purpose-blocklist]: internal/control/mailfilter.go (blocklistPurpose)
+[^purpose-backup]: internal/control/backups.go (backupCredentialsPurpose, backupKeyPurpose)
+[^issue-9]: "Issue #9: Backups: format and contract"
 [^pr-2]: "PR #2: run on its own with sign-in, administration and DNS records"

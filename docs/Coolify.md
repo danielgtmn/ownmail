@@ -249,8 +249,11 @@ Every flag of `ownmail serve` can be set as `OWNMAIL_<FLAG>` (see the
 
 ## Data, updates, backups
 
+- Backups: set them up in the administration under **Backups** (encrypted,
+  daily, to a Storage Box, SFTP or S3-compatible storage); restoring is
+  described in [Backups.md](Backups.md).
 - Everything lives in the `ownmail-data` volume (`/data`): database, secret
-  key, mail, certificates for `internal`/`acme`. Back it up as a whole;
+  key, mail, certificates for `internal`/`acme`. A copy of the volume works too;
   without `secret.key` the stored DKIM keys and app passwords cannot be
   read. Coolify's volume backups or `docker run --rm -v <volume>:/data …`
   with `tar` both work; stop the container for a consistent copy.

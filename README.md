@@ -142,6 +142,18 @@ ownmail admin reset-password -data /var/lib/ownmail you@example.com
 
 prints a new password and ends every session of that admin.
 
+### Backups
+
+Set up in the administration under **Backups**: encrypted, incremental
+backups of the database, the key, the mail and the certificates to a
+Hetzner Storage Box, another SFTP server, S3-compatible storage or a
+folder, daily with a retention rule, run inside `ownmail serve`. Single
+mailboxes can be left out of backups and restored into a new folder, also
+from an ownpanel server's backups. `ownmail backup`, `ownmail
+backup-target` and `ownmail restore` (the whole server into a data
+directory) do the same on the command line. Everything is in
+[docs/Backups.md](docs/Backups.md).
+
 ## Web interface
 
 Two pages in the browser, both in [`web/`](web/) (React, Vite; see
@@ -156,9 +168,11 @@ with the code from the log, sign-in, domains with the DNS records to enter
 plus the reverse name of the server), mailboxes (password, app passwords,
 devices and the Apple setup file, sharing, out-of-office and forwarding,
 access for AI programs, import and download), forwarding addresses,
-organisations, server status, activity, settings, administrators, access
-tokens for AI programs and scripts ([docs/MCP.md](docs/MCP.md)) and the
-own password.
+organisations, server status, activity, settings, backups (encrypted, on a
+schedule, to a Storage Box, SFTP, S3-compatible storage or a folder, with
+restoring single mailboxes; [docs/Backups.md](docs/Backups.md)),
+administrators, access tokens for AI programs and scripts
+([docs/MCP.md](docs/MCP.md)) and the own password.
 
 **`https://<mail host>/`** is for the people with a mailbox: they sign in
 with their address and password and manage their own settings (password,

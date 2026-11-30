@@ -393,6 +393,34 @@ export function describeActivity({ actor, action, target }: Entry): string {
     case 'mail.mailbox.app-password-revoked':
       if (bySelf(actor, target)) return `${target} deleted an app password`
       return about(target, (t) => `An app password of ${t} was deleted`, 'An app password was deleted')
+    case 'backup.target_add':
+      return about(target, (t) => `${who} added ${t} as a place for backups`, `${who} added a place for backups`)
+    case 'backup.target_update':
+      return about(target, (t) => `${who} changed the backup place ${t}`, `${who} changed a backup place`)
+    case 'backup.target_remove':
+      return about(target, (t) => `${who} removed the backup place ${t}`, `${who} removed a backup place`)
+    case 'backup.schedule':
+      return about(target, (t) => `${who} changed when ${t} is backed up to`, `${who} changed a backup schedule`)
+    case 'backup.retention':
+      return about(target, (t) => `${who} changed how long backups on ${t} are kept`, `${who} changed how long backups are kept`)
+    case 'backup.run_request':
+      return about(target, (t) => `${who} started a backup to ${t}`, `${who} started a backup`)
+    case 'backup.run':
+      return about(target, (t) => `A backup to ${t} ended`, 'A backup ended')
+    case 'backup.recovery_key_shown':
+      return `${who} looked at the recovery key of the backups`
+    case 'backup.recovery_key_confirmed':
+      return `${who} confirmed that the recovery key of the backups is kept safe`
+    case 'mailbox.backup_excluded':
+      return about(target, (t) => `${who} changed whether ${t} is backed up`, `${who} changed whether a mailbox is backed up`)
+    case 'mail.mailbox.restore-started':
+      return about(target, (t) => `${who} started bringing back mail of ${t} from a backup`, `${who} started bringing back mail from a backup`)
+    case 'mail.mailbox.restored':
+      return about(target, (t) => `Mail of ${t} was brought back from a backup`, 'Mail was brought back from a backup')
+    case 'mail.mailbox.restore-failed':
+      return about(target, (t) => `Bringing back mail of ${t} from a backup failed`, 'Bringing back mail from a backup failed')
+    case 'mail.mailbox.restore-cancelled':
+      return about(target, (t) => `Bringing back mail of ${t} from a backup was stopped`, 'Bringing back mail from a backup was stopped')
     default:
       return about(target, (t) => `${who} made a change to ${t}`, `${who} made a change`)
   }

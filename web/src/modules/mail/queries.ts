@@ -16,4 +16,6 @@ export const mailKeys = {
   rules: (mailboxId: string) => ['mail', 'mailbox', mailboxId, 'rules'] as const,
   imports: (mailbox: MailboxRef) => ['mail', 'mailbox', mailbox.address, 'imports'] as const,
   import: (mailbox: MailboxRef, id: string) => ['mail', 'mailbox', mailbox.address, 'imports', id] as const,
+  restore: (mailbox: MailboxRef) => ['mail', 'mailbox', mailbox.address, 'restore'] as const,
+  backups: (mailbox: MailboxRef) => ['mail', 'mailbox', mailbox.address, 'backups'] as const,
 }

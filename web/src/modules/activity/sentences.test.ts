@@ -13,6 +13,11 @@ describe('describeActivity', () => {
     ['token.create', 'AI assistant', 'anna added the access token AI assistant'],
     ['token.delete', 'AI assistant', 'anna deleted the access token AI assistant'],
     ['settings.update', '', 'anna changed the settings'],
+    ['backup.target_add', 'Storage Box', 'anna added Storage Box as a place for backups'],
+    ['backup.run', 'Storage Box', 'A backup to Storage Box ended'],
+    ['backup.recovery_key_shown', '', 'anna looked at the recovery key of the backups'],
+    ['mailbox.backup_excluded', 'info@example.com', 'anna changed whether info@example.com is backed up'],
+    ['mail.mailbox.restored', 'info@example.com', 'Mail of info@example.com was brought back from a backup'],
   ])('describes %s', (action, target, sentence) => {
     expect(describeActivity(entry(action, target))).toBe(sentence)
   })

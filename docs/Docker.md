@@ -224,10 +224,14 @@ mail ports (25, 465, …) must be free on your computer.
 
 ## Data, updates, backups
 
+- Backups: set them up in the administration under **Backups** (encrypted,
+  daily, to a Storage Box, SFTP, S3-compatible storage or a folder mounted
+  into the container); restoring is described in
+  [Backups.md](Backups.md).
 - Everything lives in the `ownmail-data` volume (`/data`): database, secret
-  key, mail, certificates. Back it up as a whole; without `secret.key` the
-  stored DKIM keys and app passwords cannot be read. Stop the container for
-  a consistent copy:
+  key, mail, certificates. A copy of the volume works too; without
+  `secret.key` the stored DKIM keys and app passwords cannot be read. Stop
+  the container for a consistent copy:
 
   ```sh
   docker compose stop ownmail

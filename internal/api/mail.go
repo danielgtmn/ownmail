@@ -32,6 +32,7 @@ func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/kind", s.setMailboxKind)
 	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/keep-sent-copy", s.setMailboxKeepSentCopy)
 	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/booking", s.setMailboxBooking)
+	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/backup", s.setMailboxBackup)
 	mux.HandleFunc("GET /api/mail/mailbox-kinds", s.mailboxKinds)
 	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/grants", s.setMailboxGrant)
 	mux.HandleFunc("DELETE /api/mail/mailboxes/{id}/grants/{grantee}", s.removeMailboxGrant)
@@ -371,4 +372,20 @@ func (s *Server) deleteMailAlias(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// setMailboxBackup leaves a mailbox out of backups, or takes it in again.
+func (s *Server) setMailboxBackup(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Excluded *bool `json:"excluded"`
+	}
+	if !decodeJSON(w, r, &body, `{"excluded": true}`) {
+		return
+	}
+	if body.Excluded == nil {
+		writeError(w, http.StatusBadRequest, `say whether the mailbox is left out of backups: {"excluded": true}`)
+		return
+	}
+	v, err := s.Control.SetMailboxBackupExcluded(r.Context(), actorOf(r), r.PathValue("id"), *body.Excluded)
+	answer(w, http.StatusOK, v, err)
 }

@@ -171,6 +171,77 @@ type noForwardingRow struct {
 	MailboxID string `db:",unique,ref=mailboxes,cascade"`
 }
 
+// backupTargetRow is a place backups go to (or, RestoreOnly, a place
+// with backups of another server that are only read). Settings are the
+// target's settings without secrets (JSON of target.Config); Credentials
+// the secret ones, sealed by internal/control. RepositoryID is the id of
+// the backups there when the target was set up. Schedule holds the daily
+// times separated by spaces; DueFrom is the scheduler's bookkeeping: times
+// at or before it are done (or were before the target existed). Parts are
+// what is backed up (nil: everything). RecoveryKey is set only for a
+// RestoreOnly target: its own recovery key, sealed.
+type backupTargetRow struct {
+	ID           string
+	Name         string `db:",unique"`
+	Kind         string
+	Settings     string
+	Credentials  []byte
+	RepositoryID string
+	RestoreOnly  bool
+	RecoveryKey  []byte
+	Schedule     string
+	KeepLast     int
+	KeepDaily    int
+	KeepWeekly   int
+	KeepMonthly  int
+	AlertDays    int
+	DueFrom      *time.Time
+	CheckedAt    *time.Time
+	CheckError   string
+	CreatedBy    *string `db:",ref=admins,setnull,index"`
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	Parts        *[]string
+}
+
+// backupRunRow is one backup run to a target. Trigger is schedule or
+// manual, Status succeeded or failed. Error is what people are told about
+// a problem, in plain words (the technical text only goes to the server
+// log). Skipped counts the files left out, SkippedPaths and SkippedReasons
+// name the first few. Parts are the sizes of the parts backed up;
+// ExcludedMailboxes how many mailboxes were left out. Removed with its
+// target; the newest runs of each target are kept.
+type backupRunRow struct {
+	ID                string
+	TargetID          string `db:",ref=backup_targets,cascade"`
+	Trigger           string
+	Status            string
+	StartedAt         time.Time
+	FinishedAt        time.Time
+	SnapshotID        string
+	Files             int64
+	Bytes             int64
+	NewBytes          int64
+	Uploaded          int64
+	Pruned            int
+	Error             string
+	Skipped           int64
+	SkippedPaths      []string
+	SkippedReasons    []string
+	Parts             []BackupRunPart
+	ExcludedMailboxes int
+}
+
+// backupKeyRow is the recovery key of this server's backup targets (one
+// row, id backupKeyID), sealed by internal/control. Shown is set once an
+// admin confirmed that the key is kept safe; until then it is handed out.
+type backupKeyRow struct {
+	ID        string
+	Sealed    []byte
+	Shown     bool
+	CreatedAt time.Time
+}
+
 type repos struct {
 	admins       *ablage.Repository[adminRow]
 	sessions     *ablage.Repository[sessionRow]
@@ -186,6 +257,9 @@ type repos struct {
 	appPasswords *ablage.Repository[appPasswordRow]
 	grants       *ablage.Repository[grantRow]
 	noForwarding *ablage.Repository[noForwardingRow]
+	backupTgts   *ablage.Repository[backupTargetRow]
+	backupRuns   *ablage.Repository[backupRunRow]
+	backupKeys   *ablage.Repository[backupKeyRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -221,6 +295,12 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.noForwarding, err = ablage.NewRepository[noForwardingRow](st, "mailbox_no_forwarding")
 	add(err)
+	r.backupTgts, err = ablage.NewRepository[backupTargetRow](st, "backup_targets")
+	add(err)
+	r.backupRuns, err = ablage.NewRepository[backupRunRow](st, "backup_runs", ablage.WithIndex("target_id", "finished_at"))
+	add(err)
+	r.backupKeys, err = ablage.NewRepository[backupKeyRow](st, "backup_keys")
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -241,5 +321,8 @@ func (r repos) with(tx ablage.Store) repos {
 		appPasswords: r.appPasswords.With(tx),
 		grants:       r.grants.With(tx),
 		noForwarding: r.noForwarding.With(tx),
+		backupTgts:   r.backupTgts.With(tx),
+		backupRuns:   r.backupRuns.With(tx),
+		backupKeys:   r.backupKeys.With(tx),
 	}
 }

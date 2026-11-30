@@ -1,6 +1,9 @@
 import { Button } from '@ui-sdk/react/button'
 import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/react/meter'
+import { toast } from '@ui-sdk/react/toast'
+import { useState } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
+import { AREA } from '../../shared/areas/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useQuery } from '../../shared/query/index.ts'
 import { hrefFor, navigate } from '../../shared/routing/index.ts'
@@ -19,12 +22,15 @@ import { mayUseAI } from './aiAccess.ts'
 import { appleProfileHref, getMailDomain, listMailboxes } from './api.ts'
 import { MailboxAISwitch } from './MailboxAISwitch.tsx'
 import { MailboxAppPasswords } from './MailboxAppPasswords.tsx'
+import { MailboxBackupSwitch } from './MailboxBackupSwitch.tsx'
 import { useMailboxActions, type MailboxActions } from './mailboxActions.tsx'
 import { MailboxImports } from './MailboxImports.tsx'
+import { MailboxRestore } from './MailboxRestore.tsx'
 import { MailboxRulesPanel } from './MailboxRulesPanel.tsx'
 import { PersonalAccessPanel, SharedAccessPanel } from './MailboxSharing.tsx'
 import { mailKeys } from './queries.ts'
-import { accessFacts, bookingFacts, sendLimitsText, usageShare, usageText } from './rules.ts'
+import { RestoreDialog } from './RestoreDialog.tsx'
+import { accessFacts, bookingFacts, sendLimitsText, showsBackupSwitch, usageShare, usageText } from './rules.ts'
 import type { MailDomain, Mailbox } from './types.ts'
 
 function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActions }) {
@@ -132,8 +138,33 @@ function MovingSection({ mailbox, actions, onSettled }: { mailbox: Mailbox; acti
   )
 }
 
+// Leaving the mailbox out of backups, and bringing its mail back from one.
+export function BackupsSection({ mailbox, onRestore, onSettled }: { mailbox: Mailbox; onRestore: () => void; onSettled: () => void }) {
+  return (
+    <Section
+      title="Backups"
+      description="Bring back the mail of this mailbox from a backup, into a new folder."
+      actions={<Button onClick={onRestore}>Restore from backup</Button>}
+    >
+      {showsBackupSwitch(mailbox) ? (
+        <MailboxBackupSwitch mailbox={mailbox} />
+      ) : mailbox.backup_excluded ? null : (
+        <p className="muted">
+          The mail of this server isn't backed up anywhere yet. Set that up under{' '}
+          <a className="inline-link" href={hrefFor('backups')}>
+            {AREA.backups}
+          </a>
+          .
+        </p>
+      )}
+      <MailboxRestore target={mailbox} onSettled={onSettled} />
+    </Section>
+  )
+}
+
 function MailboxContent({ mail, mailbox, onSettled }: { mail: MailDomain; mailbox: Mailbox; onSettled: () => void }) {
   const actions = useMailboxActions({ active: mail.active, onDeleted: () => navigate('domains', mail.domain) })
+  const [restoreFor, setRestoreFor] = useState<Mailbox | null>(null)
   const personal = mailbox.kind === 'personal'
   return (
     <>
@@ -159,7 +190,24 @@ function MailboxContent({ mail, mailbox, onSettled }: { mail: MailDomain; mailbo
         <MailboxAISwitch mailbox={mailbox} domainAllowed={mayUseAI(mail)} />
       </Section>
       <MovingSection mailbox={mailbox} actions={actions} onSettled={onSettled} />
+      <BackupsSection
+        mailbox={mailbox}
+        onRestore={() => setRestoreFor(mailbox)}
+        onSettled={() => {
+          actions.refreshImports(mailbox)
+          onSettled()
+        }}
+      />
       {actions.dialogs}
+      <RestoreDialog
+        target={restoreFor}
+        onClose={() => setRestoreFor(null)}
+        onStarted={() => {
+          const address = restoreFor?.address
+          setRestoreFor(null)
+          toast.success(`Restoring the mail of ${address} has started. It goes on if you leave this page.`)
+        }}
+      />
     </>
   )
 }

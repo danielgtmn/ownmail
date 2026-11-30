@@ -151,6 +151,7 @@ func (s *Service) addSharing(ctx context.Context, views []Mailbox) ([]Mailbox, e
 	if err := s.addBookers(ctx, views); err != nil {
 		return nil, err
 	}
+	s.offerMailboxExclusion(ctx, views)
 	return views, nil
 }
 

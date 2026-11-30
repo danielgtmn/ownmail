@@ -105,6 +105,14 @@ func runServe(args []string) error {
 	if err := prepareDataDir(data); err != nil {
 		return err
 	}
+	lock, err := lockDataDir(data)
+	if errors.Is(err, errDataDirInUse) {
+		return fmt.Errorf("%s is in use by another ownmail serve or ownmail restore", data)
+	}
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 
 	st, err := store.Open(filepath.Join(data, dbFile))
 	if err != nil {
@@ -172,6 +180,7 @@ func runServe(args []string) error {
 		ACMEEmail:     f.acmeEmail,
 		ACMEDirectory: f.acmeDirectory,
 		ServerIPs:     serverIPs,
+		DataDir:       data,
 	})
 	if err != nil {
 		stop()
@@ -188,6 +197,13 @@ func runServe(args []string) error {
 		defer close(controlDone)
 		svc.Run(ctx, f.syncEvery)
 	}()
+	// Scheduled backups and "back up now"; a backup under way stops with
+	// ctx.
+	backupsDone := make(chan struct{})
+	go func() {
+		defer close(backupsDone)
+		svc.RunBackups(ctx)
+	}()
 
 	apiSrv := &api.Server{Control: svc, Build: webui.Build(webui.FS()), TrustedProxies: trusted, InsecureHTTP: f.insecureHTTP}
 	h := handler(apiSrv, svc, web.Handler(web.Options{Account: acct, DAV: davH, MCP: mcpH, OAuth: oa}), webui.Handler(webui.FS()))
@@ -197,6 +213,7 @@ func runServe(args []string) error {
 		stop()
 		<-mailDone
 		<-controlDone
+		<-backupsDone
 		return fmt.Errorf("-listen: %w", err)
 	}
 	httpDone := make(chan error, 1)
@@ -220,6 +237,7 @@ func runServe(args []string) error {
 		runErr = err
 	}
 	<-controlDone
+	<-backupsDone
 	slog.Info("ownmail stopped")
 	return runErr
 }

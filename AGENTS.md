@@ -27,11 +27,13 @@ and pushes the complete configuration to the mail service through
 ## Layout
 
 ```
-cmd/ownmail/          entry point: serve, version, admin reset-password; flags with OWNMAIL_* env
+cmd/ownmail/          entry point: serve, version, admin reset-password, backup, backup-target, restore; flags with OWNMAIL_* env
 internal/control/     the single place where operations and permission checks live
 internal/api/         the administration HTTP API, one file per area (routes as ownpanel's /api/mail/...)
 internal/mcp/         the administration for AI programs at /api/mcp (tools on top of internal/control, access tokens)
 internal/store/       data in ablage repositories (repos.go): admins, sessions, mail state, settings
+internal/backup/      backups: the parts of a backup, the archive, restoring a data directory, one mailbox from a snapshot;
+                      repo/ is ownpanel's encrypted format on a target (frozen), target/ the target settings (depot)
 internal/dns/         DNS lookups only (authoritative nameservers); OwnMail never writes DNS
 internal/webui/       serves the embedded web interface (build tag webui; dist/ is built from web/)
 web/                  the web interface: React + Vite, ported from ownpanel (see web/AGENTS.md)
@@ -62,6 +64,13 @@ docs/                 user documentation (usage, architecture, groupware, runnin
   `<data>/secret.key`; their purposes (`"ownpanel dkim key"`,
   `"ownpanel mail app password key"`, `"ownpanel blocklist zone"`) are kept
   from ownpanel so its sealed values can be taken over. Never change them.
+  The same holds for the backups' purposes (`"ownpanel/backup/target-credentials"`,
+  `"ownpanel/backup/recovery-key"`, `"ownpanel/backup-target/recovery-key"`).
+- **The backup format is frozen.** `internal/backup/repo` is ownpanel's
+  format v1, unchanged (`testdata/v1` pins it; its strings say `ownpanel`
+  because they name the format), and the parts of an OwnMail snapshot
+  (`ownmail.db`, `secret.key`, `mail`, `tls`) are stored data too (#9).
+  Changes need a design review on an issue first.
 
 - **Stored formats keep their old names.** Strings such as
   `urn:ownpanel:sync:`, `urn:ownpanel:directory:`, the HMAC labels (`"ownpanel app password\x00"`,

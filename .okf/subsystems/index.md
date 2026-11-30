@@ -5,4 +5,5 @@
 * [Store on ablage](store-ablage.md) - internal/store keeps ownmail.db as typed ablage repositories with string ids, no joins and Go-side validation; mail tables keep ownpanel's column names.
 * [Administration for AI programs and access tokens](admin-mcp.md) - internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change.
 * [Web UI](web-ui.md) - The React app ported from ownpanel, embedded with the webui build tag, with lazy-loaded modules, a strict CSP and a reload after an update.
+* [Backups and restore](backups.md) - Encrypted, incremental backups of the whole server to a Storage Box, SFTP, S3-compatible storage or a folder, run inside ownmail serve on a schedule, with mailboxes left out, one mailbox restored into a new folder (also from ownpanel's backups) and the whole server restored from the command line.
 * [Packaging and deployment](packaging.md) - One image and one binary; the generic Docker Compose setup with Caddy in front, systemd, and Coolify as one option.

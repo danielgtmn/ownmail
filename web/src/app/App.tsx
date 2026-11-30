@@ -1,5 +1,6 @@
 import { OverlayHost } from '@ui-sdk/react/overlays'
 import { useEffect, useSyncExternalStore } from 'react'
+import { PendingRecoveryKey } from '../shared/backups/index.ts'
 import { ErrorState, LoadingState } from '../shared/ui/index.ts'
 import { getSessionState, loadSession, SessionProvider, subscribeSession } from '../shared/session/index.ts'
 import { SetupScreen } from './SetupScreen.tsx'
@@ -43,6 +44,8 @@ export function App() {
   return (
     <>
       <Screen />
+      {/* Above the pages, so going back or being signed out can't lose a new recovery key. */}
+      <PendingRecoveryKey serverName={window.location.hostname} />
       <OverlayHost />
     </>
   )

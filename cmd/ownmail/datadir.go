@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -58,4 +59,29 @@ func tighten(dir string, strict bool) error {
 	slog.Warn("the data directory belongs to another user and others may enter it; OwnMail keeps its own files in it private, but consider making it owned by the user OwnMail runs as with mode 0700",
 		"dir", dir, "mode", fs.FileMode(fi.Mode().Perm()).String())
 	return nil
+}
+
+// lockFile is held (flock) by ownmail serve, and by ownmail restore while
+// it writes, so neither starts on a data directory the other uses. The
+// lock goes with the process: a crash leaves no stale lock.
+const lockFile = "ownmail.lock"
+
+// errDataDirInUse: another process holds the data directory's lock.
+var errDataDirInUse = errors.New("another OwnMail process uses this data directory")
+
+// lockDataDir takes the lock of the data directory, which must exist. The
+// file stays open (and locked) until the process ends or it is closed.
+func lockDataDir(data string) (*os.File, error) {
+	f, err := os.OpenFile(filepath.Join(data, lockFile), os.O_RDWR|os.O_CREATE, 0o600)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		f.Close()
+		if errors.Is(err, syscall.EWOULDBLOCK) {
+			return nil, errDataDirInUse
+		}
+		return nil, fmt.Errorf("lock %s: %w", data, err)
+	}
+	return f, nil
 }

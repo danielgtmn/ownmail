@@ -72,6 +72,10 @@ export type Mailbox = {
   // The mailbox may be used from AI programs (only while its domain allows it too). Older servers
   // don't send it (allowed).
   may_use_ai?: boolean
+  // Its mail, calendars and contacts are left out of every backup. Older servers don't send it.
+  backup_excluded?: boolean
+  // The switch that leaves it out of backups applies: at least one place backs up the mail.
+  backup_exclusion_offered?: boolean
 }
 
 export type MailboxKind = 'personal' | 'shared' | 'resource'
@@ -343,3 +347,48 @@ export type MailImport = {
 }
 
 export type ImportSource = { host: string; port: number; username: string; password: string }
+
+// ---- restore from a backup (internal/control, the same shapes as ownpanel's) ----
+
+export interface MailboxBackup {
+  target: string
+  target_name: string
+  snapshot: string
+  time: string
+  // The backup was made by another server (a place with backups from another server, like an
+  // earlier ownpanel server): its mailbox of the same address is restored.
+  other_server?: boolean
+}
+
+export interface MailboxBackups {
+  backups: MailboxBackup[]
+  unavailable: { target: string; target_name: string; error: string }[]
+}
+
+export type RestoreState = 'fetching' | 'handover' | 'importing' | 'done' | 'failed' | 'cancelled'
+
+export interface MailRestore {
+  id: string
+  address: string
+  state: RestoreState
+  target: string
+  target_name: string
+  snapshot: string
+  snapshot_time: string
+  folder: string
+  fetched: number
+  fetched_bytes: number
+  size: number
+  sent: number
+  messages: number
+  copied: number
+  skipped: number
+  failed: number
+  left_out: number
+  renamed: number
+  no_index: boolean
+  error: string
+  started_by: string
+  started_at: string
+  finished_at: string | null
+}
