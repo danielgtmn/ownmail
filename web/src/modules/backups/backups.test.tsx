@@ -6,8 +6,9 @@ import type { BackupRun } from './api.ts'
 import { PartsChoice, RestoreHint } from './PartsChoice.tsx'
 import { targetFixture } from './testing.ts'
 import { RunRow, TargetCard } from './TargetCard.tsx'
-import { dialogText, newTarget, removeText } from './rules.ts'
-import { TestOutcome } from './TargetDialog.tsx'
+import { newPlaceHref } from './links.ts'
+import { modeFromQuery, newPageText, newTarget, removeText } from './rules.ts'
+import { TargetForm, TestOutcome } from './TargetForm.tsx'
 
 const noop = () => Promise.resolve()
 
@@ -32,8 +33,6 @@ function card(overrides: Parameters<typeof targetFixture>[0]) {
       <TargetCard
         target={targetFixture(overrides)}
         onRun={noop}
-        onEdit={() => {}}
-        onSchedule={() => {}}
         onTest={noop}
         onRemove={noop}
       />,
@@ -149,7 +148,7 @@ describe('what is backed up', () => {
     expect(html).toContain('Everything')
     expect(html).toContain('Every day at 03:00')
     expect(html).toContain('Keeps one a day for 7 days')
-    expect(html).toMatch(/<button[^>]*>Schedule and keeping/)
+    expect(html).toMatch(/<a href="#\/backups\/t1\?section=schedule"[^>]*>Schedule and keeping/)
   })
 
   it('links the guide to restoring a whole server', () => {
@@ -254,11 +253,59 @@ describe('backups from another server', () => {
     expect(removeText(targetFixture()).description).toContain('No more backups go there')
   })
 
-  it('have their own title in the dialog', () => {
-    expect(dialogText(null, 'restore', true).title).toBe('Add backups from another server')
-    expect(dialogText(null, 'restore', true).description).not.toContain('recovery key: keep it ready')
-    expect(dialogText(null, 'backup', true).description).toContain('recovery key: keep it ready')
-    expect(dialogText(targetFixture({ restore_only: true }), 'restore', false).title).toBe('Change Storage Box')
+  it('have their own title on the page that adds them', () => {
+    expect(newPageText('restore', true).title).toBe('Add backups from another server')
+    expect(newPageText('restore', true).description).not.toContain('recovery key: keep it ready')
+    expect(newPageText('backup', true).description).toContain('recovery key: keep it ready')
+    expect(newPageText('backup', true).title).toBe('Set up backups')
+    expect(newPageText('backup', false).title).toBe('Add a place for backups')
+  })
+})
+
+describe('the pages of places', () => {
+  it('have addresses: adding one says what it is for', () => {
+    expect(newPlaceHref('backup')).toBe('#/backups/new?for=backup')
+    expect(newPlaceHref('restore')).toBe('#/backups/new?for=restore')
+    expect(modeFromQuery(new URLSearchParams('for=restore'))).toBe('restore')
+    expect(modeFromQuery(new URLSearchParams('for=backup'))).toBe('backup')
+    expect(modeFromQuery(new URLSearchParams(''))).toBe('backup')
+    expect(modeFromQuery(new URLSearchParams('for=<x>'))).toBe('backup')
+  })
+
+  it('are opened by links from the list', () => {
+    const html = card({})
+    expect(html).toContain('href="#/backups/t1"')
+    expect(html).toContain('href="#/backups/t1?section=parts"')
+    expect(html).toContain('href="#/backups/t1?section=schedule"')
+    expect(card({ restore_only: true, parts: [] })).toContain('href="#/backups/t1"')
+  })
+
+  it('add a place in sections, with Cancel back to the list', () => {
+    const html = renderToStaticMarkup(
+      withQuery(<TargetForm target={null} mode="backup" onSubmit={noop} cancelHref="#/backups" />),
+    )
+    const headings = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((match) => match[1])
+    expect(headings).toEqual(['What it&#x27;s for', 'Where the backups go', 'Connection', 'What is backed up'])
+    expect(html).toContain('href="#/backups"')
+    expect(html).toContain('Set up backups')
+    expect(html).not.toContain('Recovery key of that server')
+  })
+
+  it('ask for the other server\'s recovery key when restoring', () => {
+    const html = renderToStaticMarkup(withQuery(<TargetForm target={null} mode="restore" onSubmit={noop} cancelHref="#/backups" />))
+    expect(html).toContain('Where the backups are')
+    expect(html).toContain('Recovery key of that server')
+    expect(html).not.toContain('What is backed up')
+    expect(html).toContain('Add place')
+  })
+
+  it('change a place in the connection section only, without Cancel', () => {
+    const html = renderToStaticMarkup(withQuery(<TargetForm target={targetFixture()} mode="backup" onSubmit={noop} />))
+    const headings = [...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((match) => match[1])
+    expect(headings).toEqual(['Connection'])
+    expect(html).not.toContain('Cancel')
+    expect(html).not.toContain('What this place is for')
+    expect(html).toContain('Leave empty to keep the saved password.')
   })
 })
 

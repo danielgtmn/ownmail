@@ -13,7 +13,6 @@ import {
   groupRunParts,
   initialParts,
   isBusy,
-  mayClose,
   normalParts,
   partLabel,
   partsText,
@@ -295,12 +294,6 @@ describe('changing a place', () => {
     expect(initialParts(targetFixture({ parts: [] }))).toEqual(['server'])
     // Stored names mean the same choice.
     expect(initialParts(targetFixture({ parts: ['ownmail.db', 'secret.key', 'tls'] }))).toEqual(['server', 'certificates'])
-  })
-
-  it('keeps the form open while it saves', () => {
-    expect(mayClose(false, true)).toBe(false)
-    expect(mayClose(false, false)).toBe(true)
-    expect(mayClose(true, true)).toBe(true)
   })
 })
 

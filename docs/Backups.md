@@ -32,7 +32,10 @@ the storage provider sees only scrambled data.
 
 **Backups** in the administration's sidebar:
 
-1. **Add place**: a Hetzner Storage Box, another server you sign in to
+1. **Set up backups** (or **Add place** once there is one) opens its own
+   page (`/admin/#/backups/new`), in sections: what the place is for,
+   where the backups go, the connection, and what is backed up. The place
+   can be a Hetzner Storage Box, another server you sign in to
    over SFTP, S3-compatible cloud storage (Amazon S3, Hetzner Object
    Storage, Backblaze B2, MinIO, …), or a folder on this server (a mounted
    disk; it must exist, be writable by OwnMail and lie outside its data
@@ -47,7 +50,9 @@ the storage provider sees only scrambled data.
    see it, and each view is in the activity log
    (`backup.recovery_key_shown`). Every place uses the same key; OwnMail
    keeps it only sealed with `secret.key`.
-3. Each place has its **schedule** (daily times in the server's time zone,
+3. Each place has its own page (`/admin/#/backups/<id>`, opened by its
+   name or **Change settings**), with sections for what is backed up,
+   schedule and keeping, the connection, and removing it. It has its **schedule** (daily times in the server's time zone,
    default `03:00`; several or none), **keeping** (by default the newest
    backup of each of the last 7 days, 4 weeks and 6 months, plus the newest
    *n*), and **what is backed up** (mail and certificates can be left
@@ -117,7 +122,7 @@ progress on the page and ends in the activity log
 
 ## Backups from another server
 
-**Add backups from another server** (or the choice in **Add place**)
+**Add backups from another server** (or the choice on the **Add place** page)
 adds a place that holds backups another server made, with **that
 server's recovery key**. OwnMail only reads there: it never backs up to
 it, never removes anything and never changes its keeping. Its backups are

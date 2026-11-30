@@ -1,6 +1,5 @@
 import { Button } from '@ui-sdk/react/button'
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
@@ -9,7 +8,7 @@ import { Textarea } from '@ui-sdk/react/textarea'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { ApiError, errorMessage } from '../../shared/api/index.ts'
 import { useMutation } from '../../shared/query/index.ts'
-import { CopyIcon, FormDialog, PasswordField, StatusBadge, copyText } from '../../shared/ui/index.ts'
+import { CopyIcon, PasswordField, Section, StatusBadge, copyText } from '../../shared/ui/index.ts'
 import {
   testSettings,
   testTarget,
@@ -27,11 +26,9 @@ import {
   PROVIDERS,
   settingsFromDraft,
   storageBoxHost,
-  mayClose,
   initialParts,
   recoveryKeyProblem,
   validateDraft,
-  dialogText,
   type Mode,
   type SaveRequest,
   type Draft,
@@ -457,13 +454,14 @@ type FieldsProps = {
 
 
 type FormProps = {
+  /** The place to change, or null to add one. */
   target: BackupTarget | null
-  /** Opened to choose what is backed up: starts there. */
-  atParts: boolean
   mode: Mode
-  onModeChange: (mode: Mode) => void
+  /** Adding only: the person chose what the new place is for. */
+  onModeChange?: (mode: Mode) => void
   onSubmit: (request: SaveRequest) => Promise<void>
-  onSavingChange: (saving: boolean) => void
+  /** Adding only: where Cancel leads. */
+  cancelHref?: string
 }
 
 function secretsEntered(draft: Draft): boolean {
@@ -483,7 +481,38 @@ const MODES: Record<Mode, { label: string; description: string }> = {
   },
 }
 
-function TargetForm({ target, atParts, mode, onModeChange, onSubmit, onSavingChange }: FormProps) {
+function Choices<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: Record<T, { label: string; description: string }>
+  onChange: (value: T) => void
+}) {
+  return (
+    <RadioGroup aria-label={label} className="backup-choices" value={value} onValueChange={(next) => next && onChange(next as T)}>
+      {(Object.keys(options) as T[]).map((option) => (
+        <Field key={option}>
+          <Radio value={option}>
+            <RadioIndicator />
+          </Radio>
+          <div className="choice-text">
+            <FieldLabel>{options[option].label}</FieldLabel>
+            <FieldDescription>{options[option].description}</FieldDescription>
+          </div>
+        </Field>
+      ))}
+    </RadioGroup>
+  )
+}
+
+// The settings of a place. Adding one, the form is the whole page, in sections: what it is for, where,
+// how to connect, and what is backed up (or the other server's recovery key). Changing one, it is the
+// connection section of the place's page; what is backed up and when have sections of their own there.
+export function TargetForm({ target, mode, onModeChange, onSubmit, cancelHref }: FormProps) {
   const editing = target !== null
   const stored = target ? (target.credentials_set ?? []) : null
   const [initial] = useState(() => (target ? draftFromTarget(target) : emptyDraft()))
@@ -505,8 +534,9 @@ function TargetForm({ target, atParts, mode, onModeChange, onSubmit, onSavingCha
   const restoring = mode === 'restore'
 
   function switchMode(next: Mode) {
-    onModeChange(next)
+    onModeChange?.(next)
     setHeldElsewhere(false)
+    setResult(null)
     setErrors({})
   }
 
@@ -564,22 +594,21 @@ function TargetForm({ target, atParts, mode, onModeChange, onSubmit, onSavingCha
     event.preventDefault()
     if (!check()) return
     setBusy('save')
-    onSavingChange(true)
     try {
       await onSubmit({
         name: draft.name.trim(),
         settings: settingsFromDraft(draft),
         settingsChanged,
-        parts: restoring ? null : parts,
+        // Changing a place, what is backed up is saved in its own section.
+        parts: restoring || editing ? null : parts,
         restore: restoring && !editing ? { recoveryKey: recoveryKey.trim() } : null,
       })
     } catch (error) {
       setErrors({ form: errorMessage(error) })
       // A place that holds backups of another server is refused for backing up (409).
       setHeldElsewhere(!editing && !restoring && error instanceof ApiError && error.status === 409)
-      setBusy(null)
     } finally {
-      onSavingChange(false)
+      setBusy(null)
     }
   }
 
@@ -587,42 +616,9 @@ function TargetForm({ target, atParts, mode, onModeChange, onSubmit, onSavingCha
   let saveLabel = 'Save'
   if (busy === 'save') saveLabel = settingsChanged ? 'Connecting…' : 'Saving…'
   else if (!editing) saveLabel = restoring ? 'Add place' : 'Set up backups'
-  return (
-    <form className="form" onSubmit={submit} noValidate>
-      {editing ? null : (
-        <RadioGroup
-          aria-label="What this place is for"
-          value={mode}
-          onValueChange={(value) => value && switchMode(value as Mode)}
-        >
-          {(Object.keys(MODES) as Mode[]).map((option) => (
-            <Field key={option}>
-              <Radio value={option}>
-                <RadioIndicator />
-              </Radio>
-              <div className="choice-text">
-                <FieldLabel>{MODES[option].label}</FieldLabel>
-                <FieldDescription>{MODES[option].description}</FieldDescription>
-              </div>
-            </Field>
-          ))}
-        </RadioGroup>
-      )}
-      {editing ? null : (
-        <RadioGroup aria-label={restoring ? 'Where the backups are' : 'Where the backups go'} value={draft.provider} onValueChange={(value) => value && chooseProvider(value as Provider)}>
-          {(Object.keys(PROVIDERS) as Provider[]).map((provider) => (
-            <Field key={provider}>
-              <Radio value={provider}>
-                <RadioIndicator />
-              </Radio>
-              <div className="choice-text">
-                <FieldLabel>{PROVIDERS[provider].label}</FieldLabel>
-                <FieldDescription>{PROVIDERS[provider].description}</FieldDescription>
-              </div>
-            </Field>
-          ))}
-        </RadioGroup>
-      )}
+
+  const connection = (
+    <div className="form">
       <TextField
         name="name"
         label="Name"
@@ -639,8 +635,59 @@ function TargetForm({ target, atParts, mode, onModeChange, onSubmit, onSavingCha
       ) : (
         <ServerFields {...fieldsProps} />
       )}
+    </div>
+  )
+  const outcome = (
+    <>
+      {result ? <TestOutcome result={result} mode={mode} onSwitch={editing ? undefined : switchMode} /> : null}
+      {errors.form ? <FormError message={errors.form} /> : null}
+      {heldElsewhere ? <SwitchMode to="restore" onSwitch={switchMode} /> : null}
+    </>
+  )
+  const actions = (
+    <div className="form-actions">
+      {cancelHref ? (
+        <Button render={<a href={cancelHref} />}>Cancel</Button>
+      ) : null}
+      <Button disabled={busy !== null} onClick={() => void test()}>
+        {busy === 'test' ? 'Testing…' : 'Test connection'}
+      </Button>
+      <Button type="submit" data-variant="solid" disabled={busy !== null}>
+        {saveLabel}
+      </Button>
+    </div>
+  )
+
+  if (editing) {
+    return (
+      <form className="backup-settings" onSubmit={submit} noValidate>
+        <Section
+          id="connection"
+          title="Connection"
+          description="Changes are tested before they are saved. They must lead to the same place, with the same backups."
+        >
+          <div className="form">
+            {connection}
+            {outcome}
+            {actions}
+          </div>
+        </Section>
+      </form>
+    )
+  }
+  return (
+    <form className="backup-settings" onSubmit={submit} noValidate>
+      <Section title="What it's for">
+        <Choices label="What this place is for" value={mode} options={MODES} onChange={switchMode} />
+      </Section>
+      <Section title={restoring ? 'Where the backups are' : 'Where the backups go'}>
+        <Choices label={restoring ? 'Where the backups are' : 'Where the backups go'} value={draft.provider} options={PROVIDERS} onChange={chooseProvider} />
+      </Section>
+      <Section title="Connection" description={restoring ? undefined : 'How OwnMail reaches the storage. Test the connection before you save, if you like.'}>
+        {connection}
+      </Section>
       {restoring ? (
-        editing ? null : (
+        <Section title="Recovery key" description="Opens the backups of the other server.">
           <RecoveryKeyField
             value={recoveryKey}
             error={errors.recoveryKey}
@@ -649,63 +696,16 @@ function TargetForm({ target, atParts, mode, onModeChange, onSubmit, onSavingCha
               setErrors((current) => ({ ...current, recoveryKey: undefined, form: undefined }))
             }}
           />
-        )
+        </Section>
       ) : (
-        <PartsChoice value={parts} disabled={busy !== null} autoFocus={atParts} onChange={setParts} />
+        <Section title="What is backed up">
+          <PartsChoice value={parts} disabled={busy !== null} quietLegend onChange={setParts} />
+        </Section>
       )}
-      {result ? <TestOutcome result={result} mode={mode} onSwitch={editing ? undefined : switchMode} /> : null}
-      {errors.form ? <FormError message={errors.form} /> : null}
-      {heldElsewhere ? <SwitchMode to="restore" onSwitch={switchMode} /> : null}
-      <div className="form-actions">
-        <DialogClose disabled={busy !== null}>Cancel</DialogClose>
-        <Button disabled={busy !== null} onClick={() => void test()}>
-          {busy === 'test' ? 'Testing…' : 'Test connection'}
-        </Button>
-        <Button type="submit" data-variant="solid" disabled={busy !== null}>
-          {saveLabel}
-        </Button>
+      <div className="backup-page-actions">
+        {outcome}
+        {actions}
       </div>
     </form>
-  )
-}
-
-type TargetDialogProps = {
-  open: boolean
-  target: BackupTarget | null
-  atParts?: boolean
-  /** What a new place is for when the dialog opens; the person can change it there. */
-  mode?: Mode
-  first: boolean
-  onOpenChange: (open: boolean) => void
-  onSubmit: (request: SaveRequest) => Promise<void>
-}
-
-
-export function TargetDialog({ open, target, atParts = false, mode: startMode = 'backup', first, onOpenChange, onSubmit }: TargetDialogProps) {
-  const [saving, setSaving] = useState(false)
-  const [mode, setMode] = useState<Mode>(startMode)
-  // Each opening starts with what the page asked for (or what the place is for).
-  const [wasOpen, setWasOpen] = useState(open)
-  if (open !== wasOpen) {
-    setWasOpen(open)
-    if (open) setMode(target?.restore_only ? 'restore' : startMode)
-  }
-  const text = dialogText(target, mode, first)
-  return (
-    <FormDialog
-      open={open}
-      onOpenChange={(next, details) => (mayClose(next, saving) ? onOpenChange(next) : details.cancel())}
-      title={text.title}
-      description={text.description}
-    >
-      <TargetForm
-        target={target}
-        atParts={atParts}
-        mode={target ? (target.restore_only ? 'restore' : 'backup') : mode}
-        onModeChange={setMode}
-        onSubmit={onSubmit}
-        onSavingChange={setSaving}
-      />
-    </FormDialog>
   )
 }

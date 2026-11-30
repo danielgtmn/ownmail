@@ -1,5 +1,4 @@
 import { Button } from '@ui-sdk/react/button'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import {
   NumberInput,
@@ -11,7 +10,6 @@ import {
 import { TimeInput } from '@ui-sdk/react/time-input'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
-import { FormDialog } from '../../shared/ui/index.ts'
 import type { BackupTarget, Retention, Schedule } from './api.ts'
 import { DEFAULT_TIME, MAX_ALERT_DAYS, MAX_KEEP, retentionProblem, retentionText, scheduleProblem } from './rules.ts'
 
@@ -57,7 +55,8 @@ type Times = { id: number; value: string | null }[]
 
 export type ScheduleChange = { schedule: Schedule | null; retention: Retention | null }
 
-function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSubmit: (change: ScheduleChange) => Promise<void> }) {
+// When a place gets a backup and which ones stay there: a section of the place's page.
+export function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSubmit: (change: ScheduleChange) => Promise<void> }) {
   const [times, setTimes] = useState<Times>(() => target.schedule.times.map((value, id) => ({ id, value })))
   const [nextId, setNextId] = useState(target.schedule.times.length)
   const [alertDays, setAlertDays] = useState(target.schedule.alert_after_days)
@@ -86,6 +85,7 @@ function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSubmit: (c
       await onSubmit({ schedule: scheduleChanged ? schedule : null, retention: retentionChanged ? keep : null })
     } catch (caught) {
       setError(errorMessage(caught))
+    } finally {
       setBusy(false)
     }
   }
@@ -168,35 +168,10 @@ function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSubmit: (c
         </Field>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
           {busy ? 'Saving…' : 'Save'}
         </Button>
       </div>
     </form>
-  )
-}
-
-type ScheduleDialogProps = {
-  target: BackupTarget | null
-  onClose: () => void
-  onSubmit: (change: ScheduleChange) => Promise<void>
-}
-
-export function ScheduleDialog({ target, onClose, onSubmit }: ScheduleDialogProps) {
-  // The last target stays in the dialog while it fades out after closing.
-  const [shown, setShown] = useState(target)
-  if (target !== null && target !== shown) setShown(target)
-  return (
-    <FormDialog
-      open={target !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-      title="Schedule and keeping"
-      description={shown ? `When ${shown.name} gets a backup, and which ones stay there.` : ''}
-    >
-      {shown ? <ScheduleForm target={shown} onSubmit={onSubmit} /> : null}
-    </FormDialog>
   )
 }

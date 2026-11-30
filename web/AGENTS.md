@@ -82,6 +82,18 @@ in a form show the failure next to the fields. Mutations don't keep their variab
 - The page title is the only `h1` (`PageHeader`). Lists live in a `Section` (`h2`) with row titles
   as `h3`.
 
+## Dialog or page
+
+A dialog is for something done in passing: a confirmation, something shown once (a new secret, the recovery
+key), or one quick change with at most about 3 fields and no sections. Anything bigger gets its own page with
+an address: setting something up or creating something with more fields, forms that change depending on a
+choice, several sections, instructions people come back to, or anything they would want to link to or go back
+from. Add it as a segment under the area, opened by a link rather than local state, with Cancel going back.
+Editing a single value already shown on the page happens inline where possible.
+
+Example: backups. `#/backups/new?for=backup|restore` adds a place, `#/backups/<id>` changes one in sections
+(what is backed up, schedule and keeping, connection, remove); the recovery key stays a dialog.
+
 ## Rules
 
 - Text shown to people describes what happens for them. No library, protocol or implementation

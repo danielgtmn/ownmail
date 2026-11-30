@@ -54,17 +54,20 @@ export function PartsChoice({
   value,
   disabled,
   autoFocus,
+  quietLegend,
   onChange,
 }: {
   value: readonly BackupPart[]
   disabled?: boolean
   autoFocus?: boolean
+  /** The section around it already says "What is backed up": the legend is only read out. */
+  quietLegend?: boolean
   onChange: (parts: BackupPart[]) => void
 }) {
   const first = ALL_PARTS.find((part) => part !== 'server')
   return (
     <fieldset className="backup-fieldset backup-parts">
-      <legend>What is backed up</legend>
+      <legend className={quietLegend ? 'visually-hidden' : undefined}>What is backed up</legend>
       {ALL_PARTS.map((part) => {
         const always = part === 'server'
         return (
