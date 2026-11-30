@@ -78,6 +78,9 @@ func needMailWrite(a Actor) error {
 	if a.Via == ViaSystem || a.UserID == "" {
 		return errorf(Forbidden, "e-mail must be managed by a person")
 	}
+	if a.ReadOnly {
+		return errReadOnly
+	}
 	return nil
 }
 

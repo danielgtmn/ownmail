@@ -36,6 +36,21 @@ type sessionRow struct {
 	ExpiresAt  time.Time
 }
 
+// adminTokenRow is an access token of an admin for AI programs and
+// scripts (the administration API and its MCP endpoint). Hash is the hex
+// SHA-256 of the token, so the database never holds a usable one. Access
+// is "read" or "write"; ExpiresAt nil means it never expires.
+type adminTokenRow struct {
+	ID         string
+	AdminID    string `db:",ref=admins,cascade,index"`
+	Name       string
+	Hash       string `db:",unique"`
+	Access     string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+	ExpiresAt  *time.Time
+}
+
 // activityRow: Seq numbers the entries in the order they were written.
 type activityRow struct {
 	ID     string
@@ -159,6 +174,7 @@ type noForwardingRow struct {
 type repos struct {
 	admins       *ablage.Repository[adminRow]
 	sessions     *ablage.Repository[sessionRow]
+	adminTokens  *ablage.Repository[adminTokenRow]
 	activity     *ablage.Repository[activityRow]
 	settings     *ablage.Repository[settingRow]
 	orgs         *ablage.Repository[organisationRow]
@@ -180,6 +196,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	r.admins, err = ablage.NewRepository[adminRow](st, "admins")
 	add(err)
 	r.sessions, err = ablage.NewRepository[sessionRow](st, "sessions")
+	add(err)
+	r.adminTokens, err = ablage.NewRepository[adminTokenRow](st, "admin_tokens")
 	add(err)
 	r.activity, err = ablage.NewRepository[activityRow](st, "activity")
 	add(err)
@@ -211,6 +229,7 @@ func (r repos) with(tx ablage.Store) repos {
 	return repos{
 		admins:       r.admins.With(tx),
 		sessions:     r.sessions.With(tx),
+		adminTokens:  r.adminTokens.With(tx),
 		activity:     r.activity.With(tx),
 		settings:     r.settings.With(tx),
 		orgs:         r.orgs.With(tx),

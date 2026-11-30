@@ -96,6 +96,7 @@ var routeGroups = []func(*Server, *http.ServeMux){
 	(*Server).mailTransferRoutes,
 	(*Server).mailAccountRoutes,
 	(*Server).mailRulesRoutes,
+	(*Server).tokenRoutes,
 }
 
 // Handler returns the API routes (everything below /api/).
@@ -137,12 +138,22 @@ func actorOf(r *http.Request) control.Actor {
 	return a
 }
 
-// authenticate resolves the actor from the session cookie. A stale cookie
-// just means nobody is signed in. Changing requests must come from the same
-// site, and those signed in must carry the CSRF header.
+// authenticate resolves the actor from an access token (bearerActor) or
+// the session cookie. A stale cookie just means nobody is signed in.
+// Changing requests must come from the same site, and those signed in with
+// the cookie must carry the CSRF header.
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var actor control.Actor
+		actor, done := s.bearerActor(w, r)
+		if done {
+			return
+		}
+		if actor.Via != "" {
+			// No cookie and no CSRF check: a token is never sent by a
+			// browser on its own.
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), actorKey{}, actor)))
+			return
+		}
 		if secret := s.sessionSecret(w, r); secret != "" {
 			a, err := s.Control.SessionActor(r.Context(), secret)
 			if err == nil {
