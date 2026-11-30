@@ -78,6 +78,9 @@ func needMailWrite(a Actor) error {
 	if a.Via == ViaSystem || a.UserID == "" {
 		return errorf(Forbidden, "e-mail must be managed by a person")
 	}
+	if a.ReadOnly {
+		return errReadOnly
+	}
 	return nil
 }
 
@@ -264,7 +267,9 @@ func (s *Service) CheckMailDomain(ctx context.Context, a Actor, domain string) (
 		return MailDomain{}, err
 	}
 	wasActive := md.Active
-	if !md.Active && (md.CheckedAt == nil || s.now().Sub(*md.CheckedAt) >= mailCheckMin || s.now().Before(*md.CheckedAt)) {
+	// A read-only actor only reads: the domain is shown as it is, never
+	// checked and activated by this call.
+	if !md.Active && !a.ReadOnly && (md.CheckedAt == nil || s.now().Sub(*md.CheckedAt) >= mailCheckMin || s.now().Before(*md.CheckedAt)) {
 		if md, err = s.checkMailDomain(ctx, md); err != nil {
 			return MailDomain{}, err
 		}

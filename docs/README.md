@@ -7,6 +7,8 @@
 - [Architecture.md](Architecture.md): how the mail service is built and
   why. Receiving, sending, forwarding, filtering, DNS records, limits,
   import and export.
+- [MCP.md](MCP.md): managing the server from AI programs and scripts with
+  access tokens, and the list of tools.
 - [Groupware.md](Groupware.md): shared mailboxes, calendars and contacts,
   scheduling, rooms, and access for AI programs, in detail.
 

@@ -122,15 +122,33 @@ func (s *Service) transfer() (MailTransfer, error) {
 	return t, nil
 }
 
-// transferMailbox checks that the actor may see (write: also change) the
-// mailbox, and that the service can import and export.
-func (s *Service) transferMailbox(ctx context.Context, a Actor, id string, write bool) (store.Mailbox, MailTransfer, error) {
+// How much transferMailbox asks of the actor.
+type transferNeed int
+
+const (
+	// transferLook: looking at imports.
+	transferLook transferNeed = iota
+	// transferCancel: changing them without moving mail (cancelling).
+	transferCancel
+	// transferMoveMail: importing (it takes another account's password) or
+	// exporting (all of the mailbox's mail): never with an access token.
+	transferMoveMail
+)
+
+// transferMailbox checks that the actor may see (and, as need says,
+// change) the mailbox, and that the service can import and export.
+func (s *Service) transferMailbox(ctx context.Context, a Actor, id string, need transferNeed) (store.Mailbox, MailTransfer, error) {
 	m, err := s.visibleMailbox(ctx, a, id)
 	if err != nil {
 		return m, nil, err
 	}
-	if write {
+	if need >= transferCancel {
 		if err := needMailWrite(a); err != nil {
+			return m, nil, err
+		}
+	}
+	if need == transferMoveMail {
+		if err := needPerson(a, "importing and exporting mail"); err != nil {
 			return m, nil, err
 		}
 	}
@@ -205,7 +223,7 @@ func importSource(src config.ImportSource) (config.ImportSource, error) {
 // CheckMailImport signs in to another mail account and shows its folders
 // and sizes, without copying anything.
 func (s *Service) CheckMailImport(ctx context.Context, a Actor, id string, src config.ImportSource) (config.ImportCheck, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+	m, t, err := s.transferMailbox(ctx, a, id, transferMoveMail)
 	if err != nil {
 		return config.ImportCheck{}, err
 	}
@@ -226,7 +244,7 @@ func (s *Service) CheckMailImport(ctx context.Context, a Actor, id string, src c
 
 // StartMailImport starts copying from another mail account.
 func (s *Service) StartMailImport(ctx context.Context, a Actor, id string, start config.ImportStart) (MailImport, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+	m, t, err := s.transferMailbox(ctx, a, id, transferMoveMail)
 	if err != nil {
 		return MailImport{}, err
 	}
@@ -262,7 +280,7 @@ func importDetail(j config.ImportJob, note string) string {
 // CreateMailUpload declares a file to import; its parts follow with
 // UploadMailPart.
 func (s *Service) CreateMailUpload(ctx context.Context, a Actor, id string, req config.UploadRequest) (MailImport, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+	m, t, err := s.transferMailbox(ctx, a, id, transferMoveMail)
 	if err != nil {
 		return MailImport{}, err
 	}
@@ -291,7 +309,7 @@ func (s *Service) CreateMailUpload(ctx context.Context, a Actor, id string, req 
 // through to the mail service without buffering. It returns how many
 // bytes the service has now.
 func (s *Service) UploadMailPart(ctx context.Context, a Actor, id, job string, offset int64, part io.Reader, size int64) (int64, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+	m, t, err := s.transferMailbox(ctx, a, id, transferMoveMail)
 	if err != nil {
 		return 0, err
 	}
@@ -316,7 +334,7 @@ func (s *Service) UploadMailPart(ctx context.Context, a Actor, id, job string, o
 // or continues a paused or interrupted import from another account with
 // its password.
 func (s *Service) ResumeMailImport(ctx context.Context, a Actor, id, job string, r config.ImportResume) (MailImport, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+	m, t, err := s.transferMailbox(ctx, a, id, transferMoveMail)
 	if err != nil {
 		return MailImport{}, err
 	}
@@ -349,7 +367,7 @@ func (s *Service) ResumeMailImport(ctx context.Context, a Actor, id, job string,
 
 // MailImports lists a mailbox's import jobs, newest first.
 func (s *Service) MailImports(ctx context.Context, a Actor, id string) ([]MailImport, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, false)
+	m, t, err := s.transferMailbox(ctx, a, id, transferLook)
 	if err != nil {
 		return nil, err
 	}
@@ -368,7 +386,7 @@ func (s *Service) MailImports(ctx context.Context, a Actor, id string) ([]MailIm
 
 // MailImportOf returns one import job with the messages it could not copy.
 func (s *Service) MailImportOf(ctx context.Context, a Actor, id, job string) (MailImport, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, false)
+	m, t, err := s.transferMailbox(ctx, a, id, transferLook)
 	if err != nil {
 		return MailImport{}, err
 	}
@@ -387,7 +405,7 @@ func (s *Service) MailImportOf(ctx context.Context, a Actor, id, job string) (Ma
 // CancelMailImport stops an import that has not finished (what was copied
 // stays), or removes a finished one from the list.
 func (s *Service) CancelMailImport(ctx context.Context, a Actor, id, job string) error {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+	m, t, err := s.transferMailbox(ctx, a, id, transferCancel)
 	if err != nil {
 		return err
 	}
@@ -418,7 +436,7 @@ type MailExport struct {
 // ExportMailbox streams all mail of a mailbox as a zip file. The caller
 // must close Body; ctx ends the stream.
 func (s *Service) ExportMailbox(ctx context.Context, a Actor, id string) (MailExport, error) {
-	m, t, err := s.transferMailbox(ctx, a, id, true)
+	m, t, err := s.transferMailbox(ctx, a, id, transferMoveMail)
 	if err != nil {
 		return MailExport{}, err
 	}

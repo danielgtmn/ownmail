@@ -3,7 +3,7 @@ type: Core Concept
 title: Actor and permission checks
 description: Every operation takes the acting Actor, and permission checks exist only in internal/control; the API only translates.
 tags: [permissions, security, control]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T13:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
@@ -15,13 +15,16 @@ sources:
   - id: control-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
     title: internal/control/control.go
+  - id: tokens-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/tokens.go
+    title: internal/control/tokens.go
 ---
 
 # Rule
 
 Permissions are checked only in `internal/control`. Every operation takes
-the acting `Actor`; `internal/api` authenticates and translates, nothing
-more. Never add a check in a handler instead, and never skip one because a
+the acting `Actor`; `internal/api` and `internal/mcp` authenticate and
+translate, nothing more. Never add a check in a handler instead, and never skip one because a
 handler "already checked".[^agents] [^control-go]
 
 # The Actor
@@ -30,19 +33,24 @@ handler "already checked".[^agents] [^control-go]
 |-------|---------|
 | `UserID`, `Name` | the admin's id and e-mail address |
 | `Admin` | true for every authenticated actor (one role) |
-| `Via` | `session` (signed in with a password) or `system` (OwnMail itself, e.g. the sync loop) |
+| `ReadOnly` | an access token with access `read`: may look, not change |
+| `Via` | `session` (signed in with a password), `token` (an admin's access token) or `system` (OwnMail itself, e.g. the sync loop) |
 
 The zero `Actor` may do nothing. Helpers: `needAuth`, `needAdmin`,
-`needAdminRead`, and `needSession` for what only a person signed in with a
-password may do.[^actor-go]
+`needAdminRead` (also read-only tokens), `needMailWrite` (refuses read-only
+tokens), `needPerson` (refuses every token: passwords, app passwords, import
+and export) and `needSession` for what only a person signed in with a
+password may do (tokens, admins, the password).[^actor-go] Tokens are
+described in [Administration for AI programs](/subsystems/admin-mcp.md).[^tokens-go]
 
 # Why keep the checks with one role
 
 The checks cost little and keep the shape of ownpanel's code the operations
-came from; a second role or a way in other than a session (tokens) would
-otherwise need every operation revisited. See
+came from; access tokens, the second way in, only needed the helpers
+changed, not every operation. See
 [One admin role](/decisions/one-admin-role.md).[^actor-go]
 
 [^agents]: AGENTS.md, "Rules that are easy to break"
 [^control-go]: internal/control/control.go
 [^actor-go]: internal/control/actor.go
+[^tokens-go]: internal/control/tokens.go

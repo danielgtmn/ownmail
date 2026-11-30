@@ -37,7 +37,7 @@ has two entries:[^web-agents] [^pr-4] [^pr-6]
 
 | Entry | Served at | Code | Talks to |
 |-------|-----------|------|----------|
-| `admin/index.html` → `src/main.tsx` | `/admin/` (routes in the hash, `/admin/#/domains/…`) | `src/app/` shell, `src/modules/<name>/` per area (`mail`, `status`, `activity`, `settings`, `admins`) | `/api/` |
+| `admin/index.html` → `src/main.tsx` | `/admin/` (routes in the hash, `/admin/#/domains/…`) | `src/app/` shell, `src/modules/<name>/` per area (`mail`, `status`, `activity`, `settings`, `admins`, `tokens`) | `/api/` |
 | `index.html` → `src/account/main.tsx` | `/` and every other page path | `src/account/` (sign-in, account page, connecting AI programs) | `/account/api/` only, with its own client |
 
 Both share `src/shared/` and `src/app/global.css`; the mailbox area never

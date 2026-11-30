@@ -160,6 +160,13 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
       return ''
     case 'settings.update':
       return detail.split('; ').map(capitalize).join(' · ')
+    case 'token.create':
+      return detail
+        .replace(/^read access/, 'Read only')
+        .replace(/^write access/, 'Read and change')
+        .replace(', ', ' · ')
+        .replace('expires after', 'Stops working after')
+        .replace('never expires', 'Never expires')
     case 'mail.domain.enable':
       return ''
     case 'mail.domain.activate': {
@@ -252,6 +259,10 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} added the administrator ${t}`, `${who} added an administrator`)
     case 'admin.delete':
       return about(target, (t) => `${who} removed the administrator ${t}`, `${who} removed an administrator`)
+    case 'token.create':
+      return about(target, (t) => `${who} added the access token ${t}`, `${who} added an access token`)
+    case 'token.delete':
+      return about(target, (t) => `${who} deleted the access token ${t}`, `${who} deleted an access token`)
     case 'admin.password':
       return `${who} changed their password`
     case 'admin.password-reset':

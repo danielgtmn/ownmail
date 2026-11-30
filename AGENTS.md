@@ -10,7 +10,8 @@ and why decisions were made) is in [`.okf/`](.okf/index.md); see
 ## What this is
 
 OwnMail is a self-hosted mail server in Go (SMTP, submission, IMAP,
-ManageSieve, CalDAV/CardDAV, an MCP endpoint per mailbox). It was moved
+ManageSieve, CalDAV/CardDAV, an MCP endpoint per mailbox, and one for the
+administration at `/api/mcp`). It was moved
 out of [ownpanel](https://github.com/danielgtmn/ownpanel), where the panel
 held the desired state and pushed it to the mail service over an admin
 socket (`internal/mail/config`). OwnMail is becoming standalone: it gets its
@@ -29,6 +30,7 @@ and pushes the complete configuration to the mail service through
 cmd/ownmail/          entry point: serve, version, admin reset-password; flags with OWNMAIL_* env
 internal/control/     the single place where operations and permission checks live
 internal/api/         the administration HTTP API, one file per area (routes as ownpanel's /api/mail/...)
+internal/mcp/         the administration for AI programs at /api/mcp (tools on top of internal/control, access tokens)
 internal/store/       data in ablage repositories (repos.go): admins, sessions, mail state, settings
 internal/dns/         DNS lookups only (authoritative nameservers); OwnMail never writes DNS
 internal/webui/       serves the embedded web interface (build tag webui; dist/ is built from web/)
@@ -47,8 +49,10 @@ docs/                 user documentation (usage, architecture, groupware, runnin
 ## Rules that are easy to break
 
 - **Permissions are checked only in `internal/control`.** Every operation
-  takes the acting `Actor`; the API only translates. There is one role:
-  signed-in admins manage everything. Mailbox owners never act through the
+  takes the acting `Actor`; the API and the MCP tools only translate. There
+  is one role: signed-in admins manage everything; an admin's access token
+  acts as them, narrowed to reading with access "read", and never manages
+  tokens, admins or passwords. Mailbox owners never act through the
   API; they use the mail service's self-service (`/account/api/`).
 - **Schema changes** are changes to the row structs in
   `internal/store/repos.go`; ablage only adds tables, fields and indexes.

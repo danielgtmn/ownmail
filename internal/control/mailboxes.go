@@ -287,8 +287,33 @@ func localPart(v string, catchAll bool) (string, error) {
 	return l, nil
 }
 
-// CreateMailbox adds a mailbox to a mail domain the actor may change.
+// CreateMailbox adds a mailbox to a mail domain the actor may change. A
+// password for it (personal mailboxes) is only taken from a person signed
+// in with a password, never from an access token.
 func (s *Service) CreateMailbox(ctx context.Context, a Actor, domain string, in MailboxInput) (view Mailbox, _ error) {
+	if in.Password != "" {
+		if err := needPerson(a, "giving a mailbox a password"); err != nil {
+			return Mailbox{}, err
+		}
+	}
+	return s.createMailbox(ctx, a, domain, in)
+}
+
+// CreateMailboxWithRandomPassword is CreateMailbox for callers that must
+// not choose or see a password (AI programs with an access token): a
+// personal mailbox gets a random password that is never shown, so nobody
+// can sign in until an administrator sets one. in.Password must be empty.
+func (s *Service) CreateMailboxWithRandomPassword(ctx context.Context, a Actor, domain string, in MailboxInput) (Mailbox, error) {
+	if in.Password != "" {
+		return Mailbox{}, errorf(Invalid, "the password is made here; leave it empty")
+	}
+	if k, err := mailboxKind(in.Kind); err == nil && !store.NoSignInKind(k) {
+		in.Password = NewPassword()
+	}
+	return s.createMailbox(ctx, a, domain, in)
+}
+
+func (s *Service) createMailbox(ctx context.Context, a Actor, domain string, in MailboxInput) (view Mailbox, _ error) {
 	md, err := s.visibleMailDomain(ctx, a, domain)
 	if err != nil {
 		return Mailbox{}, err
@@ -361,6 +386,9 @@ func (s *Service) SetMailboxPassword(ctx context.Context, a Actor, id string, pa
 		return err
 	}
 	if err := needMailWrite(a); err != nil {
+		return err
+	}
+	if err := needPerson(a, "setting a mailbox's password"); err != nil {
 		return err
 	}
 	if store.NoSignInKind(m.Kind) {

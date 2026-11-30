@@ -50,7 +50,8 @@ that terminates HTTPS for the mail server's name):
 
 | Path | What |
 |------|------|
-| `/api/...` | the administration API |
+| `/api/mcp` | the administration for AI programs, with an access token ([docs/MCP.md](docs/MCP.md)) |
+| `/api/...` | the administration API (session or access token) |
 | `/account/api/`, `/dav/`, `/.well-known/caldav`, `/.well-known/carddav` | the mailbox's own account, calendars and contacts |
 | `/mcp`, `/oauth/...`, `/.well-known/oauth-...` | access for AI programs per mailbox |
 | `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`; the reverse proxy must pass port 80's challenges for the mail server's name on, as Caddy does and Traefik does not, see [docs/Docker.md](docs/Docker.md#certificates)) |
@@ -155,7 +156,8 @@ with the code from the log, sign-in, domains with the DNS records to enter
 plus the reverse name of the server), mailboxes (password, app passwords,
 devices and the Apple setup file, sharing, out-of-office and forwarding,
 access for AI programs, import and download), forwarding addresses,
-organisations, server status, activity, settings, administrators and the
+organisations, server status, activity, settings, administrators, access
+tokens for AI programs and scripts ([docs/MCP.md](docs/MCP.md)) and the
 own password.
 
 **`https://<mail host>/`** is for the people with a mailbox: they sign in

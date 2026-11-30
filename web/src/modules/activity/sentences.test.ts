@@ -10,6 +10,8 @@ describe('describeActivity', () => {
     ['admin.create', 'max@example.com', 'anna added the administrator max@example.com'],
     ['admin.delete', 'max@example.com', 'anna removed the administrator max@example.com'],
     ['admin.password', '', 'anna changed their password'],
+    ['token.create', 'AI assistant', 'anna added the access token AI assistant'],
+    ['token.delete', 'AI assistant', 'anna deleted the access token AI assistant'],
     ['settings.update', '', 'anna changed the settings'],
   ])('describes %s', (action, target, sentence) => {
     expect(describeActivity(entry(action, target))).toBe(sentence)
@@ -99,6 +101,8 @@ describe('describeActor', () => {
 describe('describeDetail', () => {
   it.each([
     ['setup', 'first admin created', /^$/],
+    ['token.create', 'write access, expires after 90 days', /^Read and change · Stops working after 90 days$/],
+    ['token.create', 'read access, never expires', /^Read only · Never expires$/],
     [
       'mail.delivery.not-forwarded',
       'a message to sales@example.com was not forwarded to a@example.net, b@example.net: it was judged as junk (score 6.5)',

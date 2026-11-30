@@ -178,6 +178,11 @@ func (s *Service) SetMailboxKind(ctx context.Context, a Actor, id string, kind, 
 	if err := needMailWrite(a); err != nil {
 		return Mailbox{}, err
 	}
+	if password != "" {
+		if err := needPerson(a, "giving a mailbox a password"); err != nil {
+			return Mailbox{}, err
+		}
+	}
 	k, err := mailboxKind(kind)
 	if err != nil {
 		return Mailbox{}, err
