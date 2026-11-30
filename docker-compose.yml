@@ -8,7 +8,7 @@
 # with the code. (Keep the settings in .env next to this file, so later
 # docker compose commands find them.)
 #
-# Two containers:
+# Three containers:
 #   ownmail  the mail server; mail ports 25, 465, 587, 993 and 4190 are
 #            published directly, the web interface (8080, plain HTTP) only
 #            on the network below.
@@ -18,6 +18,10 @@
 #            answers only the challenges it started itself and passes every
 #            other one on to OwnMail, which gets its own certificate for the
 #            mail ports the same way (OWNMAIL_TLS=acme).
+#   updater  updates OwnMail to a new release when an administrator clicks
+#            "Update now" (docs/Updates.md). It has the Docker socket, so it
+#            can control Docker on this server; remove it (and
+#            OWNMAIL_UPDATES_DIR below) to update by hand instead.
 #
 # Testing on your own computer without a public name:
 #   printf 'OWNMAIL_HOSTNAME=mail.localhost\nCADDY_TLS=internal\nOWNMAIL_TLS=internal\n' > .env
@@ -30,8 +34,13 @@ name: ownmail
 
 services:
   ownmail:
-    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
+    # latest follows the releases; the update container moves it to the
+    # version it installs. Pin X.Y.Z to stay on one version.
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:latest}
     restart: unless-stopped
+    labels:
+      # The update container replaces only this container.
+      dev.ownmail.updatable: ${COMPOSE_PROJECT_NAME:-ownmail}
     environment:
       # The mail server's name: MX target, certificate, web interface.
       # Point its A (and AAAA) record at this server before starting.
@@ -47,6 +56,9 @@ services:
       # The server's public IPv4 (and IPv6, comma-separated) for the DNS
       # records to enter; empty: OwnMail asks the internet.
       OWNMAIL_SERVER_IP: ${OWNMAIL_SERVER_IP:-}
+      # Shared with the update container: OwnMail asks it for an update
+      # there and reads how it went.
+      OWNMAIL_UPDATES_DIR: /updates
       TZ: ${TZ:-UTC}
     ports:
       - "25:25"     # incoming mail from other servers
@@ -60,7 +72,46 @@ services:
       - ownmail
     volumes:
       - ownmail-data:/data
+      - ownmail-updates:/updates
     stop_grace_period: 40s
+
+  # The update container (`ownmail updater`, the same image). It acts only
+  # when OwnMail asks for a version through the shared volume, accepts only
+  # published releases of OwnMail and only the image the release names
+  # (ghcr.io/danielgtmn/ownmail, pinned by digest), and only replaces the
+  # container labelled dev.ownmail.updatable with this project's name:
+  # same settings, waits for the health check, goes back to the old
+  # version if the new one is not healthy. No ports; it only reaches out
+  # to look up releases.
+  #
+  # It has the Docker socket: whoever controls this container can control
+  # Docker, and with it the server. It runs as root because the socket
+  # belongs to root, but without other capabilities and read-only.
+  updater:
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:latest}
+    command: ["updater"]
+    restart: unless-stopped
+    user: "0:0"
+    environment:
+      OWNMAIL_UPDATER_ID: ${COMPOSE_PROJECT_NAME:-ownmail}
+      OWNMAIL_UPDATES_DIR: /updates
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ownmail-updates:/updates
+    read_only: true
+    # No capability but the one the program file carries (binding low
+    # ports, for the mail service; without it, it would not start here).
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      - updater
+    # Healthy while it writes its sign of life (every 20 s).
+    healthcheck:
+      test: ["CMD", "ownmail", "updater", "-alive"]
+      interval: 1m
+      start_period: 1m
+      start_interval: 5s
 
   caddy:
     # Caddy 2.11.9; update tag and digest together.
@@ -136,6 +187,9 @@ configs:
       }
 
 networks:
+  # The update container's own network: it reaches the internet, not
+  # OwnMail's web interface.
+  updater:
   ownmail:
     # IPv6 inside Docker too: with it, Docker forwards connections to the
     # published ports over IPv6 with the sender's real address (Docker 27
@@ -156,5 +210,6 @@ networks:
 
 volumes:
   ownmail-data:
+  ownmail-updates:
   caddy-data:
   caddy-config:

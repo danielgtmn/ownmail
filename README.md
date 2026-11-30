@@ -83,6 +83,8 @@ on the command line wins.
 | `-insecure-http` | off | let the admin cookie work over plain HTTP on any name (test setups only) |
 | `-server-ip` | | the server's public addresses, for the DNS records to enter |
 | `-smtp`, `-submission`, `-submissions`, `-imaps`, `-managesieve` | `:25`, `:587`, `:465`, `:993`, `:4190` | mail ports (`""` turns one off) |
+| `-update-check` | on | look for new versions every 6 hours; `false` turns it off for good ([docs/Updates.md](docs/Updates.md)) |
+| `-updates-dir` | | the volume shared with the update container (`ownmail updater`), which then updates OwnMail on a click |
 
 ### Behind a reverse proxy
 
@@ -154,6 +156,13 @@ from an ownpanel server's backups. `ownmail backup`, `ownmail
 backup-target` and `ownmail restore` (the whole server into a data
 directory) do the same on the command line. Everything is in
 [docs/Backups.md](docs/Backups.md).
+### Updates
+
+OwnMail shows a notice when a new release is out and, with the update
+container of `docker-compose.yml` or a deploy hook (Coolify), updates itself
+when an administrator clicks "Update now" under Settings → Updates; it goes
+back to the old version if the new one does not start. The update container
+can control Docker on the server. Details: [docs/Updates.md](docs/Updates.md).
 
 ## Web interface
 

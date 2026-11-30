@@ -14,6 +14,8 @@
   whole server, moving mail over from ownpanel, the format.
 - [Releases.md](Releases.md): versions, image tags, which version runs,
   and how releases are made.
+- [Updates.md](Updates.md): the notice about new versions and updating
+  from the administration (update container, deploy hook, by hand).
 - [Groupware.md](Groupware.md): shared mailboxes, calendars and contacts,
   scheduling, rooms, and access for AI programs, in detail.
 

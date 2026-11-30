@@ -1,0 +1,60 @@
+import type { UpdateMethod, UpdateResult } from '../../shared/updates/index.ts'
+
+const METHOD_TEXT: Record<UpdateMethod, string> = {
+  container:
+    'A second container on this server replaces OwnMail with the new version, keeps all settings and mail, and goes back to the old version if the new one doesn’t start properly.',
+  hook: 'OwnMail calls an address of your hosting platform, such as Coolify, which downloads the newest version and restarts the server.',
+  manual: 'OwnMail tells you when a new version is out; you install it yourself.',
+}
+
+export function describeMethod(method: UpdateMethod): string {
+  return METHOD_TEXT[method]
+}
+
+const RESULT: Record<UpdateResult['state'], { tone: 'positive' | 'warning' | 'neutral'; label: string }> = {
+  requested: { tone: 'neutral', label: 'Waiting' },
+  running: { tone: 'neutral', label: 'Updating' },
+  done: { tone: 'positive', label: 'Updated' },
+  failed: { tone: 'warning', label: 'Not updated' },
+  rolled_back: { tone: 'warning', label: 'Went back' },
+}
+
+export function resultBadge(state: UpdateResult['state']): { tone: 'positive' | 'warning' | 'neutral'; label: string } {
+  return RESULT[state] ?? { tone: 'neutral', label: state }
+}
+
+// The deploy hook's address: a full web address without a user name or password.
+export function validateHookUrl(value: string): string | null {
+  if (!value) return 'Enter the address of the deploy hook.'
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return 'Enter the full address, starting with https://.'
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'Enter the full address, starting with https://.'
+  if (url.username || url.password) return 'Leave the user name and password out; put a token in its own field.'
+  if (url.hash) return 'Leave out the part after #.'
+  return null
+}
+
+export type NotesBlock = { kind: 'heading'; text: string } | { kind: 'items'; items: string[] } | { kind: 'text'; text: string }
+
+// The release notes as headings, lists and paragraphs, up to the image section (which only the update
+// container reads).
+export function notesBlocks(notes: string): NotesBlock[] {
+  const blocks: NotesBlock[] = []
+  for (const raw of notes.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (/^#{1,6}\s+image$/i.test(line) || line.startsWith('Image: ')) break
+    if (!line) continue
+    const heading = /^#{1,6}\s+(.*)$/.exec(line)
+    const item = /^[-*]\s+(.*)$/.exec(line)
+    const last = blocks[blocks.length - 1]
+    if (heading) blocks.push({ kind: 'heading', text: heading[1] })
+    else if (item && last?.kind === 'items') last.items.push(item[1])
+    else if (item) blocks.push({ kind: 'items', items: [item[1]] })
+    else blocks.push({ kind: 'text', text: line.replace(/\*\*/g, '') })
+  }
+  return blocks
+}

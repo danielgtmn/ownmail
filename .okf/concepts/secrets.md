@@ -24,6 +24,9 @@ sources:
   - id: issue-9
     resource: https://github.com/danielgtmn/ownmail/issues/9
     title: "Issue #9: Backups: format and contract"
+  - id: purpose-hook
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/updates.go
+    title: internal/control/updates.go (updateHookTokenPurpose)
   - id: pr-2
     resource: https://github.com/danielgtmn/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
@@ -51,8 +54,9 @@ data: **changing it makes existing values unreadable**.[^agents]
 | `backupCredentialsPurpose` | `ownpanel/backup/target-credentials` |
 | `backupKeyPurpose` | `ownpanel/backup/recovery-key` (the server's recovery key, and that of a target with another server's backups) |
 | key file of `ownmail backup-target` | `ownpanel/backup-target/recovery-key` |
+| `updateHookTokenPurpose` | `ownmail update hook token` (the deploy hook's token, new in OwnMail) |
 
-[^purpose-dkim] [^purpose-apppw] [^purpose-blocklist] [^purpose-backup]
+[^purpose-dkim] [^purpose-apppw] [^purpose-blocklist] [^purpose-backup] [^purpose-hook]
 
 The backup purposes are ownpanel's for the same values, so both read
 them alike ([Backups use ownpanel's format](/decisions/backup-format-from-ownpanel.md)).[^issue-9]
@@ -71,4 +75,5 @@ See also [Stored-format names](/concepts/stored-format-names.md).
 [^purpose-blocklist]: internal/control/mailfilter.go (blocklistPurpose)
 [^purpose-backup]: internal/control/backups.go (backupCredentialsPurpose, backupKeyPurpose)
 [^issue-9]: "Issue #9: Backups: format and contract"
+[^purpose-hook]: internal/control/updates.go (updateHookTokenPurpose)
 [^pr-2]: "PR #2: run on its own with sign-in, administration and DNS records"

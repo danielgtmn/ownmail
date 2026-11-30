@@ -23,6 +23,8 @@ export function activityLink({ action, target }: Pick<Activity, 'action' | 'targ
       return hrefFor('admins')
     case 'settings':
       return hrefFor('settings')
+    case 'update':
+      return hrefFor('settings', 'updates')
     default:
       return null
   }

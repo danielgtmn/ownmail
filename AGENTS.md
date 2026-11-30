@@ -38,6 +38,8 @@ internal/backup/      backups: the parts of a backup, the archive, restoring a d
 internal/dns/         DNS lookups only (authoritative nameservers); OwnMail never writes DNS
 internal/webui/       serves the embedded web interface (build tag webui; dist/ is built from web/)
 web/                  the web interface: React + Vite, ported from ownpanel (see web/AGENTS.md)
+internal/updates/     releases from GitHub, versions, the files shared with the update container
+internal/updater/     `ownmail updater`: the update container (Docker Engine API over the socket)
 internal/timeouts/    time limits of the HTTP server
 internal/mail/        the mail service (server/ is the process, config/ the pushed configuration)
 internal/mailsetup/   how mail programs connect, Apple setup profile
@@ -64,7 +66,8 @@ docs/                 user documentation (usage, architecture, groupware, runnin
   password key and blocklist access keys are sealed with panzerschrank and
   `<data>/secret.key`; their purposes (`"ownpanel dkim key"`,
   `"ownpanel mail app password key"`, `"ownpanel blocklist zone"`) are kept
-  from ownpanel so its sealed values can be taken over. Never change them.
+  from ownpanel so its sealed values can be taken over. The deploy hook's
+  token uses `"ownmail update hook token"`. Never change them.
   The same holds for the backups' purposes (`"ownpanel/backup/target-credentials"`,
   `"ownpanel/backup/recovery-key"`, `"ownpanel/backup-target/recovery-key"`).
 - **The backup format is frozen.** `internal/backup/repo` is ownpanel's
@@ -91,6 +94,11 @@ docs/                 user documentation (usage, architecture, groupware, runnin
 - **New dependencies** need a good reason; prefer the standard library. Pin
   GitHub Actions to commit SHAs with a version comment.
 - **UI text** describes the effect for the person, never the technology.
+- **Updates** come only from releases of danielgtmn/ownmail and the image
+  `ghcr.io/danielgtmn/ownmail` by digest (`internal/updates/source.go`).
+  Only the `e2etest` build tag may change that, for tests; never weaken the
+  checks in `internal/updater`. Updating and changing how it is done need a
+  password session (`needSession`), never an access token.
 
 ## Commands
 

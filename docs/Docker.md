@@ -2,7 +2,7 @@
 
 OwnMail runs on any server with Docker and the Compose plugin. The
 [`docker-compose.yml`](../docker-compose.yml) at the root of the repository
-starts two containers:
+starts three containers:
 
 - **`ownmail`**: the mail server. Its mail ports (25, 465, 587, 993, 4190)
   are published directly on the server; its web interface and API (port
@@ -10,6 +10,9 @@ starts two containers:
 - **`caddy`**: serves the web interface over HTTPS on port 443 under the
   mail server's name, with a certificate from Let's Encrypt, and redirects
   port 80 to it.
+- **`updater`**: updates OwnMail when an administrator clicks "Update now"
+  (see [Updates.md](Updates.md)). It has the Docker socket and can control
+  Docker on the server; remove it to update by hand.
 
 The image is `ghcr.io/danielgtmn/ownmail`: `X.Y.Z`, `X.Y`, `X` and
 `latest` are releases, `edge` follows `main` (see
@@ -103,7 +106,7 @@ settings, all optional:
 
 | Variable | |
 |----------|---|
-| `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:edge`; pin a release for production |
+| `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:latest` (the newest release, moved by the update container); `…:X.Y.Z` stays on one version, `…:edge` follows development (no updates offered) |
 | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail finds out itself |
 | `TZ` | time zone, default `UTC` |
 | `CADDY_TLS` | `acme` (default) or `internal` (self-signed, for tests); nothing else |
@@ -161,7 +164,7 @@ in the `ownmail-data` volume, Caddy's in `caddy-data`.
 
 ## How the containers are set up
 
-- **Network.** Both containers share the network `ownmail`
+- **Network.** OwnMail and Caddy share the network `ownmail`
   (`10.255.25.0/28` and `fd0a:6f77:6e6d:6169::/64`). Caddy has the fixed
   addresses `10.255.25.2` and `fd0a:6f77:6e6d:6169::2`, and
   `OWNMAIL_TRUSTED_PROXIES` names only those: OwnMail believes the
@@ -170,6 +173,10 @@ in the `ownmail-data` volume, Caddy's in `caddy-data`.
   server (`ip route`, e.g. a VPN or private network using
   `10.255.25.0/24`), change it in the file at all places (the subnets with
   their `ip_range`, Caddy's addresses, `OWNMAIL_TRUSTED_PROXIES`).
+- **Update container.** `updater` runs `ownmail updater` from the same
+  image with the Docker socket, on its own network, without ports. It can
+  control Docker on the server; see [Updates.md](Updates.md) for what it
+  does and what it refuses, or remove it to update by hand.
 - **Users.** OwnMail runs as user 10001 and binds the mail ports through a
   file capability on its binary. Caddy's image runs as root (its volumes
   belong to root); the file drops every capability except binding ports 80
@@ -243,8 +250,11 @@ mail ports (25, 465, …) must be free on your computer.
 
   (Compose puts the project name in front of volume names; the file sets
   the project name `ownmail`, so the volume is `ownmail_ownmail-data`.)
-- Updating: `docker compose pull && docker compose up -d`. OwnMail stops
-  cleanly within the 40 s the file allows.
+- Updating: Settings → Updates → **Update now** (the update container
+  replaces OwnMail and goes back if the new version does not start), or by
+  hand `docker compose pull && docker compose up -d`. See
+  [Updates.md](Updates.md). OwnMail stops cleanly within the 40 s the file
+  allows.
 - Lost the admin password:
   `docker compose exec ownmail ownmail admin reset-password you@example.com`.
 
@@ -258,7 +268,7 @@ docker run -d --name ownmail --restart unless-stopped -v ownmail-data:/data \
   -e OWNMAIL_HOSTNAME=mail.example.com -e OWNMAIL_ACME_EMAIL=you@example.com \
   -e OWNMAIL_TRUSTED_PROXIES=172.17.0.1 \
   -p 25:25 -p 465:465 -p 587:587 -p 993:993 -p 4190:4190 -p 127.0.0.1:8080:8080 \
-  ghcr.io/danielgtmn/ownmail:edge
+  ghcr.io/danielgtmn/ownmail:latest
 docker logs ownmail 2>&1 | grep setup_code
 ```
 

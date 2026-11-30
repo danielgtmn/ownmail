@@ -124,6 +124,7 @@ if the person wrote their filters in a mail program, the call fails until
 | `get_mail_health` | what decides whether mail from this server is accepted elsewhere (name, SPF, reverse name, port 25, certificate, ports, postmaster, blocklists) |
 | `get_settings`, `update_settings` | the mail server's name, public addresses, postmaster address, certificate notices, blocklists, junk score, greylisting |
 | `list_activity` | the activity log, newest first |
+| `get_update_status` | the running version, whether a newer one is out (with what changed), how this server updates and how the last update went; read only, updates are started in the web interface ([Updates.md](Updates.md)) |
 
 **Domains and records**
 

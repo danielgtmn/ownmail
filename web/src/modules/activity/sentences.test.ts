@@ -18,6 +18,8 @@ describe('describeActivity', () => {
     ['backup.recovery_key_shown', '', 'anna looked at the recovery key of the backups'],
     ['mailbox.backup_excluded', 'info@example.com', 'anna changed whether info@example.com is backed up'],
     ['mail.mailbox.restored', 'info@example.com', 'Mail of info@example.com was brought back from a backup'],
+    ['settings.updates', '', 'anna changed how the server updates'],
+    ['update.start', '0.2.0', 'anna started the update to version 0.2.0'],
   ])('describes %s', (action, target, sentence) => {
     expect(describeActivity(entry(action, target))).toBe(sentence)
   })

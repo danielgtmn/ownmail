@@ -4,6 +4,7 @@
 //
 //	ownmail serve                         run the server
 //	ownmail version                       print the version
+//	ownmail updater                       the update container (Docker)
 //	ownmail admin reset-password <email>  set a new password for an admin
 //	ownmail backup -out FILE              write an archive of the data directory
 //	ownmail backup-target <command>       back up to a target (S3, SFTP, a directory)
@@ -23,6 +24,8 @@ var version = "dev"
 const usage = `usage:
   ownmail serve [flags]                       run the mail server and its administration
   ownmail version                             print the version
+  ownmail updater [flags]                     the update container: replaces OwnMail's container with a
+                                              new release when the administration asks (Docker only)
   ownmail admin reset-password [-data DIR] <email>
                                               set a new password for an admin (printed once)
   ownmail backup [-data DIR] -out FILE [-no-mail]
@@ -67,6 +70,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return runBackupTarget(args[1:], stdout, stderr)
 	case "restore":
 		return runRestore(args[1:], os.Stdin, stdout, stderr)
+	case "updater":
+		return runUpdater(args[1:])
 	case "help", "-h", "-help", "--help":
 		fmt.Fprint(stdout, usage)
 		return nil
