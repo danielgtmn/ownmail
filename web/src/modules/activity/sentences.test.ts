@@ -29,7 +29,7 @@ describe('describeActivity', () => {
 describe('e-mail activity', () => {
   it.each([
     ['settings.update', '', 'anna changed the settings'],
-    ['mail.domain.enable', 'example.com', 'anna turned on e-mail for example.com'],
+    ['mail.domain.enable', 'example.com', 'anna added the domain example.com'],
     ['mail.domain.delete', 'example.com', 'anna deleted the domain example.com'],
     ['mail.mailbox.create', 'info@example.com', 'anna created the mailbox info@example.com'],
     ['mail.mailbox.password', 'info@example.com', 'anna changed the password of info@example.com'],
@@ -295,5 +295,16 @@ describe('changes to mailboxes made here', () => {
     ['mail.mailbox.booking', 'room, bookings are accepted at once; everyone of the organisation may book', 'Room · Bookings are accepted at once · Everyone of the organisation may book'],
   ])('%s: %s', (action, detail, want) => {
     expect(describeDetail({ action, detail })).toBe(want)
+  })
+})
+
+describe('settings changes', () => {
+  it('lists each change in plain words', () => {
+    expect(
+      describeDetail({
+        action: 'settings.update',
+        detail: 'mail goes to Junk from spam score 6; mail from unknown senders is delayed briefly (spam protection on)',
+      }),
+    ).toBe('Mail goes to Junk from spam score 6 · Mail from unknown senders is delayed briefly (spam protection on)')
   })
 })

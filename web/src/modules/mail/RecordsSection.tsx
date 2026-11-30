@@ -148,6 +148,7 @@ export function RecordsSection({ domain }: { domain: string }) {
               <StatusBadge tone={ptr.tone}>{ptr.badge}</StatusBadge>
             </div>
             {ptr.hint ? <p className="muted">{ptr.hint}</p> : null}
+            {data && data.ptr.detail && data.ptr.state !== 'ok' && !ptr.ownDetail ? <p className="muted">{data.ptr.detail}</p> : null}
           </div>
         </Section>
       ) : null}

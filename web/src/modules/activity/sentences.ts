@@ -159,7 +159,7 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'session.create':
       return ''
     case 'settings.update':
-      return detail.charAt(0).toUpperCase() + detail.slice(1).replaceAll('; ', ' · ')
+      return detail.split('; ').map(capitalize).join(' · ')
     case 'mail.domain.enable':
       return ''
     case 'mail.domain.activate': {
@@ -259,7 +259,7 @@ export function describeActivity({ actor, action, target }: Entry): string {
     case 'settings.update':
       return `${who} changed the settings`
     case 'mail.domain.enable':
-      return about(target, (t) => `${who} turned on e-mail for ${t}`, `${who} turned on e-mail for a domain`)
+      return about(target, (t) => `${who} added the domain ${t}`, `${who} added a domain`)
     case 'mail.domain.activate':
       return about(target, (t) => `${t} started receiving mail here`, 'A domain started receiving mail here')
     case 'mail.domain.delete':

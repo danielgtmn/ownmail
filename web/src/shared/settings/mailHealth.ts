@@ -81,7 +81,7 @@ const TOPIC: Record<string, string> = {
   listeners: 'whether the mail server accepts connections',
   postmaster: 'where reports about mail problems go',
   blocklists: 'the lists of known spam senders',
-  self_service: 'where mailbox users sign in',
+  self_service: 'whether mail programs can connect securely',
 }
 
 function sentence(check: HealthCheck, host: string): { title: string; hint?: string; ownDetail?: boolean } {
@@ -136,7 +136,10 @@ function sentence(check: HealthCheck, host: string): { title: string; hint?: str
           }
         : {
             title: `The server's addresses don't carry the name ${name} yet.`,
-            hint: `Many mail servers turn mail away without it. Ask your hosting provider to set the reverse name (often called reverse DNS or PTR) of ${addresses.length > 0 ? list(addresses) : "this server's addresses"} to ${name}.${current.length > 0 ? ` Now: ${list(current)}.` : ''}`,
+            // The server's detail names the addresses and what to ask for; without one, say it here.
+            hint: check.detail
+              ? undefined
+              : `Many mail servers turn mail away without it. Ask your hosting provider to set the reverse name (often called reverse DNS) of ${addresses.length > 0 ? list(addresses) : "this server's addresses"} to ${name}.${current.length > 0 ? ` Now: ${list(current)}.` : ''}`,
           }
     }
     case 'outbound_port':
@@ -183,8 +186,8 @@ function sentence(check: HealthCheck, host: string): { title: string; hint?: str
     }
     case 'self_service':
       // The server's detail says what is missing (a name of its own, an update or the certificate).
-      if (ok) return { title: `Mailbox users sign in at ${name}.` }
-      return { title: "Mailbox users don't have their own sign-in page yet." }
+      if (ok) return { title: `Mail programs, calendars and contacts connect to ${name}.` }
+      return { title: `Mail programs, calendars and contacts can't connect to ${name} securely yet.` }
     default:
       return { title: ok ? 'Fine.' : 'Something about the mail server needs a look.' }
   }
