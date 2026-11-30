@@ -97,6 +97,8 @@ var routeGroups = []func(*Server, *http.ServeMux){
 	(*Server).mailAccountRoutes,
 	(*Server).mailRulesRoutes,
 	(*Server).tokenRoutes,
+	(*Server).backupRoutes,
+	(*Server).mailRestoreRoutes,
 }
 
 // Handler returns the API routes (everything below /api/).
