@@ -103,6 +103,13 @@ func TestRouting(t *testing.T) {
 			t.Errorf("%s: %q, want %q", path, rec.Body, want)
 		}
 	}
+	// The administration's endpoint for AI programs is its own, next to
+	// the mailbox's /mcp: without a token it asks for one.
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("POST", "https://mail.example.com/api/mcp", nil))
+	if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), "access token") {
+		t.Errorf("/api/mcp: %d %s", rec.Code, rec.Body)
+	}
 }
 
 func TestPrepareDataDir(t *testing.T) {

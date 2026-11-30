@@ -7,6 +7,7 @@ import (
 	"github.com/danielgtmn/ownmail/internal/api"
 	"github.com/danielgtmn/ownmail/internal/control"
 	"github.com/danielgtmn/ownmail/internal/mail/web"
+	"github.com/danielgtmn/ownmail/internal/mcp"
 )
 
 // mailWebPaths are served by the mail service's web handler (package
@@ -17,6 +18,7 @@ var mailWebPaths = append([]string{"/account/api/", "/dav", "/dav/", "/.well-kno
 
 // handler routes the main HTTP listener:
 //
+//	/api/mcp                          the administration for AI programs
 //	/api/...                          the administration API
 //	/account/api/, /dav, /mcp, ...    the mail service's web handler
 //	/.well-known/acme-challenge/...   the mail host's certificate (HTTP-01)
@@ -27,6 +29,7 @@ func handler(apiSrv *api.Server, svc *control.Service, mailWeb, ui http.Handler)
 	mux := http.NewServeMux()
 	mux.Handle("/api/", apiSrv.Handler())
 	mux.Handle("/api", http.RedirectHandler("/api/", http.StatusMovedPermanently))
+	mux.Handle(mcp.Path, mcp.Handler(svc, version))
 	mw := forwardedFor(apiSrv, mailWeb)
 	for _, p := range mailWebPaths {
 		mux.Handle(p, mw)
