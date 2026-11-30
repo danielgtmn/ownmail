@@ -6,6 +6,7 @@ export const AREA = {
   status: 'Server status',
   activity: 'Activity',
   settings: 'Settings',
+  backups: 'Backups',
   admins: 'Administrators',
   tokens: 'Access tokens',
 } as const

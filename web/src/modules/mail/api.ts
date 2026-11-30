@@ -12,7 +12,9 @@ import type {
   MailDomain,
   Mailbox,
   MailboxChange,
+  MailboxBackups,
   MailboxKind,
+  MailRestore,
   NewMailbox,
   MailboxRules,
   MailOrganisation,
@@ -167,6 +169,9 @@ export const setMailboxForwarding = (id: string, body: ForwardingRequest, replac
 export const setMailboxMayForward = (id: string, allowed: boolean) =>
   request<void>(`${mailboxRulesPath(id)}/may-forward`, { method: 'PUT', body: { allowed } })
 
+// The mailbox's mail, calendars and contacts are left out of every backup, or taken in again.
+export const setMailboxBackupExcluded = async (id: string, excluded: boolean) =>
+  withMailboxLists(await request<Mailbox>(`${mailboxIdPath(id)}/backup`, { method: 'PUT', body: { excluded } }))
 export const unblockMailbox = (id: string) => request<void>(`/mail/mailboxes/${encodeSegment(id)}/unblock`, { method: 'POST' })
 export const deleteMailbox = (id: string) => request<void>(`/mail/mailboxes/${encodeSegment(id)}`, { method: 'DELETE' })
 // A file download, opened as a link (the session cookie goes along).
@@ -265,3 +270,23 @@ export function uploadPart(
     xhr.send(part)
   })
 }
+
+// ---- restore from a backup ----
+
+export async function listMailboxBackups(domain: string, localPart: string): Promise<MailboxBackups> {
+  const data = await request<MailboxBackups>(`${mailboxPath(domain, localPart)}/backups`)
+  return { backups: data.backups ?? [], unavailable: data.unavailable ?? [] }
+}
+export const startRestore = (domain: string, localPart: string, target: string, snapshot: string, folder: string) =>
+  request<MailRestore>(`${mailboxPath(domain, localPart)}/restore`, { method: 'POST', body: { target, snapshot, folder } })
+// The restore under way or the last one; null when there was none.
+export async function getRestore(domain: string, localPart: string): Promise<MailRestore | null> {
+  try {
+    return (await request<MailRestore | null>(`${mailboxPath(domain, localPart)}/restore`)) ?? null
+  } catch (error) {
+    if (isNotFound(error)) return null
+    throw error
+  }
+}
+export const cancelRestore = (domain: string, localPart: string) =>
+  request<void>(`${mailboxPath(domain, localPart)}/restore`, { method: 'DELETE' })

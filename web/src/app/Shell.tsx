@@ -1,6 +1,7 @@
 import { Drawer, DrawerBackdrop, DrawerContent, DrawerTitle, DrawerTrigger } from '@ui-sdk/react/drawer'
 import { useEffect, useRef, useState } from 'react'
 import { modules } from '../modules/registry.ts'
+import { checkRecoveryKeyOnce, resetRecoveryKeyCheck } from '../shared/backups/index.ts'
 import { useCurrentPageTitle, useMediaQuery, usePageTitle } from '../shared/hooks/index.ts'
 import { hrefFor, replaceHash, useRoute } from '../shared/routing/index.ts'
 import { EmptyState, MenuIcon } from '../shared/ui/index.ts'
@@ -64,6 +65,13 @@ export function Shell() {
   useEffect(() => {
     if (atStart) replaceHash(hrefFor(START) + (route.query.size > 0 ? '?' + route.query.toString() : ''))
   }, [atStart, route.query])
+
+  // The shell lives as long as a sign-in: once in it, an admin is shown a
+  // recovery key nobody confirmed yet as kept safe, on whatever page.
+  useEffect(() => {
+    void checkRecoveryKeyOnce()
+    return resetRecoveryKeyCheck
+  }, [])
 
   // Following a link in the drawer closes it.
   const [shownRoute, setShownRoute] = useState(routeKey)
