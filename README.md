@@ -13,8 +13,8 @@ provider; you add them there yourself.
 > calendars and contacts) was moved here from
 > [ownpanel](https://github.com/danielgtmn/ownpanel), where it ran under the
 > panel's control. OwnMail now runs on its own with its own sign-in,
-> administration API, web interface and list of DNS records; the container
-> image is in progress in a separate pull request.
+> administration API, web interface and list of DNS records, as a container
+> (also on Coolify) or a systemd service.
 
 ## Running
 

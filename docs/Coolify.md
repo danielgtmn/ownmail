@@ -156,11 +156,27 @@ it comes from Traefik:
   5 minutes. OwnMail reads the files again when they change, so Traefik's
   renewals reach the mail ports by themselves.
 
+The helper copies only what it has checked: certificate and key must be
+PEM, parse, belong together, name `OWNMAIL_HOSTNAME` and not have expired.
+Of several entries it takes the one whose main name is the mail server's
+name and that ends last; one that only lists it as an additional name
+(SAN) is used only when there is none. Wildcard certificates
+(`*.example.com`) are not used. When nothing usable is there, it logs why
+and leaves the files as they are, so a broken entry never replaces a good
+certificate. `deploy/traefik-certs_test.sh` tests this against the image
+with broken and good stores.
+
 The `certs` service runs as root because Traefik's store is readable only
-by root. It contains the keys of every site on the server; the helper
-writes nothing but the mail server's certificate and key, owned by
-OwnMail's user. Its health check turns healthy once the certificate is
-there; right after the first deploy Traefik may need a minute to get it.
+by root. It contains the keys of every site on the server, so the service
+is locked down: no capability except `CHOWN` (to hand the files to
+OwnMail's user), no network (`network_mode: none`), a read-only file
+system and `no-new-privileges`; it writes nothing but the mail server's
+certificate and key. Its health check turns healthy once the certificate
+is there; right after the first deploy Traefik may need a minute to get
+it. The store is mounted with `create_host_path: false`: if it is not
+where `TRAEFIK_ACME_JSON` says, the deploy fails instead of mounting an
+empty directory. Should your Coolify version refuse `network_mode: none`,
+remove that line; the service never uses the network.
 
 If Coolify's proxy keeps its data elsewhere, set `TRAEFIK_ACME_JSON` to
 the path of `acme.json` on the server.

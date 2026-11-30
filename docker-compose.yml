@@ -47,21 +47,34 @@ services:
     stop_grace_period: 40s
 
   # Copies Traefik's certificate for OWNMAIL_HOSTNAME into the certs volume
-  # (and again after each renewal). Runs as root because Traefik's store is
-  # root-only; it writes nothing but that one certificate and key. Remove
-  # it when OWNMAIL_TLS is acme or internal.
+  # (and again after each renewal), after checking it. Runs as root because
+  # Traefik's store is root-only, but with no capability except CHOWN, no
+  # network and a read-only file system; it writes nothing but that one
+  # certificate and key. Remove it when OWNMAIL_TLS is acme or internal.
   certs:
     image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
     restart: unless-stopped
     user: "0:0"
     entrypoint: ["/usr/local/bin/ownmail-traefik-certs"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN]
+    security_opt: ["no-new-privileges:true"]
     environment:
       OWNMAIL_HOSTNAME: ${OWNMAIL_HOSTNAME:?the mail server's name, e.g. mail.example.com}
       ACME_JSON: /traefik/acme.json
       CERT_DIR: /certs
       INTERVAL: ${CERTS_INTERVAL:-300}
     volumes:
-      - ${TRAEFIK_ACME_JSON:-/data/coolify/proxy/acme.json}:/traefik/acme.json:ro
+      # Must exist: without create_host_path: false a missing file would
+      # become an empty directory.
+      - type: bind
+        source: ${TRAEFIK_ACME_JSON:-/data/coolify/proxy/acme.json}
+        target: /traefik/acme.json
+        read_only: true
+        bind:
+          create_host_path: false
       - ownmail-certs:/certs
     healthcheck:
       test: ["CMD", "test", "-s", "/certs/cert.pem"]

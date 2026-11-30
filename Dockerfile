@@ -18,12 +18,13 @@ ARG RUNTIME_IMAGE=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599
 # --- web interface (only if there is one) -----------------------------------
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web
 WORKDIR /src
-# web/ may not exist yet. COPY fails on a pattern that matches nothing, so
-# go.mod comes along to keep it valid; the build below looks for
-# web/package.json. The result is left in /out (empty without a web UI).
-COPY go.mod web* ./web/
+# web/ may not exist yet. COPY fails when nothing matches, so go.mod comes
+# along to keep it valid and is removed again; "we[b]" matches the folder
+# web and nothing else. The build below looks for web/package.json; the
+# result is left in /out (empty without a web UI).
+COPY go.mod we[b] ./web/
 RUN --mount=type=cache,target=/root/.npm \
-    mkdir -p /out internal/webui; \
+    rm -f web/go.mod; mkdir -p /out internal/webui; \
     if [ ! -f web/package.json ]; then \
         echo "no web/package.json: building without the web interface"; exit 0; \
     fi; \
@@ -63,7 +64,8 @@ LABEL org.opencontainers.image.title="OwnMail" \
       org.opencontainers.image.revision="${REVISION}"
 
 # ca-certificates: ACME and TLS to other mail servers; tzdata: dates in
-# mail; jq: ownmail-traefik-certs (the Coolify certificate helper).
+# mail; jq and openssl: ownmail-traefik-certs (the Coolify certificate
+# helper, which checks what it copies).
 # The binary gets CAP_NET_BIND_SERVICE as a file capability so the
 # non-root user can bind ports 25, 465, 587, 993 and 4190 even where the
 # runtime does not open low ports to everyone (Docker does, Podman,
@@ -71,13 +73,13 @@ LABEL org.opencontainers.image.title="OwnMail" \
 COPY --from=build /out/ownmail /usr/local/bin/ownmail
 COPY deploy/traefik-certs.sh /usr/local/bin/ownmail-traefik-certs
 RUN set -e; \
-    apk add --no-cache ca-certificates tzdata jq; \
+    apk add --no-cache ca-certificates tzdata jq openssl; \
     apk add --no-cache --virtual .setcap libcap-setcap; \
     setcap cap_net_bind_service=+ep /usr/local/bin/ownmail; \
     apk del --no-cache .setcap; \
     addgroup -S -g 10001 ownmail; \
     adduser -S -D -H -u 10001 -G ownmail -h /data -s /sbin/nologin ownmail; \
-    mkdir -p /data; chown ownmail:ownmail /data; chmod 0700 /data; \
+    mkdir -p /data /certs; chown ownmail:ownmail /data; chmod 0700 /data; chmod 0755 /certs; \
     chmod 0755 /usr/local/bin/ownmail-traefik-certs
 
 ENV OWNMAIL_DATA=/data
