@@ -148,19 +148,25 @@ prints a new password and ends every session of that admin.
 
 ## Web interface
 
-The administration in the browser lives in [`web/`](web/) (React, Vite;
-see [web/README.md](web/README.md)). `make build` builds it into
+Two pages in the browser, both in [`web/`](web/) (React, Vite; see
+[web/README.md](web/README.md)). `make build` builds them into
 `internal/webui/dist` and then `bin/ownmail` with the `webui` build tag,
-which embeds it. A plain `go build` leaves it out and `/` answers a short
+which embeds them. A plain `go build` leaves them out and answers a short
 note instead.
 
-In the browser: first-run setup with the code from the log, sign-in,
-domains with the DNS records to enter (each with a copy button and whether
-it is in place, missing or different, plus the reverse name of the server),
-mailboxes (password, app passwords, devices and the Apple setup file,
-sharing, out-of-office and forwarding, access for AI programs, import and
-download), forwarding addresses, organisations, server status, activity,
-settings, administrators and the own password.
+**`https://<mail host>/admin/`** is the administration: first-run setup
+with the code from the log, sign-in, domains with the DNS records to enter
+(each with a copy button and whether it is in place, missing or different,
+plus the reverse name of the server), mailboxes (password, app passwords,
+devices and the Apple setup file, sharing, out-of-office and forwarding,
+access for AI programs, import and download), forwarding addresses,
+organisations, server status, activity, settings, administrators and the
+own password.
+
+**`https://<mail host>/`** is for the people with a mailbox: they sign in
+with their address and password and manage their own settings (password,
+app passwords, devices, calendars and contacts, sharing, out-of-office,
+forwarding where allowed, filters, connected AI programs).
 
 ## Development
 

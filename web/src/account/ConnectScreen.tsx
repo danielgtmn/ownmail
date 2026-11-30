@@ -24,8 +24,8 @@ import {
 import { connectRequestKey } from './queries.ts'
 import { SignInForm } from './SignInForm.tsx'
 
-// The page a program sends the person to when it asks to be connected to their mailbox
-//: who is asking, signing in with the mailbox password, and what the
+// The page a program sends the person to when it asks to be connected to
+// their mailbox: who is asking, signing in with the mailbox password, and what the
 // program may do. Both answers lead back to the program.
 export function ConnectScreen({
   host,
