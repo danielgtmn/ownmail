@@ -33,6 +33,9 @@ sources:
   - id: backups-module
     resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/modules/backups
     title: web/src/modules/backups
+  - id: settings-module
+    resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/modules/settings
+    title: web/src/modules/settings
 ---
 
 # Stack and layout
@@ -82,6 +85,25 @@ replaces the form's address with the place's page, so Back never returns to
 a filled form. The recovery key stays a dialog above the pages; while it
 waits, only `#/backups` and a place's page may stay in the address.[^backups-module]
 
+Settings follows it without pages, since each of its values already stands
+on the page:[^settings-module]
+
+- A single value (name of the mail server, addresses, postmaster address,
+  e-mail for certificate notices) shows a **Change** button; the field
+  replaces the value in place, Save or Cancel (Escape) bring the value
+  back and the focus returns to the button. `?edit=name`, linked from a
+  domain that waits for a name, opens the name's field.
+- The spam checks (four fields) and how this server updates (method,
+  deploy hook address, token, removing the token) are forms that are
+  always open in their section, with Save enabled only once something
+  differs and "Undo changes" next to it. After saving they start again
+  from the saved values (the form's `key` follows them).
+- The deploy hook's saved address is never filled in or shown in full,
+  even to admins signed in with a password: only its scheme and host,
+  since some platforms keep a secret in its path or query. An empty field
+  keeps it, like the token. Changing the method still needs a password
+  session; the server checks that (`needSession`).
+
 # Serving
 
 `make build` builds `web/` into `internal/webui/dist` and then
@@ -112,3 +134,4 @@ UI text rules: [UI text](/conventions/ui-text.md).
 [^pr-6]: "PR #6: mailbox area at /, administration at /admin"
 [^sidebar]: web/src/app/sidebar
 [^backups-module]: web/src/modules/backups
+[^settings-module]: web/src/modules/settings

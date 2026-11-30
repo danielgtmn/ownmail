@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { describeMethod, notesBlocks, resultBadge, validateHookUrl } from './updates.ts'
+import type { UpdateInfo } from '../../shared/updates/index.ts'
+import {
+  describeMethod,
+  hookSite,
+  methodChange,
+  methodDraft,
+  notesBlocks,
+  resultBadge,
+  validateHookUrl,
+  validateMethodDraft,
+} from './updates.ts'
 
 describe('validateHookUrl', () => {
   it('accepts full web addresses', () => {
@@ -41,5 +51,74 @@ describe('notesBlocks', () => {
   it('keeps other text as it is', () => {
     expect(notesBlocks('<script>x</script>')).toEqual([{ kind: 'text', text: '<script>x</script>' }])
     expect(notesBlocks('')).toEqual([])
+  })
+})
+
+const info: UpdateInfo = {
+  version: '1.2.0',
+  development: false,
+  check_enabled: true,
+  check_locked: false,
+  checked_at: null,
+  check_error: '',
+  latest: null,
+  available: false,
+  method: 'manual',
+  methods: ['hook', 'manual'],
+  updater_seen: null,
+  updater_running: false,
+  hook_url: '',
+  hook_token: false,
+  last: null,
+  in_progress: false,
+}
+const hooked: UpdateInfo = {
+  ...info,
+  method: 'hook',
+  hook_url: 'https://deploy.example.com/api/v1/deploy?uuid=secret-part',
+  hook_token: true,
+}
+
+describe('hookSite', () => {
+  it('keeps only where the address goes', () => {
+    expect(hookSite('https://deploy.example.com:8000/api/v1/deploy?uuid=secret-part')).toBe('https://deploy.example.com:8000')
+    expect(hookSite('')).toBe('')
+    expect(hookSite('not an address')).toBe('')
+  })
+})
+
+describe('the form for how this server updates', () => {
+  it('starts from the saved method, without the saved address or token', () => {
+    expect(methodDraft(hooked)).toEqual({ method: 'hook', url: '', token: '', removeToken: false })
+  })
+
+  it('sends nothing while nothing changes', () => {
+    expect(methodChange(methodDraft(info), info)).toBeNull()
+    expect(methodChange(methodDraft(hooked), hooked)).toBeNull()
+    // Removing a token that isn't there changes nothing either.
+    expect(methodChange({ ...methodDraft(info), method: 'manual', removeToken: true }, info)).toBeNull()
+  })
+
+  it('sends a new method, and a new address and token only for the deploy hook', () => {
+    expect(methodChange({ ...methodDraft(hooked), method: 'manual', url: 'https://x.example/', token: 't' }, hooked)).toEqual({
+      method: 'manual',
+    })
+    expect(methodChange({ ...methodDraft(info), method: 'hook', url: ' https://x.example/hook ', token: ' t ' }, info)).toEqual({
+      method: 'hook',
+      hook_url: 'https://x.example/hook',
+      hook_token: 't',
+    })
+  })
+
+  it('keeps the saved address and token when their fields stay empty, and removes the token only when asked', () => {
+    expect(methodChange({ ...methodDraft(hooked), removeToken: true }, hooked)).toEqual({ method: 'hook', hook_token: '' })
+    expect(methodChange({ ...methodDraft(hooked), token: 'new' }, hooked)).toEqual({ method: 'hook', hook_token: 'new' })
+  })
+
+  it('needs an address for the deploy hook unless one is saved', () => {
+    expect(validateMethodDraft({ ...methodDraft(info), method: 'hook' }, info)).toMatch(/Enter the address/)
+    expect(validateMethodDraft(methodDraft(hooked), hooked)).toBeNull()
+    expect(validateMethodDraft({ ...methodDraft(hooked), url: 'deploy.example.com' }, hooked)).toMatch(/full address/)
+    expect(validateMethodDraft({ ...methodDraft(info), url: 'garbage' }, info)).toBeNull()
   })
 })

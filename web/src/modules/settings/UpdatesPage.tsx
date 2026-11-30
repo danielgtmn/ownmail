@@ -1,6 +1,5 @@
 import { confirm } from '@ui-sdk/react/alert-dialog'
 import { Button } from '@ui-sdk/react/button'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
@@ -21,8 +20,17 @@ import {
   type UpdateMethod,
   type UpdateResult,
 } from '../../shared/updates/index.ts'
-import { ErrorState, FormDialog, LoadingState, Section, StatusBadge } from '../../shared/ui/index.ts'
-import { describeMethod, notesBlocks, resultBadge, validateHookUrl } from './updates.ts'
+import { ErrorState, LoadingState, Section, StatusBadge } from '../../shared/ui/index.ts'
+import {
+  describeMethod,
+  hookSite,
+  methodChange,
+  methodDraft,
+  notesBlocks,
+  resultBadge,
+  validateMethodDraft,
+  type MethodDraft,
+} from './updates.ts'
 
 const DOCS = 'https://github.com/danielgtmn/ownmail/blob/main/docs/Updates.md'
 
@@ -160,49 +168,43 @@ function VersionSection({ info }: { info: UpdateInfo }) {
   )
 }
 
-function MethodForm({ info, onDone }: { info: UpdateInfo; onDone: () => void }) {
+// Always open on the page. The saved address of the deploy hook is never filled in or shown in full, since some
+// platforms keep a secret in it; like the token, a new one replaces it and an empty field keeps it. The page
+// gives the form a new key whenever the saved method changes, so it starts again from it.
+function MethodForm({ info }: { info: UpdateInfo }) {
   const queryClient = useQueryClient()
-  const [method, setMethod] = useState<UpdateMethod>(info.method)
-  const [url, setUrl] = useState(info.hook_url)
-  const [token, setToken] = useState('')
-  const [removeToken, setRemoveToken] = useState(false)
+  const [draft, setDraft] = useState<MethodDraft>(() => methodDraft(info))
   const [error, setError] = useState<string | null>(null)
   const save = useMutation({ mutationFn: saveUpdateSettings })
+  const change = methodChange(draft, info)
+  const site = hookSite(info.hook_url)
+
+  function update(next: Partial<MethodDraft>) {
+    setDraft((current) => ({ ...current, ...next }))
+    setError(null)
+  }
 
   async function submit() {
-    const address = url.trim()
-    if (method === 'hook') {
-      const problem = validateHookUrl(address)
-      if (problem) {
-        setError(problem)
-        return
-      }
+    const problem = validateMethodDraft(draft, info)
+    if (problem) {
+      setError(problem)
+      return
     }
+    if (!change) return
     try {
-      const next = await save.mutateAsync({
-        method,
-        ...(method === 'hook' || address !== info.hook_url ? { hook_url: address } : {}),
-        ...(token.trim() ? { hook_token: token.trim() } : removeToken ? { hook_token: '' } : {}),
-      })
+      const next = await save.mutateAsync(change)
       queryClient.setQueryData(updatesKey, next)
       toast.success('Saved how this server updates.')
-      onDone()
     } catch (caught) {
       setError(errorMessage(caught))
     }
   }
 
   return (
-    <form className="form" onSubmit={(event: FormEvent) => event.preventDefault()} noValidate>
+    <form className="form method-form" onSubmit={(event: FormEvent) => event.preventDefault()} noValidate>
       <Field>
-        <FieldLabel>How this server updates</FieldLabel>
-        <RadioGroup
-          value={method}
-          onValueChange={(value) => {
-            if (value) setMethod(value as UpdateMethod)
-            setError(null)
-          }}
-        >
+        <FieldLabel className="visually-hidden">How this server updates</FieldLabel>
+        <RadioGroup value={draft.method} onValueChange={(value) => value && update({ method: value as UpdateMethod })}>
           {info.methods.map((m) => (
             <Field key={m}>
               <Radio value={m}>
@@ -211,29 +213,40 @@ function MethodForm({ info, onDone }: { info: UpdateInfo; onDone: () => void }) 
               <div className="choice-text">
                 <FieldLabel>{METHOD_LABEL[m]}</FieldLabel>
                 <FieldDescription>{describeMethod(m)}</FieldDescription>
+                {m === 'container' ? (
+                  <FieldDescription>
+                    <StatusBadge tone={info.updater_running ? 'positive' : 'warning'}>
+                      {info.updater_running ? 'Running' : 'Not running'}
+                    </StatusBadge>{' '}
+                    The update container can control Docker on this server: whoever takes it over could take over the
+                    server. Remove it from the compose file to update by hand instead.
+                  </FieldDescription>
+                ) : null}
               </div>
             </Field>
           ))}
         </RadioGroup>
       </Field>
-      {method === 'hook' ? (
-        <>
+      {draft.method === 'hook' ? (
+        <div className="method-hook">
           <Field invalid={error ? true : undefined}>
             <FieldLabel>Address of the deploy hook</FieldLabel>
             <Input
-              value={url}
-              placeholder="https://coolify.example.com/api/v1/deploy?uuid=…"
+              value={draft.url}
+              placeholder={site ? 'Saved; enter a new one to replace it' : 'https://coolify.example.com/api/v1/deploy?uuid=…'}
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
-              onValueChange={(value) => {
-                setUrl(value)
-                setError(null)
-              }}
+              onValueChange={(value) => update({ url: value })}
             />
+            {site ? (
+              <FieldDescription>
+                The saved address goes to <code>{site}</code>.
+              </FieldDescription>
+            ) : null}
             <FieldDescription>
               OwnMail calls this address to have your hosting platform download the newest version and restart. On Coolify,
-              it's the deploy webhook of the resource.
+              it's the deploy webhook of the resource. Only where it goes is shown again, since it can hold a secret.
             </FieldDescription>
             {error ? <FieldError match>{error}</FieldError> : null}
           </Field>
@@ -241,19 +254,16 @@ function MethodForm({ info, onDone }: { info: UpdateInfo; onDone: () => void }) 
             <FieldLabel>Token</FieldLabel>
             <Input
               type="password"
-              value={token}
+              value={draft.token}
               placeholder={info.hook_token ? 'Saved; enter a new one to replace it' : 'Optional'}
               autoComplete="off"
-              onValueChange={(value) => {
-                setToken(value)
-                setRemoveToken(false)
-              }}
+              onValueChange={(value) => update({ token: value, removeToken: false })}
             />
             <FieldDescription>Sent along so the platform knows the call is allowed. It is kept secret and never shown again.</FieldDescription>
           </Field>
-          {info.hook_token && !token ? (
+          {info.hook_token && !draft.token ? (
             <Field className="setting-switch">
-              <Switch checked={removeToken} onCheckedChange={(next) => setRemoveToken(next === true)}>
+              <Switch checked={draft.removeToken} onCheckedChange={(next) => update({ removeToken: next === true })}>
                 <SwitchThumb />
               </Switch>
               <div className="choice-text">
@@ -261,15 +271,24 @@ function MethodForm({ info, onDone }: { info: UpdateInfo; onDone: () => void }) 
               </div>
             </Field>
           ) : null}
-        </>
+        </div>
       ) : error ? (
         <p className="form-error" role="alert">
           {error}
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose>Cancel</DialogClose>
-        <Button type="submit" data-variant="solid" pendingAnnouncement="Saving" onClick={submit}>
+        {change ? (
+          <Button
+            onClick={() => {
+              setDraft(methodDraft(info))
+              setError(null)
+            }}
+          >
+            Undo changes
+          </Button>
+        ) : null}
+        <Button type="submit" data-variant="solid" disabled={!change} pendingAnnouncement="Saving" onClick={submit}>
           Save
         </Button>
       </div>
@@ -278,46 +297,19 @@ function MethodForm({ info, onDone }: { info: UpdateInfo; onDone: () => void }) 
 }
 
 function MethodSection({ info }: { info: UpdateInfo }) {
-  const [open, setOpen] = useState(false)
+  const site = hookSite(info.hook_url)
   return (
     <Section title="How this server updates" description="What happens when you choose Update now.">
-      <ul className="mail-settings" aria-label="How this server updates">
-        <li className="mail-setting">
-          <div className="mail-setting-main">
-            <h3>{METHOD_LABEL[info.method]}</h3>
-            <p>{describeMethod(info.method)}</p>
-            {info.method === 'container' ? (
-              <>
-                <p>
-                  <StatusBadge tone={info.updater_running ? 'positive' : 'warning'}>
-                    {info.updater_running ? 'Running' : 'Not running'}
-                  </StatusBadge>
-                </p>
-                <p className="muted">
-                  The update container can control Docker on this server: whoever takes it over could take over the
-                  server. Remove it from the compose file to update by hand instead.
-                </p>
-              </>
-            ) : null}
-            {info.method === 'hook' ? (
-              <p className="muted">
-                <code>{info.hook_url}</code> · {info.hook_token ? 'with a saved token' : 'without a token'}
-              </p>
-            ) : null}
-          </div>
-          <Button onClick={() => setOpen(true)}>
-            Change<span className="visually-hidden"> how this server updates</span>
-          </Button>
-          <FormDialog
-            open={open}
-            onOpenChange={setOpen}
-            title="How this server updates"
-            description="Choose what happens when you choose Update now."
-          >
-            <MethodForm info={info} onDone={() => setOpen(false)} />
-          </FormDialog>
-        </li>
-      </ul>
+      <p className="method-current">
+        Now: <strong>{METHOD_LABEL[info.method]}</strong>
+        {info.method === 'hook' ? (
+          <span className="muted">
+            {' '}
+            · calls <code>{site}</code> {info.hook_token ? 'with a saved token' : 'without a token'}
+          </span>
+        ) : null}
+      </p>
+      <MethodForm key={`${info.method} ${info.hook_url} ${info.hook_token}`} info={info} />
       {info.method === 'manual' && !info.available ? <ManualSteps /> : null}
     </Section>
   )

@@ -4,7 +4,7 @@ title: Updates
 description: The check for new releases every 6 hours, the notice and Settings page, and the three ways a click updates (the update container, a deploy hook, by hand).
 resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/updates.go
 tags: [updates, docker, releases, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:30:00Z }
 sources:
   - id: issue-28
     resource: https://github.com/danielgtmn/ownmail/issues/28
@@ -48,7 +48,7 @@ password session (`needSession`), never an access token.[^docs-updates]
 | Way | How |
 |-----|-----|
 | `container` (default with `-updates-dir`) | OwnMail writes `request.json` `{"version":"X.Y.Z"}` into a volume shared only with `ownmail updater`; the updater writes `status.json` and a heartbeat `updater.json` |
-| `hook` | `POST` to a URL with an optional bearer token (sealed, purpose `ownmail update hook token`); for Coolify's deploy webhook, which pulls the moving tag again. The address can carry a secret on some platforms: access tokens and the activity log get only its scheme and host |
+| `hook` | `POST` to a URL with an optional bearer token (sealed, purpose `ownmail update hook token`); for Coolify's deploy webhook, which pulls the moving tag again. The address can carry a secret on some platforms: access tokens and the activity log get only its scheme and host, and the web interface shows only that too |
 | `manual` | notice and instructions |
 
 [^updates-go]

@@ -1,4 +1,4 @@
-import type { UpdateMethod, UpdateResult } from '../../shared/updates/index.ts'
+import type { UpdateInfo, UpdateMethod, UpdateResult, UpdateSettingsChange } from '../../shared/updates/index.ts'
 
 const METHOD_TEXT: Record<UpdateMethod, string> = {
   container:
@@ -36,6 +36,46 @@ export function validateHookUrl(value: string): string | null {
   if (url.username || url.password) return 'Leave the user name and password out; put a token in its own field.'
   if (url.hash) return 'Leave out the part after #.'
   return null
+}
+
+/** Where a deploy hook's address goes: its scheme and host, without the path and query where some platforms
+ * keep a secret. */
+export function hookSite(value: string): string {
+  try {
+    const url = new URL(value)
+    return url.host ? `${url.protocol}//${url.host}` : ''
+  } catch {
+    return ''
+  }
+}
+
+// The inline form for how this server updates. The saved address and token are never filled in: a new one
+// replaces them, an empty field keeps them.
+export type MethodDraft = { method: UpdateMethod; url: string; token: string; removeToken: boolean }
+
+export function methodDraft(info: UpdateInfo): MethodDraft {
+  return { method: info.method, url: '', token: '', removeToken: false }
+}
+
+/** What saving the draft sends; null when nothing would change. */
+export function methodChange(draft: MethodDraft, info: UpdateInfo): UpdateSettingsChange | null {
+  const change: UpdateSettingsChange = { method: draft.method }
+  if (draft.method === 'hook') {
+    const url = draft.url.trim()
+    const token = draft.token.trim()
+    if (url) change.hook_url = url
+    if (token) change.hook_token = token
+    else if (draft.removeToken && info.hook_token) change.hook_token = ''
+  }
+  return draft.method === info.method && Object.keys(change).length === 1 ? null : change
+}
+
+/** A problem with the draft, shown at the address field, or null. */
+export function validateMethodDraft(draft: MethodDraft, info: UpdateInfo): string | null {
+  if (draft.method !== 'hook') return null
+  const url = draft.url.trim()
+  if (!url && info.hook_url) return null
+  return validateHookUrl(url)
 }
 
 export type NotesBlock = { kind: 'heading'; text: string } | { kind: 'items'; items: string[] } | { kind: 'text'; text: string }
