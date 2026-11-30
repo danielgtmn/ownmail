@@ -18,7 +18,32 @@ provider; you add them there yourself.
 
 ## Running
 
-One binary, one process:
+One binary, one process, three ways to run it:
+
+- **Coolify:** [`docker-compose.yml`](docker-compose.yml), step by step in
+  [docs/Coolify.md](docs/Coolify.md) (ports, reverse DNS, certificates, the
+  setup code).
+- **Docker:** the image `ghcr.io/danielgtmn/ownmail` (`edge` from `main`,
+  `X.Y.Z`/`X.Y`/`latest` from releases; `linux/amd64` and `linux/arm64`):
+
+  ```sh
+  docker run -d --name ownmail -v ownmail-data:/data \
+    -e OWNMAIL_HOSTNAME=mail.example.com -e OWNMAIL_ACME_EMAIL=you@example.com \
+    -p 25:25 -p 465:465 -p 587:587 -p 993:993 -p 4190:4190 -p 127.0.0.1:8080:8080 \
+    ghcr.io/danielgtmn/ownmail:edge
+  docker logs ownmail 2>&1 | grep setup_code
+  ```
+
+  It runs as user 10001 with its data in the volume `/data`, binds the
+  mail ports through a file capability on the binary, and has a health
+  check on port 8080. Build it yourself with `docker build -t ownmail .`;
+  the web interface is built in when `web/` exists.
+- **A server with systemd:** [`deploy/ownmail.service`](deploy/ownmail.service)
+  (install steps in the file), data in `/var/lib/ownmail`, settings in
+  `/etc/ownmail/ownmail.env`, web interface on `127.0.0.1:8080` for a
+  reverse proxy.
+
+From source:
 
 ```sh
 go build -o ownmail ./cmd/ownmail
@@ -34,7 +59,7 @@ that terminates HTTPS for the mail server's name):
 | `/api/...` | the administration API |
 | `/account/api/`, `/dav/`, `/.well-known/caldav`, `/.well-known/carddav` | the mailbox's own account, calendars and contacts |
 | `/mcp`, `/oauth/...`, `/.well-known/oauth-...` | access for AI programs per mailbox |
-| `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`) |
+| `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`; the reverse proxy must pass port 80's challenges for the mail server's name on, which Coolify's Traefik does not, see [docs/Coolify.md](docs/Coolify.md#certificates)) |
 | `/mail/config-v1.1.xml`, `/autodiscover/autodiscover.xml` | settings for mail programs |
 | `/` | the web interface (with the `webui` build tag; a short note otherwise) |
 
