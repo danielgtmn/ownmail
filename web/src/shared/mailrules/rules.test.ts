@@ -96,6 +96,11 @@ describe('forwarding', () => {
   it('needs a whole address when it is on', () => {
     expect(forwardingError({ enabled: true, to: '', keepCopy: false })).toBeTruthy()
     expect(forwardingError({ enabled: true, to: 'anna', keepCopy: false })).toBeTruthy()
+    // Text typed but not yet added as an address stops saving, even with forwarding off.
+    expect(forwardingError({ enabled: false, to: '', keepCopy: false, pending: 'ann' })).toBe(
+      'Add the address you started typing, or remove it.',
+    )
+    expect(forwardingError({ enabled: true, to: 'anna@example.com', keepCopy: false, pending: '  ' })).toBeNull()
     expect(forwardingError({ enabled: true, to: 'anna@example.com', keepCopy: false })).toBeNull()
     expect(forwardingError({ enabled: false, to: '', keepCopy: false })).toBeNull()
   })

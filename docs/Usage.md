@@ -858,6 +858,16 @@ tab) delivers to one or more mailboxes of this server or to outside
 addresses, at most 50. **All other addresses** catches mail to every
 address of the domain that has no mailbox or forwarding of its own.
 
+Where the web interface asks where mail goes (**Deliver to** of a
+forwarding address, **Forward to** of a mailbox or a filter), typing
+suggests matching addresses: for administrators every mailbox and
+forwarding address of the server, for the people with a mailbox the
+mailboxes of their organisation. Pick one, or type any other address and
+press Enter or a comma; each address shows as a chip, and Backspace in the
+empty field removes the last one. Pasted lists separated by spaces, commas
+or semicolons are split into addresses. A mailbox and a filter forward to
+one address, so a new one replaces the old.
+
 Mail forwarded to an outside address keeps its original sender in the
 message, but the server uses a rewritten return address so that the
 receiving server still accepts it; bounces come back and reach the original

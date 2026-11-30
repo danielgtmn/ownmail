@@ -1,4 +1,5 @@
 import { addressList } from '../../shared/sharing/rights.ts'
+import { uniqueSuggestions, type AddressSuggestion } from '../../shared/ui/addressPicker.ts'
 import type {
   MailAlias,
   MailboxForwarding,
@@ -115,17 +116,27 @@ export function validateLocalPart(value: string): string | null {
 
 const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function parseTargets(text: string): { targets: string[]; error: string | null } {
-  const targets: string[] = []
-  for (const part of text.split(/[\s,;]+/)) {
-    const value = part.trim().toLowerCase()
-    if (!value) continue
-    if (!ADDRESS.test(value)) return { targets, error: `${part.trim()} is not an e-mail address.` }
-    if (!targets.includes(value)) targets.push(value)
-  }
-  if (targets.length === 0) return { targets, error: 'Enter at least one address to deliver to.' }
-  if (targets.length > 50) return { targets, error: 'Enter at most 50 addresses.' }
-  return { targets, error: null }
+export const TARGETS_MAX = 50
+
+export const PENDING_ADDRESS = 'Add the address you started typing, or remove it.'
+
+// What's wrong with the addresses a forwarding delivers to, or null.
+export function checkTargets(targets: readonly string[]): string | null {
+  if (targets.length === 0) return 'Add at least one address to deliver to.'
+  if (targets.length > TARGETS_MAX) return `Add at most ${TARGETS_MAX} addresses.`
+  return null
+}
+
+// The addresses offered while typing where mail goes: every mailbox and every forwarding address (not the
+// ones that catch all other addresses of a domain).
+export function addressSuggestions(
+  mailboxes: readonly Pick<Mailbox, 'address'>[],
+  aliases: readonly Pick<MailAlias, 'address' | 'catch_all'>[],
+): AddressSuggestion[] {
+  return uniqueSuggestions([
+    ...mailboxes.map((mailbox) => ({ address: mailbox.address, hint: 'Mailbox' })),
+    ...aliases.filter((alias) => !alias.catch_all).map((alias) => ({ address: alias.address, hint: 'Forwarding' })),
+  ])
 }
 
 // ---- rooms and equipment ----

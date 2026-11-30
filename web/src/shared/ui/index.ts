@@ -1,5 +1,7 @@
 import './ui.css'
 
+export { AddressPicker } from './AddressPicker.tsx'
+export { uniqueSuggestions, type AddressSuggestion } from './addressPicker.ts'
 export { EmptyState } from './EmptyState.tsx'
 export { ErrorState } from './ErrorState.tsx'
 export {

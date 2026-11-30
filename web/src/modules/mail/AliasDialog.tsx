@@ -4,12 +4,12 @@ import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input, InputGroup } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
-import { Textarea } from '@ui-sdk/react/textarea'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
-import { FormDialog } from '../../shared/ui/index.ts'
-import { parseTargets, SENDER_POLICIES, validateLocalPart } from './rules.ts'
+import { AddressPicker, FormDialog } from '../../shared/ui/index.ts'
+import { checkTargets, PENDING_ADDRESS, SENDER_POLICIES, TARGETS_MAX, validateLocalPart } from './rules.ts'
 import type { AliasOptions, MailAlias, SenderPolicy } from './types.ts'
+import { useAddressSuggestions } from './useAddressSuggestions.ts'
 
 type Errors = { local?: string; targets?: string; form?: string }
 type Scope = 'one' | 'all'
@@ -27,7 +27,9 @@ function AliasForm({
 }) {
   const [scope, setScope] = useState<Scope>(existing?.catch_all ? 'all' : 'one')
   const [local, setLocal] = useState(existing && !existing.catch_all ? existing.local_part : '')
-  const [targetsText, setTargetsText] = useState(existing ? existing.targets.join('\n') : '')
+  const [targets, setTargets] = useState<string[]>(existing ? existing.targets : [])
+  const [pendingText, setPendingText] = useState('')
+  const suggestions = useAddressSuggestions()
   const [policy, setPolicy] = useState<SenderPolicy>(existing?.sender_policy ?? 'anyone')
   const [hidden, setHidden] = useState(existing?.hide_from_directory ?? false)
   const [errors, setErrors] = useState<Errors>({})
@@ -41,8 +43,8 @@ function AliasForm({
       const problem = validateLocalPart(local)
       if (problem) found.local = problem
     }
-    const { targets, error } = parseTargets(targetsText)
-    if (error) found.targets = error
+    const problem = pendingText.trim() ? PENDING_ADDRESS : checkTargets(targets)
+    if (problem) found.targets = problem
     if (found.local || found.targets) {
       setErrors(found)
       return
@@ -111,23 +113,22 @@ function AliasForm({
           {errors.local ? <FieldError match>{errors.local}</FieldError> : null}
         </Field>
       ) : null}
-      <Field name="targets" invalid={errors.targets ? true : undefined}>
-        <FieldLabel>Deliver to</FieldLabel>
-        <Textarea
-          value={targetsText}
-          rows={3}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder={`info@${domain}`}
-          onValueChange={(value) => {
-            setTargetsText(value)
-            setErrors((current) => ({ ...current, targets: undefined, form: undefined }))
-          }}
-        />
-        <FieldDescription>One address per line: mailboxes here or addresses anywhere else. Up to 50.</FieldDescription>
-        {errors.targets ? <FieldError match>{errors.targets}</FieldError> : null}
-      </Field>
+      <AddressPicker
+        label="Deliver to"
+        name="targets"
+        value={targets}
+        onChange={(next) => {
+          setTargets(next)
+          setErrors((current) => ({ ...current, targets: undefined, form: undefined }))
+        }}
+        onTextChange={setPendingText}
+        suggestions={suggestions}
+        exclude={existing && !existing.catch_all ? [existing.address] : local.trim() ? [`${local.trim().toLowerCase()}@${domain}`] : []}
+        max={TARGETS_MAX}
+        placeholder={`Search or type an address, like info@${domain}`}
+        description={`Mailboxes here or addresses anywhere else. Up to ${TARGETS_MAX}.`}
+        error={errors.targets}
+      />
       {scope === 'one' ? (
         <>
           <Field>

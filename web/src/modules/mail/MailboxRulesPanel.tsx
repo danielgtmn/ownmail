@@ -33,6 +33,7 @@ import {
 import { mailKeys } from './queries.ts'
 import { forwardingStatus, outOfOfficeStatus } from './rules.ts'
 import type { Mailbox, MailboxRules } from './types.ts'
+import { useAddressSuggestions } from './useAddressSuggestions.ts'
 
 function FormError({ message }: { message?: string | null }) {
   return message ? (
@@ -160,6 +161,7 @@ function ForwardingForm({
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const suggestions = useAddressSuggestions()
   const saveForwarding = useMutation({
     mutationFn: ({ id, body, replace }: { id: string; body: ForwardingRequest; replace: boolean }) =>
       setMailboxForwarding(id, body, replace),
@@ -210,6 +212,8 @@ function ForwardingForm({
           draft={draft}
           error={error}
           switchLabel="Forward its mail"
+          suggestions={suggestions}
+          exclude={[mailbox.address]}
           onChange={(change) => {
             setDraft((current) => ({ ...current, ...change }))
             setError(null)

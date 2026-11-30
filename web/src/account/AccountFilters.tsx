@@ -41,6 +41,7 @@ import {
 } from './api.ts'
 import { filtersKey } from './queries.ts'
 import { FilterRuleDialog } from './FilterRuleDialog.tsx'
+import { usePeopleSuggestions } from './usePeopleSuggestions.ts'
 import {
   describeRule,
   keyRules,
@@ -166,6 +167,7 @@ export function ForwardingSection({ data, locked, save }: { data: Filters; locke
   })
   const setBy = setByText(saved.set_by, saved.set_at, formatDateTime)
   const off = !data.may_forward
+  const suggestions = usePeopleSuggestions()
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -217,6 +219,8 @@ export function ForwardingSection({ data, locked, save }: { data: Filters; locke
             draft={draft}
             error={error}
             switchLabel={data.mailbox ? 'Forward its mail' : 'Forward my mail'}
+            suggestions={suggestions}
+            exclude={data.mailbox ? [data.mailbox] : []}
             onChange={(change) => {
               setDraft((current) => ({ ...current, ...change }))
               setError(null)

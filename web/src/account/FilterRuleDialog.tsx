@@ -6,8 +6,9 @@ import { Input } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { FormDialog } from '../shared/ui/index.ts'
+import { AddressPicker, FormDialog } from '../shared/ui/index.ts'
 import type { FilterField, FilterOp, FilterRule } from './api.ts'
+import { usePeopleSuggestions } from './usePeopleSuggestions.ts'
 import {
   addCondition,
   CONDITIONS_MAX,
@@ -136,6 +137,7 @@ function RuleForm({
   const [draft, setDraft] = useState<RuleDraft>(() => (rule ? ruleDraft(rule, folders) : newRuleDraft(folders)))
   const [errors, setErrors] = useState<RuleErrors>({})
   const targets = moveTargets(folders, rule?.folder)
+  const suggestions = usePeopleSuggestions()
 
   function change(next: Partial<RuleDraft>) {
     setDraft((current) => ({ ...current, ...next }))
@@ -251,19 +253,19 @@ function RuleForm({
           onCheckedChange={(forward) => change({ forward })}
         />
         {draft.forward ? (
-          <Field className="filter-indent" invalid={errors.forwardTo ? true : undefined}>
-            <FieldLabel>Forward to</FieldLabel>
-            <Input
-              type="email"
-              value={draft.forwardTo}
-              placeholder="anna@example.com"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              onValueChange={(forwardTo) => change({ forwardTo })}
+          <div className="filter-indent">
+            <AddressPicker
+              label="Forward to"
+              name="forward_to"
+              value={draft.forwardTo ? [draft.forwardTo] : []}
+              onChange={(next) => change({ forwardTo: next[0] ?? '' })}
+              onTextChange={(forwardPending) => change({ forwardPending })}
+              suggestions={suggestions}
+              max={1}
+              placeholder="Search or type an address, like anna@example.com"
+              error={errors.forwardTo}
             />
-            {errors.forwardTo ? <FieldError match>{errors.forwardTo}</FieldError> : null}
-          </Field>
+          </div>
         ) : null}
         <CheckChoice
           label="Delete"
