@@ -1,7 +1,9 @@
 # OwnMail on Coolify
 
-OwnMail runs on [Coolify](https://coolify.io) as one Docker Compose
-resource built from [`docker-compose.yml`](../docker-compose.yml):
+Coolify is one way to run OwnMail; without it, see [Docker.md](Docker.md)
+or [systemd.md](systemd.md). On [Coolify](https://coolify.io) OwnMail runs
+as one Docker Compose resource built from
+[`deploy/coolify/docker-compose.yml`](../deploy/coolify/docker-compose.yml):
 
 - **`ownmail`**: the mail server. Its mail ports (25, 465, 587, 993, 4190)
   are published directly on the server; its web interface and API (port
@@ -86,8 +88,10 @@ the domain).
 
 ## Deploy
 
-1. In Coolify: **New Resource**, then **Docker Compose** (from this
-   repository, or **Empty** and paste [`docker-compose.yml`](../docker-compose.yml)).
+1. In Coolify: **New Resource**, then **Docker Compose** from this
+   repository with the compose file location
+   `/deploy/coolify/docker-compose.yml`, or **Empty** and paste
+   [`deploy/coolify/docker-compose.yml`](../deploy/coolify/docker-compose.yml).
 2. **Environment Variables**:
 
    | Variable | |
@@ -116,9 +120,10 @@ level=WARN msg="OwnMail is not set up yet: …" setup_code=ABCD-EFGH-…
 ```
 
 (or on the server: `docker logs <ownmail container> 2>&1 | grep setup_code`).
-Open `https://mail.example.com` and enter it with your e-mail address and
-a password to create the first admin; without the web interface built in,
-use the API:
+Open `https://mail.example.com/admin` and enter it with your e-mail
+address and a password to create the first admin (until the
+administration moves to `/admin`, it is at `https://mail.example.com/`);
+without the web interface built in, use the API:
 
 ```sh
 curl -c jar -X POST https://mail.example.com/api/setup \
@@ -163,7 +168,7 @@ name and that ends last; one that only lists it as an additional name
 (SAN) is used only when there is none. Wildcard certificates
 (`*.example.com`) are not used. When nothing usable is there, it logs why
 and leaves the files as they are, so a broken entry never replaces a good
-certificate. `deploy/traefik-certs_test.sh` tests this against the image
+certificate. `deploy/coolify/traefik-certs_test.sh` tests this against the image
 with broken and good stores.
 
 The `certs` service runs as root because Traefik's store is readable only
@@ -239,9 +244,8 @@ Every flag of `ownmail serve` can be set as `OWNMAIL_<FLAG>` (see the
 - **Health check.** The image's health check asks
   `http://127.0.0.1:8080/api/setup`; the mail service runs in the same
   process and stops it when it fails.
-- **Without Coolify.** The same compose file works with plain
-  `docker compose` behind any reverse proxy that serves HTTPS for the mail
-  server's name and forwards to port 8080 (publish it, or put the proxy on
-  the same network). With a proxy that passes ACME challenges it is not
-  solving itself on to OwnMail (Caddy does), `OWNMAIL_TLS=acme` is the
-  simpler choice; then drop the `certs` service.
+- **Without Coolify.** Use the [`docker-compose.yml`](../docker-compose.yml)
+  at the root of the repository ([Docker.md](Docker.md)): it brings Caddy
+  as the reverse proxy, which passes OwnMail's certificate challenges on,
+  so OwnMail gets its own certificate (`OWNMAIL_TLS=acme`) and needs no
+  `certs` helper.
