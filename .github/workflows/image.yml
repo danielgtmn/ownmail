@@ -1,15 +1,18 @@
 name: image
 
-# The container image ghcr.io/danielgtmn/ownmail: `edge` from main,
-# `X.Y.Z`, `X.Y` and `latest` from version tags vX.Y.Z (no `latest` and
-# no `X.Y` for pre-releases like v1.0.0-rc.1). Pull requests that touch the
-# image only build it, for one platform, without pushing, and test the
-# certificate helper in it.
+# The container image ghcr.io/danielgtmn/ownmail, for linux/amd64 and
+# linux/arm64:
+#   edge                    every push to main (the binary says
+#                           "edge-<commit>": a development build)
+#   X.Y.Z, X.Y, X, latest   a release, built when release.yml calls this
+#                           workflow with the version (the binary says X.Y.Z).
+#                           A pre-release (1.0.0-rc.1) gets only its own tag.
+# Pull requests that touch the image only build it, for one platform,
+# without pushing, and test the certificate helper in it.
 
 on:
   push:
     branches: [main]
-    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
   pull_request:
     paths:
       - Dockerfile
@@ -19,12 +22,22 @@ on:
       - go.sum
       - web/package*.json
       - .github/workflows/image.yml
+  workflow_call:
+    inputs:
+      version:
+        description: "The release version X.Y.Z (without v)."
+        type: string
+        required: true
+    outputs:
+      digest:
+        description: "Digest of the pushed multi-arch image (sha256:...)."
+        value: ${{ jobs.image.outputs.digest }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: image-${{ github.ref }}
+  group: image-${{ inputs.version || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -34,12 +47,50 @@ jobs:
     permissions:
       contents: read
       packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
     env:
-      PUSH: ${{ github.event_name == 'push' }}
+      PUSH: ${{ github.event_name == 'push' || inputs.version != '' }}
+      RELEASE: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Tags and the version baked into the binary. Not metadata-action's
+      # semver patterns: they leave out the major tag for 0.x versions,
+      # which the moving tag of a 0.x release needs.
+      - id: tags
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          image=ghcr.io/danielgtmn/ownmail
+          tags=()
+          if [ -n "$RELEASE" ]; then
+            [[ $RELEASE =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]] ||
+              { echo "::error::Release version '$RELEASE' is not X.Y.Z."; exit 1; }
+            version=$RELEASE
+            tags+=("$image:$RELEASE")
+            if [ -z "${BASH_REMATCH[4]}" ]; then
+              tags+=("$image:${BASH_REMATCH[1]}.${BASH_REMATCH[2]}" "$image:${BASH_REMATCH[1]}" "$image:latest")
+            fi
+          elif [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
+            version=edge-$SHA
+            tags+=("$image:edge")
+          else
+            version=edge-$SHA
+            tags+=("$image:pr-${GITHUB_REF_NAME%%/*}")
+          fi
+          printf '%s\n' "${tags[@]}"
+          {
+            echo "version=$version"
+            echo "first=${tags[0]}"
+            echo "tags<<EOF"
+            printf '%s\n' "${tags[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
       # Only the last stage runs on the target platform (apk, setcap); the
       # binary and the web app are cross-built.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -55,26 +106,33 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/danielgtmn/ownmail
-          flavor: latest=false
-          tags: |
-            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' }}
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
-            type=ref,event=pr
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+          # Only for the labels (org.opencontainers.image.version); the tags
+          # come from the step above.
+          tags: type=raw,value=${{ steps.tags.outputs.version }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: ${{ env.PUSH == 'true' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: ${{ env.PUSH == 'true' }}
           load: ${{ env.PUSH != 'true' }}
-          tags: ${{ steps.meta.outputs.tags }}
+          tags: ${{ steps.tags.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            VERSION=${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('edge-{0}', github.sha) }}
+            VERSION=${{ steps.tags.outputs.version }}
             REVISION=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      # The binary says the version it was built as.
+      - if: env.PUSH != 'true'
+        env:
+          IMAGE: ${{ steps.tags.outputs.first }}
+          WANT: ${{ steps.tags.outputs.version }}
+        run: |
+          got=$(docker run --rm "$IMAGE" version)
+          [ "$got" = "ownmail $WANT" ] || { echo "::error::ownmail version says '$got', want 'ownmail $WANT'"; exit 1; }
       # The Coolify certificate helper against broken and good stores.
       - if: env.PUSH != 'true'
-        run: deploy/coolify/traefik-certs_test.sh "ghcr.io/danielgtmn/ownmail:${DOCKER_METADATA_OUTPUT_VERSION}"
+        env:
+          IMAGE: ${{ steps.tags.outputs.first }}
+        run: deploy/coolify/traefik-certs_test.sh "$IMAGE"

@@ -181,6 +181,7 @@ func runServe(args []string) error {
 		ACMEDirectory: f.acmeDirectory,
 		ServerIPs:     serverIPs,
 		DataDir:       data,
+		Version:       version,
 	})
 	if err != nil {
 		stop()

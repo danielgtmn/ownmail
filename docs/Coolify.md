@@ -24,9 +24,9 @@ a small helper that copies the certificate Traefik holds for the mail
 server's name into a volume, so the mail ports use the same certificate
 as the web interface. With Caddy it is `ownmail` alone.
 
-The image is `ghcr.io/danielgtmn/ownmail`: `edge` follows `main`, `X.Y.Z`,
-`X.Y` and `latest` are releases. It runs for `linux/amd64` and
-`linux/arm64`.
+The image is `ghcr.io/danielgtmn/ownmail`: `X.Y.Z`, `X.Y`, `X` and
+`latest` are releases, `edge` follows `main` (see
+[Releases.md](Releases.md)). It runs for `linux/amd64` and `linux/arm64`.
 
 ## Before you start
 

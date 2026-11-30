@@ -10,6 +10,14 @@ import (
 func (s *Server) settingsRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("PUT /api/settings", s.putSettings)
+	mux.HandleFunc("GET /api/status", s.status)
+}
+
+// status: the version of this OwnMail (signed in only: the exact version
+// is of no use to visitors and of some use to attackers).
+func (s *Server) status(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.Status(r.Context(), actorOf(r))
+	answer(w, http.StatusOK, v, err)
 }
 
 func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {

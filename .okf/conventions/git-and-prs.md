@@ -3,7 +3,7 @@ type: Convention
 title: Git and pull requests
 description: Conventional Commits, merge commits into protected main, pinned actions, and the public-repository rules.
 tags: [git, process, ci]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
@@ -15,6 +15,12 @@ sources:
   - id: image-yml
     resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/image.yml
     title: .github/workflows/image.yml
+  - id: commits-yml
+    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/commits.yml
+    title: .github/workflows/commits.yml
+  - id: release-yml
+    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/release.yml
+    title: .github/workflows/release.yml
 ---
 
 # Commits and merging
@@ -30,8 +36,11 @@ sources:
 
 `ci.yml` runs `go` (gofmt, vet, `go test -race`), `web` (lint, test, build,
 then a Go build with `-tags webui`) and `okf` (the bundle validator with
-`--strict`). `image.yml` builds the image for pull requests that touch it
-and pushes it from `main` and version tags.[^ci-yml] [^image-yml]
+`--strict`). `commits.yml` checks the pull request title and every commit
+against `scripts/commit-type.sh` (release versions are computed from
+them). `image.yml` builds the image for pull requests that touch it,
+pushes `edge` from `main` and is called by `release.yml` for a
+release.[^ci-yml] [^commits-yml] [^image-yml]
 
 # Dependencies and actions
 
@@ -40,9 +49,14 @@ Actions are pinned to commit SHAs with a version comment.[^agents]
 
 # Releases
 
-Version tags `vX.Y.Z` publish `X.Y.Z`, `X.Y` and `latest` images
-(pre-releases only their own tag); `main` publishes `edge`.[^image-yml]
+Releases are made by hand with the `release` workflow on `main`
+(`dry-run` first); it computes the version from the commits, pushes the
+images `X.Y.Z`, `X.Y`, `X` and `latest`, then the tag `vX.Y.Z` and the
+GitHub release. `main` publishes `edge`. Agents never push `v*` tags or
+publish releases; see [Releases by hand](/decisions/releases-by-hand.md).[^release-yml] [^image-yml]
 
 [^agents]: AGENTS.md, Git
 [^ci-yml]: .github/workflows/ci.yml
 [^image-yml]: .github/workflows/image.yml
+[^commits-yml]: .github/workflows/commits.yml
+[^release-yml]: .github/workflows/release.yml
