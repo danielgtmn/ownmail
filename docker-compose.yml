@@ -1,0 +1,149 @@
+# OwnMail on any server with Docker. See docs/Docker.md.
+#
+#   OWNMAIL_HOSTNAME=mail.example.com OWNMAIL_ACME_EMAIL=you@example.com \
+#     docker compose up -d
+#   docker compose logs ownmail | grep setup_code
+#
+# (or put both variables into a .env file next to this one). Then open
+# https://<OWNMAIL_HOSTNAME>/admin and create the first admin with the code
+# (until the administration moves to /admin, it is at /).
+#
+# Two containers:
+#   ownmail  the mail server; mail ports 25, 465, 587, 993 and 4190 are
+#            published directly, the web interface (8080, plain HTTP) only
+#            on the network below.
+#   caddy    serves the web interface over HTTPS on 443 for the mail
+#            server's name (certificate from Let's Encrypt) and redirects
+#            port 80 to it, except /.well-known/acme-challenge/: Caddy
+#            answers only the challenges it started itself and passes every
+#            other one on to OwnMail, which gets its own certificate for the
+#            mail ports the same way (OWNMAIL_TLS=acme).
+#
+# Testing on your own computer without a public name:
+#   OWNMAIL_HOSTNAME=mail.localhost CADDY_TLS=internal OWNMAIL_TLS=internal \
+#     docker compose up -d
+# (certificates from a local, self-signed authority; see docs/Docker.md).
+#
+# On Coolify use deploy/coolify/docker-compose.yml instead.
+
+name: ownmail
+
+services:
+  ownmail:
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
+    restart: unless-stopped
+    environment:
+      # The mail server's name: MX target, certificate, web interface.
+      # Point its A (and AAAA) record at this server before starting.
+      OWNMAIL_HOSTNAME: ${OWNMAIL_HOSTNAME:?the mail server's name, e.g. mail.example.com}
+      OWNMAIL_ACME_EMAIL: ${OWNMAIL_ACME_EMAIL:-}
+      # acme: certificate for the mail ports from Let's Encrypt, over the
+      # challenges Caddy passes on. internal: self-signed (tests only).
+      OWNMAIL_TLS: ${OWNMAIL_TLS:-acme}
+      # Only Caddy reaches port 8080; its X-Forwarded-For/-Proto are
+      # believed (the visitor's address for sign-in limits, and HTTPS for
+      # the secure session cookie).
+      OWNMAIL_TRUSTED_PROXIES: 10.255.25.2
+      # The server's public IPv4 (and IPv6, comma-separated) for the DNS
+      # records to enter; empty: OwnMail asks the internet.
+      OWNMAIL_SERVER_IP: ${OWNMAIL_SERVER_IP:-}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "25:25"     # incoming mail from other servers
+      - "465:465"   # sending from mail programs (TLS)
+      - "587:587"   # sending from mail programs (STARTTLS)
+      - "993:993"   # IMAP over TLS
+      - "4190:4190" # filters from mail programs (ManageSieve)
+    expose:
+      - "8080"
+    networks:
+      - ownmail
+    volumes:
+      - ownmail-data:/data
+    stop_grace_period: 40s
+
+  caddy:
+    # Caddy 2.11.9; update tag and digest together.
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    depends_on:
+      - ownmail
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      OWNMAIL_HOSTNAME: ${OWNMAIL_HOSTNAME:?the mail server's name, e.g. mail.example.com}
+      OWNMAIL_ACME_EMAIL: ${OWNMAIL_ACME_EMAIL:-}
+      # acme: certificate from Let's Encrypt (or ZeroSSL). internal: from
+      # a local, self-signed authority (tests only).
+      CADDY_TLS: ${CADDY_TLS:-acme}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy-data:/data     # certificates and the ACME account
+      - caddy-config:/config
+    # The image runs as root (its volumes belong to root), here without
+    # any capability except binding ports 80 and 443. (A read-only file
+    # system would stop Compose from writing the Caddyfile below.)
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      ownmail:
+        ipv4_address: 10.255.25.2
+
+configs:
+  caddyfile:
+    # {$VAR} is read by Caddy from its environment when it starts.
+    content: |
+      {
+      	email "{$$OWNMAIL_ACME_EMAIL}"
+      	skip_install_trust
+      	# HTTP/3 would need UDP port 443 as well; not worth it here.
+      	servers {
+      		protocols h1 h2
+      	}
+      }
+
+      (tls-acme) {
+      }
+      (tls-internal) {
+      	tls internal
+      }
+
+      {$$OWNMAIL_HOSTNAME} {
+      	import tls-{$$CADDY_TLS}
+      	reverse_proxy ownmail:8080
+      }
+
+      # Port 80: ACME challenges Caddy did not start itself go to OwnMail
+      # (its certificate for the mail ports); everything else to HTTPS.
+      http://{$$OWNMAIL_HOSTNAME} {
+      	handle /.well-known/acme-challenge/* {
+      		# The name without a port: OwnMail checks it against the
+      		# mail server's name exactly.
+      		reverse_proxy ownmail:8080 {
+      			header_up Host {host}
+      		}
+      	}
+      	handle {
+      		redir https://{host}{uri} 308
+      	}
+      }
+
+networks:
+  ownmail:
+    ipam:
+      config:
+        # Caddy has the fixed address 10.255.25.2 (the only trusted proxy);
+        # other containers get addresses from ip_range. Should the range
+        # be taken on your server, change it here, at caddy's ipv4_address
+        # and at OWNMAIL_TRUSTED_PROXIES.
+        - subnet: 10.255.25.0/28
+          ip_range: 10.255.25.8/29
+
+volumes:
+  ownmail-data:
+  caddy-data:
+  caddy-config:
