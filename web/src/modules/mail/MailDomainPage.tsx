@@ -5,13 +5,13 @@ import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/react/meter'
 import { toast } from '@ui-sdk/react/toast'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { errorMessage, isNotFound, isSavedButNotApplied } from '../../shared/api/index.ts'
 import { ADD } from '../../shared/areas/index.ts'
 import { formatDateTime } from '../../shared/format/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
-import { clearQuery, hrefFor, hrefWithQuery, navigate, useSearchParams } from '../../shared/routing/index.ts'
+import { clearQuery, hrefFor, hrefWithQuery, navigate, navigateTo, replaceHash, useSearchParams } from '../../shared/routing/index.ts'
 import {
   ArrowLeftIcon,
   EmptyState,
@@ -19,19 +19,16 @@ import {
   FormDialog,
   LoadingState,
   PageHeader,
-  PageTabs,
   RowActions,
   Section,
   StatusBadge,
   type MoreAction,
 } from '../../shared/ui/index.ts'
 import { AIAccessSection } from './AIAccessSection.tsx'
-import { AliasDialog } from './AliasDialog.tsx'
-import { ClientSettingsList } from './ConnectDeviceDialog.tsx'
+import { ClientSettingsList } from './ConnectPage.tsx'
 import {
   activateMailDomain,
   checkMailDomain,
-  createAlias,
   createMailbox,
   deleteAlias,
   deleteMailDomain,
@@ -39,12 +36,11 @@ import {
   getMailStatus,
   listAliases,
   listMailboxes,
-  updateAlias,
 } from './api.ts'
 import { CreateMailboxDialog } from './MailboxDialogs.tsx'
 import { saved, useMailboxActions, type MailboxActions } from './mailboxActions.tsx'
 import { OrganisationSection } from './OrganisationSection.tsx'
-import { mailboxHref } from './links.ts'
+import { connectHref, forwardingHref, importHref, mailboxHref, newForwardingHref } from './links.ts'
 import { mailKeys } from './queries.ts'
 import { RecordsSection } from './RecordsSection.tsx'
 import {
@@ -55,12 +51,20 @@ import {
   usageShare,
   usageText,
 } from './rules.ts'
-import type { AliasOptions, MailAlias, MailDomain, Mailbox, MailStatus, NewMailbox } from './types.ts'
+import type { MailAlias, MailDomain, Mailbox, MailStatus, NewMailbox } from './types.ts'
 
 export type DomainTab = 'addresses' | 'dns' | 'settings'
 
 const tabHref = (domain: string, tab: DomainTab) =>
   tab === 'addresses' ? hrefFor('domains', domain) : hrefFor('domains', domain, tab)
+
+// The sub-pages of a domain are reached through the sidebar; their own title says which one is open.
+const TAB_TITLE: Record<Exclude<DomainTab, 'addresses'>, string> = { dns: 'DNS records', settings: 'Settings' }
+
+const tabDescription = (domain: string, tab: Exclude<DomainTab, 'addresses'>) =>
+  tab === 'dns'
+    ? `Records to enter at the DNS provider of ${domain}.`
+    : `Connected programs, the organisation and deleting ${domain}.`
 
 // ---- status ----
 
@@ -127,10 +131,9 @@ export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: Ma
   const badge = kindBadge(mailbox)
   const more: MoreAction[] = [
     { id: 'open', label: 'Show details', href: mailboxHref(mailbox) },
-    ...(personal ? [{ id: 'connect', label: 'Connect a device', onSelect: () => actions.connect(mailbox) }] : []),
-    { id: 'display-name', label: 'Display name', onSelect: () => actions.displayName(mailbox) },
+    ...(personal ? [{ id: 'connect', label: 'Connect a device', href: connectHref(mailbox) }] : []),
     { id: 'limits', label: 'Limits', onSelect: () => actions.limits(mailbox) },
-    { id: 'import', label: 'Import mail', onSelect: () => actions.importMail(mailbox) },
+    { id: 'import', label: 'Import mail', href: importHref(mailbox) },
     { id: 'delete', label: 'Delete mailbox', destructive: true, onSelect: () => actions.remove(mailbox) },
   ]
   return (
@@ -177,7 +180,7 @@ export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: Ma
 
 function MailboxesSection({ domain, active }: { domain: string; active: boolean }) {
   const mailboxes = useQuery({ queryKey: mailKeys.mailboxes(domain), queryFn: () => listMailboxes(domain) })
-  const actions = useMailboxActions({ active })
+  const actions = useMailboxActions()
   const [creating, setCreating] = useState(false)
   // ?new=mailbox: "Add mailbox" from the sidebar opens the dialog.
   const wantsNew = useSearchParams().get('new') === 'mailbox'
@@ -199,7 +202,7 @@ function MailboxesSection({ domain, active }: { domain: string; active: boolean 
     setCreating(false)
     clearQuery()
     // The next step for a personal mailbox: a device to read it on.
-    if (result.created && mailbox.kind === 'personal') actions.connect(result.created, true)
+    if (result.created && mailbox.kind === 'personal') navigateTo(connectHref(result.created, true))
   }
 
   const addButton = (
@@ -243,33 +246,22 @@ function MailboxesSection({ domain, active }: { domain: string; active: boolean 
 
 // ---- forwarding ----
 
-type AliasChange = { existing: MailAlias | null; localPart: string; targets: string[]; options: AliasOptions }
-
 function AliasesSection({ domain }: { domain: string }) {
   const aliases = useQuery({ queryKey: mailKeys.aliases(domain), queryFn: () => listAliases(domain) })
-  const [dialog, setDialog] = useState<{ open: boolean; existing: MailAlias | null }>({ open: false, existing: null })
-  // From the sidebar: ?new=forwarding adds one, ?forwarding=<id> edits that one.
+  // Older addresses opened the editor here: ?new=forwarding adds one, ?forwarding=<id> edits that one.
+  // They lead to the forwarding's own page now, without leaving this one in the history.
   const query = useSearchParams()
   const wantsNew = query.get('new') === 'forwarding'
   const wanted = query.get('forwarding')
-  const saveAlias = useMutation({
-    mutationFn: ({ existing, localPart, targets, options }: AliasChange) =>
-      existing
-        ? updateAlias(existing.id, localPart, targets, options)
-        : createAlias(domain, localPart, targets, options),
-  })
   const removeAlias = useMutation({ mutationFn: deleteAlias, meta: { errorToast: true } })
-
-  async function save(localPart: string, targets: string[], options: AliasOptions) {
-    const existing = shown.existing
-    const label = localPart === '*' ? `Mail to all other addresses on ${domain}` : `Mail to ${localPart}@${domain}`
-    await saved(
-      () => saveAlias.mutateAsync({ existing, localPart, targets, options }),
-      `${label} now goes to ${targets.join(', ')}.`,
-    )
-    setDialog((current) => ({ ...current, open: false }))
-    clearQuery()
-  }
+  const list = aliases.status === 'success' ? sortAliases(aliases.data) : []
+  const asked = wanted ? (list.find((alias) => alias.id === wanted) ?? null) : null
+  const listLoaded = aliases.status !== 'pending'
+  useEffect(() => {
+    if (wantsNew) replaceHash(newForwardingHref(domain))
+    else if (asked) replaceHash(forwardingHref(asked))
+    else if (wanted && listLoaded) clearQuery()
+  }, [wantsNew, asked, wanted, listLoaded, domain])
 
   async function remove(alias: MailAlias) {
     const yes = await confirm({
@@ -282,10 +274,7 @@ function AliasesSection({ domain }: { domain: string }) {
     if (await wentThrough(removeAlias.mutateAsync(alias.id))) toast.success('The forwarding was deleted.')
   }
 
-  const addButton = <Button onClick={() => setDialog({ open: true, existing: null })}>{ADD.forwarding}</Button>
-  const list = aliases.status === 'success' ? sortAliases(aliases.data) : []
-  const asked = wanted ? (list.find((alias) => alias.id === wanted) ?? null) : null
-  const shown = dialog.open ? dialog : asked ? { open: true, existing: asked } : wantsNew ? { open: true, existing: null } : dialog
+  const addButton = <Button render={<a href={newForwardingHref(domain)} />}>{ADD.forwarding}</Button>
 
   return (
     <Section
@@ -320,7 +309,7 @@ function AliasesSection({ domain }: { domain: string }) {
                 ) : null}
               </div>
               <div className="record-actions">
-                <Button onClick={() => setDialog({ open: true, existing: alias })}>
+                <Button render={<a href={forwardingHref(alias)} />}>
                   Edit<span className="visually-hidden"> {aliasTitle(alias)}</span>
                 </Button>
                 <Button data-variant="destructive" pendingAnnouncement="Deleting" onClick={() => remove(alias)}>
@@ -331,17 +320,6 @@ function AliasesSection({ domain }: { domain: string }) {
           ))}
         </ul>
       ) : null}
-      <AliasDialog
-        open={shown.open}
-        onOpenChange={(open) => {
-          setDialog({ open, existing: shown.existing })
-          if (!open) clearQuery()
-        }}
-        domain={domain}
-        existing={shown.existing}
-        catchAllTaken={list.some((alias) => alias.catch_all)}
-        onSubmit={save}
-      />
     </Section>
   )
 }
@@ -473,14 +451,21 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
   const resource = useQuery({ queryKey: mailKeys.domain(domain), queryFn: () => getMailDomain(domain) })
   // The mail service's own state: changes don't wait for it.
   const status = useQuery({ queryKey: mailKeys.status, queryFn: getMailStatus, meta: { slow: true } })
-  usePageTitle(domain)
+  usePageTitle(tab === 'addresses' ? domain : `${TAB_TITLE[tab]} · ${domain}`)
 
-  const back = (
-    <a className="inline-link" href={hrefFor('domains')}>
-      <ArrowLeftIcon />
-      All domains
-    </a>
-  )
+  // A sub-page leads back to its domain, the domain to all domains.
+  const back =
+    tab === 'addresses' ? (
+      <a className="inline-link" href={hrefFor('domains')}>
+        <ArrowLeftIcon />
+        All domains
+      </a>
+    ) : (
+      <a className="inline-link" href={hrefFor('domains', domain)}>
+        <ArrowLeftIcon />
+        {domain}
+      </a>
+    )
 
   if (resource.status === 'pending') return <LoadingState label="Loading the domain…" />
   if (resource.status === 'error') {
@@ -505,23 +490,14 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
     <>
       <PageHeader
         back={back}
-        title={mail.domain}
-        description={`Mailboxes and forwarding for addresses @${mail.domain}.`}
+        title={tab === 'addresses' ? mail.domain : TAB_TITLE[tab]}
+        description={tab === 'addresses' ? `Mailboxes and forwarding for addresses @${mail.domain}.` : tabDescription(mail.domain, tab)}
         meta={
           <>
             <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
             {mail.organisation ? <span className="muted">Part of {mail.organisation.name}</span> : null}
           </>
         }
-      />
-      <PageTabs
-        label={`Pages of ${mail.domain}`}
-        current={tab}
-        tabs={[
-          { id: 'addresses', label: 'Addresses', href: tabHref(mail.domain, 'addresses'), count: mail.mailboxes + mail.aliases },
-          { id: 'dns', label: 'DNS records', href: tabHref(mail.domain, 'dns') },
-          { id: 'settings', label: 'Settings', href: tabHref(mail.domain, 'settings') },
-        ]}
       />
       {serverNamed ? null : (
         <div className="notice mail-unnamed" role="status">

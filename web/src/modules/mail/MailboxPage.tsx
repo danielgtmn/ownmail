@@ -5,8 +5,8 @@ import { useState } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
 import { AREA } from '../../shared/areas/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
-import { useQuery } from '../../shared/query/index.ts'
-import { hrefFor, navigate } from '../../shared/routing/index.ts'
+import { useMutation, useQuery } from '../../shared/query/index.ts'
+import { hrefFor, navigate, navigateTo } from '../../shared/routing/index.ts'
 import {
   ArrowLeftIcon,
   EmptyState,
@@ -19,26 +19,69 @@ import {
   type MoreAction,
 } from '../../shared/ui/index.ts'
 import { mayUseAI } from './aiAccess.ts'
-import { appleProfileHref, getMailDomain, listMailboxes } from './api.ts'
+import { appleProfileHref, getMailDomain, listMailboxes, updateMailbox } from './api.ts'
+import { BookingSection } from './BookingSection.tsx'
+import { InlineText } from './InlineText.tsx'
+import { connectHref, importHref } from './links.ts'
 import { MailboxAISwitch } from './MailboxAISwitch.tsx'
 import { MailboxAppPasswords } from './MailboxAppPasswords.tsx'
 import { MailboxBackupSwitch } from './MailboxBackupSwitch.tsx'
-import { useMailboxActions, type MailboxActions } from './mailboxActions.tsx'
+import { DISPLAY_NAME_HINT } from './MailboxDialogs.tsx'
+import { saved, useMailboxActions, type MailboxActions } from './mailboxActions.tsx'
 import { MailboxImports } from './MailboxImports.tsx'
 import { MailboxRestore } from './MailboxRestore.tsx'
 import { MailboxRulesPanel } from './MailboxRulesPanel.tsx'
 import { PersonalAccessPanel, SharedAccessPanel } from './MailboxSharing.tsx'
 import { mailKeys } from './queries.ts'
 import { RestoreDialog } from './RestoreDialog.tsx'
-import { accessFacts, bookingFacts, sendLimitsText, showsBackupSwitch, usageShare, usageText } from './rules.ts'
+import {
+  accessFacts,
+  bookingFacts,
+  DISPLAY_NAME_MAX,
+  sendLimitsText,
+  showsBackupSwitch,
+  usageShare,
+  usageText,
+  validateDisplayName,
+} from './rules.ts'
 import type { MailDomain, Mailbox } from './types.ts'
+
+// The display name, changed where it is shown.
+function DisplayName({ mailbox }: { mailbox: Mailbox }) {
+  const [editing, setEditing] = useState(false)
+  const changeMailbox = useMutation({ mutationFn: (name: string) => updateMailbox(mailbox.id, { display_name: name }) })
+
+  async function save(name: string) {
+    if (name !== mailbox.display_name) {
+      await saved(
+        () => changeMailbox.mutateAsync(name),
+        name ? `${mailbox.address} now sends as “${name}”.` : `${mailbox.address} no longer shows a display name.`,
+      )
+    }
+    setEditing(false)
+  }
+
+  return (
+    <InlineText
+      label="Display name"
+      value={mailbox.display_name}
+      empty="None, mail shows only the address"
+      subject={`the display name of ${mailbox.address}`}
+      editing={editing}
+      onEditingChange={setEditing}
+      maxLength={DISPLAY_NAME_MAX}
+      description={`${DISPLAY_NAME_HINT} Leave it empty to show only the address. Mail programs that set their own name keep using theirs.`}
+      validate={validateDisplayName}
+      onSave={save}
+    />
+  )
+}
 
 function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActions }) {
   const share = usageShare(mailbox)
   const blocked = mailbox.usage?.blocked ?? false
   const personal = mailbox.kind === 'personal'
   const more: MoreAction[] = [
-    { id: 'display-name', label: 'Display name', onSelect: () => actions.displayName(mailbox) },
     { id: 'limits', label: 'Limits', onSelect: () => actions.limits(mailbox) },
     ...(personal ? [] : [{ id: 'kind-personal', label: 'Make personal', onSelect: () => actions.makePersonal(mailbox) }]),
     ...(mailbox.kind !== 'shared' ? [{ id: 'kind-shared', label: 'Make shared', onSelect: () => actions.makeShared(mailbox) }] : []),
@@ -64,7 +107,6 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
             </Button>
           ) : null}
           {personal ? <Button onClick={() => actions.setPassword(mailbox)}>Set password</Button> : null}
-          {mailbox.kind === 'resource' ? <Button onClick={() => actions.booking(mailbox)}>Booking rules</Button> : null}
         </RowActions>
       }
     >
@@ -92,6 +134,7 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
             <li key={fact}>{fact}</li>
           ))}
         </ul>
+        <DisplayName mailbox={mailbox} />
       </div>
     </Section>
   )
@@ -105,7 +148,7 @@ function DevicesSection({ mailbox, actions }: { mailbox: Mailbox; actions: Mailb
       actions={
         <>
           <Button render={<a href={appleProfileHref(mailbox.id)} download />}>Download setup for Apple devices</Button>
-          <Button data-variant="solid" onClick={() => actions.connect(mailbox)}>
+          <Button data-variant="solid" render={<a href={connectHref(mailbox)} />}>
             Connect a device
           </Button>
         </>
@@ -124,14 +167,14 @@ function MovingSection({ mailbox, actions, onSettled }: { mailbox: Mailbox; acti
       description="Copy mail from another mail server or a file into this mailbox, or download all of it."
       actions={
         <>
-          <Button onClick={() => actions.importMail(mailbox)}>Import mail</Button>
+          <Button render={<a href={importHref(mailbox)} />}>Import mail</Button>
           <Button onClick={() => actions.download(mailbox)}>Download all mail</Button>
         </>
       }
     >
       <MailboxImports
         target={mailbox}
-        onChoose={(job) => actions.importMail(mailbox, job)}
+        onChoose={(job) => navigateTo(importHref(mailbox, job.id))}
         onSettled={onSettled}
       />
     </Section>
@@ -163,12 +206,13 @@ export function BackupsSection({ mailbox, onRestore, onSettled }: { mailbox: Mai
 }
 
 function MailboxContent({ mail, mailbox, onSettled }: { mail: MailDomain; mailbox: Mailbox; onSettled: () => void }) {
-  const actions = useMailboxActions({ active: mail.active, onDeleted: () => navigate('domains', mail.domain) })
+  const actions = useMailboxActions({ onDeleted: () => navigate('domains', mail.domain) })
   const [restoreFor, setRestoreFor] = useState<Mailbox | null>(null)
   const personal = mailbox.kind === 'personal'
   return (
     <>
       <Overview mailbox={mailbox} actions={actions} />
+      {mailbox.kind === 'resource' ? <BookingSection mailbox={mailbox} /> : null}
       {personal ? <DevicesSection mailbox={mailbox} actions={actions} /> : null}
       <Section
         title={personal ? 'Sharing' : 'People with access'}
@@ -263,7 +307,6 @@ export function MailboxPage({ domain, localPart }: { domain: string; localPart: 
       <PageHeader
         back={back}
         title={mailbox.address}
-        description={mailbox.display_name ? `Sends as “${mailbox.display_name}”.` : undefined}
         meta={
           <>
             <StatusBadge tone="neutral">{badge}</StatusBadge>

@@ -1,12 +1,18 @@
 import { Button } from '@ui-sdk/react/button'
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
-import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input, InputGroup } from '@ui-sdk/react/input'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
-import { AddressPicker, FormDialog } from '../../shared/ui/index.ts'
+import { usePageTitle } from '../../shared/hooks/index.ts'
+import { useMutation, useQuery } from '../../shared/query/index.ts'
+import { hrefFor } from '../../shared/routing/index.ts'
+import { AddressPicker, ArrowLeftIcon, EmptyState, ErrorState, LoadingState, PageHeader } from '../../shared/ui/index.ts'
+import { createAlias, listAliases, updateAlias } from './api.ts'
+import { goBack } from './links.ts'
+import { saved } from './mailboxActions.tsx'
+import { mailKeys } from './queries.ts'
 import { checkTargets, PENDING_ADDRESS, SENDER_POLICIES, TARGETS_MAX, validateLocalPart } from './rules.ts'
 import type { AliasOptions, MailAlias, SenderPolicy } from './types.ts'
 import { useAddressSuggestions } from './useAddressSuggestions.ts'
@@ -14,16 +20,18 @@ import { useAddressSuggestions } from './useAddressSuggestions.ts'
 type Errors = { local?: string; targets?: string; form?: string }
 type Scope = 'one' | 'all'
 
-function AliasForm({
+export function AliasForm({
   domain,
   existing,
   catchAllTaken,
   onSubmit,
+  onCancel,
 }: {
   domain: string
   existing: MailAlias | null
   catchAllTaken: boolean
   onSubmit: (localPart: string, targets: string[], options: AliasOptions) => Promise<void>
+  onCancel: () => void
 }) {
   const [scope, setScope] = useState<Scope>(existing?.catch_all ? 'all' : 'one')
   const [local, setLocal] = useState(existing && !existing.catch_all ? existing.local_part : '')
@@ -172,7 +180,9 @@ function AliasForm({
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <Button disabled={busy} onClick={onCancel}>
+          Cancel
+        </Button>
         <Button type="submit" data-variant="solid" disabled={busy}>
           {busy ? 'Saving…' : existing ? 'Save' : 'Add forwarding'}
         </Button>
@@ -181,24 +191,68 @@ function AliasForm({
   )
 }
 
-type Props = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  domain: string
-  existing: MailAlias | null
-  catchAllTaken: boolean
-  onSubmit: (localPart: string, targets: string[], options: AliasOptions) => Promise<void>
-}
+type AliasChange = { existing: MailAlias | null; localPart: string; targets: string[]; options: AliasOptions }
 
-export function AliasDialog({ open, onOpenChange, domain, existing, catchAllTaken, onSubmit }: Props) {
-  return (
-    <FormDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={existing ? 'Edit forwarding' : 'Add forwarding'}
+// #/domains/<domain>/forwarding/new and #/domains/<domain>/forwarding/<address>: adding or editing one
+// forwarding. address is null for a new one.
+export function ForwardingPage({ domain, address }: { domain: string; address: string | null }) {
+  const aliases = useQuery({ queryKey: mailKeys.aliases(domain), queryFn: () => listAliases(domain) })
+  const saveAlias = useMutation({
+    mutationFn: ({ existing, localPart, targets, options }: AliasChange) =>
+      existing ? updateAlias(existing.id, localPart, targets, options) : createAlias(domain, localPart, targets, options),
+  })
+  const domainHref = hrefFor('domains', domain)
+  const leave = () => goBack(domainHref)
+  const list = aliases.status === 'success' ? aliases.data : []
+  const existing = address ? (list.find((alias) => alias.address === address) ?? null) : null
+  const title = address ? 'Edit forwarding' : 'Add forwarding'
+  usePageTitle(`${title} · ${domain}`)
+
+  async function save(localPart: string, targets: string[], options: AliasOptions) {
+    const label = localPart === '*' ? `Mail to all other addresses on ${domain}` : `Mail to ${localPart}@${domain}`
+    await saved(() => saveAlias.mutateAsync({ existing, localPart, targets, options }), `${label} now goes to ${targets.join(', ')}.`)
+    leave()
+  }
+
+  const header = (
+    <PageHeader
+      back={
+        <a className="inline-link" href={domainHref}>
+          <ArrowLeftIcon />
+          {domain}
+        </a>
+      }
+      title={title}
       description="Mail to an address without a mailbox of its own goes on to the addresses you list."
-    >
-      <AliasForm domain={domain} existing={existing} catchAllTaken={catchAllTaken} onSubmit={onSubmit} />
-    </FormDialog>
+    />
+  )
+
+  if (aliases.status === 'pending') return <LoadingState label="Loading forwarding…" />
+  if (aliases.status === 'error') {
+    return <ErrorState title="Couldn't load the forwarding" message={errorMessage(aliases.error)} onRetry={() => aliases.refetch()} />
+  }
+  if (address && !existing) {
+    return (
+      <EmptyState
+        title="No such forwarding"
+        description={`${address.startsWith('*@') ? `All other addresses @${domain}` : address} isn't passed on anywhere.`}
+        action={<a href={domainHref}>Show the addresses of {domain}</a>}
+      />
+    )
+  }
+  return (
+    <>
+      {header}
+      <div className="section mail-page-form">
+        <AliasForm
+          key={existing?.id ?? 'new'}
+          domain={domain}
+          existing={existing}
+          catchAllTaken={list.some((alias) => alias.catch_all)}
+          onSubmit={save}
+          onCancel={leave}
+        />
+      </div>
+    </>
   )
 }

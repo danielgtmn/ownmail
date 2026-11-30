@@ -139,7 +139,7 @@ the rest) are listed in the [README](../README.md#flags).
    front passes port 80's challenges on; the deployment pages describe it.
 4. **Add a domain:** **Domains → Add domain**, for example `example.com`.
    OwnMail makes a signing key for it.
-5. **Enter the DNS records:** the domain's **DNS records** tab lists every
+5. **Enter the DNS records:** the domain's **DNS records** page lists every
    record mail needs, each with copy buttons for name and value and whether
    it is in place, missing or different at the domain's nameservers. Enter
    them at your DNS provider:
@@ -160,9 +160,9 @@ the rest) are listed in the [README](../README.md#flags).
    The mail server name itself needs records too, listed with every domain:
    A and AAAA with the server's addresses, and an SPF record
    `v=spf1 a -all` (or `a` added to an existing one), because bounces and
-   forwarded mail are sent under its name. The tab also shows whether the
+   forwarded mail are sent under its name. The page also shows whether the
    **reverse name of the server** fits; only your hosting provider can set
-   that. The records are checked again every time the tab is opened.
+   that. The records are checked again every time the page is opened.
 
    The recommended names let mail programs, calendars and contacts set
    themselves up from just the address and password. For `autoconfig.` and
@@ -177,12 +177,19 @@ the rest) are listed in the [README](../README.md#flags).
    are trying things out, **Receive mail here now** makes it active at
    once. Once active, a domain stays active even if its MX record changes
    later.
-7. **Create mailboxes** and forwarding on the domain's **Addresses** tab.
-   **Connect a device** on a mailbox shows the settings for mail programs.
-   The mailbox's own page (**Show details**) has everything else: display
-   name, limits, devices and app passwords, sharing, out-of-office and
-   forwarding, connected programs, import and download, the kind of
-   mailbox, delete.
+7. **Create mailboxes** and forwarding on the domain's **Addresses** page.
+   **Connect a device** on a mailbox opens a page with the settings for mail
+   programs (a new personal mailbox goes there by itself). The mailbox's own
+   page (**Show details**) has everything else: display name, limits,
+   devices and app passwords, sharing, out-of-office and forwarding,
+   connected programs, import and download, the kind of mailbox, delete.
+
+   A domain's pages (**Addresses**, **DNS records**, **Settings**) are in
+   the sidebar under the domain; on a phone, in the menu. Larger forms
+   (importing mail, connecting a device, adding or editing forwarding) are
+   pages of their own with an address, so the browser's back button and
+   links work; **Cancel** goes back. A single value shown on a page (a
+   display name, the name of an organisation) is changed right there.
 
 ## Mail programs
 
@@ -211,7 +218,7 @@ mailboxes it may send for (see [Sending for a shared mailbox](#sending-for-a-sha
 
 ### Display name
 
-**Display name** on a mailbox sets the name of the person or team behind
+**Display name** (**Change** under **Overview** on the mailbox's page) sets the name of the person or team behind
 it, at most 64 characters (no line breaks and none of `<`, `>` and `"`).
 The mail server uses it where it writes mail itself (out-of-office replies,
 invitations) and in the address book; mail programs still put their own
@@ -399,7 +406,7 @@ network hold back further tries for 15 minutes.
 default. Turn it off for one mailbox (**May be used by connected
 programs** under **Connected programs** on the mailbox's page) or for
 every mailbox of a domain at once
-(**Connected programs** on the domain's **Settings** tab). While the
+(**Connected programs** on the domain's **Settings** page). While the
 domain's switch is off, no mailbox of the domain can be used that way,
 whatever its own switch says, and programs get "forbidden"; connected ones
 stay listed but do not work until it is turned on again. A shared mailbox
@@ -564,7 +571,8 @@ How scheduling works in detail is in [Groupware.md](Groupware.md#scheduling).
 By default every mail domain stands on its own. When several domains belong
 to one company (for example `example.com` and `example.de`), group them:
 create an organisation under **Organisations → Add organisation**, then
-choose it under **Organisation** on each domain's **Settings** tab.
+choose it under **Organisation** on each domain's **Settings** page.
+**Rename** (there or under **Organisations**) changes the name in place.
 Mailboxes can only share mail, calendars and contacts with mailboxes of the
 same organisation, and the **Directory** address book lists the mailboxes
 of the organisation; nothing else is shared just by grouping. Taking a
@@ -580,7 +588,7 @@ send from it with their own mailbox and their own sign-in.
 
 ### Create one
 
-On the domain's **Addresses** tab, **Add mailbox** and choose **Shared
+On the domain's **Addresses** page, **Add mailbox** and choose **Shared
 mailbox** under **Kind of mailbox** (no password is asked for). The
 mailbox list marks it **Shared**.
 
@@ -700,7 +708,8 @@ rules; **Make personal** needs a password.
 
 ### Booking rules
 
-**Booking rules** on the room or equipment:
+**Booking rules** on the page of the room or equipment, saved with
+**Save booking rules**:
 
 | Rule | Default | Effect |
 |---|---|---|
@@ -858,7 +867,8 @@ and phones that speak ManageSieve take the same settings.
 ## Forwarding
 
 A forwarding address (**Add forwarding** on the domain's **Addresses**
-tab) delivers to one or more mailboxes of this server or to outside
+page, or in the sidebar; each one has its own page at
+`/admin/#/domains/<domain>/forwarding/<address>`) delivers to one or more mailboxes of this server or to outside
 addresses, at most 50. **All other addresses** catches mail to every
 address of the domain that has no mailbox or forwarding of its own.
 
@@ -980,8 +990,8 @@ mail** on its page). Both are noted in the activity log.
 
 ### Bring mail from another account
 
-1. Choose **Import mail** at the mailbox, then **From another mail
-   account**.
+1. Choose **Import mail** at the mailbox (a page of its own), then **From
+   another mail account**.
 2. Enter the user name (usually the full address), the password and the
    incoming mail server your provider names for mail programs (for
    well-known providers it is filled in from the address). Keep the
@@ -1021,8 +1031,10 @@ Providers:
 
 Choose **From a file** and upload a `.mbox`, `.eml` or `.zip` of those (up to
 20 GB). The file is sent in parts; if the connection breaks, the upload goes
-on where it stopped. OwnMail then reads the file and shows the same folder
-overview.
+on where it stopped; stay on the page until it is done (leaving it stops the
+upload). OwnMail then reads the file and shows the same folder overview. A
+file that was read but not started yet stays in the mailbox's list of
+imports; **Choose folders and start** there opens the folder overview again.
 
 - **Google Takeout:** at takeout.google.com select only *Mail*, choose the
   **.zip** format (not .tgz), download it and upload the zip. Gmail labels

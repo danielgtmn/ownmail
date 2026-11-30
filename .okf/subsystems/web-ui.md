@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/danielgtmn/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:45:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
@@ -36,6 +36,9 @@ sources:
   - id: settings-module
     resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/modules/settings
     title: web/src/modules/settings
+  - id: mail-page
+    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/modules/mail/MailPage.tsx
+    title: web/src/modules/mail/MailPage.tsx (the addresses of the mail pages)
 ---
 
 # Stack and layout
@@ -104,6 +107,21 @@ on the page:[^settings-module]
   keeps it, like the token. Changing the method still needs a password
   session; the server checks that (`needSession`).
 
+The mail pages follow it. A domain's sub-pages (Addresses, DNS records,
+Settings) are reached only through the sidebar, which shows them under the
+open domain (on a phone in the drawer); the pages have no tabs of their
+own. A sub-page's title names it ("DNS records") and links back to the
+domain, and the phone's top bar shows "DNS records · example.com".
+Importing mail (`#/domains/<d>/mailboxes/<lp>/import`, `?upload=<id>` to
+choose the folders of a file read already), connecting a device
+(`…/connect`, `?created=1` right after creating a personal mailbox) and
+forwarding (`#/domains/<d>/forwarding/new` and `…/forwarding/<address>`,
+the catch-all as `*@<d>`) are pages; their Cancel goes back in the history
+when the person came from within the app, otherwise to the page they
+belong to. The old `?new=forwarding` and `?forwarding=<id>` addresses are
+redirected. A mailbox's display name and an organisation's name are
+changed in place; a room's booking rules are a section on its page.[^mail-page] [^sidebar]
+
 # Serving
 
 `make build` builds `web/` into `internal/webui/dist` and then
@@ -135,3 +153,4 @@ UI text rules: [UI text](/conventions/ui-text.md).
 [^sidebar]: web/src/app/sidebar
 [^backups-module]: web/src/modules/backups
 [^settings-module]: web/src/modules/settings
+[^mail-page]: web/src/modules/mail/MailPage.tsx (the addresses of the mail pages)

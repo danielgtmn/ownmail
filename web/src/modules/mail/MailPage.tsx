@@ -1,17 +1,33 @@
+import { useSearchParams } from '../../shared/routing/index.ts'
 import type { ModuleProps } from '../types.ts'
+import { ConnectPage } from './ConnectPage.tsx'
+import { ForwardingPage } from './ForwardingPage.tsx'
+import { ImportPage } from './ImportPage.tsx'
 import { MailboxPage } from './MailboxPage.tsx'
 import { MailDomainPage, type DomainTab } from './MailDomainPage.tsx'
 import { MailDomainsList } from './MailDomainsList.tsx'
 
 const TABS: DomainTab[] = ['dns', 'settings']
 
-// #/domains, #/domains/<domain>[/dns|/settings], #/domains/<domain>/mailboxes/<local part>
+// #/domains
+// #/domains/<domain>[/dns|/settings]
+// #/domains/<domain>/mailboxes/<local part>[/import[?upload=<id>]|/connect[?created=1]]
+// #/domains/<domain>/forwarding/new, #/domains/<domain>/forwarding/<address>
 export function MailPage({ segments }: ModuleProps) {
-  const [raw, sub, localPart] = segments
+  const query = useSearchParams()
+  const [raw, sub, name, page] = segments
   if (!raw) return <MailDomainsList />
   const domain = raw.toLowerCase()
-  if (sub === 'mailboxes' && localPart) {
-    return <MailboxPage key={`${domain}/${localPart}`} domain={domain} localPart={localPart.toLowerCase()} />
+  if (sub === 'mailboxes' && name) {
+    const localPart = name.toLowerCase()
+    const key = `${domain}/${localPart}`
+    if (page === 'import') return <ImportPage key={`${key}/import/${query.get('upload') ?? ''}`} domain={domain} localPart={localPart} upload={query.get('upload')} />
+    if (page === 'connect') return <ConnectPage key={`${key}/connect`} domain={domain} localPart={localPart} created={query.get('created') === '1'} />
+    return <MailboxPage key={key} domain={domain} localPart={localPart} />
+  }
+  if (sub === 'forwarding' && name) {
+    const address = name === 'new' ? null : name.toLowerCase()
+    return <ForwardingPage key={`${domain}/forwarding/${address ?? 'new'}`} domain={domain} address={address} />
   }
   const tab = TABS.find((candidate) => candidate === sub) ?? 'addresses'
   return <MailDomainPage key={domain} domain={domain} tab={tab} />

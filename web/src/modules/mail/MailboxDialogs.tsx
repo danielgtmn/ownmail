@@ -33,7 +33,7 @@ const SHARED_HINT =
 const RESOURCE_HINT =
   'A meeting room or equipment, like a projector. People book it by inviting it to an event, and its calendar answers by itself; nobody signs in to it.'
 
-const DISPLAY_NAME_HINT = 'Shown as the sender’s name next to the address, for example “Anna Muster”.'
+export const DISPLAY_NAME_HINT = 'Shown as the sender’s name next to the address, for example “Anna Muster”.'
 function DisplayNameField({
   value,
   error,
@@ -569,78 +569,6 @@ export function MailboxLimitsDialog({
       description={`Storage and sending limits of ${shown?.address ?? 'the mailbox'}.`}
     >
       {shown ? <LimitsForm mailbox={shown} isAdmin={isAdmin} onSubmit={onSubmit} /> : null}
-    </FormDialog>
-  )
-}
-
-// ---- display name ----
-
-function DisplayNameForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (name: string) => Promise<void> }) {
-  const [name, setName] = useState(mailbox.display_name)
-  const [errors, setErrors] = useState<{ name?: string; form?: string }>({})
-  const [busy, setBusy] = useState(false)
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const found = validateDisplayName(name)
-    if (found) {
-      setErrors({ name: found })
-      return
-    }
-    setErrors({})
-    setBusy(true)
-    try {
-      await onSubmit(name.trim())
-    } catch (error) {
-      setErrors({ form: errorMessage(error) })
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form className="form" onSubmit={submit} noValidate>
-      <DisplayNameField
-        value={name}
-        error={errors.name}
-        autoFocus
-        description={`${DISPLAY_NAME_HINT} Leave it empty to show only the address.`}
-        onValueChange={(value) => {
-          setName(value)
-          setErrors({})
-        }}
-      />
-      <FormError message={errors.form} />
-      <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
-        <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save name'}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
-export function DisplayNameDialog({
-  mailbox,
-  onClose,
-  onSubmit,
-}: {
-  mailbox: Mailbox | null
-  onClose: () => void
-  onSubmit: (name: string) => Promise<void>
-}) {
-  const [shown, setShown] = useState(mailbox)
-  if (mailbox && mailbox !== shown) setShown(mailbox)
-  return (
-    <FormDialog
-      open={mailbox !== null}
-      onOpenChange={(open) => {
-        if (!open) onClose()
-      }}
-      title="Change the display name"
-      description={`The name people see with mail from ${shown?.address ?? 'this mailbox'}. Mail programs that set their own name keep using theirs.`}
-    >
-      {shown ? <DisplayNameForm mailbox={shown} onSubmit={onSubmit} /> : null}
     </FormDialog>
   )
 }

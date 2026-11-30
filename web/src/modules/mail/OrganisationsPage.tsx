@@ -12,7 +12,8 @@ import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
 import { hrefFor } from '../../shared/routing/index.ts'
 import { EmptyState, ErrorState, FormDialog, LoadingState, PageHeader, RowActions } from '../../shared/ui/index.ts'
 import { createOrganisation, deleteOrganisation, listOrganisations, renameOrganisation } from './api.ts'
-import { BOUNDARY, RenameForm } from './OrganisationSection.tsx'
+import { InlineTextForm } from './InlineText.tsx'
+import { BOUNDARY } from './OrganisationSection.tsx'
 import { mailKeys } from './queries.ts'
 import { ORGANISATION_NAME_MAX, validateOrganisationName } from './rules.ts'
 import type { MailOrganisation } from './types.ts'
@@ -53,7 +54,7 @@ function AddForm({ onSubmit }: { onSubmit: (name: string) => Promise<void> }) {
             setError(null)
           }}
         />
-        <FieldDescription>Usually the name of the company. Add domains to it on their Settings tab.</FieldDescription>
+        <FieldDescription>Usually the name of the company. Add domains to it on each domain's Settings page.</FieldDescription>
         {error ? <FieldError match>{error}</FieldError> : null}
       </Field>
       <div className="form-actions">
@@ -133,7 +134,20 @@ export function OrganisationsPage() {
           {list.map((organisation) => (
             <li className="record-row organisation-row" key={organisation.id}>
               <div className="record-main">
-                <h2 className="record-title">{organisation.name}</h2>
+                {renaming?.id === organisation.id ? (
+                  <InlineTextForm
+                    label="Name of the organisation"
+                    current={organisation.name}
+                    maxLength={ORGANISATION_NAME_MAX}
+                    description="The new name is shown for every domain of the organisation."
+                    validate={validateOrganisationName}
+                    saveLabel="Rename"
+                    onSave={rename}
+                    onCancel={() => setRenaming(null)}
+                  />
+                ) : (
+                  <h2 className="record-title">{organisation.name}</h2>
+                )}
                 {organisation.domains.length > 0 ? (
                   <ul className="record-facts">
                     {organisation.domains.map((domain) => (
@@ -143,16 +157,18 @@ export function OrganisationsPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="muted record-note">No domains yet. Add one on a domain's Settings tab.</p>
+                  <p className="muted record-note">No domains yet. Add one on a domain's Settings page.</p>
                 )}
               </div>
               <RowActions
                 subject={organisation.name}
                 more={[{ id: 'delete', label: 'Delete organisation', destructive: true, onSelect: () => remove(organisation) }]}
               >
-                <Button onClick={() => setRenaming(organisation)}>
-                  Rename<span className="visually-hidden"> {organisation.name}</span>
-                </Button>
+                {renaming?.id === organisation.id ? null : (
+                  <Button onClick={() => setRenaming(organisation)}>
+                    Rename<span className="visually-hidden"> {organisation.name}</span>
+                  </Button>
+                )}
               </RowActions>
             </li>
           ))}
@@ -160,16 +176,6 @@ export function OrganisationsPage() {
       ) : null}
       <FormDialog open={adding} onOpenChange={setAdding} title={ADD.organisation} description={BOUNDARY}>
         <AddForm onSubmit={add} />
-      </FormDialog>
-      <FormDialog
-        open={renaming !== null}
-        onOpenChange={(open) => {
-          if (!open) setRenaming(null)
-        }}
-        title="Rename the organisation"
-        description="The new name is shown for every domain of the organisation."
-      >
-        <RenameForm key={renaming?.id ?? 'none'} current={renaming?.name ?? ''} onSubmit={rename} />
       </FormDialog>
     </>
   )

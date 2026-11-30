@@ -16,6 +16,7 @@ import {
   renameOrganisation,
   setDomainOrganisation,
 } from './api.ts'
+import { InlineTextForm } from './InlineText.tsx'
 import { mailKeys } from './queries.ts'
 import {
   ORGANISATION_NAME_MAX,
@@ -159,55 +160,6 @@ function ChooseForm({ mail, onSubmit }: { mail: MailDomain; onSubmit: (organisat
   )
 }
 
-export function RenameForm({ current, onSubmit }: { current: string; onSubmit: (name: string) => Promise<void> }) {
-  const [name, setName] = useState(current)
-  const [errors, setErrors] = useState<{ name?: string; form?: string }>({})
-  const [busy, setBusy] = useState(false)
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const found = validateOrganisationName(name)
-    if (found) {
-      setErrors({ name: found })
-      return
-    }
-    setErrors({})
-    setBusy(true)
-    try {
-      await onSubmit(name.trim())
-    } catch (failure) {
-      setErrors({ form: errorMessage(failure) })
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form className="form" onSubmit={submit} noValidate>
-      <Field name="organisation_name" invalid={errors.name ? true : undefined}>
-        <FieldLabel>Name of the organisation</FieldLabel>
-        <Input
-          value={name}
-          maxLength={ORGANISATION_NAME_MAX}
-          autoComplete="off"
-          autoFocus
-          onValueChange={(value) => {
-            setName(value)
-            setErrors({})
-          }}
-        />
-        {errors.name ? <FieldError match>{errors.name}</FieldError> : null}
-      </Field>
-      <FormError message={errors.form} />
-      <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
-        <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Rename'}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
 export function OrganisationSection({ mail }: { mail: MailDomain }) {
   const [open, setOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)
@@ -272,7 +224,7 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
             Change
             <span className="visually-hidden"> the organisation of {mail.domain}</span>
           </Button>
-          {manages ? (
+          {manages && !renaming ? (
             <>
               <Button onClick={() => setRenaming(true)}>
                 Rename<span className="visually-hidden"> the organisation {organisation.name}</span>
@@ -286,7 +238,20 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
       }
     >
       <div className="mail-organisation">
-        <p>{organisationSentence(organisation)}</p>
+        {organisation && renaming ? (
+          <InlineTextForm
+            label="Name of the organisation"
+            current={organisation.name}
+            maxLength={ORGANISATION_NAME_MAX}
+            description="The new name is shown for every domain of the organisation."
+            validate={validateOrganisationName}
+            saveLabel="Rename"
+            onSave={rename}
+            onCancel={() => setRenaming(false)}
+          />
+        ) : (
+          <p>{organisationSentence(organisation)}</p>
+        )}
         {organisation ? <p className="muted">{organisationDomainsText(organisation)}</p> : null}
       </div>
       <FormDialog
@@ -296,14 +261,6 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
         description={BOUNDARY}
       >
         <ChooseForm mail={mail} onSubmit={save} />
-      </FormDialog>
-      <FormDialog
-        open={renaming}
-        onOpenChange={setRenaming}
-        title="Rename the organisation"
-        description="The new name is shown for every domain of the organisation."
-      >
-        <RenameForm current={organisation?.name ?? ''} onSubmit={rename} />
       </FormDialog>
     </Section>
   )
