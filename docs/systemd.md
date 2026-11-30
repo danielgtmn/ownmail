@@ -25,8 +25,7 @@ journalctl -u ownmail | grep setup_code
 ```
 
 Open `https://mail.example.com/admin` (through the reverse proxy, below)
-and create the first admin with the setup code. (Until the administration
-moves to `/admin`, it is at `https://mail.example.com/`.)
+and create the first admin with the setup code.
 
 ## What the unit sets
 

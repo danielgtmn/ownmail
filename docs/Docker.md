@@ -73,7 +73,8 @@ use the hoster's firewall to restrict access.
 ### DNS for the mail server's name
 
 Point the mail server's name at the server before the first start: an `A`
-record, and `AAAA` if the server has IPv6. The certificates need it.
+record, and `AAAA` only when Docker passes IPv6 senders' real addresses on
+(see [IPv6](#ipv6)). The certificates need it.
 
 All other records (MX, SPF, DKIM, DMARC, autoconfig, …) come later: OwnMail
 lists them for every domain you add, with the exact values, and checks
@@ -92,14 +93,24 @@ EOF
 docker compose up -d
 ```
 
-`OWNMAIL_HOSTNAME` is required; `OWNMAIL_ACME_EMAIL` is optional (the
-certificate authority's contact). Other settings, all optional:
+Keep the settings in `.env` next to the compose file: every later
+`docker compose` command (`logs`, `pull`, `down`) reads them from there.
+`OWNMAIL_HOSTNAME` is required. `OWNMAIL_ACME_EMAIL` is optional but
+recommended: it is the certificate authority's contact, and only with it
+does Caddy fall back to ZeroSSL when Let's Encrypt cannot issue. Other
+settings, all optional:
 
 | Variable | |
 |----------|---|
 | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:edge`; pin a release for production |
 | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail finds out itself |
 | `TZ` | time zone, default `UTC` |
+| `CADDY_TLS` | `acme` (default) or `internal` (self-signed, for tests); nothing else |
+| `OWNMAIL_TLS` | `acme` (default) or `internal` (self-signed, for tests) |
+
+If the name did not point at the server yet when Caddy started, Caddy
+keeps retrying with growing pauses; once DNS is right, run
+`docker compose restart caddy` to get the certificate at once.
 
 Every flag of `ownmail serve` can also be set as `OWNMAIL_<FLAG>` in the
 `environment` of the `ownmail` service (see the
@@ -118,9 +129,7 @@ level=WARN msg="OwnMail is not set up yet: …" setup_code=ABCD-EFGH-…
 ```
 
 Open `https://mail.example.com/admin` and enter it with your e-mail
-address and a password to create the first admin. (Until the
-administration moves to `/admin`, it is at `https://mail.example.com/`.)
-The code is useless once the first admin exists; until then a new one is
+address and a password to create the first admin. The code is useless once the first admin exists; until then a new one is
 printed on every start.
 
 ### Add a domain
@@ -134,7 +143,8 @@ then the server status in the web interface says what is missing.
 
 ## Certificates
 
-Two certificates for the same name, both from Let's Encrypt over port 80:
+Two certificates for the same name, both from Let's Encrypt (Caddy's with
+ZeroSSL as a fallback when `OWNMAIL_ACME_EMAIL` is set):
 
 - **Caddy** gets one for the web interface on port 443.
 - **OwnMail** gets its own for the mail ports (`OWNMAIL_TLS=acme`).
@@ -151,12 +161,14 @@ in the `ownmail-data` volume, Caddy's in `caddy-data`.
 ## How the containers are set up
 
 - **Network.** Both containers share the network `ownmail`
-  (`10.255.25.0/28`). Caddy has the fixed address `10.255.25.2`, and
-  `OWNMAIL_TRUSTED_PROXIES` names only that address: OwnMail believes the
+  (`10.255.25.0/28` and `fd0a:6f77:6e6d:6169::/64`). Caddy has the fixed
+  addresses `10.255.25.2` and `fd0a:6f77:6e6d:6169::2`, and
+  `OWNMAIL_TRUSTED_PROXIES` names only those: OwnMail believes the
   visitor's address and `https` from Caddy and from nothing else. Port 8080
-  is not published. If the range is already used on your server, change it
-  in the file at all three places (the subnet with its `ip_range`, Caddy's
-  `ipv4_address`, `OWNMAIL_TRUSTED_PROXIES`).
+  is not published. If a range clashes with a network or route on your
+  server (`ip route`, e.g. a VPN or private network using
+  `10.255.25.0/24`), change it in the file at all places (the subnets with
+  their `ip_range`, Caddy's addresses, `OWNMAIL_TRUSTED_PROXIES`).
 - **Users.** OwnMail runs as user 10001 and binds the mail ports through a
   file capability on its binary. Caddy's image runs as root (its volumes
   belong to root); the file drops every capability except binding ports 80
@@ -165,16 +177,44 @@ in the `ownmail-data` volume, Caddy's in `caddy-data`.
   there is only one file to keep. Compose does not restart Caddy when only
   that part changes; run `docker compose up -d --force-recreate caddy`
   after editing it.
-- **HTTP/3** is off, so only TCP ports are needed.
+- **HTTP/3** is off, so only TCP ports are needed. Caddy sends
+  `Strict-Transport-Security`, so browsers keep to HTTPS.
 
+## IPv6
+
+OwnMail checks each sending server's address against SPF, blocklists and
+its reverse name, and limits connections per address, so it must see the
+real address. For IPv4, Docker keeps it on published ports. For IPv6 it
+depends on Docker:
+
+- The compose file gives its network IPv6 (`enable_ipv6`, a private
+  `fd0a:…/64`). Docker then forwards IPv6 connections to the published
+  ports with the sender's real address, through `ip6tables`. That needs
+  **Docker 27 or newer** (`ip6tables` is on by default there); on older
+  versions set `"ip6tables": true` (and `"experimental": true`) in
+  `/etc/docker/daemon.json` and restart Docker.
+- Without that (an older Docker, `ip6tables` off, or a network without
+  IPv6, as with the plain `docker run` below or on Coolify), Docker's
+  userland proxy accepts IPv6 connections and passes them on over IPv4:
+  OwnMail sees the network's gateway (an address in `10.255.25.0/28`) instead of the
+  sender. SPF is then checked against that address and fails, so mail
+  from domains with a strict DMARC policy is refused, and all IPv6
+  senders share one limit.
+
+Check it before adding the `AAAA` record: send a test mail to a mailbox
+from a host with IPv6 (e.g. `swaks --to you@example.com --server
+mail.example.com -6`) and look at the `Received:` line of the message: it
+must show the sender's IPv6 address, not `10.255.25.x`. **If you cannot
+make sure of that, leave out the `AAAA` record of the mail server's
+name**; senders then use IPv4.
 ## Testing on your own computer
 
 Without a public name, use a name below `.localhost` and self-signed
 certificates for both containers:
 
 ```sh
-OWNMAIL_HOSTNAME=mail.localhost CADDY_TLS=internal OWNMAIL_TLS=internal \
-  docker compose up -d
+printf 'OWNMAIL_HOSTNAME=mail.localhost\nCADDY_TLS=internal\nOWNMAIL_TLS=internal\n' > .env
+docker compose up -d
 ```
 
 Caddy then uses its own local authority; its root certificate is in the
@@ -196,8 +236,8 @@ mail ports (25, 465, …) must be free on your computer.
   docker compose start ownmail
   ```
 
-  (The volume is named after the folder of the compose file; the file sets
-  the project name `ownmail`, so it is `ownmail_ownmail-data`.)
+  (Compose puts the project name in front of volume names; the file sets
+  the project name `ownmail`, so the volume is `ownmail_ownmail-data`.)
 - Updating: `docker compose pull && docker compose up -d`. OwnMail stops
   cleanly within the 40 s the file allows.
 - Lost the admin password:
@@ -227,6 +267,10 @@ The proxy must:
   Traefik does not (then copy the proxy's certificate instead, as
   [Coolify.md](Coolify.md#certificates) describes, and use
   `OWNMAIL_TLS=files`).
+
+Docker's default bridge has no IPv6, so with this variant OwnMail does not
+see the real address of IPv6 senders (see [IPv6](#ipv6)): leave out the
+`AAAA` record, or run it on a network with IPv6 as the compose file does.
 
 `OWNMAIL_TRUSTED_PROXIES` is the address the proxy's requests come from as
 OwnMail sees them: with port 8080 published on `127.0.0.1` and a proxy on

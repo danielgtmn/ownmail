@@ -22,8 +22,8 @@ One binary, one process. Ways to run it, simplest first:
 
 - **Docker Compose** on any server with Docker:
   [`docker-compose.yml`](docker-compose.yml) runs OwnMail with Caddy in
-  front for the web interface over HTTPS. Set `OWNMAIL_HOSTNAME` (and
-  `OWNMAIL_ACME_EMAIL`), `docker compose up -d`, then
+  front for the web interface over HTTPS. Put `OWNMAIL_HOSTNAME` (and
+  `OWNMAIL_ACME_EMAIL`) into a `.env` file next to it, `docker compose up -d`, then
   `docker compose logs ownmail | grep setup_code`. Step by step, with
   ports, reverse DNS and certificates: [docs/Docker.md](docs/Docker.md).
 - **`docker run` behind your own reverse proxy:** the image
@@ -34,8 +34,8 @@ One binary, one process. Ways to run it, simplest first:
   [`deploy/ownmail.service`](deploy/ownmail.service), see
   [docs/systemd.md](docs/systemd.md).
 - **Coolify**, as one option among these:
-  [`deploy/coolify/docker-compose.yml`](deploy/coolify/docker-compose.yml),
-  see [docs/Coolify.md](docs/Coolify.md).
+  [`deploy/coolify/`](deploy/coolify/) has a file for Coolify's Traefik
+  proxy and one for its Caddy proxy, see [docs/Coolify.md](docs/Coolify.md).
 
 From source:
 
