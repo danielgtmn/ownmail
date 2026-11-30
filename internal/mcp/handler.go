@@ -69,6 +69,7 @@ func Handler(svc *control.Service, version string) http.Handler {
 	addMailAIAccessTools(srv, svc)
 	addServerTools(srv, svc)
 	addBackupTools(srv, svc)
+	addUpdateTools(srv, svc)
 	// Stateless: every request carries its own token, so there is no
 	// session to remember or to take over.
 	sdkHandler := sdk.NewStreamableHTTPHandler(

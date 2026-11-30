@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"net/netip"
 	"slices"
 	"sync"
@@ -29,6 +30,7 @@ import (
 	"github.com/danielgtmn/ownmail/internal/dns"
 	"github.com/danielgtmn/ownmail/internal/mail/config"
 	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/danielgtmn/ownmail/internal/updates"
 )
 
 // TLS modes of the mail host's certificate.
@@ -94,6 +96,15 @@ type Config struct {
 	// Version is the version the binary was built as (main.version); ""
 	// means "dev".
 	Version string
+	// Releases looks up OwnMail's releases (updates.NewClient()); nil
+	// means never (tests).
+	Releases updates.Source
+	// UpdatesDir is the volume shared with the update container
+	// (-updates-dir); "" means there is none.
+	UpdatesDir string
+	// UpdateCheckOff turns looking for new versions off for good
+	// (-update-check=false).
+	UpdateCheckOff bool
 }
 
 // Service owns every operation of OwnMail.
@@ -103,6 +114,11 @@ type Service struct {
 	now     func() time.Time
 	opts    options
 	version string
+
+	// releases, updates and hookClient: updates.go.
+	releases   updates.Source
+	updates    updateState
+	hookClient *http.Client
 
 	resolver dns.Resolver
 	mx       dns.MXResolver
@@ -158,6 +174,8 @@ type options struct {
 	TLSCertFile, TLSKeyFile string
 	ACMEEmail               string
 	ACMEDirectory           string
+	UpdatesDir              string
+	UpdateCheckOff          bool
 }
 
 // New returns a Service and loads the settings.
@@ -177,7 +195,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		secrets: cfg.Secrets,
 		now:     cfg.Now,
 		opts: options{TLSMode: cfg.TLSMode, TLSCertFile: cfg.TLSCertFile, TLSKeyFile: cfg.TLSKeyFile,
-			ACMEEmail: cfg.ACMEEmail, ACMEDirectory: cfg.ACMEDirectory},
+			ACMEEmail: cfg.ACMEEmail, ACMEDirectory: cfg.ACMEDirectory, UpdatesDir: cfg.UpdatesDir, UpdateCheckOff: cfg.UpdateCheckOff},
 		resolver:       cfg.Resolver,
 		mx:             cfg.MXResolver,
 		serverIPs:      slices.Clone(cfg.ServerIPs),
@@ -187,6 +205,8 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		unhealthyRetry: 2 * time.Second,
 		backups:        newBackups(cfg.DataDir, cfg.BackupCacheDir),
 		version:        cfg.Version,
+		releases:       cfg.Releases,
+		hookClient:     newHookClient(),
 	}
 	if s.version == "" {
 		s.version = "dev"
@@ -240,6 +260,7 @@ func (s *Service) Run(ctx context.Context, interval time.Duration) {
 	// first push, without asking a certificate authority.
 	s.refreshMailCerts(ctx, false)
 	go s.runSessionCleanup(ctx)
+	go s.runUpdateChecks(ctx)
 	s.runMail(ctx, interval)
 }
 

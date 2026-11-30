@@ -9,9 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/danielgtmn/ownmail/internal/api"
 	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/danielgtmn/ownmail/internal/updates"
 )
 
 func TestFlagsFromEnvironment(t *testing.T) {
@@ -45,6 +47,27 @@ func TestRunCommands(t *testing.T) {
 	}
 	if err := run([]string{"admin", "reset-password", "-data", t.TempDir(), "a@example.org"}, &out, &errOut); err == nil || !strings.Contains(err.Error(), "no OwnMail data") {
 		t.Fatalf("reset without data: %v", err)
+	}
+	// The updater refuses to start without knowing which container is its.
+	for _, id := range []string{"", "Not Valid", "../x"} {
+		if err := run([]string{"updater", "-updater-id", id}, &out, &errOut); err == nil || !strings.Contains(err.Error(), "OWNMAIL_UPDATER_ID") {
+			t.Fatalf("updater with id %q: %v", id, err)
+		}
+	}
+	dir := t.TempDir()
+	if err := run([]string{"updater", "-alive", "-updates-dir", dir}, &out, &errOut); err == nil {
+		t.Fatal("alive without a heartbeat")
+	}
+	updates.WriteFile(dir, updates.HeartbeatFile, updates.Heartbeat{At: time.Now()}, 0o644)
+	if err := run([]string{"updater", "-alive", "-updates-dir", dir}, &out, &errOut); err != nil {
+		t.Fatalf("alive: %v", err)
+	}
+	updates.WriteFile(dir, updates.HeartbeatFile, updates.Heartbeat{At: time.Now().Add(-time.Hour)}, 0o644)
+	if err := run([]string{"updater", "-alive", "-updates-dir", dir}, &out, &errOut); err == nil {
+		t.Fatal("alive with an old heartbeat")
+	}
+	if err := run([]string{"updater", "-updater-id", "box", "-updates-dir", filepath.Join(t.TempDir(), "missing")}, &out, &errOut); err == nil || !strings.Contains(err.Error(), "not a directory") {
+		t.Fatalf("updater without its directory: %v", err)
 	}
 }
 

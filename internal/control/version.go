@@ -2,17 +2,14 @@ package control
 
 import (
 	"context"
-	"regexp"
-)
 
-// releaseVersion is a release version X.Y.Z as release.yml builds it (no
-// leading v, no pre-release or build suffix).
-var releaseVersion = regexp.MustCompile(`^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$`)
+	"github.com/danielgtmn/ownmail/internal/updates"
+)
 
 // IsRelease tells whether v is the version of a release (X.Y.Z). Anything
 // else ("dev", "edge-<commit>") is a development build: it is not compared
 // with releases and never offered an update.
-func IsRelease(v string) bool { return releaseVersion.MatchString(v) }
+func IsRelease(v string) bool { return updates.IsRelease(v) }
 
 // Status is what the administration shows about this OwnMail itself.
 type Status struct {

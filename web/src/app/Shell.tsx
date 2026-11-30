@@ -20,6 +20,7 @@ import { moduleFor } from './modules.ts'
 import { ModulePage, PageFrame } from './ModulePage.tsx'
 import { ALL, currentRow, overviewRows, railEntries, selectTile } from './sidebar/selection.ts'
 import { Sidebar, type ColumnRow, type SidebarProps } from './sidebar/Sidebar.tsx'
+import { UpdateNotice } from './UpdateNotice.tsx'
 import './sidebar/sidebar.css'
 
 // The start page at #/: what needs attention, the server at a glance and the first steps.
@@ -182,7 +183,10 @@ export function Shell() {
         </div>
       )}
       <main className="shell-main" ref={mainRef} tabIndex={-1} aria-label={pageTitle ?? undefined}>
-        <div className="shell-content">{content}</div>
+        <div className="shell-content">
+          <UpdateNotice onUpdatesPage={segments[0] === 'settings' && segments[1] === 'updates'} />
+          {content}
+        </div>
       </main>
       <ChangePasswordDialog open={changingPassword} onOpenChange={setChangingPassword} />
     </div>

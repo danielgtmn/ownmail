@@ -51,6 +51,48 @@ a {
   padding: 2rem 1.5rem 4rem;
 }
 
+/* The line above every page about a new version (UpdateNotice). */
+.update-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  margin-bottom: 1.5rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+  font-size: 0.875rem;
+}
+
+.update-notice a {
+  font-weight: 600;
+}
+
+.update-notice-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ui-primary);
+}
+
+.update-notice-dot[data-busy] {
+  animation: update-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes update-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-notice-dot[data-busy] {
+    animation: none;
+  }
+}
+
 .brand {
   display: inline-flex;
   align-items: center;

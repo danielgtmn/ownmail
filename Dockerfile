@@ -38,14 +38,18 @@ RUN --mount=type=cache,target=/root/.npm \
 FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS build
 ARG TARGETOS TARGETARCH
 ARG VERSION=dev
+# Extra Go build tags. Only for end-to-end tests (e2etest lets the update
+# check and the updater use a fake release list and registry); releases
+# are built without.
+ARG GO_TAGS=
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 COPY --from=web /out/ internal/webui/dist/
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    set -e; tags=""; \
-    if [ -f internal/webui/dist/index.html ]; then tags=webui; fi; \
+    set -e; tags="$GO_TAGS"; \
+    if [ -f internal/webui/dist/index.html ]; then tags="${tags:+$tags,}webui"; fi; \
     echo "building ownmail ${VERSION} for ${TARGETOS}/${TARGETARCH} (tags: ${tags:-none})"; \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
         go build -trimpath -tags "$tags" -ldflags "-s -w -X main.version=${VERSION}" \
@@ -63,6 +67,9 @@ LABEL org.opencontainers.image.title="OwnMail" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}"
 
+# /updates is the volume OwnMail shares with the update container
+# (docker-compose.yml): OwnMail's user owns it, group root with setgid, so
+# the update container's root reaches it without any capability.
 # ca-certificates: ACME and TLS to other mail servers; tzdata: dates in
 # mail; jq and openssl: ownmail-traefik-certs (the Coolify certificate
 # helper, which checks what it copies).
@@ -79,7 +86,8 @@ RUN set -e; \
     apk del --no-cache .setcap; \
     addgroup -S -g 10001 ownmail; \
     adduser -S -D -H -u 10001 -G ownmail -h /data -s /sbin/nologin ownmail; \
-    mkdir -p /data /certs; chown ownmail:ownmail /data; chmod 0700 /data; chmod 0755 /certs; \
+    mkdir -p /data /certs /updates; chown ownmail:ownmail /data; chmod 0700 /data; chmod 0755 /certs; \
+    chown ownmail:root /updates; chmod 2770 /updates; \
     chmod 0755 /usr/local/bin/ownmail-traefik-certs
 
 ENV OWNMAIL_DATA=/data
@@ -90,7 +98,9 @@ EXPOSE 25 465 587 993 4190 8080
 USER 10001:10001
 # Checks the web listener (port from OWNMAIL_LISTEN, default 8080); the
 # mail service runs in the same process and stops it when it fails.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+# start-interval: checked every 5 s while starting, so an update knows
+# soon whether the new version runs.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=5s --retries=3 \
     CMD wget -q -O /dev/null "http://127.0.0.1:$(l=${OWNMAIL_LISTEN:-:8080}; echo ${l##*:})/api/setup" || exit 1
 ENTRYPOINT ["/usr/local/bin/ownmail"]
 CMD ["serve"]

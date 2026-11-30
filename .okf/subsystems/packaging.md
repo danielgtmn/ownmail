@@ -56,7 +56,7 @@ not open (Podman, Kubernetes, host networking).[^dockerfile] [^pr-3]
 
 | Where | Files | Docs |
 |-------|-------|------|
-| any Docker server | root `docker-compose.yml`: OwnMail plus a small Caddy in front for HTTPS on the web interface; the compose file takes care of the mail ports' certificate | `docs/Docker.md`[^compose] [^docs-docker] |
+| any Docker server | root `docker-compose.yml`: OwnMail, a small Caddy in front for HTTPS on the web interface, and the update container (`ownmail updater`, see [Updates](/subsystems/updates.md)); the compose file takes care of the mail ports' certificate | `docs/Docker.md`[^compose] [^docs-docker] |
 | a server with systemd | the unit and its env file | `docs/systemd.md`[^docs-systemd] |
 | Coolify (one option; proxy Traefik or Caddy) | Traefik: `deploy/coolify/docker-compose.yml` with `deploy/coolify/traefik-certs.sh`; Caddy: a variant `deploy/coolify/docker-compose.caddy.yml` | `docs/Coolify.md`[^coolify-dir] [^docs-coolify] |
 

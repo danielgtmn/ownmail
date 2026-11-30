@@ -77,6 +77,8 @@ certificate with `OWNMAIL_TLS=files`, `OWNMAIL_TLS_CERT` and
 ## Updates and the admin password
 
 - Update: replace `/usr/local/bin/ownmail` and `systemctl restart ownmail`.
+  OwnMail shows under Settings → Updates when a new version is out; it
+  cannot replace itself here (see [Updates.md](Updates.md)).
 - Lost the admin password:
 
   ```sh

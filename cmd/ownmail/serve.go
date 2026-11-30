@@ -28,6 +28,7 @@ import (
 	"github.com/danielgtmn/ownmail/internal/mail/web"
 	"github.com/danielgtmn/ownmail/internal/store"
 	"github.com/danielgtmn/ownmail/internal/timeouts"
+	"github.com/danielgtmn/ownmail/internal/updates"
 	"github.com/danielgtmn/ownmail/internal/webui"
 )
 
@@ -48,7 +49,9 @@ type serveFlags struct {
 	tls, tlsCert, tlsKey, acmeEmail, acmeDirectory    string
 	trustedProxies, serverIP                          string
 	smtp, submission, submissions, imaps, managesieve string
+	updatesDir                                        string
 	ipv6Outbound, allowPrivateMX, insecureHTTP        bool
+	updateCheck                                       bool
 	syncEvery                                         time.Duration
 }
 
@@ -72,6 +75,8 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs.BoolVar(&f.ipv6Outbound, "ipv6-outbound", false, "also deliver outgoing mail over IPv6 (only if the server's IPv6 address has a reverse name naming the mail server)")
 	fs.BoolVar(&f.insecureHTTP, "insecure-http", false, "let the admin session cookie work over plain HTTP on any host name (only for test setups without HTTPS; localhost always works)")
 	fs.BoolVar(&f.allowPrivateMX, "allow-private-mx", false, "for test setups only: deliver outgoing mail to mail servers with loopback or private network addresses")
+	fs.StringVar(&f.updatesDir, "updates-dir", "", "volume shared with the update container (ownmail updater), which then updates OwnMail when an admin asks; \"\" for none")
+	fs.BoolVar(&f.updateCheck, "update-check", true, "look for new versions every 6 hours (asks the release list; nothing about this server is sent); false turns it off for good")
 	fs.DurationVar(&f.syncEvery, "sync-every", syncPeriod, "how often the mail service is checked against the stored state")
 	return fs
 }
@@ -169,19 +174,22 @@ func runServe(args []string) error {
 	}
 
 	svc, err := control.New(ctx, control.Config{
-		Store:         st,
-		Secrets:       box,
-		Mail:          client,
-		MailHost:      f.hostname,
-		TLSMode:       f.tls,
-		TLSDir:        filepath.Join(data, tlsDir),
-		TLSCertFile:   f.tlsCert,
-		TLSKeyFile:    f.tlsKey,
-		ACMEEmail:     f.acmeEmail,
-		ACMEDirectory: f.acmeDirectory,
-		ServerIPs:     serverIPs,
-		DataDir:       data,
-		Version:       version,
+		Store:          st,
+		Secrets:        box,
+		Mail:           client,
+		MailHost:       f.hostname,
+		TLSMode:        f.tls,
+		TLSDir:         filepath.Join(data, tlsDir),
+		TLSCertFile:    f.tlsCert,
+		TLSKeyFile:     f.tlsKey,
+		ACMEEmail:      f.acmeEmail,
+		ACMEDirectory:  f.acmeDirectory,
+		ServerIPs:      serverIPs,
+		DataDir:        data,
+		Version:        version,
+		Releases:       updates.NewClient(),
+		UpdatesDir:     f.updatesDir,
+		UpdateCheckOff: !f.updateCheck,
 	})
 	if err != nil {
 		stop()

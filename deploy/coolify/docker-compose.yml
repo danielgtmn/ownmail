@@ -17,7 +17,10 @@
 
 services:
   ownmail:
-    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
+    # latest follows the releases: "Update now" in OwnMail calls Coolify's
+    # deploy webhook, which pulls it again (docs/Updates.md). Pin X.Y.Z to
+    # stay on one version.
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:latest}
     restart: unless-stopped
     environment:
       # Coolify: route the domain set for this service to port 8080.
@@ -56,7 +59,7 @@ services:
   # network and a read-only file system; it writes nothing but that one
   # certificate and key. Remove it when OWNMAIL_TLS is acme or internal.
   certs:
-    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:edge}
+    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:latest}
     restart: unless-stopped
     user: "0:0"
     entrypoint: ["/usr/local/bin/ownmail-traefik-certs"]

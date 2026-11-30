@@ -111,7 +111,7 @@ the domain).
    | `OWNMAIL_HOSTNAME` | the mail server's name, e.g. `mail.example.com` (required) |
    | `OWNMAIL_ACME_EMAIL` | contact for Let's Encrypt (Caddy variant only; optional) |
    | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail asks the internet |
-   | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:edge`; pin a release for production |
+   | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:latest` (the newest release, so a redeploy updates); `…:X.Y.Z` stays on one version |
    | `TZ` | time zone, default `UTC` |
 
    The other variables in the file have defaults that fit Coolify (see
@@ -257,8 +257,12 @@ Every flag of `ownmail serve` can be set as `OWNMAIL_<FLAG>` (see the
   without `secret.key` the stored DKIM keys and app passwords cannot be
   read. Coolify's volume backups or `docker run --rm -v <volume>:/data …`
   with `tar` both work; stop the container for a consistent copy.
-- Updating: redeploy in Coolify (with `edge` it pulls the newest image;
-  with a release tag, change `OWNMAIL_IMAGE`). OwnMail stops cleanly on
+- Updating: OwnMail shows when a new version is out. Enter the resource's
+  deploy webhook and an API token with the permission "deploy" under
+  Settings → Updates (way "Deploy hook"), then **Update now** redeploys from
+  there; see [Updates.md](Updates.md#deploy-hook-coolify-and-similar). Or
+  redeploy in Coolify yourself: with `latest` it pulls the newest release;
+  with an exact version, change `OWNMAIL_IMAGE`. OwnMail stops cleanly on
   `SIGTERM` within the 40 s the compose file allows.
 - Lost the admin password: in Coolify's terminal for the `ownmail`
   container (or `docker exec`), run

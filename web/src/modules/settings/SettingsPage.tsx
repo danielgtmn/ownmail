@@ -18,7 +18,7 @@ import { errorMessage } from '../../shared/api/index.ts'
 import { AREA } from '../../shared/areas/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, useQueryClient } from '../../shared/query/index.ts'
-import { clearQuery, useSearchParams } from '../../shared/routing/index.ts'
+import { clearQuery, hrefFor, useSearchParams } from '../../shared/routing/index.ts'
 import {
   announceSaved,
   LOCKED_NOTE,
@@ -32,7 +32,9 @@ import {
   validateMailHost,
   type ServerSettings,
 } from '../../shared/settings/index.ts'
-import { ErrorState, FormDialog, LoadingState, PageHeader, Section } from '../../shared/ui/index.ts'
+import { ErrorState, FormDialog, LoadingState, PageHeader, PageTabs, Section } from '../../shared/ui/index.ts'
+import type { ModuleProps } from '../types.ts'
+import { UpdatesSection } from './UpdatesPage.tsx'
 import {
   JUNK_MAX,
   JUNK_MIN,
@@ -577,20 +579,44 @@ function SettingsForms({ settings, onSaved }: FormProps) {
   )
 }
 
-export function SettingsPage() {
+function ServerSettingsTab() {
   const settings = useQuery(settingsQuery)
   const queryClient = useQueryClient()
-  usePageTitle(AREA.settings)
   const onSaved = (next: ServerSettings) => queryClient.setQueryData(settingsKey, next)
-
   return (
     <>
-      <PageHeader title={AREA.settings} description="The mail server's name, addresses, spam checks and certificate." />
       {settings.status === 'pending' ? <LoadingState label="Loading settings…" /> : null}
       {settings.status === 'error' ? (
         <ErrorState title="Couldn't load the settings" message={errorMessage(settings.error)} onRetry={() => settings.refetch()} />
       ) : null}
       {settings.status === 'success' ? <SettingsForms settings={settings.data} onSaved={onSaved} /> : null}
+    </>
+  )
+}
+
+export function SettingsPage({ segments }: ModuleProps) {
+  const tab = segments[0] === 'updates' ? 'updates' : 'server'
+  usePageTitle(tab === 'updates' ? `Updates · ${AREA.settings}` : AREA.settings)
+
+  return (
+    <>
+      <PageHeader
+        title={AREA.settings}
+        description={
+          tab === 'updates'
+            ? 'The version of OwnMail, new versions and how this server updates.'
+            : "The mail server's name, addresses, spam checks and certificate."
+        }
+      />
+      <PageTabs
+        label="Pages of the settings"
+        current={tab}
+        tabs={[
+          { id: 'server', label: 'Mail server', href: hrefFor('settings') },
+          { id: 'updates', label: 'Updates', href: hrefFor('settings', 'updates') },
+        ]}
+      />
+      {tab === 'updates' ? <UpdatesSection /> : <ServerSettingsTab />}
     </>
   )
 }

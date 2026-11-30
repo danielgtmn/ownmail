@@ -198,6 +198,10 @@ func TestServerTools(t *testing.T) {
 	if s.MailHost != "mail.example.net" {
 		t.Fatalf("settings: %+v", s)
 	}
+	// The version, also with a token that can only read.
+	if u := run[updateStatusOutput](t, e.connect(t, e.read), "get_update_status", nil); u.Version != "dev" || !u.Development || u.Available || u.Method != "manual" {
+		t.Fatalf("update status: %+v", u)
+	}
 	s = run[settingsOutput](t, cs, "update_settings", map[string]any{"postmaster_address": "Hostmaster@Example.org", "mail_greylisting": true})
 	if s.PostmasterAddress != "hostmaster@example.org" || !s.MailGreylisting || s.MailHost != "mail.example.net" {
 		t.Fatalf("updated: %+v", s)

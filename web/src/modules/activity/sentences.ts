@@ -159,7 +159,10 @@ export function describeDetail({ action, detail }: Pick<Activity, 'action' | 'de
     case 'session.create':
       return ''
     case 'settings.update':
+    case 'settings.updates':
       return detail.split('; ').map(capitalize).join(' · ')
+    case 'update.start':
+      return capitalize(detail)
     case 'token.create':
       return detail
         .replace(/^read access/, 'Read only')
@@ -269,6 +272,10 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `A new password was set for ${t} on the server`, 'A new password was set on the server')
     case 'settings.update':
       return `${who} changed the settings`
+    case 'settings.updates':
+      return `${who} changed how the server updates`
+    case 'update.start':
+      return about(target, (t) => `${who} started the update to version ${t}`, `${who} started an update`)
     case 'mail.domain.enable':
       return about(target, (t) => `${who} added the domain ${t}`, `${who} added a domain`)
     case 'mail.domain.activate':
