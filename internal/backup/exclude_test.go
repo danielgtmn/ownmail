@@ -12,7 +12,6 @@ import (
 	"github.com/danielgtmn/ownmail/internal/mail/storage"
 )
 
-
 func TestWriteMailExcept(t *testing.T) {
 	ctx := context.Background()
 	other := strings.Repeat("ab", 16)
