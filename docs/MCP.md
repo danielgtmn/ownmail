@@ -1,0 +1,168 @@
+# Managing OwnMail from AI programs
+
+OwnMail's administration can be used from AI programs (Claude Code,
+Cursor, Claude Desktop and other programs that speak the Model Context
+Protocol) and from your own scripts, with an **access token**:
+
+| Address | What |
+|---------|------|
+| `https://<mail server name>/api/mcp` | the administration for AI programs (this page) |
+| `https://<mail server name>/api/...` | the administration API, for scripts |
+| `https://<mail server name>/mcp` | one **mailbox's** mail for AI programs, with an app password (see [Usage.md](Usage.md#ai-programs)) |
+
+The two MCP endpoints are separate. `/api/mcp` manages the server
+(domains, mailboxes, aliases, organisations, settings) and never reads
+mail. `/mcp` works on the mail of one mailbox and never changes the
+server.
+
+## Access tokens
+
+An access token acts as the administrator who made it. Make one in the
+administration under **Access tokens** → **Add access token**:
+
+- **Name:** which program uses it. It shows in the activity log, e.g.
+  "admin@example.com via token AI assistant added the domain example.com".
+- **What it may do:** **Read only** (look at domains, mailboxes, records,
+  settings, health and the activity log) or **Read and change** (everything
+  an administrator can do through the tools below).
+- **Stops working after** 30 days, 90 days, 1 year or never.
+
+The token (`oma_…`) is shown **once**, right after it is made. OwnMail
+stores only a hash of it. **Delete** cuts every program using it off at
+once (they get `401`). Removing an administrator deletes their tokens.
+
+What a token never does, whatever its access:
+
+- manage access tokens or administrators, or change the password: that
+  needs signing in with the password in the browser, so a leaked token
+  cannot make itself new ones;
+- take or show passwords: mailbox passwords and new app passwords are set
+  in the web interface. A personal mailbox made with `create_mailbox` gets
+  a random password nobody knows (the answer says `needs_password`); set
+  its password in the web interface before the person signs in;
+- read mail, import or export mailboxes;
+- change DNS records: OwnMail never does. `get_mail_records` lists what to
+  enter at the DNS provider and checks it live.
+
+The session cookie of the browser is never accepted at `/api/mcp`, and
+requests that browsers send from other web sites are refused.
+
+API for tokens (signed in with the password, not with a token):
+
+| Method | Path | What |
+|--------|------|------|
+| `GET` | `/api/tokens` | your tokens: name, access, created, last used, expiry; never the token |
+| `POST` | `/api/tokens` | `{"name", "access": "read"\|"write", "expires_in_days": 1–3650 or null}`; the answer has the token in `token`, once |
+| `DELETE` | `/api/tokens/{id}` | delete (revoke) one of your tokens |
+
+## Connecting an AI program
+
+Give the program the address and the token as a bearer token. For Claude
+Code:
+
+```sh
+claude mcp add --transport http ownmail https://mail.example.com/api/mcp \
+  --header "Authorization: Bearer oma_…"
+```
+
+Most other programs take a setting like this:
+
+```json
+{"mcpServers": {"ownmail": {"type": "http", "url": "https://mail.example.com/api/mcp",
+  "headers": {"Authorization": "Bearer oma_…"}}}}
+```
+
+Programs that can only connect by address and sign in with OAuth
+(claude.ai, ChatGPT connectors) are not supported for the administration:
+use a program that can send a header. (Connecting by address exists for
+the mail of a mailbox, `/mcp`.)
+
+## Scripts
+
+Every route of the administration API accepts the token instead of the
+session cookie, without the `X-Ownmail-Request` header:
+
+```sh
+T='Authorization: Bearer oma_…'
+curl -H "$T" https://mail.example.com/api/mail/domains
+curl -H "$T" -X POST https://mail.example.com/api/mail/domains -d '{"domain":"example.com"}'
+```
+
+A token that does not work is answered `401` with
+`WWW-Authenticate: Bearer`, never as if nobody had sent one. A read-only
+token gets `403` for changes.
+
+## Tools
+
+Destructive tools ask to repeat the name of what they delete
+(`confirm_domain`, `confirm_address`, `confirm_name`). Out-of-office and
+forwarding set here are shown to the person as set by an administrator;
+if the person wrote their filters in a mail program, the call fails until
+`replace` is set with the user's agreement.
+
+**Server**
+
+| Tool | What |
+|------|------|
+| `get_mail_status` | whether the mail service runs and is up to date, ports, certificate, queue, settings for mail programs |
+| `get_mail_health` | what decides whether mail from this server is accepted elsewhere (name, SPF, reverse name, port 25, certificate, ports, postmaster, blocklists) |
+| `get_settings`, `update_settings` | the mail server's name, public addresses, postmaster address, certificate notices, blocklists, junk score, greylisting |
+| `list_activity` | the activity log, newest first |
+
+**Domains and records**
+
+| Tool | What |
+|------|------|
+| `list_mail_domains` | domains with whether they receive mail and why not |
+| `enable_mail_domain` | add a domain |
+| `get_mail_records` | the DNS records to enter (MX, SPF, DKIM, DMARC, SRV, autoconfig), checked live, and the reverse name |
+| `check_mail_domain` | look at the MX record now and activate the domain if it points here |
+| `activate_mail_domain` | receive mail before the MX record points here (gateways, split DNS) |
+| `delete_mail_domain` | delete a domain with every mailbox and all mail |
+
+**Mailboxes**
+
+| Tool | What |
+|------|------|
+| `list_mailboxes`, `get_mailbox` | mailboxes with kind, limits, usage, blocks and sharing |
+| `create_mailbox` | personal, shared, or a room or equipment |
+| `set_mailbox_limits` | quota and send limits |
+| `set_mailbox_display_name` | the name shown as sender |
+| `unblock_mailbox` | let a mailbox the server blocked send again |
+| `delete_mailbox` | delete a mailbox and all its mail |
+| `get_mailbox_setup` | what to enter in a mail program |
+| `list_mail_imports`, `cancel_mail_import` | imports (they are started in the web interface) |
+
+**Aliases and organisations**
+
+| Tool | What |
+|------|------|
+| `list_mail_aliases`, `set_mail_alias`, `delete_mail_alias` | forwarding addresses, distribution groups, catch-all |
+| `list_mail_organisations`, `set_mail_organisation`, `delete_mail_organisation` | groups of domains whose mailboxes can share |
+| `set_mail_domain_organisation` | put a domain into an organisation or let it stand alone |
+
+**Sharing**
+
+| Tool | What |
+|------|------|
+| `set_mailbox_kind` | make a mailbox shared or a room or equipment; keep a copy of sent mail |
+| `set_mailbox_access`, `remove_mailbox_access` | who may use a shared mailbox and how |
+| `set_resource_booking` | booking rules of a room or equipment |
+
+**Out-of-office and forwarding**
+
+| Tool | What |
+|------|------|
+| `get_mailbox_rules` | out-of-office and forwarding of a mailbox and who set them |
+| `set_mailbox_out_of_office`, `clear_mailbox_out_of_office` | the automatic reply |
+| `set_mailbox_forwarding`, `clear_mailbox_forwarding` | forward all mail to another address |
+| `set_mailbox_may_forward` | allow or forbid any forwarding of a mailbox |
+
+**AI programs and app passwords**
+
+| Tool | What |
+|------|------|
+| `set_mail_domain_ai_access`, `set_mailbox_ai_access` | whether mailboxes may be used from AI programs at `/mcp` |
+| `list_mailbox_app_passwords`, `revoke_mailbox_app_password` | app passwords of a mailbox (made in the web interface) |
+
+Backups get their tools when OwnMail makes backups.

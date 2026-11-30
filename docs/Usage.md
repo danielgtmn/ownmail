@@ -320,6 +320,10 @@ time, which ends the person's sessions.
 
 ### AI programs
 
+To manage the **server** from an AI program (domains, mailboxes, records,
+settings) use an access token and `/api/mcp`, see [MCP.md](MCP.md). This
+section is about the mail of one mailbox.
+
 Every mailbox can be used from AI programs (Claude Code, Cursor and other
 programs that speak the Model Context Protocol) at
 **`https://<mail server name>/mcp`**. Such a program can list the
