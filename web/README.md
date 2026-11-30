@@ -1,16 +1,26 @@
 # OwnMail web
 
-The administration of OwnMail in the browser: React 19, TypeScript, Vite and ui-sdk. It started as a
-port of the e-mail part of [ownpanel](https://github.com/danielgtmn/ownpanel)'s web app.
+OwnMail in the browser: React 19, TypeScript, Vite and ui-sdk. Two apps from one build, sharing code, styles
+and the files below `/assets/`:
+
+- **the administration** at `/admin/` (`admin/index.html`, `src/main.tsx`, `src/app/`, `src/modules/`), for the
+  people who run the server, through `/api/`;
+- **the mailbox area** at `/` (`index.html`, `src/account/`), where mailbox users sign in with their address and
+  password and manage their own mailbox, through the mail service's own API `/account/api/`.
+
+Both started as ports of [ownpanel](https://github.com/danielgtmn/ownpanel)'s web app (its e-mail part and its
+mailbox area).
 
 ## Run
 
 ```sh
 npm ci
-npm run dev      # http://localhost:5173, forwards /api to http://127.0.0.1:8080
+npm run dev      # http://localhost:5173 (mailbox area) and /admin/, forwards /api and /account/api to http://127.0.0.1:8080
 ```
 
-Start `ownmail serve -listen 127.0.0.1:8080 …` first (see the main README).
+Start `ownmail serve -listen 127.0.0.1:8080 …` first (see the main README). The mailbox area only works under the
+mail server's name and over HTTPS (its sign-in is refused otherwise), so try it against a built `bin/ownmail` behind
+an HTTPS proxy rather than the dev server.
 
 ## Build and check
 
@@ -24,6 +34,12 @@ npm test -- --run
 
 ## Pages
 
+`internal/webui` serves `admin/index.html` for every address below `/admin` that is not a file and `index.html`
+for every other one, except the paths other parts of OwnMail answer (`/api`, `/account`, `/dav`, `/.well-known`,
+`/mcp`, `/oauth`, `/mail/config-v1.1.xml`, `/autodiscover`).
+
+### Administration (`/admin/`)
+
 | Address | Page |
 |---------|------|
 | `#/domains` | the domains (the start page; `?new=1&domain=…` opens the add dialog) |
@@ -35,6 +51,16 @@ npm test -- --run
 | `#/settings` | name of the mail server, its addresses, postmaster, spam checks, certificate (`?edit=name` opens the name) |
 | `#/admins` | who can sign in here |
 
-Before anyone is signed in, the app shows the first-run setup (while the server has no administrator; it asks
+Before anyone is signed in, the administration shows the first-run setup (while the server has no administrator; it asks
 for the setup code from the server's log) or the sign-in. Every request that changes something carries the
-`X-Ownmail-Request` header (see `src/shared/api/client.ts`).
+`X-Ownmail-Request` header (see `src/shared/api/client.ts`). The sign-in links to the mailbox area.
+
+### Mailbox area (`/`)
+
+One page after signing in with the mailbox address and password (app passwords don't work here): name and storage,
+password, devices and app passwords (with the settings to type into mail programs and the setup for Apple devices),
+out-of-office, forwarding (where the administration allows it) and filters, sharing the mailbox and mailboxes the
+person may use, calendars and address books (sharing, import, download), AI programs, sign out. `/?connect=<request>`
+is where an AI program sent by address asks to be connected. Every request that changes something carries the
+`X-Ownpanel-Request` header the mail service expects (`src/account/api.ts`). The sign-in links to the
+administration.

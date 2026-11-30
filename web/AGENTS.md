@@ -8,9 +8,25 @@ conventions as ownpanel's web app, which it was ported from.
 Before using ui-sdk, read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also
 search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
 
+## Two apps
+
+One Vite build with two entries (`build.rolldownOptions.input` in `vite.config.ts`), served by
+`internal/webui`:
+
+- `admin/index.html` → `src/main.tsx`: the administration at `/admin/`, talking to `/api/`. Its routes stay
+  in the hash (`/admin/#/domains/…`).
+- `index.html` → `src/account/main.tsx`: the mailbox area at `/` (`src/account/`), talking only to the mail
+  service's `/account/api/` with its own client (`src/account/api.ts`, header `X-Ownpanel-Request`), never
+  to `/api/` or the admin session. It only works under the mail server's name over HTTPS.
+
+Both use `src/shared/` and `src/app/global.css`; the account area never imports from `src/modules/`, and
+modules never import from `src/account/`. Asset paths are absolute (`/assets/…`), shared by both apps. Links
+between the two are plain `<a href="/admin/">` and `<a href="/">`.
+
 ## Structure
 
-- `src/app/` is the shell: sidebar, routing, the setup and sign-in screens, global styles.
+- `src/app/` is the administration's shell: sidebar, routing, the setup and sign-in screens, global styles.
+- `src/account/` is the mailbox area (sign-in, the account page, connecting AI programs).
 - `src/shared/` holds code every module may use: `api/` (API client), `query/` (data loading, see
   below), `session/` (the signed-in admin, `useSession()`, password rules), `format/` (dates),
   `routing/`, `hooks/`, `ui/` (small UI pieces and the inline icons; there is no icon library),
@@ -32,7 +48,7 @@ row per domain and its state, then Organisations), the group "Server" (Server st
 Settings, Administrators) and the account menu (change password, sign out). On a phone it is a drawer
 behind a menu button and the top bar shows the page's title. A module adds rows under its entry with
 `useRows` (a hook, it may load data). Sub-pages keep their place in the address as a segment
-(`#/domains/example.com/dns`) and show as `PageTabs`.
+(`/admin/#/domains/example.com/dns`) and show as `PageTabs`.
 
 ## Data
 
@@ -69,4 +85,5 @@ in a form show the failure next to the fields. Mutations don't keep their variab
   since people type them at their DNS provider.
 - Light and dark (follows the system), desktop and 375 px wide.
 - Passwords and app passwords are never written to storage or logs.
-- The build output goes to `../internal/webui/dist`, which the Go binary embeds with `-tags webui`.
+- The build output goes to `../internal/webui/dist` (`index.html`, `admin/index.html`, `assets/`), which the
+  Go binary embeds with `-tags webui`.

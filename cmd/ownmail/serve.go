@@ -181,7 +181,7 @@ func runServe(args []string) error {
 	if code := svc.SetupCode(); code != "" {
 		// The only way to the first admin: whoever can read this log runs
 		// the server anyway.
-		slog.Warn("OwnMail is not set up yet: open the web interface and enter this setup code to create the first admin", "setup_code", code)
+		slog.Warn("OwnMail is not set up yet: open /admin/ in the browser and enter this setup code to create the first admin", "setup_code", code)
 	}
 	controlDone := make(chan struct{})
 	go func() {

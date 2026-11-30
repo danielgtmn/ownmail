@@ -92,6 +92,9 @@ export function SignInScreen({ notice }: { notice: string | null }) {
           Forgot your password? Someone with access to the server can set a new one with{' '}
           <code>ownmail admin reset-password</code>.
         </p>
+        <p className="gate-foot muted">
+          Looking for your own mailbox? <a href="/">Sign in to your mailbox</a>
+        </p>
       </form>
     </div>
   )
