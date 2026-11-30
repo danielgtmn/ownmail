@@ -1,0 +1,100 @@
+import { ApiError, errorMessage, request, setUnauthorizedHandler } from '../api/index.ts'
+import type { Admin, SessionInfo } from './types.ts'
+
+export type SessionState =
+  | { status: 'loading' }
+  | { status: 'unreachable'; message: string }
+  | { status: 'setup' }
+  | { status: 'signedOut'; notice: string | null }
+  | { status: 'signedIn'; admin: Admin }
+
+export const SIGNED_OUT_NOTICE = 'You were signed out. Sign in again to continue where you left off.'
+export const PASSWORD_CHANGED_NOTICE = 'Your password was changed. Sign in with the new one.'
+
+const listeners = new Set<() => void>()
+let state: SessionState = { status: 'loading' }
+
+function update(next: SessionState) {
+  state = next
+  listeners.forEach((listener) => listener())
+}
+
+export function getSessionState(): SessionState {
+  return state
+}
+
+export function subscribeSession(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function toSessionState(info: SessionInfo, notice: string | null = null): SessionState {
+  if (info.admin) return { status: 'signedIn', admin: info.admin }
+  if (info.setup_required) return { status: 'setup' }
+  return { status: 'signedOut', notice }
+}
+
+export async function loadSession(notice: string | null = null): Promise<void> {
+  try {
+    const info = await request<SessionInfo>('/session', { silentUnauthorized: true })
+    update(toSessionState(info, notice))
+  } catch (error) {
+    if (state.status === 'loading' || state.status === 'unreachable') {
+      update({ status: 'unreachable', message: errorMessage(error) })
+    }
+  }
+}
+
+export async function signIn(email: string, password: string): Promise<void> {
+  const admin = await request<Admin>('/session', {
+    method: 'POST',
+    body: { email, password },
+    silentUnauthorized: true,
+  })
+  update({ status: 'signedIn', admin })
+}
+
+// Creates the first admin with the one-time code from the server's log and signs them in.
+export async function completeSetup(code: string, email: string, password: string): Promise<void> {
+  const admin = await request<Admin>('/setup', {
+    method: 'POST',
+    body: { code, email, password },
+    silentUnauthorized: true,
+  })
+  update({ status: 'signedIn', admin })
+}
+
+export async function signOutNow(): Promise<void> {
+  await request<void>('/session', { method: 'DELETE', silentUnauthorized: true, changesNoData: true })
+  update({ status: 'signedOut', notice: null })
+}
+
+export function endSession() {
+  if (state.status !== 'signedIn') return
+  update({ status: 'signedOut', notice: SIGNED_OUT_NOTICE })
+}
+
+export async function changePassword(current: string, next: string): Promise<void> {
+  try {
+    await request<void>('/session/password', {
+      method: 'PUT',
+      body: { current, new: next },
+      silentUnauthorized: true,
+    })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      // A 401 here can mean a wrong current password or an ended session; ask which.
+      try {
+        const info = await request<SessionInfo>('/session', { silentUnauthorized: true })
+        if (!info.admin) endSession()
+      } catch {
+        // Could not tell; the original message is shown.
+      }
+    }
+    throw error
+  }
+}
+
+setUnauthorizedHandler(endSession)

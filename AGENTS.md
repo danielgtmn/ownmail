@@ -26,7 +26,8 @@ internal/control/     the single place where operations and permission checks li
 internal/api/         the administration HTTP API, one file per area (routes as ownpanel's /api/mail/...)
 internal/store/       data in ablage repositories (repos.go): admins, sessions, mail state, settings
 internal/dns/         DNS lookups only (authoritative nameservers); OwnMail never writes DNS
-internal/webui/       serves the embedded web interface (build tag webui)
+internal/webui/       serves the embedded web interface (build tag webui; dist/ is built from web/)
+web/                  the web interface: React + Vite, ported from ownpanel (see web/AGENTS.md)
 internal/timeouts/    time limits of the HTTP server
 internal/mail/        the mail service (server/ is the process, config/ the pushed configuration)
 internal/mailsetup/   how mail programs connect, Apple setup profile
@@ -69,9 +70,17 @@ internal/passwd/      argon2id hashing
 ## Commands
 
 ```sh
-go vet ./...
-go test -race ./...
+make test                      # go vet + go test
+go test -race ./...            # what CI runs
+cd web && npm ci && npm run lint && npm test -- --run && npm run build
+make build                     # web build, then bin/ownmail with -tags webui
 ```
+
+Node comes from nvm on the maintainer's machine: load it first
+(`export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"`). The web interface has
+its own rules in [`web/AGENTS.md`](web/AGENTS.md); read both when you touch
+`web/`. For UI changes, run `bin/ownmail serve` (see README, "Locally") and
+click through the flow in a browser, light and dark, desktop and 375 px.
 
 ## Git
 

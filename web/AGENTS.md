@@ -1,0 +1,72 @@
+# web
+
+OwnMail's web interface: React 19 + TypeScript + Vite, built with ui-sdk. Same stack, versions and
+conventions as ownpanel's web app, which it was ported from.
+
+## ui-sdk
+
+Before using ui-sdk, read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also
+search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
+
+## Structure
+
+- `src/app/` is the shell: sidebar, routing, the setup and sign-in screens, global styles.
+- `src/shared/` holds code every module may use: `api/` (API client), `query/` (data loading, see
+  below), `session/` (the signed-in admin, `useSession()`, password rules), `format/` (dates),
+  `routing/`, `hooks/`, `ui/` (small UI pieces and the inline icons; there is no icon library),
+  `settings/` (the mail server's settings and its health checks, used by Settings, Server status and
+  the records of a domain), `mailrules/` and `sharing/` (out-of-office, forwarding and sharing rights).
+- `src/modules/<name>/` is one area. A module exports `PanelModule`s from its `index.ts`, listed in
+  `src/modules/registry.ts`. Modules never import from each other. `mail` holds Domains and
+  Organisations; `status`, `activity`, `settings` and `admins` one area each.
+- Pages load on demand: `PanelModule.page` is a loader,
+  `() => import('./MailPage.tsx').then((page) => page.MailPage)`, rendered through `ModulePage`
+  (`src/app/ModulePage.tsx`), which shows the loading state and, if the download fails (for example
+  after an update), an error with a reload action. Keep `index.ts` light and never import a page
+  there statically.
+
+## Navigation
+
+The sidebar (`src/app/sidebar/`) is one dark column: the brand, the group "Mail" (Domains, with one
+row per domain and its state, then Organisations), the group "Server" (Server status, Activity,
+Settings, Administrators) and the account menu (change password, sign out). On a phone it is a drawer
+behind a menu button and the top bar shows the page's title. A module adds rows under its entry with
+`useRows` (a hook, it may load data). Sub-pages keep their place in the address as a segment
+(`#/domains/example.com/dns`) and show as `PageTabs`.
+
+## Data
+
+Pages load server data with `useQuery` from `src/shared/query` (never import
+`@tanstack/react-query` directly). Keys are arrays starting with the area (`['mail', 'domains']`);
+one key always means the same loader, so put shared keys next to the loader. Poll with
+`refetchInterval`, not timers. Failures are not retried: show `ErrorState` with
+`onRetry={() => query.refetch()}`.
+
+Changes go through `useMutation` in the component, one mutation per action, awaited with
+`mutation.mutateAsync(variables)` so buttons and dialogs show the busy state. **Every change
+refreshes by itself**, also a failed one: don't refetch after a change. `meta: { slow: true }` marks
+queries looked up outside OwnMail (DNS answers, health checks): changes don't wait for them.
+`meta: { changesNoData: true }` on a mutation that alters nothing on the pages (signing out).
+
+A change started from a button or a confirmation shows its failure as a toast:
+`meta: { errorToast: true }`, awaited with `wentThrough(mutation.mutateAsync(v))`. A 502 the server
+marks `not_applied` ("saved, but the mail server hasn't taken it over yet") is a warning. Changes made
+in a form show the failure next to the fields. Mutations don't keep their variables or answers
+(`gcTime: 0`), since they can hold passwords; show a secret a change returns from component state.
+
+## Names, actions and headings
+
+- Area names come from `AREA` in `src/shared/areas`, add buttons from `ADD` ("Add …").
+- **Delete** destroys (a mailbox, a domain, an app password); **Remove** only takes away access (an
+  administrator). The confirm button names the thing ("Delete mailbox").
+- The page title is the only `h1` (`PageHeader`). Lists live in a `Section` (`h2`) with row titles
+  as `h3`.
+
+## Rules
+
+- Text shown to people describes what happens for them. No library, protocol or implementation
+  names in labels, titles, hints or messages. "Cache time", not "TTL". Record types (MX, TXT) stay,
+  since people type them at their DNS provider.
+- Light and dark (follows the system), desktop and 375 px wide.
+- Passwords and app passwords are never written to storage or logs.
+- The build output goes to `../internal/webui/dist`, which the Go binary embeds with `-tags webui`.

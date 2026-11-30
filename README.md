@@ -13,8 +13,8 @@ provider; you add them there yourself.
 > calendars and contacts) was moved here from
 > [ownpanel](https://github.com/danielgtmn/ownpanel), where it ran under the
 > panel's control. OwnMail now runs on its own with its own sign-in,
-> administration API and list of DNS records; the web interface and the
-> container image are in progress in separate pull requests.
+> administration API, web interface and list of DNS records; the container
+> image is in progress in a separate pull request.
 
 ## Running
 
@@ -39,9 +39,9 @@ that terminates HTTPS for the mail server's name):
 | `/` | the web interface (with the `webui` build tag; a short note otherwise) |
 
 On the first start, OwnMail prints a one-time **setup code** to its log.
-Create the first admin with it (`POST /api/setup` with
-`{"code", "email", "password"}`, or the web interface once it is built
-in); without the code nobody can take over a fresh server.
+Open the web interface and create the first admin with it (or
+`POST /api/setup` with `{"code", "email", "password"}`); without the code
+nobody can take over a fresh server.
 
 ### Flags
 
@@ -120,12 +120,32 @@ ownmail admin reset-password -data /var/lib/ownmail you@example.com
 
 prints a new password and ends every session of that admin.
 
+## Web interface
+
+The administration in the browser lives in [`web/`](web/) (React, Vite;
+see [web/README.md](web/README.md)). `make build` builds it into
+`internal/webui/dist` and then `bin/ownmail` with the `webui` build tag,
+which embeds it. A plain `go build` leaves it out and `/` answers a short
+note instead.
+
+In the browser: first-run setup with the code from the log, sign-in,
+domains with the DNS records to enter (each with a copy button and whether
+it is in place, missing or different, plus the reverse name of the server),
+mailboxes (password, app passwords, devices and the Apple setup file,
+sharing, out-of-office and forwarding, access for AI programs, import and
+download), forwarding addresses, organisations, server status, activity,
+settings, administrators and the own password.
+
 ## Development
 
 ```sh
-go vet ./...
-go test -race ./...
+make test                      # go vet + go test
+go test -race ./...            # what CI runs
+cd web && npm ci && npm run lint && npm test -- --run && npm run build
+make build                     # bin/ownmail with the web interface
 ```
+
+Node comes from nvm on the maintainer's machine; the Makefile loads it.
 
 ## License
 
