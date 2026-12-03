@@ -181,6 +181,49 @@ the rest) are listed in the [README](../README.md#flags).
    records are in the provider's DNS, and its programs know the servers. For `autoconfig.` and
    `autodiscover.` to work, the web server in front of OwnMail must pass
    those names on to it too, with a certificate for them.
+
+   **All at once.** While records are missing or different, the page has two
+   more buttons. Both copy only those records (the ones already in place are
+   left out); they are the same texts the administration for AI programs
+   returns with `get_mail_records` (`agent_instructions`, `zone_file`).
+
+   - **Copy for an AI assistant** copies step-by-step instructions for an
+     AI agent that can change your DNS (through the provider's API or a
+     repository with your DNS settings): domain, mail server name, every
+     record with type, name, value, cache time and what is there now, and
+     the rules: change only these records and never delete others, change
+     an existing SPF record instead of adding a second one, split TXT
+     values longer than 255 characters into quoted strings, and how to
+     check the result with `dig` at the domain's own nameservers. Records
+     OwnMail cannot fix by itself (several SPF records, an SPF record that
+     allows every server) are listed for a person to decide; records that
+     could not be checked are listed to look at first.
+   - **Copy as zone file** copies the records as a zone file (RFC 1035:
+     `name TTL IN TYPE value`, `$ORIGIN` the domain, long TXT values
+     split into quoted strings of at most 255 characters), for DNS
+     providers that import one. What it replaces is noted in a comment
+     next to each record. Records that need removing or a decision are
+     only comments. If the mail server name lies in another domain, its
+     records are comments too: enter them where that domain is managed.
+
+   **Careful with importing a zone file.** Some providers replace the whole
+   zone (or every record set in the file) with an import, others only add
+   records, and some refuse records that exist already. A record OwnMail
+   lists as "different" also has to replace the old value, which an import
+   that only adds does not do. What we could check (December 2026):
+
+   | Provider | Imports a zone file | Existing records |
+   |---|---|---|
+   | Hetzner (DNS in the Hetzner Console) | yes, when a zone is created and through the API | the API's import replaces all record sets of the zone ([hcloud-go](https://github.com/hetznercloud/hcloud-go/blob/main/hcloud/zone.go)); only use it on a new zone |
+   | Cloudflare | yes, dashboard and API | Cloudflare's docs do not say; community reports say it only adds, so a changed record ends up twice ([docs](https://developers.cloudflare.com/dns/manage-dns-records/how-to/import-and-export/)). Untick "Proxy imported DNS records" |
+   | Amazon Route 53 | yes, console | the import fails, and creates nothing, if a record in the file exists already ([docs](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-creating-import.html)); use it for missing records only |
+   | PowerDNS (`pdnsutil zone load`) | yes, on the server | replaces all records of the zone ([docs](https://doc.powerdns.com/authoritative/manpages/pdnsutil.1.html)) |
+   | Poweradmin (PowerDNS panel) | yes, Tools → Zone Import | you choose: add all, skip existing, or replace each set of the same name and type ([docs](https://docs.poweradmin.org/configuration/zone-import-export/)) |
+   | PowerDNS-Admin | only when creating a zone, in its development branch so far | not for existing zones |
+   | INWX | yes, Control Panel ([INWX](https://www.inwx.com/en/hosting/anycast-dns)) | not documented; we could not check it |
+   | IONOS Cloud DNS | yes, API only, into a new zone without records ([docs](https://docs.ionos.com/cloud/network-services/cloud-dns/api-how-tos/import-dns-zone)) | not documented for zones with records. We found no import for the DNS of ordinary IONOS domains |
+
+   When in doubt, export the zone first, or enter the records by hand.
 6. **Wait for the domain to receive mail.** The domain becomes active once
    its MX record points at the mail server name; OwnMail checks every few
    minutes, or at once with **Check now**. Until then its mailboxes can

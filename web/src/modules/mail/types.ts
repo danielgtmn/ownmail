@@ -262,6 +262,9 @@ export type MailRecords = {
   // Always false: the records are entered by hand at the DNS provider. apply_note says so.
   can_apply: boolean
   apply_note?: string
+  // The records that are missing or different, ready to copy; empty when nothing needs to be entered.
+  zone_file: string
+  agent_instructions: string
 }
 
 export type LimitsChange = { quota_bytes?: number; send_per_hour?: number; send_per_day?: number }

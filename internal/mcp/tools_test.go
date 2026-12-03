@@ -25,7 +25,8 @@ func TestMailTools(t *testing.T) {
 	for _, r := range recs.Records {
 		kinds[r.Kind] = r
 	}
-	if recs.MailHost != "mail.example.net" || kinds["mx"].Want == "" || kinds["dkim"].Status != "missing" || recs.Note == "" {
+	if recs.MailHost != "mail.example.net" || kinds["mx"].Want == "" || kinds["dkim"].Status != "missing" || recs.Note == "" ||
+		!strings.Contains(recs.ZoneFile, "_domainkey") || !strings.Contains(recs.AgentInstructions, "example.com") {
 		t.Fatalf("records: %+v", recs)
 	}
 	run[mailStatusOutput](t, cs, "get_mail_status", nil)
