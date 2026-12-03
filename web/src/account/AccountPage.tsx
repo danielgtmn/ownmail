@@ -5,6 +5,7 @@ import { Meter, MeterIndicator, MeterTrack } from '@ui-sdk/react/meter'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import { toast } from '@ui-sdk/react/toast'
 import { useEffect, useState, type ReactNode } from 'react'
+import { BrandMark } from '../app/Brand.tsx'
 import { formatDateTime } from '../shared/format/index.ts'
 import { useMutation, wentThrough } from '../shared/query/index.ts'
 import { rightsText, withGrant, withoutGrant } from '../shared/sharing/index.ts'
@@ -236,7 +237,10 @@ export function AccountPage({
   return (
     <div className="account">
       <header className="account-top">
-        <span className="brand">{host}</span>
+        <span className="brand">
+          <BrandMark />
+          {host}
+        </span>
         <Button onClick={leave} disabled={signingOut}>
           {signingOut ? 'Signing out…' : 'Sign out'}
         </Button>

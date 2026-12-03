@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/ownmail-icon-light.svg">
+  <img src="docs/images/ownmail-icon-dark.svg" alt="" width="64" height="64">
+</picture>
+
 # OwnMail
 
 Your own mail server in one Go program — with mailboxes AI agents can use.

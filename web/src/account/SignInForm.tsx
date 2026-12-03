@@ -2,6 +2,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { BrandMark } from '../app/Brand.tsx'
 import { useMutation } from '../shared/query/index.ts'
 import { PasswordField } from '../shared/ui/index.ts'
 import { AccountError, accountErrorMessage, CODE_NEEDED, signIn, verifySignIn, type Me } from './api.ts'
@@ -88,7 +89,10 @@ function PasswordForm({
     <div className="gate">
       <form className="gate-card" onSubmit={submit} noValidate>
         <div className="gate-head">
-          <span className="brand">{host}</span>
+          <span className="brand">
+            <BrandMark />
+            {host}
+          </span>
           <h1>{title}</h1>
           {lead ?? (
             <p className="muted">
@@ -189,7 +193,10 @@ function CodeForm({ host, onSignedIn, onExpired, onBack }: CodeFormProps) {
     <div className="gate">
       <form className="gate-card" onSubmit={submit} noValidate>
         <div className="gate-head">
-          <span className="brand">{host}</span>
+          <span className="brand">
+            <BrandMark />
+            {host}
+          </span>
           <h1>Enter your code</h1>
           <p className="muted">Open your authenticator app and enter the 6-digit code it shows for OwnMail.</p>
         </div>

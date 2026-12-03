@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-03
+* **Update**: the new product mark (rounded square with two server slots) in the web interface, the favicon and the README; the wordmark in Manrope ExtraBold, served locally — [Web UI](/subsystems/web-ui.md).
 * **Update**: the README became the front page (why OwnMail, what it does not do, requirements and quick start, screenshots in `docs/images/`); flags, paths, trusted proxies and the lost admin password moved to `docs/Reference.md`, the local start and development to `CONTRIBUTING.md`; `SECURITY.md` added — [Documentation](/conventions/documentation.md), [Testing](/conventions/testing.md), [Packaging](/subsystems/packaging.md).
 * **Update**: two-factor sign-in for mailboxes (#16, mailbox part) — sesam's `twofactor` plugin in the mailbox area (code step with `__Host-ownmail_mailbox_pending`, routes under `/account/api/two-factor`, the page `/two-factor`), the AI programs' consent page asks too, mail programs unaffected; the mail service's own key `<data>/mail/secret.key`; an admin turns it off with `config.Mailbox.TwoFactorOffAt` (`POST /api/mail/mailboxes/{id}/two-factor/off`, password session only); `usage.two_factor` — [Mailbox self-service](/concepts/mailbox-self-service.md), [Sealed secrets](/concepts/secrets.md), [Sign-in with sesam](/decisions/sesam-sign-in.md).
 * **Update**: an administrator of some domains may set the own name for mail programs of their domains; a name taken by a domain they do not see is refused without naming that domain — [DNS records to enter](/concepts/dns-records-to-enter.md).
