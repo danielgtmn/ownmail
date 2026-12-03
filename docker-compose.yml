@@ -157,6 +157,11 @@ configs:
       	servers {
       		protocols h1 h2
       	}
+      	# Certificates for the names mail programs ask (below) only for
+      	# names OwnMail confirms.
+      	on_demand_tls {
+      		ask http://ownmail:8080/api/mail/proxy-certificate
+      	}
       }
 
       (tls-acme) {
@@ -183,6 +188,34 @@ configs:
       	}
       	handle {
       		redir https://{host}{uri} 308
+      	}
+      }
+
+      # autoconfig.<domain> and autodiscover.<domain> of every mail domain
+      # (CNAME to the mail server's name): Thunderbird and Outlook fetch
+      # their settings there over HTTPS. Mail domains come and go, so Caddy
+      # gets a certificate for such a name when a mail program first asks,
+      # and only after OwnMail confirmed it belongs to an active mail domain
+      # (no certificates for names anyone points here).
+      (on-demand-acme) {
+      	tls {
+      		on_demand
+      	}
+      }
+      (on-demand-internal) {
+      	tls internal {
+      		on_demand
+      	}
+      }
+
+      https:// {
+      	import on-demand-{$$CADDY_TLS}
+      	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml
+      	handle @setup {
+      		reverse_proxy ownmail:8080
+      	}
+      	handle {
+      		respond 404
       	}
       }
 

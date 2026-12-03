@@ -3,7 +3,7 @@ type: Core Concept
 title: DNS records to enter
 description: OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
 tags: [dns, mail, records]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: mailrecords
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrecords.go
@@ -53,6 +53,9 @@ not count as work left, and the web interface groups them, closed, under
 hosted mail such as Google's asks for only MX, SPF, DKIM and DMARC: the
 records of its servers live in its own DNS, and its programs know the
 servers, so nothing has to be looked up at the person's domain.
+
+The `autoconfig` and `autodiscover` CNAMEs only help when the reverse proxy
+has a certificate for those names; see [Packaging](/subsystems/packaging.md).
 
 Each record has name, type, value, a TTL suggestion (3600) and a live state
 `ok`, `missing`, `different` (with what was found) or `unknown` when a

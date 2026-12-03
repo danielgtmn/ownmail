@@ -179,3 +179,21 @@ func TestAppleMailProfile(t *testing.T) {
 	wantStatus(t, e.do(req{method: "GET", path: path}), 401, "")
 	wantStatus(t, e.as("GET", "/api/mail/mailboxes/999/apple-profile", ""), 404, "")
 }
+
+func TestProxyCertificate(t *testing.T) {
+	e, _, _ := newSetupEnv(t)
+	for name, code := range map[string]int{
+		"autoconfig.example.com":      200,
+		"autodiscover.example.com":    200,
+		"autoconfig.other.example":    404,
+		"example.com":                 404,
+		"autoconfig.mail.example.net": 404,
+		"":                            404,
+	} {
+		// Without a sign-in, as the reverse proxy asks.
+		rec := e.do(req{method: "GET", path: ProxyCertificatePath + "?domain=" + name})
+		if rec.Code != code || rec.Header().Get("Cache-Control") != "no-store" {
+			t.Errorf("%q: %d %s", name, rec.Code, rec.Body)
+		}
+	}
+}

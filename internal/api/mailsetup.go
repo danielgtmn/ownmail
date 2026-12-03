@@ -26,6 +26,11 @@ const (
 	MailAutodiscoverPath    = "/autodiscover/autodiscover.xml"
 )
 
+// ProxyCertificatePath is where the reverse proxy asks whether it may get
+// a certificate for a name (?domain=<name>, as Caddy's on-demand
+// certificates ask): 200 yes, 404 no.
+const ProxyCertificatePath = "/api/mail/proxy-certificate"
+
 // maxAutodiscoverBytes bounds an autodiscover request; a real one is a few
 // hundred bytes.
 const maxAutodiscoverBytes = 8 << 10
@@ -276,6 +281,23 @@ func (s *Server) autodiscover(w http.ResponseWriter, r *http.Request, domain str
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(out)
+}
+
+// ---- The reverse proxy's certificates ----
+
+func (s *Server) proxyCertificate(w http.ResponseWriter, r *http.Request) {
+	ok, err := s.Control.ProxyCertificateAllowed(r.Context(), r.URL.Query().Get("domain"))
+	if err != nil {
+		writeFailure(w, err)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	if !ok {
+		notFoundText(w)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = io.WriteString(w, "ok\n")
 }
 
 // ---- Apple devices ----

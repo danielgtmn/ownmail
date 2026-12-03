@@ -178,7 +178,11 @@ the rest) are listed in the [README](../README.md#flags).
    DKIM and DMARC at the domain for the same reason: its servers' own
    records are in the provider's DNS, and its programs know the servers. For `autoconfig.` and
    `autodiscover.` to work, the web server in front of OwnMail must pass
-   those names on to it too, with a certificate for them.
+   those names on to it too, with a certificate for them: the Caddy of the
+   Docker setup gets those certificates by itself the first time a mail
+   program asks ([Docker.md](Docker.md#settings-for-mail-programs)); on
+   Coolify, add the two names of each domain to the service
+   ([Coolify.md](Coolify.md#settings-for-mail-programs)).
 6. **Wait for the domain to receive mail.** The domain becomes active once
    its MX record points at the mail server name; OwnMail checks every few
    minutes, or at once with **Check now**. Until then its mailboxes can
@@ -1133,6 +1137,7 @@ example. Errors are `{"error": "…"}`.
 | Administrators | `GET`/`POST /api/admins`, `DELETE /api/admins/{id}` |
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
 | Status | `GET /api/mail/status`, `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
+| Reverse proxy | `GET /api/mail/proxy-certificate?domain=<name>` (no sign-in): 200 when `<name>` is `autoconfig.` or `autodiscover.` of an active domain, else 404; Caddy's `on_demand_tls ask` (see [Docker.md](Docker.md#settings-for-mail-programs)) |
 | Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai` |
 | Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
 | Forwarding | `GET`/`POST /api/mail/domains/{domain}/aliases`, `GET /api/mail/aliases`, `GET`/`PUT`/`DELETE /api/mail/aliases/{id}` |

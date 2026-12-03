@@ -20,8 +20,15 @@ import (
 //
 // The public answers exist only for active mail domains and say nothing a
 // DNS lookup would not (the mail host and the ports); never whether a
-// mailbox exists. The reverse proxy in front of OwnMail passes the names
-// autoconfig.<domain> and autodiscover.<domain> on to it like the mail host.
+// mailbox exists.
+//
+// Thunderbird and Outlook fetch those names over HTTPS, so the reverse
+// proxy in front of OwnMail needs a certificate for each of them and must
+// pass them on to it. Mail domains come and go, so the shipped proxy
+// configurations get those certificates when a mail program first asks
+// (Caddy's on-demand certificates) and ask OwnMail first whether a name is
+// one of them (ProxyCertificateAllowed), so nobody can make the proxy
+// request certificates for arbitrary names.
 
 // Names below a mail domain that mail programs look up.
 const (
@@ -68,6 +75,27 @@ func (s *Service) MailSetupFor(ctx context.Context, domain string) (MailClientSe
 		return MailClientSetup{}, storeError(err)
 	}
 	return MailClientSetup{Domain: md.Domain, Client: s.clientSettings(host)}, nil
+}
+
+// ProxyCertificateAllowed tells the reverse proxy whether it may get a
+// certificate for name: autoconfig.<domain> or autodiscover.<domain> of an
+// active mail domain. Like MailSetupFor it needs no sign-in and says no
+// more than the public setup answers already do. An error is only for
+// failures (the proxy then gets no certificate this time).
+func (s *Service) ProxyCertificateAllowed(ctx context.Context, name string) (bool, error) {
+	n := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(name), "."))
+	for _, label := range []string{autoconfigLabel, autodiscoverLabel} {
+		d, ok := strings.CutPrefix(n, label+".")
+		if !ok {
+			continue
+		}
+		_, err := s.MailSetupFor(ctx, d)
+		if KindOf(err) == NotFound {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	return false, nil
 }
 
 // MailboxSetup is what a mail program needs for one mailbox.

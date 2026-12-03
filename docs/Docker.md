@@ -162,6 +162,24 @@ each challenge has its own token and Caddy only answers its own.
 OwnMail renews by itself and reloads the mail ports. Its certificates live
 in the `ownmail-data` volume, Caddy's in `caddy-data`.
 
+### Settings for mail programs
+
+Thunderbird and Outlook fetch their settings over HTTPS from
+`autoconfig.<domain>` and `autodiscover.<domain>` (the recommended CNAME
+records of each domain point them at the mail server's name). Caddy gets a
+certificate for such a name the first time a mail program asks (Caddy's
+on-demand certificates), but only after asking OwnMail
+(`GET /api/mail/proxy-certificate?domain=<name>`) whether the name belongs
+to an active domain here; nobody can make it request certificates for
+other names pointed at the server. Those names serve only the settings
+for mail programs (everything else is 404). The first request for a name
+waits a few seconds for the certificate. Port 80 of those names
+redirects to HTTPS like the mail server's name.
+
+`<domain>/.well-known/autoconfig/…` (the domain's own web site) is not
+served by OwnMail; Thunderbird tries it as well and falls back to the
+names above.
+
 ## How the containers are set up
 
 - **Network.** OwnMail and Caddy share the network `ownmail`
@@ -293,9 +311,16 @@ the host, that is the Docker bridge's gateway (`172.17.0.1` on the default
 bridge, see `docker network inspect bridge`). For a proxy in a container,
 put both on one network instead of publishing 8080 and name the proxy's
 address. Without it every visitor looks like the proxy (sign-in limits
-count per visitor). A Caddy site for this:
+count per visitor). A Caddy configuration for this (the global options
+block goes first in the Caddyfile; the last site serves the settings for
+mail programs, see [above](#settings-for-mail-programs)):
 
 ```
+{
+	on_demand_tls {
+		ask http://127.0.0.1:8080/api/mail/proxy-certificate
+	}
+}
 mail.example.com {
 	reverse_proxy 127.0.0.1:8080
 }
@@ -309,7 +334,23 @@ http://mail.example.com {
 		redir https://{host}{uri} 308
 	}
 }
+https:// {
+	tls {
+		on_demand
+	}
+	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml
+	handle @setup {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond 404
+	}
+}
 ```
+
+Another proxy needs the same: certificates for `autoconfig.<domain>` and
+`autodiscover.<domain>` of each domain, and those names passed on to
+port 8080 (at least the three paths above).
 
 The image runs as user 10001 with its data in `/data`, has a health check
 on port 8080, and is built with `docker build -t ownmail .` from the
