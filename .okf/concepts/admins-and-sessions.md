@@ -1,9 +1,9 @@
 ---
 type: Core Concept
 title: Admins, sessions and the setup code
-description: "One role: signed-in admins manage everything; cookie sessions with lifetimes and sign-in limits; the first admin needs the one-time setup code from the log."
+description: "Admins of the whole server or of some domains; cookie sessions with lifetimes and sign-in limits; the first admin needs the one-time setup code from the log."
 tags: [auth, admins, sessions, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: signin-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/signin.go
@@ -28,13 +28,14 @@ sources:
     title: "Commit bfeb417: fix: secure sessions and fair sign-in limits behind a reverse proxy"
 ---
 
-# One role
+# Two kinds of admins
 
-There is one role: every signed-in admin manages every domain, mailbox and
-setting. `Actor.Admin` is true for every authenticated actor and is kept so
-the checks read like ownpanel's. Mailbox owners are not admins and never act
+An admin manages the whole server (`Actor.Admin`) or only some mail
+domains (`admins.domains_only`, the domains in `admin_domains`, loaded with
+every session and token actor). The first admin and every admin from
+before manage the whole server. Mailbox owners are not admins and never act
 through the admin API.[^actor-go] See
-[One admin role](/decisions/one-admin-role.md).
+[Admins of the whole server and admins of some domains](/decisions/domain-admins.md).
 
 # Admins
 
@@ -43,8 +44,9 @@ and `auth_user_id`, the admin's user in
 [sesam](https://github.com/danielgtmn/sesam), which keeps the argon2id
 password hash, the sessions and the failed-attempt counters in its `auth_*`
 tables of `ownmail.db`. A password change ends the admin's other sessions.
-The last admin cannot be deleted; removing an admin removes their sesam
-user and with it their sessions. See
+The last admin of the whole server cannot be deleted or limited to some
+domains; removing an admin removes their sesam user and with it their
+sessions, and their domains. See
 [Sign-in with sesam](/decisions/sesam-sign-in.md).[^repos-go] [^auth-go] [^signin-go]
 
 Admins from before sesam are moved at start: the hash is imported as it

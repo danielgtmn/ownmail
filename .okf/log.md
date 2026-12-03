@@ -1,6 +1,8 @@
 # Update Log
 
 ## 2026-12-03
+* **Creation**: admins of some domains (#15) — `admins.domains_only`, `admin_domains`, `organisations.created_by`; `Actor.Admin` false with the domains; other domains answer "not found"; server-wide operations stay with admins of the whole server; organisations changed only when all their domains are theirs — [Admins of the whole server and admins of some domains](/decisions/domain-admins.md), [Actor and permission checks](/concepts/actor-and-permissions.md), [Admins, sessions and the setup code](/concepts/admins-and-sessions.md), [Administration for AI programs](/subsystems/admin-mcp.md), [Web UI](/subsystems/web-ui.md).
+* **Deprecation**: [One admin role](/decisions/one-admin-role.md), replaced by admins of some domains.
 * **Update**: names behind Cloudflare's proxy are recognised by its published address ranges; the records and the mail server name's health check say to set them to "DNS only"; a stray A/AAAA record of the mail server name is no longer optional — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: the SRV records for submissions and IMAPS are optional like the other names programs look up to set themselves up; the web interface groups those, closed, with how many are set up — [DNS records to enter](/concepts/dns-records-to-enter.md).
 

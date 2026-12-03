@@ -65,7 +65,7 @@ a plain server with systemd in `docs/systemd.md`; Coolify as one option in
 # Where to read next
 
 * [Components](/architecture/components.md) and [Request flow](/architecture/request-flow.md).
-* [Admins, sessions and the setup code](/concepts/admins-and-sessions.md): the one role and how the first admin is made.
+* [Admins, sessions and the setup code](/concepts/admins-and-sessions.md): admins of the whole server or of some domains, and how the first admin is made.
 * [Stored-format names](/concepts/stored-format-names.md) and [Sealed secrets](/concepts/secrets.md): the strings that must never change.
 * [Conventions](/conventions/index.md) and [Decisions](/decisions/index.md).
 

@@ -1098,11 +1098,45 @@ until everything is signed correctly. Raise it to `p=quarantine` later.
 ## Administrators
 
 **Administrators** lists everyone who can sign in to the administration
-(`/admin/`).
-There is one role: every administrator manages every domain, mailbox and
-setting. **Add administrator** asks for an e-mail address and an initial
-password; each administrator changes their own password with **Change
-password**. A session ends after 3 days without use and after 30 days in
+(`/admin/`). **Add administrator** asks for an e-mail address, an initial
+password and what they manage; each administrator changes their own
+password with **Change password**.
+
+There are two kinds of administrators:
+
+- **The whole server:** every domain, mailbox and setting. Everyone who was
+  an administrator before this choice existed stays one of these.
+- **Only some domains** (for example one customer's): they choose the
+  domains when adding someone, or later with **Change domains** on the
+  administrator's row. Such an administrator sees only these domains with
+  their mailboxes, forwarding, records and organisations, and manages them
+  as anyone would: mailboxes, passwords, app passwords, forwarding,
+  sharing, out-of-office, AI access, moving mail in and out. Domains they
+  don't manage, and everything in them, don't exist for them: asking for
+  one answers "not found", the same as for a domain that isn't there.
+  What stays with administrators of the whole server: adding and deleting
+  domains, turning on receiving before the domain's mail points here,
+  raising limits or removing the quota, letting a blocked mailbox send
+  again, restoring from backups, and everything about the server itself
+  (other administrators, settings, server status, spam checks, backups,
+  updates, the activity log). The sidebar shows them only their domains.
+
+Some details for administrators of some domains:
+
+- **Forwarding and aliases** may deliver to an address in another domain
+  on this server, as to any address outside; that gives no access to the
+  other domain.
+- **Organisations** they see are the ones with one of their domains (and
+  ones without domains they made themselves), listing only their domains.
+  They rename or delete an organisation, or put a domain into it, only
+  when all its domains are theirs, since the mailboxes of an organisation
+  share an address book and calendars. Giving access to a shared mailbox
+  or booking a room works only for mailboxes in their domains.
+- **Access tokens** they make act as them: the same domains and nothing
+  more. A change of their domains takes effect at once, also for their
+  tokens and open sessions.
+- The last administrator of the whole server cannot be removed or limited
+  to some domains, and nobody changes what they manage themselves. A session ends after 3 days without use and after 30 days in
 any case. Wrong passwords hold back further tries for 15 minutes: after 5
 for one address from one client, or 50 for one address from all clients
 together; a client with many wrong tries for different addresses is
@@ -1130,7 +1164,7 @@ example. Errors are `{"error": "…"}`.
 | Area | Routes |
 |---|---|
 | Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password` |
-| Administrators | `GET`/`POST /api/admins`, `DELETE /api/admins/{id}` |
+| Administrators | `GET`/`POST /api/admins` (`{"email", "password", "all_domains", "domains"}`; without either, the whole server), `PUT /api/admins/{id}/access` (`{"all_domains": false, "domains": ["example.com"]}`), `DELETE /api/admins/{id}` |
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
 | Status | `GET /api/mail/status`, `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
 | Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai` |

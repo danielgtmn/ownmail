@@ -64,8 +64,9 @@ are single-page apps embedded with the `webui` build tag
 - **The control plane** (`internal/control`) keeps the desired state in
   `<data>/ownmail.db` and is the single place where operations and
   permission checks live. The HTTP API (`internal/api`) only authenticates
-  and translates. There is one role: every signed-in administrator manages
-  everything. Mailbox owners never act through `/api/`; they use the mail
+  and translates. An administrator manages the whole server or only some
+  domains; for the latter everything else answers "not found" (see
+  [Usage.md](Usage.md#administrators)). Mailbox owners never act through `/api/`; they use the mail
   service's own account API (see [Groupware.md](Groupware.md#mailbox-accounts)).
 - **The mail service** (`internal/mail/server`) owns all mail data and
   speaks SMTP, IMAP and ManageSieve. It gets **one complete
