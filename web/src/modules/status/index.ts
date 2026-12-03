@@ -9,5 +9,6 @@ export const statusModule: PanelModule = {
   basePath: '/status',
   icon: StatusIcon,
   group: 'server',
+  wholeServer: true,
   page: () => import('./StatusPage.tsx').then((page) => page.StatusPage),
 }

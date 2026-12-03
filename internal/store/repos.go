@@ -30,6 +30,18 @@ type adminRow struct {
 	// admin was moved. While an admin points at it, the sesam user cannot
 	// be deleted (restrict): the admin goes first.
 	AuthUserID *string `db:",ref=auth_users,unique"`
+	// DomainsOnly: the admin manages only the domains in admin_domains;
+	// false, the default and what every admin from before had, manages
+	// everything.
+	DomainsOnly bool
+}
+
+// adminDomainRow is a domain an admin with DomainsOnly manages. It goes
+// with the admin and with the domain.
+type adminDomainRow struct {
+	ID      string
+	AdminID string `db:",ref=admins,cascade"`
+	Domain  string `db:",ref=mail_domains,cascade,index"`
 }
 
 // sessionRow is a session from before sign-in moved to sesam; only read to
@@ -81,6 +93,9 @@ type organisationRow struct {
 	ID        string
 	Name      string
 	CreatedAt time.Time
+	// CreatedBy is the admin who made it; an admin who manages only some
+	// domains sees an organisation without domains only when they made it.
+	CreatedBy *string `db:",ref=admins,setnull,index"`
 }
 
 // mailDomainRow: the id is the domain.
@@ -253,6 +268,7 @@ type backupKeyRow struct {
 
 type repos struct {
 	admins       *ablage.Repository[adminRow]
+	adminDomains *ablage.Repository[adminDomainRow]
 	sessions     *ablage.Repository[sessionRow]
 	adminTokens  *ablage.Repository[adminTokenRow]
 	activity     *ablage.Repository[activityRow]
@@ -293,6 +309,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.mailDomains, err = ablage.NewRepository[mailDomainRow](st, "mail_domains")
 	add(err)
+	r.adminDomains, err = ablage.NewRepository[adminDomainRow](st, "admin_domains", ablage.WithUniqueIndex("admin_id", "domain"))
+	add(err)
 	r.dkimKeys, err = ablage.NewRepository[dkimKeyRow](st, "mail_dkim_keys", ablage.WithUniqueIndex("domain", "selector"))
 	add(err)
 	r.mailboxes, err = ablage.NewRepository[mailboxRow](st, "mailboxes", ablage.WithUniqueIndex("domain", "local_part"))
@@ -320,6 +338,7 @@ func newRepos(st ablage.Store) (repos, error) {
 func (r repos) with(tx ablage.Store) repos {
 	return repos{
 		admins:       r.admins.With(tx),
+		adminDomains: r.adminDomains.With(tx),
 		sessions:     r.sessions.With(tx),
 		adminTokens:  r.adminTokens.With(tx),
 		activity:     r.activity.With(tx),

@@ -408,6 +408,7 @@ func (tx *transaction) data(ctx context.Context, f *os.File, via Via) error {
 		tx.keepSentCopy(ctx, fromOwner, message)
 	}
 	accepted = true
+	p.o.Store.CountTraffic(storage.TrafficSubmitted, 1)
 	p.log.Info("submission: message accepted", "storage_id", tx.me.StorageID,
 		"local", len(tx.local)-len(full), "external", len(tx.external), "signed", sig != "")
 	return nil

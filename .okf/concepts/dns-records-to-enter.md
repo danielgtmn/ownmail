@@ -3,7 +3,7 @@ type: Core Concept
 title: DNS records to enter
 description: OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
 tags: [dns, mail, records]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:30:00Z }
 sources:
   - id: mailrecords
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrecords.go
@@ -11,6 +11,15 @@ sources:
   - id: records-section
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/modules/mail/RecordsSection.tsx
     title: web/src/modules/mail/RecordsSection.tsx
+  - id: mailrecords-copy
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrecords_copy.go
+    title: internal/control/mailrecords_copy.go
+  - id: issue-12
+    resource: https://github.com/danielgtmn/ownmail/issues/12
+    title: "Issue #12: copy instructions for an AI agent and a zone file"
+  - id: usage
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    title: docs/Usage.md (which providers import zone files)
   - id: cloudflare
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/dns/cloudflare.go
     title: internal/dns/cloudflare.go
@@ -79,6 +88,34 @@ update them from cloudflare.com/ips when they do.[^cloudflare] [^mailrecords]
 An A or AAAA record of the mail server name of a kind the server has no
 address of is not optional: it leads elsewhere and has to be removed.[^mailrecords]
 
+# All records at once
+
+The answer also carries `zone_file` and `agent_instructions`: the records
+that are missing or different (never those in place) as an RFC 1035 zone
+file and as instructions for an AI agent. They are built in Go from the
+answer itself (`mailrecords_copy.go`), so the web interface's two copy
+buttons and the MCP tool `get_mail_records` hand out the same text; both are
+empty when nothing is to be done.[^mailrecords-copy] [^issue-12]
+
+- missing, or different with a value: an entry (agent: add or replace,
+  with what is there now). TXT values are written as quoted strings of at
+  most 255 bytes, `"` and `\` escaped, other non-printable bytes as `\DDD`.
+- different with nothing OwnMail can write (several SPF/DMARC records, an
+  SPF record it refuses to change, so `want` equals what is found): only a
+  comment; the agent is told to leave it to a person. A stray A/AAAA of
+  the mail server name: a comment in the zone file, "remove" for the agent.
+- unknown: left out of the zone file; the agent is told to check it first.
+- optional records are included after the needed ones, marked as such.
+- names outside the domain (a mail server name under another domain) are
+  commented out in the zone file, since an import into the domain's zone
+  would refuse them.
+- names behind Cloudflare's proxy get a line to set them to "DNS only".
+
+Providers differ in what an import does to existing records (Hetzner's API
+and `pdnsutil zone load` replace, Route 53 fails on existing records,
+Cloudflare appears to add); the web interface warns, and docs/Usage.md has
+the table with what could be checked.[^usage]
+
 # Lookups
 
 Lookups ask the domain's authoritative nameservers directly, so a record
@@ -94,3 +131,6 @@ just entered is seen at once, and fall back to the system resolver.[^dns-pkg]
 [^dns-pkg]: internal/dns (lookups only)
 [^records-section]: web/src/modules/mail/RecordsSection.tsx
 [^cloudflare]: internal/dns/cloudflare.go
+[^mailrecords-copy]: internal/control/mailrecords_copy.go
+[^issue-12]: "Issue #12: copy instructions for an AI agent and a zone file"
+[^usage]: docs/Usage.md (which providers import zone files)

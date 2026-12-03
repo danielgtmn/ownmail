@@ -23,7 +23,9 @@ import (
 
 // Restoring one mailbox from a backup (#9, ported from ownpanel's #164).
 //
-// Who may: every admin (as for imports). Others get "not found".
+// Who may: admins of the whole server (backups are the server's, so an
+// admin of some domains does not restore from them). A mailbox the actor
+// may not see is "not found".
 //
 // How the mail gets there: OwnMail never writes into the mail service's
 // data. It fetches the mailbox's messages and the snapshot's mail index
@@ -194,6 +196,14 @@ func (j *mailRestoreJob) finished() bool {
 // restoreMailbox checks that the actor may restore into the mailbox and
 // that restores work here.
 func (s *Service) restoreMailbox(ctx context.Context, a Actor, id string, need transferNeed) (store.Mailbox, MailTransfer, error) {
+	// Backups are the whole server's: an admin of some domains does not
+	// see them, so neither restores from them.
+	if _, err := s.visibleMailbox(ctx, a, id); err != nil {
+		return store.Mailbox{}, nil, err
+	}
+	if !a.Admin {
+		return store.Mailbox{}, nil, errorf(Forbidden, "only administrators who manage the whole server can restore from backups")
+	}
 	m, t, err := s.transferMailbox(ctx, a, id, need)
 	if err != nil {
 		return m, t, err

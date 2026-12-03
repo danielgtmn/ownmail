@@ -42,7 +42,7 @@ without ownpanel needs.[^issue-1]
 
 # What changed against ownpanel
 
-* No panel users owning domains; [one admin role](/decisions/one-admin-role.md).
+* No panel users owning domains; admins instead, of the whole server or of some domains ([one admin role](/decisions/one-admin-role.md), later [admins of some domains](/decisions/domain-admins.md)).
 * No DNS provider connection; [records are entered by hand](/decisions/never-write-dns.md).
 * One process instead of separate services; the mail service's web handler
   is mounted in process.

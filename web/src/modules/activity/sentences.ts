@@ -270,6 +270,12 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return `${who} changed their password`
     case 'admin.password-reset':
       return about(target, (t) => `A new password was set for ${t} on the server`, 'A new password was set on the server')
+    case 'admin.two-factor-on':
+      return `${who} turned on two-factor sign-in`
+    case 'admin.two-factor-off':
+      return `${who} turned off two-factor sign-in`
+    case 'admin.backup-codes':
+      return `${who} made new backup codes for two-factor sign-in`
     case 'settings.update':
       return `${who} changed the settings`
     case 'settings.updates':

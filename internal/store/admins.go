@@ -18,12 +18,15 @@ type Admin struct {
 	AuthUserID string
 	CreatedAt  time.Time
 	PasswordAt time.Time
+	// DomainsOnly: the admin manages only their domains (AdminDomains);
+	// false: everything.
+	DomainsOnly bool
 }
 
 var errAdminNotFound = notFoundf("admin not found")
 
 func adminOf(r adminRow) Admin {
-	a := Admin{ID: r.ID, Email: r.Email, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt}
+	a := Admin{ID: r.ID, Email: r.Email, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt, DomainsOnly: r.DomainsOnly}
 	if r.AuthUserID != nil {
 		a.AuthUserID = *r.AuthUserID
 	}
@@ -43,6 +46,20 @@ func (s *Store) CountAdmins(ctx context.Context) (int, error) {
 // With firstOnly it refuses when an admin exists already, in the same
 // transaction (first-run setup).
 func (s *Store) CreateAdmin(ctx context.Context, email, authUserID string, firstOnly bool) (Admin, error) {
+	return s.createAdmin(ctx, email, authUserID, firstOnly, nil)
+}
+
+// CreateDomainAdmin stores a new admin who manages only the mail domains
+// (which must exist), in one transaction.
+func (s *Store) CreateDomainAdmin(ctx context.Context, email, authUserID string, domains []string) (Admin, error) {
+	if domains == nil {
+		domains = []string{}
+	}
+	return s.createAdmin(ctx, email, authUserID, false, domains)
+}
+
+// createAdmin: domains nil makes an admin who manages everything.
+func (s *Store) createAdmin(ctx context.Context, email, authUserID string, firstOnly bool, domains []string) (Admin, error) {
 	var out Admin
 	err := s.tx(ctx, func(r repos) error {
 		if firstOnly {
@@ -55,12 +72,15 @@ func (s *Store) CreateAdmin(ctx context.Context, email, authUserID string, first
 			}
 		}
 		now := s.now()
-		row := adminRow{Email: NormalizeEmail(email), AuthUserID: &authUserID, CreatedAt: now, PasswordAt: now}
+		row := adminRow{Email: NormalizeEmail(email), AuthUserID: &authUserID, CreatedAt: now, PasswordAt: now, DomainsOnly: domains != nil}
 		if err := r.admins.Create(ctx, &row); err != nil {
 			if errors.Is(err, ablage.ErrReference) {
 				return errAuthUserNotFound
 			}
 			return dup(err, conflictf("there is an admin with the address %s already", row.Email))
+		}
+		if err := addAdminDomains(ctx, r, row.ID, domains); err != nil {
+			return err
 		}
 		out = adminOf(row)
 		return nil
@@ -120,18 +140,94 @@ func (s *Store) SetAdminPasswordAt(ctx context.Context, id string) error {
 	return missing(s.r.admins.Patch(ctx, id, ablage.Row{"password_at": s.now()}), errAdminNotFound)
 }
 
-// DeleteAdmin removes an admin with their access tokens. The last admin
-// cannot be removed. The admin's sesam user (and with it the sessions) is
-// removed by the caller afterwards.
+// DeleteAdmin removes an admin with their access tokens and domains. The
+// last admin who manages everything cannot be removed. The admin's sesam
+// user (and with it the sessions) is removed by the caller afterwards.
 func (s *Store) DeleteAdmin(ctx context.Context, id string) error {
 	return s.tx(ctx, func(r repos) error {
-		n, err := r.admins.Count(ctx, ablage.Ne("id", id))
-		if err != nil {
+		if err := keepFullAdmin(ctx, r, id); err != nil {
 			return err
-		}
-		if n == 0 {
-			return conflictf("the last admin cannot be removed")
 		}
 		return missing(r.admins.Delete(ctx, id), errAdminNotFound)
 	})
+}
+
+// keepFullAdmin refuses when id is the last admin who manages everything
+// (from before, without DomainsOnly).
+func keepFullAdmin(ctx context.Context, r repos, id string) error {
+	n, err := r.admins.Count(ctx, ablage.And(ablage.Ne("id", id), ablage.Eq("domains_only", false)))
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return conflictf("the last admin who manages everything cannot be removed or limited to some domains")
+	}
+	return nil
+}
+
+var errAdminDomainNotFound = invalidf("e-mail is not enabled for one of the domains")
+
+// addAdminDomains gives admin id the domains.
+func addAdminDomains(ctx context.Context, r repos, id string, domains []string) error {
+	for _, d := range domains {
+		row := adminDomainRow{AdminID: id, Domain: d}
+		if err := r.adminDomains.Create(ctx, &row); err != nil {
+			if errors.Is(err, ablage.ErrReference) {
+				return errAdminDomainNotFound
+			}
+			if err := ignoreDup(err); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// SetAdminDomains makes admin id manage everything (domains nil) or only
+// the mail domains (which must exist). The last admin who manages
+// everything keeps doing so.
+func (s *Store) SetAdminDomains(ctx context.Context, id string, domains []string) (Admin, error) {
+	var out Admin
+	err := s.tx(ctx, func(r repos) error {
+		row, err := r.admins.Get(ctx, id)
+		if err != nil {
+			return missing(err, errAdminNotFound)
+		}
+		if domains != nil && !row.DomainsOnly {
+			if err := keepFullAdmin(ctx, r, id); err != nil {
+				return err
+			}
+		}
+		if _, err := r.adminDomains.DeleteWhere(ctx, ablage.Eq("admin_id", id)); err != nil {
+			return err
+		}
+		row.DomainsOnly = domains != nil
+		if err := r.admins.Patch(ctx, id, ablage.Row{"domains_only": row.DomainsOnly}); err != nil {
+			return err
+		}
+		if err := addAdminDomains(ctx, r, id, domains); err != nil {
+			return err
+		}
+		out = adminOf(row)
+		return nil
+	})
+	return out, err
+}
+
+// AdminDomains returns the domains of the admins with the ids, sorted, by
+// admin id; admins without domains are left out.
+func (s *Store) AdminDomains(ctx context.Context, ids ...string) (map[string][]string, error) {
+	out := map[string][]string{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := s.r.adminDomains.Find(ctx, ablage.Query{Where: ablage.In("admin_id", ids...),
+		OrderBy: []ablage.Order{ablage.Asc("domain")}})
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		out[row.AdminID] = append(out[row.AdminID], row.Domain)
+	}
+	return out, nil
 }

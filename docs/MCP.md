@@ -17,7 +17,10 @@ server.
 
 ## Access tokens
 
-An access token acts as the administrator who made it. Make one in the
+An access token acts as the administrator who made it: one who manages
+only some domains makes tokens that reach only those domains, and the
+tools about the server itself (settings, backups, health, activity) answer
+that only administrators of the whole server can use them. Make one in the
 administration under **Access tokens** → **Add access token**:
 
 - **Name:** which program uses it. It shows in the activity log, e.g.
@@ -121,6 +124,7 @@ if the person wrote their filters in a mail program, the call fails until
 | Tool | What |
 |------|------|
 | `get_mail_status` | whether the mail service runs and is up to date, ports, certificate, queue, settings for mail programs |
+| `get_mail_traffic` | how much mail was received, sent, turned away, put in junk and bounced in the last 24 hours or 7 days, totals and per hour; only counts |
 | `get_mail_health` | what decides whether mail from this server is accepted elsewhere (name, SPF, reverse name, port 25, certificate, ports, postmaster, blocklists) |
 | `get_settings`, `update_settings` | the mail server's name, public addresses, postmaster address, certificate notices, blocklists, junk score, greylisting |
 | `list_activity` | the activity log, newest first |

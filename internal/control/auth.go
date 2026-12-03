@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/mail"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -87,9 +88,82 @@ type Admin struct {
 	ID        string    `json:"id"`
 	Email     string    `json:"email"`
 	CreatedAt time.Time `json:"created_at"`
+	// AllDomains: the admin manages the whole server; otherwise only
+	// Domains, with their mailboxes and aliases.
+	AllDomains bool     `json:"all_domains"`
+	Domains    []string `json:"domains"`
+	// TwoFactor: the admin signs in with a code after the password.
+	TwoFactor bool `json:"two_factor"`
 }
 
-func adminView(a store.Admin) Admin { return Admin{ID: a.ID, Email: a.Email, CreatedAt: a.CreatedAt} }
+// adminView is ad as callers see it, without its domains (addAdminDomains).
+func adminView(ad store.Admin) Admin {
+	return Admin{ID: ad.ID, Email: ad.Email, CreatedAt: ad.CreatedAt, AllDomains: !ad.DomainsOnly, Domains: []string{}}
+}
+
+// adminViews are the admins with their domains.
+func (s *Service) adminViews(ctx context.Context, list ...store.Admin) ([]Admin, error) {
+	var ids []string
+	for _, ad := range list {
+		if ad.DomainsOnly {
+			ids = append(ids, ad.ID)
+		}
+	}
+	domains, err := s.store.AdminDomains(ctx, ids...)
+	if err != nil {
+		return nil, storeError(err)
+	}
+	out := make([]Admin, len(list))
+	for i, ad := range list {
+		out[i] = adminView(ad)
+		if d := domains[ad.ID]; d != nil {
+			out[i].Domains = d
+		}
+		if out[i].TwoFactor, err = s.twoFactorOn(ctx, ad.AuthUserID); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
+// AdminAccess is what an admin manages: everything (AllDomains) or only
+// the mail domains in Domains.
+type AdminAccess struct {
+	AllDomains bool
+	Domains    []string
+}
+
+// adminDomains checks the domains of access; nil for the whole server.
+func (s *Service) adminDomains(ctx context.Context, access AdminAccess) ([]string, error) {
+	if access.AllDomains {
+		return nil, nil
+	}
+	out := []string{}
+	for _, v := range access.Domains {
+		d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(v), "."))
+		if d == "" || slices.Contains(out, d) {
+			continue
+		}
+		if _, err := s.store.MailDomain(ctx, d); errors.Is(err, store.ErrNotFound) {
+			return nil, errorf(Invalid, "e-mail is not enabled for %q", d)
+		} else if err != nil {
+			return nil, storeError(err)
+		}
+		out = append(out, d)
+	}
+	if len(out) == 0 {
+		return nil, errorf(Invalid, "choose at least one domain, or let them manage the whole server")
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+func accessDetail(domains []string) string {
+	if domains == nil {
+		return "manages the whole server"
+	}
+	return "manages " + strings.Join(domains, ", ")
+}
 
 // Credentials are a sign-in attempt. ClientIP keys the attempt limits;
 // UserAgent is kept with the session.
@@ -245,6 +319,8 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin,
 }
 
 // SignIn checks an admin's address and password and starts a session.
+// With two-factor sign-in on it returns a *TwoFactorRequired instead, and
+// SignInTwoFactor finishes the sign-in with a code.
 func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, error) {
 	release, ok := s.passwordCheck()
 	if !ok {
@@ -255,18 +331,7 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, err
 	if err != nil {
 		return Admin{}, "", err
 	}
-	a, err := s.store.AdminByAuthUserID(ctx, au.ID)
-	if err != nil {
-		// A sign-in user without an admin (left over by a failed delete):
-		// it signs in nowhere.
-		s.endSession(ctx, secret)
-		if errors.Is(err, store.ErrNotFound) {
-			return Admin{}, "", errWrongCredentials
-		}
-		return Admin{}, "", storeError(err)
-	}
-	s.record(ctx, Actor{Name: a.Email}, "session.create", a.Email, "")
-	return adminView(a), secret, nil
+	return s.finishSignIn(ctx, au.ID, secret, "")
 }
 
 // SessionActor returns the actor of a session cookie value. Using a session
@@ -287,7 +352,12 @@ func (s *Service) SessionActor(ctx context.Context, secret string) (Actor, error
 	if err != nil {
 		return Actor{}, storeError(err)
 	}
-	return Actor{UserID: a.ID, Name: a.Email, Admin: true, Via: ViaSession, sessionID: sess.ID}, nil
+	actor, err := s.adminActor(ctx, a, ViaSession)
+	if err != nil {
+		return Actor{}, err
+	}
+	actor.sessionID = sess.ID
+	return actor, nil
 }
 
 // Me returns the signed-in admin.
@@ -299,7 +369,11 @@ func (s *Service) Me(ctx context.Context, a Actor) (Admin, error) {
 	if err != nil {
 		return Admin{}, storeError(err)
 	}
-	return adminView(ad), nil
+	v, err := s.adminViews(ctx, ad)
+	if err != nil {
+		return Admin{}, err
+	}
+	return v[0], nil
 }
 
 // SignOut ends the session with the cookie value secret.
@@ -366,16 +440,29 @@ func (s *Service) Admins(ctx context.Context, a Actor) ([]Admin, error) {
 	if err != nil {
 		return nil, storeError(err)
 	}
-	out := make([]Admin, len(list))
-	for i, ad := range list {
-		out[i] = adminView(ad)
-	}
-	return out, nil
+	return s.adminViews(ctx, list...)
 }
 
-// CreateAdmin adds an admin with a password the creating admin passes on.
-func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password string) (Admin, error) {
-	if err := needSession(a, "adding admins"); err != nil {
+// needAdminsManager: adding, changing and removing admins, which only an
+// admin of the whole server signed in with a password does.
+func needAdminsManager(a Actor, what string) error {
+	if err := needSession(a, what); err != nil {
+		return err
+	}
+	if !a.Admin {
+		return errWholeServer
+	}
+	return nil
+}
+
+// CreateAdmin adds an admin with a password the creating admin passes on,
+// who manages what access says.
+func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password string, access AdminAccess) (Admin, error) {
+	if err := needAdminsManager(a, "adding admins"); err != nil {
+		return Admin{}, err
+	}
+	domains, err := s.adminDomains(ctx, access)
+	if err != nil {
 		return Admin{}, err
 	}
 	e, err := validAdminEmail(email)
@@ -401,18 +488,58 @@ func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password stri
 	if err != nil {
 		return Admin{}, authError(err)
 	}
-	ad, err := s.store.CreateAdmin(ctx, e, au.ID, false)
+	var ad store.Admin
+	if domains == nil {
+		ad, err = s.store.CreateAdmin(ctx, e, au.ID, false)
+	} else {
+		ad, err = s.store.CreateDomainAdmin(ctx, e, au.ID, domains)
+	}
 	if err != nil {
 		s.dropAuthUser(ctx, au.ID)
 		return Admin{}, storeError(err)
 	}
-	s.record(ctx, a, "admin.create", ad.Email, "")
-	return adminView(ad), nil
+	s.record(ctx, a, "admin.create", ad.Email, accessDetail(domains))
+	v, err := s.adminViews(ctx, ad)
+	if err != nil {
+		return Admin{}, err
+	}
+	return v[0], nil
 }
 
-// DeleteAdmin removes an admin; the last one stays.
+// SetAdminAccess changes what another admin manages: the whole server or
+// only some domains. It takes effect with their next request, also for
+// their access tokens. The last admin of the whole server stays one.
+func (s *Service) SetAdminAccess(ctx context.Context, a Actor, id string, access AdminAccess) (Admin, error) {
+	if err := needAdminsManager(a, "changing what admins manage"); err != nil {
+		return Admin{}, err
+	}
+	if id == a.UserID {
+		return Admin{}, errorf(Conflict, "you cannot change what you manage yourself; ask another administrator")
+	}
+	cur, err := s.store.Admin(ctx, id)
+	if err != nil {
+		return Admin{}, storeError(err)
+	}
+	domains, err := s.adminDomains(ctx, access)
+	if err != nil {
+		return Admin{}, err
+	}
+	ad, err := s.store.SetAdminDomains(ctx, cur.ID, domains)
+	if err != nil {
+		return Admin{}, storeError(err)
+	}
+	s.record(ctx, a, "admin.access", ad.Email, accessDetail(domains))
+	v, err := s.adminViews(ctx, ad)
+	if err != nil {
+		return Admin{}, err
+	}
+	return v[0], nil
+}
+
+// DeleteAdmin removes an admin; the last one who manages the whole server
+// stays.
 func (s *Service) DeleteAdmin(ctx context.Context, a Actor, id string) error {
-	if err := needSession(a, "removing admins"); err != nil {
+	if err := needAdminsManager(a, "removing admins"); err != nil {
 		return err
 	}
 	ad, err := s.store.Admin(ctx, id)
@@ -431,9 +558,11 @@ func (s *Service) DeleteAdmin(ctx context.Context, a Actor, id string) error {
 	return nil
 }
 
-// ResetAdminPassword sets a new password for the admin with the address
-// and ends all their sessions: local recovery on the server's command line
-// (ownmail admin reset-password), never reachable over the network.
+// ResetAdminPassword sets a new password for the admin with the address,
+// turns their two-factor sign-in off and ends all their sessions: local
+// recovery on the server's command line (ownmail admin reset-password),
+// never reachable over the network. Whoever lost their password may well
+// have lost their phone too.
 func (s *Service) ResetAdminPassword(ctx context.Context, email, password string) error {
 	ad, err := s.store.AdminByEmail(ctx, email)
 	if err != nil {
@@ -446,13 +575,26 @@ func (s *Service) ResetAdminPassword(ctx context.Context, email, password string
 	if err != nil {
 		return err
 	}
+	on, err := s.twoFactorOn(ctx, au)
+	if err != nil {
+		return err
+	}
+	if on {
+		if err := s.tf.Reset(ctx, au); err != nil {
+			return newError(Internal, err)
+		}
+	}
 	if err := s.pw.SetPassword(ctx, au, password); err != nil {
 		return authError(err)
 	}
 	if err := s.store.SetAdminPasswordAt(ctx, ad.ID); err != nil {
 		return storeError(err)
 	}
-	s.record(ctx, System, "admin.password-reset", ad.Email, "on the command line")
+	detail := "on the command line"
+	if on {
+		detail += "; two-factor sign-in turned off"
+	}
+	s.record(ctx, System, "admin.password-reset", ad.Email, detail)
 	return nil
 }
 

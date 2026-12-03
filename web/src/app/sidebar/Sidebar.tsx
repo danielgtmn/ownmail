@@ -41,6 +41,7 @@ import {
   CopyIcon,
   copyText,
   KeyIcon,
+  ShieldIcon,
   OverviewIcon,
   PanelCollapseIcon,
   PanelExpandIcon,
@@ -190,6 +191,8 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
     scrollRef.current?.querySelector('[data-current]')?.scrollIntoView({ block: 'nearest' })
   }, [tile, families.length])
   const selected = families.find(({ family }) => family.domain === tile)?.family
+  // Domains are added by administrators of the whole server; the others add addresses to their domains.
+  const addsDomains = admin.all_domains
 
   return (
     <div className="rail" id={railId} data-expanded={expanded ? '' : undefined}>
@@ -199,7 +202,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
             <NavigationMenuItem>
               <TipTrigger
                 tips={tips}
-                tip={{ title: 'All domains', detail: 'Overview of the mail server' }}
+                tip={{ title: 'All domains', detail: addsDomains ? 'Overview of the mail server' : 'Overview of your domains' }}
                 render={
                   <NavigationMenuLink
                     href={allHref}
@@ -220,35 +223,46 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
           </NavigationMenuList>
         </NavigationMenu>
 
-        <Menu>
-          <TipTrigger
-            tips={tips}
-            tip={{ title: 'Add', detail: selected ? `A domain, or an address on ${selected.domain}` : 'A domain' }}
-            render={<MenuTrigger className="tile" data-kind="add" aria-label="Add a domain, mailbox or forwarding" />}
-          >
-            <span className="tile-face">
-              <PlusIcon />
-            </span>
-            <TileLabel>Add</TileLabel>
-          </TipTrigger>
-          <MenuContent side="right" align="start">
-            <MenuItem render={<a href={hrefWithQuery(['domains'], { new: '1' })} />}>{ADD.domain}</MenuItem>
-            {selected ? (
-              <>
-                <MenuSeparator />
-                <MenuGroup>
-                  <MenuGroupLabel>On {selected.domain}</MenuGroupLabel>
-                  <MenuItem render={<a href={hrefWithQuery(['domains', selected.domain], { new: 'mailbox' })} />}>
-                    {ADD.mailbox}
-                  </MenuItem>
-                  <MenuItem render={<a href={hrefFor('domains', selected.domain, 'forwarding', 'new')} />}>
-                    {ADD.forwarding}
-                  </MenuItem>
-                </MenuGroup>
-              </>
-            ) : null}
-          </MenuContent>
-        </Menu>
+        {addsDomains || selected ? (
+          <Menu>
+            <TipTrigger
+              tips={tips}
+              tip={{
+                title: 'Add',
+                detail: !addsDomains && selected ? `An address on ${selected.domain}` : selected ? `A domain, or an address on ${selected.domain}` : 'A domain',
+              }}
+              render={
+                <MenuTrigger
+                  className="tile"
+                  data-kind="add"
+                  aria-label={addsDomains ? 'Add a domain, mailbox or forwarding' : 'Add a mailbox or forwarding'}
+                />
+              }
+            >
+              <span className="tile-face">
+                <PlusIcon />
+              </span>
+              <TileLabel>Add</TileLabel>
+            </TipTrigger>
+            <MenuContent side="right" align="start">
+              {addsDomains ? <MenuItem render={<a href={hrefWithQuery(['domains'], { new: '1' })} />}>{ADD.domain}</MenuItem> : null}
+              {selected ? (
+                <>
+                  {addsDomains ? <MenuSeparator /> : null}
+                  <MenuGroup>
+                    <MenuGroupLabel>On {selected.domain}</MenuGroupLabel>
+                    <MenuItem render={<a href={hrefWithQuery(['domains', selected.domain], { new: 'mailbox' })} />}>
+                      {ADD.mailbox}
+                    </MenuItem>
+                    <MenuItem render={<a href={hrefFor('domains', selected.domain, 'forwarding', 'new')} />}>
+                      {ADD.forwarding}
+                    </MenuItem>
+                  </MenuGroup>
+                </>
+              ) : null}
+            </MenuContent>
+          </Menu>
+        ) : null}
       </div>
 
       <div
@@ -353,6 +367,12 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
                   <KeyIcon />
                 </MenuItemIcon>
                 Change password
+              </MenuItem>
+              <MenuItem render={<a href={hrefFor('admins', 'two-factor')} />}>
+                <MenuItemIcon>
+                  <ShieldIcon />
+                </MenuItemIcon>
+                Two-factor sign-in
               </MenuItem>
             </MenuGroup>
             <MenuSeparator />

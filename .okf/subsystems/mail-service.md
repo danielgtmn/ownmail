@@ -4,7 +4,7 @@ title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
 resource: https://github.com/danielgtmn/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T15:30:00Z }
 sources:
   - id: config-api
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/config/api.go
@@ -15,6 +15,9 @@ sources:
   - id: docs-arch
     resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Architecture.md
     title: docs/Architecture.md
+  - id: traffic-go
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/storage/traffic.go
+    title: internal/mail/storage/traffic.go
   - id: docs-groupware
     resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Groupware.md
     title: docs/Groupware.md
@@ -51,7 +54,7 @@ message files in `<data>/mail` and gets **all** its configuration from the
 control plane over the admin socket `<data>/run/admin.sock` (directory
 0700), whose contract is `internal/mail/config`: `/load`, `/status`,
 `/events`, `/mailboxes/{id}/unblock`, `DELETE /mailboxes/{id}`,
-`/checks/outbound`, `/send`.[^config-api]
+`/checks/outbound`, `/send`, `/traffic`.[^config-api]
 
 In ownpanel it ran as its own process and user; in OwnMail it runs inside
 `ownmail serve`, and its web handler (account API, DAV, MCP, OAuth) is
@@ -86,6 +89,14 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   or trims what the mail service would reject.[^op-commit-push-continues]
 * Out-of-office and forwarding set by a delegate stay private from the
   administration.[^op-commit-delegate-private]
+* Mail traffic is counted per hour in memory (`Store.CountTraffic`, never
+  a write per message, so a flood of refusals costs nothing) and written to
+  the `traffic` table of `mail.db` every minute and on shutdown; 8 days are
+  kept. Only numbers: no addresses, senders or content. Received and junk
+  count once per accepted message, sent per delivered recipient, bounced
+  per recipient a bounce is made for, rejected per permanent (5xx) answer
+  to a recipient or message; greylisting answers are a counter of their
+  own, not "turned away", since most senders retry.[^traffic-go]
 * Scheduling writes into other mailboxes only through jobs that re-check
   the organisation at run time.[^op-pr-225]
 * `Mailbox.NoSignIn()` (shared mailboxes and resources), not `Shared()`, is
