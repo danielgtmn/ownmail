@@ -4,7 +4,7 @@ title: Administration for AI programs and access tokens
 description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change."
 resource: https://github.com/danielgtmn/ownmail/tree/main/internal/mcp
 tags: [mcp, tokens, api, permissions, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
 sources:
   - id: mcp-handler
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mcp/handler.go
@@ -82,6 +82,9 @@ Ported from ownpanel's panel MCP (its mail tools), translated onto
   `create_mailbox` gives a personal mailbox a random password nobody knows;
 * import and export (another account's password, all mail);
 * the restore tool and backup exclusion: they come with backups.
+
+Added in OwnMail: `get_mail_traffic` (read only, hourly counts of the
+last 24 hours or 7 days, never addresses or content; #47).[^docs-mcp]
 
 There is no OAuth sign-in for the administration (ownpanel's used its
 sesam dependency); programs that need it can use tokens with a header.[^docs-mcp]

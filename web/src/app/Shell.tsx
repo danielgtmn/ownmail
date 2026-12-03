@@ -17,7 +17,7 @@ import { EmptyState, MenuIcon } from '../shared/ui/index.ts'
 import { Brand } from './Brand.tsx'
 import { ChangePasswordDialog } from './ChangePasswordDialog.tsx'
 import { lazyPage } from './lazyPage.ts'
-import { moduleFor, modulesFor } from './modules.ts'
+import { modulesFor, routeFor } from './modules.ts'
 import { ModulePage, PageFrame } from './ModulePage.tsx'
 import { ALL, currentRow, overviewRows, railEntries, selectTile } from './sidebar/selection.ts'
 import { Sidebar, type ColumnRow, type SidebarProps } from './sidebar/Sidebar.tsx'
@@ -80,7 +80,7 @@ export function Shell() {
   const [lastTile, setLastTile] = useState(ALL)
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
-  const match = moduleFor(shown, segments)
+  const match = routeFor(modules, segments, { all_domains: wholeServer })
   const routeKey = segments.join('/') + '?' + route.query.toString()
   const allHref = hrefFor()
   const pageTitle = published && published.area === (segments[0] ?? '') ? published.title : null

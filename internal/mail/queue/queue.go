@@ -410,6 +410,7 @@ func (q *Queue) work(key groupKey, m storage.QueuedMessage, rcpts []storage.Queu
 			r.NextTry = next
 		}
 	}
+	q.opts.Store.CountTraffic(storage.TrafficSent, ok)
 	if ok > 0 {
 		q.log.Info("mail queue: delivered", "domain", key.domain, "recipients", ok)
 	}

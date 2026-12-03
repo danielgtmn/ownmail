@@ -124,6 +124,7 @@ if the person wrote their filters in a mail program, the call fails until
 | Tool | What |
 |------|------|
 | `get_mail_status` | whether the mail service runs and is up to date, ports, certificate, queue, settings for mail programs |
+| `get_mail_traffic` | how much mail was received, sent, turned away, put in junk and bounced in the last 24 hours or 7 days, totals and per hour; only counts |
 | `get_mail_health` | what decides whether mail from this server is accepted elsewhere (name, SPF, reverse name, port 25, certificate, ports, postmaster, blocklists) |
 | `get_settings`, `update_settings` | the mail server's name, public addresses, postmaster address, certificate notices, blocklists, junk score, greylisting |
 | `list_activity` | the activity log, newest first |

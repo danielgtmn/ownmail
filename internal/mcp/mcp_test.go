@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/danielgtmn/ablage/memstore"
 	"github.com/danielgtmn/panzerschrank"
@@ -65,6 +66,10 @@ func (f *fakeMail) Unblock(context.Context, string) error                 { retu
 func (f *fakeMail) DeleteMailbox(context.Context, string) error           { return nil }
 func (f *fakeMail) CheckOutbound(context.Context) (config.OutboundCheck, error) {
 	return config.OutboundCheck{OK: true}, nil
+}
+
+func (f *fakeMail) Traffic(context.Context) ([]config.TrafficHour, error) {
+	return []config.TrafficHour{{At: time.Now().UTC().Truncate(time.Hour), Received: 5, Sent: 2, Rejected: 1}}, nil
 }
 
 func (f *fakeMail) rulesOf(id string) *config.MailRules {
@@ -261,7 +266,7 @@ func text(res *sdk.CallToolResult) string {
 var wantTools = []string{
 	"activate_mail_domain", "backup_status", "cancel_mail_import", "check_mail_domain", "clear_mailbox_forwarding", "clear_mailbox_out_of_office",
 	"create_mailbox", "delete_mail_alias", "delete_mail_domain", "delete_mail_organisation", "delete_mailbox", "enable_mail_domain",
-	"get_mail_health", "get_mail_records", "get_mail_status", "get_mailbox", "get_mailbox_restore", "get_mailbox_rules", "get_mailbox_setup",
+	"get_mail_health", "get_mail_records", "get_mail_status", "get_mail_traffic", "get_mailbox", "get_mailbox_restore", "get_mailbox_rules", "get_mailbox_setup",
 	"get_settings", "get_update_status", "list_activity", "list_backup_runs", "list_backup_snapshots", "list_mail_aliases", "list_mail_domains", "list_mail_imports",
 	"list_mail_organisations", "list_mailbox_app_passwords", "list_mailbox_backups", "list_mailboxes", "remove_mailbox_access",
 	"revoke_mailbox_app_password",

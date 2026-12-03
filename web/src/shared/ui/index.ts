@@ -27,6 +27,7 @@ export {
   RecordsIcon,
   RedirectIcon,
   SettingsIcon,
+  ShieldIcon,
   SignOutIcon,
   StackIcon,
   StatusIcon,

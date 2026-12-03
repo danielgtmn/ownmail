@@ -723,6 +723,10 @@ func (s *Server) Run(ctx context.Context) error {
 	defer retry.Stop()
 	prune := time.NewTicker(time.Hour)
 	defer prune.Stop()
+	// Traffic counts are kept in memory and written once a minute (and on
+	// shutdown), so counting a message never waits for a write.
+	traffic := time.NewTicker(time.Minute)
+	defer traffic.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -735,6 +739,10 @@ func (s *Server) Run(ctx context.Context) error {
 		case err := <-webDone:
 			if !errors.Is(err, http.ErrServerClosed) {
 				s.webFailed(fmt.Errorf("web socket: %w", err))
+			}
+		case <-traffic.C:
+			if err := s.store.FlushTraffic(context.Background()); err != nil {
+				s.log.Error("mail: write traffic counts", "err", err)
 			}
 		case <-retry.C:
 			// A port that was busy (another mail server) may be free now.
@@ -754,6 +762,9 @@ func (s *Server) Run(ctx context.Context) error {
 			}
 			if err := s.imports.Prune(context.Background()); err != nil {
 				s.log.Error("mail: prune imports", "err", err)
+			}
+			if err := s.store.PruneTraffic(context.Background()); err != nil {
+				s.log.Error("mail: prune traffic counts", "err", err)
 			}
 		}
 	}
@@ -813,6 +824,9 @@ func (s *Server) shutdown() error {
 		}
 		acancel()
 		os.Remove(s.opts.AdminSocket)
+	}
+	if err := s.store.FlushTraffic(context.Background()); err != nil {
+		s.log.Error("mail: write traffic counts", "err", err)
 	}
 	return s.store.Close()
 }

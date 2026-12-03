@@ -92,6 +92,8 @@ type Admin struct {
 	// Domains, with their mailboxes and aliases.
 	AllDomains bool     `json:"all_domains"`
 	Domains    []string `json:"domains"`
+	// TwoFactor: the admin signs in with a code after the password.
+	TwoFactor bool `json:"two_factor"`
 }
 
 // adminView is ad as callers see it, without its domains (addAdminDomains).
@@ -116,6 +118,9 @@ func (s *Service) adminViews(ctx context.Context, list ...store.Admin) ([]Admin,
 		out[i] = adminView(ad)
 		if d := domains[ad.ID]; d != nil {
 			out[i].Domains = d
+		}
+		if out[i].TwoFactor, err = s.twoFactorOn(ctx, ad.AuthUserID); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
@@ -314,6 +319,8 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin,
 }
 
 // SignIn checks an admin's address and password and starts a session.
+// With two-factor sign-in on it returns a *TwoFactorRequired instead, and
+// SignInTwoFactor finishes the sign-in with a code.
 func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, error) {
 	release, ok := s.passwordCheck()
 	if !ok {
@@ -324,23 +331,7 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, err
 	if err != nil {
 		return Admin{}, "", err
 	}
-	a, err := s.store.AdminByAuthUserID(ctx, au.ID)
-	if err != nil {
-		// A sign-in user without an admin (left over by a failed delete):
-		// it signs in nowhere.
-		s.endSession(ctx, secret)
-		if errors.Is(err, store.ErrNotFound) {
-			return Admin{}, "", errWrongCredentials
-		}
-		return Admin{}, "", storeError(err)
-	}
-	s.record(ctx, Actor{Name: a.Email}, "session.create", a.Email, "")
-	v, err := s.adminViews(ctx, a)
-	if err != nil {
-		s.endSession(ctx, secret)
-		return Admin{}, "", err
-	}
-	return v[0], secret, nil
+	return s.finishSignIn(ctx, au.ID, secret, "")
 }
 
 // SessionActor returns the actor of a session cookie value. Using a session
@@ -567,9 +558,11 @@ func (s *Service) DeleteAdmin(ctx context.Context, a Actor, id string) error {
 	return nil
 }
 
-// ResetAdminPassword sets a new password for the admin with the address
-// and ends all their sessions: local recovery on the server's command line
-// (ownmail admin reset-password), never reachable over the network.
+// ResetAdminPassword sets a new password for the admin with the address,
+// turns their two-factor sign-in off and ends all their sessions: local
+// recovery on the server's command line (ownmail admin reset-password),
+// never reachable over the network. Whoever lost their password may well
+// have lost their phone too.
 func (s *Service) ResetAdminPassword(ctx context.Context, email, password string) error {
 	ad, err := s.store.AdminByEmail(ctx, email)
 	if err != nil {
@@ -582,13 +575,26 @@ func (s *Service) ResetAdminPassword(ctx context.Context, email, password string
 	if err != nil {
 		return err
 	}
+	on, err := s.twoFactorOn(ctx, au)
+	if err != nil {
+		return err
+	}
+	if on {
+		if err := s.tf.Reset(ctx, au); err != nil {
+			return newError(Internal, err)
+		}
+	}
 	if err := s.pw.SetPassword(ctx, au, password); err != nil {
 		return authError(err)
 	}
 	if err := s.store.SetAdminPasswordAt(ctx, ad.ID); err != nil {
 		return storeError(err)
 	}
-	s.record(ctx, System, "admin.password-reset", ad.Email, "on the command line")
+	detail := "on the command line"
+	if on {
+		detail += "; two-factor sign-in turned off"
+	}
+	s.record(ctx, System, "admin.password-reset", ad.Email, detail)
 	return nil
 }
 

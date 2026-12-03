@@ -5,8 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/danielgtmn/ownmail/internal/mail/storage"
 )
 
 // handler serves the admin socket endpoints documented in
@@ -21,6 +23,7 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("DELETE "+config.PathMailbox+"{id}", s.handleDelete)
 	mux.HandleFunc("POST "+config.PathOutbound, s.handleOutbound)
 	mux.HandleFunc("POST "+config.PathSend, s.handleSend)
+	mux.HandleFunc("GET "+config.PathTraffic, s.handleTraffic)
 	s.transferRoutes(mux)
 	s.rulesRoutes(mux)
 	return mux
@@ -64,6 +67,15 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, st)
+}
+
+func (s *Server) handleTraffic(w http.ResponseWriter, r *http.Request) {
+	t, err := s.store.Traffic(r.Context(), time.Now().Add(-storage.TrafficKeep))
+	if err != nil {
+		s.internalError(w, "traffic", err)
+		return
+	}
+	writeJSON(w, t)
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {

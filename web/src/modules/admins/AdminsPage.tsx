@@ -9,12 +9,21 @@ import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
 import { useSession, type Admin } from '../../shared/session/index.ts'
 import { ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
+import type { ModuleProps } from '../types.ts'
+import './admins.css'
 import { AccessDialog } from './AccessDialog.tsx'
 import { AddAdminDialog, type NewAdmin } from './AddAdminDialog.tsx'
 import { accessText } from './access.ts'
 import { adminsKey, createAdmin, deleteAdmin, listAdmins, setAdminAccess, type AdminAccess } from './api.ts'
+import { TWO_FACTOR_HREF } from './twoFactor.ts'
+import { TwoFactorPage } from './TwoFactorPage.tsx'
 
-export function AdminsPage() {
+export function AdminsPage({ segments }: ModuleProps) {
+  if (segments[0] === 'two-factor') return <TwoFactorPage />
+  return <AdminsList />
+}
+
+function AdminsList() {
   const { admin: me } = useSession()
   const admins = useQuery({ queryKey: adminsKey, queryFn: listAdmins })
   const [adding, setAdding] = useState(false)
@@ -78,9 +87,14 @@ export function AdminsPage() {
                       <li>
                         Since <time dateTime={isoTimestamp(admin.created_at)}>{formatDate(admin.created_at)}</time>
                       </li>
+                      <li>{admin.two_factor ? 'Signs in with a code from an app' : 'Signs in with the password alone'}</li>
                     </ul>
                   </div>
-                  {self ? null : (
+                  {self ? (
+                    <div className="record-actions">
+                      <Button render={<a href={TWO_FACTOR_HREF} />}>Two-factor sign-in</Button>
+                    </div>
+                  ) : (
                     <div className="record-actions">
                       <Button onClick={() => setChanging(admin)}>
                         Change domains<span className="visually-hidden"> of {admin.email}</span>

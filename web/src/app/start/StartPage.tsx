@@ -20,6 +20,7 @@ import { hrefFor } from '../../shared/routing/index.ts'
 import { useSession } from '../../shared/session/index.ts'
 import { getMailHealth, mailHealthKey, settingsQuery } from '../../shared/settings/index.ts'
 import { ErrorState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
+import { MailTraffic } from './MailTraffic.tsx'
 import { activityKey, allMailboxesKey, backupsKey, listAllMailboxes } from './api.ts'
 import {
   attention,
@@ -419,8 +420,7 @@ function ServerStartPage() {
         </ul>
       </section>
 
-      {/* Mail traffic (received, sent, turned away, junk over 24 hours and 7 days) slots in here once the
-          server counts it; see the issue "Mail traffic numbers on the start page". */}
+      <MailTraffic />
 
       <div className="start-columns">
         <LargestMailboxes query={mailboxes} />

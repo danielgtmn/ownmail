@@ -6,6 +6,8 @@ export type Admin = {
   created_at: string
   all_domains: boolean
   domains: string[]
+  // Signs in with a code from an authenticator app after the password.
+  two_factor: boolean
 }
 
 export type SessionInfo = {

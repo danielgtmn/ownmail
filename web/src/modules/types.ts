@@ -34,6 +34,9 @@ export type PanelModule = {
   group: 'main' | 'server'
   // Only for administrators of the whole server: an administrator of some domains neither sees nor opens it.
   wholeServer?: boolean
+  // Sub-pages about the signed-in administrator's own account (e.g. 'two-factor'), which every administrator
+  // opens by address, also when the area itself is only for administrators of the whole server.
+  ownPages?: string[]
   // Loads the page on demand, so its code stays out of the first download:
   // `() => import('./DomainsPage.tsx').then((page) => page.DomainsPage)`.
   page: () => Promise<ComponentType<ModuleProps>>

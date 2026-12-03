@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PanelModule } from '../modules/types.ts'
 import { modules } from '../modules/registry.ts'
-import { moduleFor, modulesFor } from './modules.ts'
+import { moduleFor, modulesFor, routeFor } from './modules.ts'
 
 const page = () => Promise.resolve(() => null)
 const icon = () => null
@@ -31,5 +31,21 @@ describe('modulesFor', () => {
     const ids = (all: boolean) => modulesFor(modules, { all_domains: all }).map((module) => module.id)
     expect(ids(true)).toEqual(modules.map((module) => module.id))
     expect(ids(false)).toEqual(['domains', 'organisations', 'tokens'])
+  })
+})
+
+describe('routeFor', () => {
+  const admins: PanelModule = { id: 'admins', label: 'Administrators', basePath: '/admins', icon, group: 'server', wholeServer: true, ownPages: ['two-factor'], page }
+  const all = [domains, admins]
+
+  it('opens an area about the server only for an administrator of the whole server', () => {
+    expect(routeFor(all, ['admins'], { all_domains: true })).toEqual({ module: admins, rest: [] })
+    expect(routeFor(all, ['admins'], { all_domains: false })).toBeNull()
+    expect(routeFor(all, ['admins', 'other'], { all_domains: false })).toBeNull()
+  })
+
+  it('opens the pages about their own account for every administrator', () => {
+    expect(routeFor(all, ['admins', 'two-factor'], { all_domains: false })).toEqual({ module: admins, rest: ['two-factor'] })
+    expect(routeFor(all, ['domains'], { all_domains: false })).toEqual({ module: domains, rest: [] })
   })
 })
