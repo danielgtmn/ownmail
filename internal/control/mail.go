@@ -59,8 +59,8 @@ const (
 	// mailStatusTimeout bounds asking for usage while listing mailboxes.
 	mailStatusTimeout = 3 * time.Second
 	// dkimPurpose binds sealed DKIM keys to their use. Part of the stored
-	// format, kept from ownpanel so its sealed keys can be taken over as
-	// they are: never change it.
+	// format, a name kept from an earlier version so keys sealed there can
+	// be taken over as they are: never change it.
 	dkimPurpose = "ownpanel dkim key"
 )
 

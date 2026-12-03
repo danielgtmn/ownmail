@@ -502,7 +502,7 @@ export function scheduleProblem(times: (string | null)[], alertDays: number): st
   return null
 }
 
-// What a stored backup holds, in words. Backups of another server (ownpanel) name their parts
+// What a stored backup holds, in words. Backups of another server in the same format name their parts
 // differently; they are named in the same plain words.
 export function partsText(parts: string[] | null): string {
   const names: Record<string, string> = {
@@ -520,11 +520,11 @@ export function partsText(parts: string[] | null): string {
     'app-data': 'data of apps',
     databases: 'databases',
   }
-  // In a backup of ownpanel, the key belongs to its settings.
-  const ownpanel = (parts ?? []).includes('ownpanel.db')
+  // In a backup of another server, the key belongs to its settings.
+  const otherServer = (parts ?? []).includes('ownpanel.db')
   const words: string[] = []
   for (const part of parts ?? []) {
-    const word = ownpanel && part === 'secret.key' ? 'settings' : (names[part] ?? part)
+    const word = otherServer && part === 'secret.key' ? 'settings' : (names[part] ?? part)
     if (!words.includes(word)) words.push(word)
   }
   return words.length ? `Holds ${listWords(words)}` : ''
@@ -552,7 +552,7 @@ export function explainError(message: string): string {
     [/certificate/, "The storage's address couldn't be verified securely. Check the address."],
     [/does not allow this/, "The storage doesn't allow this. Check the permissions of the account or key."],
     [/no space left/, 'The storage is full.'],
-    [/damaged/, "Data on the storage is damaged or wasn't written by OwnMail or ownpanel."],
+    [/damaged/, "Data on the storage is damaged or isn't a backup OwnMail can read."],
     [/stopped before it was done/, 'The backup was stopped before it was done. The next one will try again.'],
     [/other backups than when it was set up/, 'This place holds other backups than when it was set up. Were its settings changed?'],
   ]

@@ -1,6 +1,6 @@
 import { encodeSegment, request } from '../../shared/api/index.ts'
 
-// Shapes of /api/backups (internal/api and internal/control, the same as ownpanel's backups).
+// Shapes of /api/backups (internal/api and internal/control).
 
 export type TargetType = 's3' | 'sftp' | 'local'
 
@@ -95,7 +95,7 @@ export type BackupTarget = {
   /** Known parts, plus any a newer server knows and this page doesn't: those are kept as they are. */
   parts: string[]
   /**
-   * The place holds backups of another server (an earlier ownpanel server, for example). OwnMail
+   * The place holds backups of another server (the one being moved from, for example). OwnMail
    * only reads from it, to restore mailboxes: no schedule, no backups, nothing removed there.
    */
   restore_only: boolean
@@ -191,7 +191,7 @@ export function runNow(id: string): Promise<BackupTarget> {
   return request<BackupTarget>(`${targetPath(id)}/run`, { method: 'POST' })
 }
 
-// The server may answer the list itself or wrap it ({runs: [...]}, as ownpanel does).
+// The server may answer the list itself or wrap it ({runs: [...]}).
 export async function listRuns(id: string, limit = 20): Promise<BackupRun[]> {
   const result = await request<{ runs: BackupRun[] | null } | BackupRun[] | null>(`${targetPath(id)}/runs?limit=${limit}`)
   if (Array.isArray(result)) return result

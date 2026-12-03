@@ -16,14 +16,15 @@ import (
 
 // Import and export of whole calendars (.ics) and address books (.vcf).
 
-// ProdID is the PRODID of calendars written here.
+// ProdID is the PRODID of calendars written here; a name kept from an
+// earlier version, which calendar programs cache: never change it.
 const ProdID = "-//ownpanel//calendar//EN"
 
 // newUID returns a random UID for objects that came without one.
 func newUID() string {
 	b := make([]byte, 16)
 	rand.Read(b)
-	return hex.EncodeToString(b) + "@ownpanel"
+	return hex.EncodeToString(b) + "@ownmail"
 }
 
 // SplitCalendars reads an .ics file (one or more VCALENDAR objects) and

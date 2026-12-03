@@ -253,7 +253,7 @@ func TestDeliverWithStartTLS(t *testing.T) {
 		t.Fatalf("%d messages", len(msgs))
 	}
 	m := msgs[0]
-	if !strings.HasPrefix(m, "Return-Path: <a@sender.test>\r\nReceived: from localhost ([127.0.0.1])\r\n\tby mail.example.net (ownpanel) with ESMTPS (TLS 1.3)") {
+	if !strings.HasPrefix(m, "Return-Path: <a@sender.test>\r\nReceived: from localhost ([127.0.0.1])\r\n\tby mail.example.net (OwnMail) with ESMTPS (TLS 1.3)") {
 		t.Fatalf("trace header:\n%s", m)
 	}
 	if !strings.HasSuffix(m, body) {

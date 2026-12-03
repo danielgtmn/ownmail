@@ -124,7 +124,7 @@ export function TestOutcome({
       <div className="backup-test" data-tone="warning" role="status">
         <StatusBadge tone="warning">Connected, but already in use</StatusBadge>
         <p>
-          This place holds backups of another server, for example an earlier ownpanel server. To bring back mailboxes
+          This place holds backups of another server. To bring back mailboxes
           from them, use it for restoring. To back up this server, choose another folder (or another bucket or folder in
           the bucket), so nothing gets mixed up.
         </p>
@@ -477,7 +477,7 @@ const MODES: Record<Mode, { label: string; description: string }> = {
   restore: {
     label: 'Restore from backups of another server',
     description:
-      'A place that already holds backups of another server, for example an earlier ownpanel server. OwnMail only reads from it, to bring back the mail of mailboxes.',
+      'A place that already holds backups of another server, for example the one you are moving from. OwnMail only reads from it, to bring back the mail of mailboxes.',
   },
 }
 

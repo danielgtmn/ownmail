@@ -33,7 +33,7 @@ func TestParseS3(t *testing.T) {
   "endpoint": "https://fsn1.your-objectstorage.com",
   "region": "fsn1",
   "bucket": "backups",
-  "prefix": "server1/ownpanel",
+  "prefix": "server1/ownmail",
   "path_style": true,
   "access_key_id": "AKID",
   "secret_access_key": "`+secret+`"
@@ -42,7 +42,7 @@ func TestParseS3(t *testing.T) {
 		t.Fatal(err)
 	}
 	if c.Kind != S3 || c.Endpoint != "https://fsn1.your-objectstorage.com" || c.Region != "fsn1" || c.Bucket != "backups" ||
-		c.Prefix != "server1/ownpanel" || !c.PathStyle || c.AccessKeyID != "AKID" || c.SecretAccessKey != secret {
+		c.Prefix != "server1/ownmail" || !c.PathStyle || c.AccessKeyID != "AKID" || c.SecretAccessKey != secret {
 		t.Fatalf("got %#v", c)
 	}
 	if err := c.Validate(); err != nil {

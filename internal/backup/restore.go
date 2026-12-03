@@ -24,9 +24,10 @@ import (
 // RestoreDataOptions.MoveAside.
 var ErrInTheWay = errors.New("restore: data exists where the backup would go")
 
-// ErrOwnpanelSnapshot means the snapshot was made by ownpanel: it holds
-// ownpanel's database, which OwnMail cannot use.
-var ErrOwnpanelSnapshot = errors.New("restore: this backup was made by ownpanel and holds its database, not OwnMail's; " +
+// ErrOtherServerSnapshot means the snapshot was made by a different program
+// that uses the same backup format (OtherServerDBFile): it holds that
+// program's database, which OwnMail cannot use.
+var ErrOtherServerSnapshot = errors.New("restore: this backup was made by a different program and holds its database, not OwnMail's; " +
 	"restore its mailboxes one by one in the administration instead (add the target there as backups from another server)")
 
 // movedSuffix is put after the names of data that MoveAside moves.
@@ -98,7 +99,7 @@ func ResolveSnapshot(ctx context.Context, r *repo.Repo, id string) (string, erro
 // RestoreDataDir restores the snapshot snapshotID ("latest": the newest)
 // into dataDir, which is created (0700) if it does not exist: ownmail.db,
 // secret.key, the mail data and the certificates. It refuses a snapshot
-// made by ownpanel (ErrOwnpanelSnapshot) and one without a database. It
+// made by a different program (ErrOtherServerSnapshot) and one without a database. It
 // first checks the whole snapshot (paths, links that would lead out of
 // their part, database journals) and that nothing is in the way
 // (ErrInTheWay, or moved aside with MoveAside), then removes journals of
@@ -217,8 +218,8 @@ func RestoreDataDir(ctx context.Context, r *repo.Repo, snapshotID, dataDir strin
 // chooseParts returns the parts of a snapshot (its manifest's list) a
 // restore writes, and those it leaves out.
 func chooseParts(snapParts []string, noMail bool) (parts, skipped []string, err error) {
-	if slices.Contains(snapParts, OwnpanelDBFile) && !slices.Contains(snapParts, DBFile) {
-		return nil, nil, ErrOwnpanelSnapshot
+	if slices.Contains(snapParts, OtherServerDBFile) && !slices.Contains(snapParts, DBFile) {
+		return nil, nil, ErrOtherServerSnapshot
 	}
 	if !slices.Contains(snapParts, DBFile) {
 		return nil, nil, fmt.Errorf("restore: the backup holds no %s, so it cannot restore a server", DBFile)

@@ -51,7 +51,7 @@ func TestPipelineDelivers(t *testing.T) {
 	if len(inA) != 1 || len(inB) != 1 {
 		t.Fatalf("local %d %d", len(inA), len(inB))
 	}
-	for _, want := range []string{"Return-Path: <alice@example.org>\r\n", "Received: from [192.0.2.10] (authenticated)\r\n\tby mail.example.net (ownpanel) with HTTPS (AI program)",
+	for _, want := range []string{"Return-Path: <alice@example.org>\r\n", "Received: from [192.0.2.10] (authenticated)\r\n\tby mail.example.net (OwnMail) with HTTPS (AI program)",
 		"Message-ID: <", "Date: ", "DKIM-Signature: ", "Line one.\r\n"} {
 		if !strings.Contains(inB[0], want) {
 			t.Errorf("local copy lacks %q:\n%s", want, inB[0])

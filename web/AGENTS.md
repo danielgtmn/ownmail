@@ -1,7 +1,7 @@
 # web
 
 OwnMail's web interface: React 19 + TypeScript + Vite, built with ui-sdk. Same stack, versions and
-conventions as ownpanel's web app, which it was ported from.
+conventions throughout.
 
 ## ui-sdk
 
@@ -16,7 +16,7 @@ One Vite build with two entries (`build.rolldownOptions.input` in `vite.config.t
 - `admin/index.html` → `src/main.tsx`: the administration at `/admin/`, talking to `/api/`. Its routes stay
   in the hash (`/admin/#/domains/…`).
 - `index.html` → `src/account/main.tsx`: the mailbox area at `/` (`src/account/`), talking only to the mail
-  service's `/account/api/` with its own client (`src/account/api.ts`, header `X-Ownpanel-Request`), never
+  service's `/account/api/` with its own client (`src/account/api.ts`, header `X-Ownmail-Request`), never
   to `/api/` or the admin session. It only works under the mail server's name over HTTPS.
 
 Both use `src/shared/` and `src/app/global.css`; the account area never imports from `src/modules/`, and
@@ -43,7 +43,7 @@ between the two are plain `<a href="/admin/">` and `<a href="/">`.
 
 ## Navigation
 
-The sidebar (`src/app/sidebar/`) is ownpanel's: a dark rail of tiles and a column next to it. The rail
+The sidebar (`src/app/sidebar/`) is a dark rail of tiles and a column next to it. The rail
 has "All domains" and "Add" at the top, one tile per domain (initials, a colour of its own and a dot:
 receives mail, or waits for its mail records; right-click or Shift+F10 for its menu) in a list that
 scrolls, and at the bottom the areas of the `server` group, the account menu and the toggle that shows

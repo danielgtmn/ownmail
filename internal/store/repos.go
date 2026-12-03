@@ -7,8 +7,8 @@ import (
 	"github.com/ownlabs-dev/ablage"
 )
 
-// The rows as stored. The mail tables keep the field (column) names they
-// have in ownpanel, so an existing ownpanel installation can be imported
+// The rows as stored. The mail tables keep the field (column) names of
+// an earlier version, so an existing installation of it can be imported
 // row by row later. Times are whole seconds (see Store.now); a time.Time
 // that is not a pointer and is zero means "never".
 
@@ -150,7 +150,7 @@ type mailboxRow struct {
 	KeepSentCopy            bool
 	AdminGrantsAt           time.Time
 	// BackupExcluded: the mailbox's mail, calendars and contacts are left
-	// out of every backup (kept from ownpanel for backups later).
+	// out of every backup (kept for backups later).
 	BackupExcluded bool
 	// NoMCP: the mailbox may not be used from AI programs; false, the
 	// default, allows it.

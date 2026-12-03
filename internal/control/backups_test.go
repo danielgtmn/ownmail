@@ -417,7 +417,7 @@ func TestBackupAndRestoreMailbox(t *testing.T) {
 	}
 }
 
-// A target with backups of another server (say ownpanel) is added with
+// A target with backups of another server (in the same format) is added with
 // its own recovery key, never written to, and a mailbox is found there by
 // its address although its storage id differs.
 func TestRestoreOnlyTarget(t *testing.T) {
@@ -442,7 +442,7 @@ func TestRestoreOnlyTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	sum, err := r.Backup(ctx, []repo.Part{
-		{Name: backup.OwnpanelDBFile, File: func(w io.Writer) error { _, err := io.WriteString(w, "SQLite format 3\x00"); return err }},
+		{Name: backup.OtherServerDBFile, File: func(w io.Writer) error { _, err := io.WriteString(w, "SQLite format 3\x00"); return err }},
 		{Name: backup.MailDir, Tar: func(w io.Writer) error { return backup.WriteMail(w, otherMail) }},
 	}, repo.BackupOptions{})
 	if err != nil {

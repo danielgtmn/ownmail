@@ -10,8 +10,7 @@
 // server: domains, mailboxes, aliases, organisations, settings. It never
 // reads mail.
 //
-// The tools come from ownpanel's panel MCP (its mail and backup tools),
-// without what wrote DNS records (OwnMail never changes DNS) and without
+// The tools cover mail and backups, without writing DNS records (OwnMail never changes DNS) and without
 // starting a mailbox restore (backups.go says why).
 package mcp
 

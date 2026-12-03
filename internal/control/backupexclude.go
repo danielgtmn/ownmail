@@ -6,7 +6,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/backup"
 )
 
-// Mailboxes left out of every backup (#9, as ownpanel's #179). Whoever
+// Mailboxes left out of every backup (#9). Whoever
 // may manage a mailbox may leave it out: its messages, calendars and
 // contacts (by its storage id) are not in backups made from then on.
 // Backups made before stay as they are.

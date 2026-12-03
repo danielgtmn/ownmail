@@ -236,7 +236,7 @@ func TestCapabilitiesAndTLS(t *testing.T) {
 	cl := &client{t: t, c: c, r: bufio.NewReader(c)}
 	greet, final := cl.resp()
 	if !strings.HasPrefix(final, "OK") || !has(greet, `"STARTTLS"`) || !has(greet, `"SASL" ""`) || has(greet, `"SASL" "PLAIN"`) ||
-		!has(greet, `"IMPLEMENTATION" "ownpanel"`) || !has(greet, `"VERSION" "1.0"`) || !has(greet, `"MAXREDIRECTS" "5"`) ||
+		!has(greet, `"IMPLEMENTATION" "OwnMail"`) || !has(greet, `"VERSION" "1.0"`) || !has(greet, `"MAXREDIRECTS" "5"`) ||
 		!has(greet, `"SIEVE" "`+strings.Join(sieve.Extensions, " ")+`"`) {
 		t.Fatalf("greeting %q %q", greet, final)
 	}

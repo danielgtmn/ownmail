@@ -185,7 +185,7 @@ export function BackupsList() {
           )}
           {hasTargets ? null : (
             <p className="muted backup-fine">
-              Moving from an earlier server, for example one with ownpanel? Create the domains and mailboxes here, add
+              Moving from another server? Create the domains and mailboxes here, add
               its place for backups with “Use backups from another server”, then restore each mailbox from its page. To
               bring back a whole OwnMail server instead, follow <GuideLink>the guide to restoring a server</GuideLink>.
             </p>

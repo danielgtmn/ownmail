@@ -40,7 +40,7 @@ func listenUnix(path string) (net.Listener, error) {
 }
 
 // listenWeb opens the web socket (Options.WebSocket). Its directory is
-// handed to Options.WebGroup (ownpanel-mail-web, see ownpanel-mail.service),
+// handed to Options.WebGroup (a group of its own),
 // not to the group that may use the admin socket, and the socket gets the
 // directory's group: the web server, the only member, can connect to it
 // and to nothing else of the mail service.

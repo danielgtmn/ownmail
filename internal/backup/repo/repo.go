@@ -1,8 +1,8 @@
 // Package repo is the encrypted, deduplicating backup format that OwnMail
 // writes to a backup target (any depot.Store: S3, SFTP, a local directory).
-// It is ownpanel's format, copied unchanged (#9): the names below say
-// "ownpanel" because they name the format, and a target written by either
-// opens in both. Never change them.
+// It is the format of an earlier version, copied unchanged (#9): the names
+// below keep that version's name because they name the format, and a
+// target written by either opens in both. Never change them.
 //
 // # Format (version 1)
 //

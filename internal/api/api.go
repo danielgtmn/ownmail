@@ -2,9 +2,8 @@
 // authenticates requests, decodes them, calls internal/control and encodes
 // the result. Permissions are decided by internal/control, not here.
 //
-// The mail routes have the same paths and JSON shapes as ownpanel's
-// /api/mail/... (without what was about panel users, sites and DNS
-// providers), so its web module ports with few changes.
+// The mail routes live below /api/mail/...; their paths and JSON shapes
+// are kept stable for the web interface.
 package api
 
 import (
