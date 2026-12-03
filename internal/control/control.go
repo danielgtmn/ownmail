@@ -26,6 +26,7 @@ import (
 	"github.com/danielgtmn/panzerschrank"
 	"github.com/danielgtmn/sesam/v2"
 	"github.com/danielgtmn/sesam/v2/plugins/password"
+	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
 
 	"github.com/danielgtmn/ownmail/internal/dns"
 	"github.com/danielgtmn/ownmail/internal/mail/config"
@@ -132,10 +133,13 @@ type Service struct {
 
 	// signin holds the setup code and the slots for password checks
 	// (auth.go); auth and pw are sesam and its password plugin, which keep
-	// the admins' sign-in (signin.go).
-	signin signin
-	auth   *sesam.Auth
-	pw     *password.Plugin
+	// the admins' sign-in (signin.go); tf is its two-factor plugin
+	// (twofactor.go), which cannot be set up when twoFactorSetupOff.
+	signin            signin
+	auth              *sesam.Auth
+	pw                *password.Plugin
+	tf                *twofactor.Plugin
+	twoFactorSetupOff bool
 
 	mail         MailService
 	mailHostFlag string
