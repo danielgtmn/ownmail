@@ -7,8 +7,8 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/danielgtmn/ownmail/internal/control"
-	mailconfig "github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/control"
+	mailconfig "github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // Mail domains, mailboxes, aliases, the records to enter and imports.

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
 )
 
 func unixClient(path string) *http.Client {

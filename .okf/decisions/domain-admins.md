@@ -6,25 +6,25 @@ tags: [decision, auth, permissions]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: issue-15
-    resource: https://github.com/danielgtmn/ownmail/issues/15
+    resource: https://github.com/ownlabs-dev/ownmail/issues/15
     title: "Issue #15: Administrators for single domains"
   - id: actor-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
     title: internal/control/actor.go (Actor, seesDomain, adminActor)
   - id: auth-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/auth.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/auth.go
     title: internal/control/auth.go (AdminAccess, CreateAdmin, SetAdminAccess)
   - id: mailaccounts-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailaccounts.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailaccounts.go
     title: internal/control/mailaccounts.go (organisations)
   - id: repos-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/repos.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/repos.go
     title: internal/store/repos.go (adminRow.DomainsOnly, adminDomainRow, organisationRow.CreatedBy)
   - id: tests
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/domainadmins_test.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/domainadmins_test.go
     title: internal/control/domainadmins_test.go
   - id: docs-usage
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md
     title: docs/Usage.md, Administrators
 ---
 

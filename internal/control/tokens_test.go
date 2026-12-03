@@ -9,7 +9,7 @@ import (
 
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 func TestTokens(t *testing.T) {

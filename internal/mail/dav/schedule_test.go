@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/deliver"
-	"github.com/danielgtmn/ownmail/internal/mail/mailtest"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/deliver"
+	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Scheduling (G5a): invitations and replies by mail, free/busy, finding

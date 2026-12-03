@@ -24,7 +24,7 @@ a small helper that copies the certificate Traefik holds for the mail
 server's name into a volume, so the mail ports use the same certificate
 as the web interface. With Caddy it is `ownmail` alone.
 
-The image is `ghcr.io/danielgtmn/ownmail`: `X.Y.Z`, `X.Y`, `X` and
+The image is `ghcr.io/ownlabs-dev/ownmail`: `X.Y.Z`, `X.Y`, `X` and
 `latest` are releases, `edge` follows `main` (see
 [Releases.md](Releases.md)). It runs for `linux/amd64` and `linux/arm64`.
 
@@ -111,7 +111,7 @@ the domain).
    | `OWNMAIL_HOSTNAME` | the mail server's name, e.g. `mail.example.com` (required) |
    | `OWNMAIL_ACME_EMAIL` | contact for Let's Encrypt (Caddy variant only; optional) |
    | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail asks the internet |
-   | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:latest` (the newest release, so a redeploy updates); `…:X.Y.Z` stays on one version |
+   | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/ownlabs-dev/ownmail:latest` (the newest release, so a redeploy updates); `…:X.Y.Z` stays on one version |
    | `TZ` | time zone, default `UTC` |
 
    The other variables in the file have defaults that fit Coolify (see

@@ -14,8 +14,8 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // readObject reads the body of a PUT: at most davobj.MaxObjectBytes.

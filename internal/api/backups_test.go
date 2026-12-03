@@ -11,9 +11,9 @@ import (
 
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/control"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // newBackupEnv: OwnMail on a data directory (backups need one) with a

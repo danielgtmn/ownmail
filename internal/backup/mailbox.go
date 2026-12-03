@@ -20,10 +20,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	mailconfig "github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
-	"github.com/danielgtmn/ownmail/internal/mail/transfer"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	mailconfig "github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/transfer"
 )
 
 // Restoring one mailbox from a snapshot (#9, as ownpanel's #164):

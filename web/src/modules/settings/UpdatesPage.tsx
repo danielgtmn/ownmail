@@ -32,7 +32,7 @@ import {
   type MethodDraft,
 } from './updates.ts'
 
-const DOCS = 'https://github.com/danielgtmn/ownmail/blob/main/docs/Updates.md'
+const DOCS = 'https://github.com/ownlabs-dev/ownmail/blob/main/docs/Updates.md'
 
 function ManualSteps() {
   return (

@@ -19,7 +19,7 @@
 
 [Unit]
 Description=OwnMail mail server
-Documentation=https://github.com/danielgtmn/ownmail
+Documentation=https://github.com/ownlabs-dev/ownmail
 After=network-online.target
 Wants=network-online.target
 

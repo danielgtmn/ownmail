@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 const (

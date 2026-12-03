@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // resourceMetadata is the protected-resource metadata of /mcp (RFC 9728).

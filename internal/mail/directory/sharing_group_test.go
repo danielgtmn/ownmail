@@ -3,7 +3,7 @@ package directory
 import (
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // TestSendAsNotForGroups: the send-as right on one mailbox does not cover

@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/auth"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/header"
-	"github.com/danielgtmn/ownmail/internal/mail/sieve"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/auth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/header"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sieve"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Why an out-of-office reply was not sent (for logs and tests).

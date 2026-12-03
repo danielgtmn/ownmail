@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 // Access tokens of admins: managed here by an admin signed in with a

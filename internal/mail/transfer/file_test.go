@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // upload sends data as an upload in parts and waits for the scan.

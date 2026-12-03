@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Mailbox is what callers see of a mailbox; never its password hash.

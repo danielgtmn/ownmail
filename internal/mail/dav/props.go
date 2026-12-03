@@ -11,10 +11,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/sched"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sched"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // propRequest is the prop part of PROPFIND and REPORT bodies.

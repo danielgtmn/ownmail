@@ -10,9 +10,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/control"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mailsetup"
+	"github.com/ownlabs-dev/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mailsetup"
 )
 
 // Settings for mail programs (internal/control/mailsetup.go): the public

@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 // appCode is the code an authenticator app shows for secret now.

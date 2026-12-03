@@ -6,14 +6,14 @@ tags: [docs, process, okf]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, incl. "Project knowledge (.okf)"
     last_modified: 2026-11-30
   - id: docs-readme
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/README.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/README.md
     title: docs/README.md
   - id: skills-readme
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.claude/skills/README.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.claude/skills/README.md
     title: .claude/skills/README.md
 ---
 

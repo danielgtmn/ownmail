@@ -2,33 +2,33 @@
 type: Subsystem
 title: Backups and restore
 description: Encrypted, incremental backups of the whole server to a Storage Box, SFTP, S3-compatible storage or a folder, run inside ownmail serve on a schedule, with mailboxes left out, one mailbox restored into a new folder (also from ownpanel's backups) and the whole server restored from the command line.
-resource: https://github.com/danielgtmn/ownmail/tree/main/internal/backup
+resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/backup
 tags: [backup, restore, encryption, storage-format]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
 sources:
   - id: issue-9
-    resource: https://github.com/danielgtmn/ownmail/issues/9
+    resource: https://github.com/ownlabs-dev/ownmail/issues/9
     title: "Issue #9: Backups: format and contract"
   - id: docs-backups
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Backups.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Backups.md
     title: docs/Backups.md
   - id: parts-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/backup/parts.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/backup/parts.go
     title: internal/backup/parts.go
   - id: restore-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/backup/restore.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/backup/restore.go
     title: internal/backup/restore.go
   - id: mailbox-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/backup/mailbox.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/backup/mailbox.go
     title: internal/backup/mailbox.go
   - id: control-backups
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/backups.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/backups.go
     title: internal/control/backups.go (targets, permissions, recovery key)
   - id: control-run
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/backuprun.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/backuprun.go
     title: internal/control/backuprun.go (scheduler and runs)
   - id: control-mailrestore
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrestore.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrestore.go
     title: internal/control/mailrestore.go
   - id: op-backup
     resource: https://github.com/danielgtmn/ownpanel/blob/main/.okf/subsystems/backup.md

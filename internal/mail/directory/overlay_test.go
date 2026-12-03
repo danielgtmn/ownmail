@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 const sidA = "0123456789abcdef0123456789abcdef"

@@ -8,7 +8,7 @@ import (
 	"os"
 	"syscall"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
 )
 
 // Why the producers of the offsite backup's streams (WriteTree, WriteMail)

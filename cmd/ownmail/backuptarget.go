@@ -19,10 +19,10 @@ import (
 
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/backup"
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/backup/target"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/backup"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/target"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // Backups to a target (S3, SFTP, a local directory) from the command line:

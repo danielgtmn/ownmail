@@ -16,7 +16,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
 // Sending is who an iMIP message comes from: From (with a display name)

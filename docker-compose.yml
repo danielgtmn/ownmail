@@ -36,7 +36,7 @@ services:
   ownmail:
     # latest follows the releases; the update container moves it to the
     # version it installs. Pin X.Y.Z to stay on one version.
-    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:latest}
+    image: ${OWNMAIL_IMAGE:-ghcr.io/ownlabs-dev/ownmail:latest}
     restart: unless-stopped
     labels:
       # The update container replaces only this container.
@@ -78,7 +78,7 @@ services:
   # The update container (`ownmail updater`, the same image). It acts only
   # when OwnMail asks for a version through the shared volume, accepts only
   # published releases of OwnMail and only the image the release names
-  # (ghcr.io/danielgtmn/ownmail, pinned by digest), and only replaces the
+  # (ghcr.io/ownlabs-dev/ownmail, pinned by digest), and only replaces the
   # container labelled dev.ownmail.updatable with this project's name:
   # same settings, waits for the health check, goes back to the old
   # version if the new one is not healthy. No ports; it only reaches out
@@ -88,7 +88,7 @@ services:
   # Docker, and with it the server. It runs as root because the socket
   # belongs to root, but without other capabilities and read-only.
   updater:
-    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:latest}
+    image: ${OWNMAIL_IMAGE:-ghcr.io/ownlabs-dev/ownmail:latest}
     command: ["updater"]
     restart: unless-stopped
     user: "0:0"

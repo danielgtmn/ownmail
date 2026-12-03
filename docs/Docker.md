@@ -14,7 +14,7 @@ starts three containers:
   (see [Updates.md](Updates.md)). It has the Docker socket and can control
   Docker on the server; remove it to update by hand.
 
-The image is `ghcr.io/danielgtmn/ownmail`: `X.Y.Z`, `X.Y`, `X` and
+The image is `ghcr.io/ownlabs-dev/ownmail`: `X.Y.Z`, `X.Y`, `X` and
 `latest` are releases, `edge` follows `main` (see
 [Releases.md](Releases.md)), for `linux/amd64` and `linux/arm64`.
 
@@ -89,7 +89,7 @@ DNS provider by hand.
 
 ```sh
 mkdir ownmail && cd ownmail
-curl -fsSLO https://raw.githubusercontent.com/danielgtmn/ownmail/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/ownlabs-dev/ownmail/main/docker-compose.yml
 cat > .env <<'EOF'
 OWNMAIL_HOSTNAME=mail.example.com
 OWNMAIL_ACME_EMAIL=you@example.com
@@ -106,7 +106,7 @@ settings, all optional:
 
 | Variable | |
 |----------|---|
-| `OWNMAIL_IMAGE` | image to run, default `ghcr.io/danielgtmn/ownmail:latest` (the newest release, moved by the update container); `…:X.Y.Z` stays on one version, `…:edge` follows development (no updates offered) |
+| `OWNMAIL_IMAGE` | image to run, default `ghcr.io/ownlabs-dev/ownmail:latest` (the newest release, moved by the update container); `…:X.Y.Z` stays on one version, `…:edge` follows development (no updates offered) |
 | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail finds out itself |
 | `TZ` | time zone, default `UTC` |
 | `CADDY_TLS` | `acme` (default) or `internal` (self-signed, for tests); nothing else |
@@ -291,7 +291,7 @@ docker run -d --name ownmail --restart unless-stopped -v ownmail-data:/data \
   -e OWNMAIL_HOSTNAME=mail.example.com -e OWNMAIL_ACME_EMAIL=you@example.com \
   -e OWNMAIL_TRUSTED_PROXIES=172.17.0.1 \
   -p 25:25 -p 465:465 -p 587:587 -p 993:993 -p 4190:4190 -p 127.0.0.1:8080:8080 \
-  ghcr.io/danielgtmn/ownmail:latest
+  ghcr.io/ownlabs-dev/ownmail:latest
 docker logs ownmail 2>&1 | grep setup_code
 ```
 

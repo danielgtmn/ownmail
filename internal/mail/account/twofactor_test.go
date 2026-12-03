@@ -16,8 +16,8 @@ import (
 
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
 )
 
 // totp is the code an authenticator app shows for secret at t.

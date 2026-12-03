@@ -34,7 +34,7 @@ import (
 	"github.com/danielgtmn/sesam/v2"
 	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver (pure Go, no cgo)
 )

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/msgtext"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/msgtext"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Query is a search in one folder or all folders of a mailbox. Empty

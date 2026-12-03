@@ -17,8 +17,8 @@ import (
 	"github.com/danielgtmn/ablage/memstore"
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/store"
-	"github.com/danielgtmn/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
 )
 
 // fakeReleases is the release list: latest and the releases by version.
@@ -48,8 +48,8 @@ func (f *fakeReleases) Release(_ context.Context, v string) (updates.Release, er
 }
 
 func release(v string) updates.Release {
-	return updates.Release{Version: v, Notes: "## New\n\n- feat: " + v, URL: "https://github.com/danielgtmn/ownmail/releases/tag/v" + v,
-		Image: "ghcr.io/danielgtmn/ownmail@sha256:" + strings.Repeat("a", 64)}
+	return updates.Release{Version: v, Notes: "## New\n\n- feat: " + v, URL: "https://github.com/ownlabs-dev/ownmail/releases/tag/v" + v,
+		Image: "ghcr.io/ownlabs-dev/ownmail@sha256:" + strings.Repeat("a", 64)}
 }
 
 type updateWorld struct {

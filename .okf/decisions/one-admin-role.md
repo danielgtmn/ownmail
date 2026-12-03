@@ -7,13 +7,13 @@ tags: [decision, auth, permissions]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: issue-1
-    resource: https://github.com/danielgtmn/ownmail/issues/1
+    resource: https://github.com/ownlabs-dev/ownmail/issues/1
     title: "Issue #1: Run on its own (State)"
   - id: actor-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
     title: internal/control/actor.go
   - id: docs-usage
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md
     title: docs/Usage.md, Administrators
 ---
 

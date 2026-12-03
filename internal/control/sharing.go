@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Shared mailboxes, delegation and distribution groups (G3 in

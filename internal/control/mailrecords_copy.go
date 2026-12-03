@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/dns"
+	"github.com/ownlabs-dev/ownmail/internal/dns"
 )
 
 // Two ways to hand the records that still need a change to a DNS provider

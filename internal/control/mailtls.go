@@ -30,8 +30,8 @@ import (
 	"golang.org/x/crypto/acme"
 	"golang.org/x/crypto/acme/autocert"
 
-	"github.com/danielgtmn/ownmail/internal/dns"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/dns"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // The mail host's certificate. With -tls acme it comes from a public CA

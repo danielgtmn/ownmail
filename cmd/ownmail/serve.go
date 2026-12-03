@@ -17,19 +17,19 @@ import (
 
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/api"
-	"github.com/danielgtmn/ownmail/internal/control"
-	"github.com/danielgtmn/ownmail/internal/mail/account"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/dav"
-	"github.com/danielgtmn/ownmail/internal/mail/mcpd"
-	"github.com/danielgtmn/ownmail/internal/mail/oauth"
-	"github.com/danielgtmn/ownmail/internal/mail/server"
-	"github.com/danielgtmn/ownmail/internal/mail/web"
-	"github.com/danielgtmn/ownmail/internal/store"
-	"github.com/danielgtmn/ownmail/internal/timeouts"
-	"github.com/danielgtmn/ownmail/internal/updates"
-	"github.com/danielgtmn/ownmail/internal/webui"
+	"github.com/ownlabs-dev/ownmail/internal/api"
+	"github.com/ownlabs-dev/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/mail/account"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/dav"
+	"github.com/ownlabs-dev/ownmail/internal/mail/mcpd"
+	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/server"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/timeouts"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/webui"
 )
 
 // Layout of the data directory.

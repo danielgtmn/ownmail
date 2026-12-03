@@ -12,9 +12,9 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/sched"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sched"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // The scheduling inbox and outbox of a calendar home (RFC 6638 section

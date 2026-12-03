@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // TestSendForBlockedOrLimited: every mailbox a message is sent for counts,

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mailsetup"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mailsetup"
 )
 
 // MaxAliasDepth bounds alias expansion.

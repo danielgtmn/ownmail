@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
 )
 
-const repo = "ghcr.io/danielgtmn/ownmail"
+const repo = "ghcr.io/ownlabs-dev/ownmail"
 
 func digestOf(v string) string {
 	return "sha256:" + strings.Repeat(fmt.Sprintf("%02x", len(v)+int(v[len(v)-3])), 32)

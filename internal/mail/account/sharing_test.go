@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/mailtest"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
 )
 
 // Delegating one's own mailbox from the self-service area (G3).

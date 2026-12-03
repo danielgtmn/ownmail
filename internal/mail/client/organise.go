@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // group is the messages of one folder that a call names.

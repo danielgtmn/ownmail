@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/mailtest"
-	"github.com/danielgtmn/ownmail/internal/mail/sched"
+	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sched"
 )
 
 // Limits of the notices and of the server-made overrides (security

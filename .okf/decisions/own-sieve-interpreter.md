@@ -12,10 +12,10 @@ sources:
     resource: https://github.com/danielgtmn/ownpanel/commit/7e3383e
     title: "ownpanel commit 7e3383e: fix(email): harden filter delivery, out-of-office and regular expressions"
   - id: match-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/sieve/match.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sieve/match.go
     title: internal/mail/sieve/match.go
   - id: rules-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/rules/rules.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/rules/rules.go
     title: internal/mail/rules/rules.go
 ---
 

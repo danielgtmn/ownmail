@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/control"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // fakeTransferService is the mail service with import and export.

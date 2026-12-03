@@ -6,34 +6,34 @@ tags: [auth, admins, sessions, security]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
 sources:
   - id: signin-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/signin.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/signin.go
     title: internal/control/signin.go (sesam, limits, moving admins over)
   - id: auth-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/auth.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/auth.go
     title: internal/control/auth.go
   - id: actor-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
     title: internal/control/actor.go
   - id: api-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/api.go
     title: internal/api/api.go (cookie, CSRF header)
   - id: repos-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/repos.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/repos.go
     title: internal/store/repos.go (adminRow, sessionRow)
   - id: twofactor-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/twofactor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/twofactor.go
     title: internal/control/twofactor.go (two-factor sign-in)
   - id: api-auth-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/auth.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/auth.go
     title: internal/api/auth.go (sign-in routes, cookie of a waiting sign-in)
   - id: issue-16
-    resource: https://github.com/danielgtmn/ownmail/issues/16
+    resource: https://github.com/ownlabs-dev/ownmail/issues/16
     title: "Issue #16: two-factor sign-in"
   - id: admin-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/cmd/ownmail/admin.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/admin.go
     title: cmd/ownmail/admin.go
   - id: commit-sessions
-    resource: https://github.com/danielgtmn/ownmail/commit/bfeb417
+    resource: https://github.com/ownlabs-dev/ownmail/commit/bfeb417
     title: "Commit bfeb417: fix: secure sessions and fair sign-in limits behind a reverse proxy"
 ---
 

@@ -14,7 +14,7 @@ import (
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 
-	"github.com/danielgtmn/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
 )
 
 // Answers. They go to the person's mail client, which may show them.

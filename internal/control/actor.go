@@ -4,7 +4,7 @@ import (
 	"context"
 	"slices"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // How an actor authenticated.

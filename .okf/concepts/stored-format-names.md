@@ -6,44 +6,44 @@ tags: [storage-format, compatibility, ownpanel]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, "Stored formats keep their old names"
     last_modified: 2026-11-30
   - id: commit-move
-    resource: https://github.com/danielgtmn/ownmail/commit/6bba17a
+    resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
     title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
   - id: dav-storage
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/storage/dav.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/dav.go
     title: internal/mail/storage/dav.go (sync tokens)
   - id: config-account
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/config/account.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/account.go
     title: internal/mail/config/account.go (app password MAC)
   - id: oauth-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/oauth/oauth.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/oauth/oauth.go
     title: internal/mail/oauth/oauth.go (grant fingerprint)
   - id: deliver-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/deliver/deliver.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/deliver/deliver.go
     title: internal/mail/deliver/deliver.go (loop marker)
   - id: directory-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/dav/directory.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/dav/directory.go
     title: internal/mail/dav/directory.go
   - id: rules-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/rules/rules.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/rules/rules.go
     title: internal/mail/rules/rules.go (ScriptName)
   - id: transfer-file
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/transfer/file.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/transfer/file.go
     title: internal/mail/transfer/file.go (exportFormat)
   - id: davobj-files
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/davobj/files.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/davobj/files.go
     title: internal/mail/davobj/files.go (ProdID)
   - id: account-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/account/account.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/account/account.go
     title: internal/mail/account/account.go (self-service cookie and session)
   - id: mailsetup-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mailsetup/mailsetup.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mailsetup/mailsetup.go
     title: internal/mailsetup/mailsetup.go (Apple profile identifiers)
   - id: repo-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/backup/repo/repo.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/backup/repo/repo.go
     title: internal/backup/repo/repo.go (the backup format)
 ---
 

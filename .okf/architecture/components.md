@@ -2,25 +2,25 @@
 type: Architecture
 title: Component map
 description: One entry per top-level package and folder, with what it owns and the rule it must keep.
-resource: https://github.com/danielgtmn/ownmail/tree/main/internal
+resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal
 tags: [architecture, packages]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, Layout
     last_modified: 2026-11-30
   - id: control-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
     title: internal/control/control.go (package doc)
   - id: api-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/api.go
     title: internal/api/api.go (package doc)
   - id: store-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/store.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/store.go
     title: internal/store/store.go (package doc)
   - id: config-api
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/config/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
     title: internal/mail/config/api.go (admin socket endpoints)
 ---
 

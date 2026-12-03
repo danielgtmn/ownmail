@@ -10,8 +10,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/updater"
-	"github.com/danielgtmn/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/updater"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
 )
 
 type updaterFlags struct {

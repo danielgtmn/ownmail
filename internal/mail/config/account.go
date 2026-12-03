@@ -18,7 +18,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/ownmail/internal/passwd"
+	"github.com/ownlabs-dev/ownmail/internal/passwd"
 )
 
 // Limits of mailbox accounts.

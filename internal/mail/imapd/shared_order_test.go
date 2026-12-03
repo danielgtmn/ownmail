@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
 )
 
 // TestReconfigureInOrder: configuration changes reach a session in the

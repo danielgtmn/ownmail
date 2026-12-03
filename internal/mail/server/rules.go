@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	maildeliver "github.com/danielgtmn/ownmail/internal/mail/deliver"
-	"github.com/danielgtmn/ownmail/internal/mail/rules"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	maildeliver "github.com/ownlabs-dev/ownmail/internal/mail/deliver"
+	"github.com/ownlabs-dev/ownmail/internal/mail/rules"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Filters and out-of-office of a mailbox (G2): the simple settings of the

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/transfer"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/transfer"
 )
 
 // maxRequestBytes bounds the JSON bodies of import requests.

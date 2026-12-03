@@ -6,16 +6,16 @@ tags: [mail, domains, mailboxes, organisations]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: repos-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/repos.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/repos.go
     title: internal/store/repos.go
   - id: docs-groupware
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Groupware.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Groupware.md
     title: docs/Groupware.md, Decisions
   - id: docs-usage
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md
     title: docs/Usage.md
   - id: api-mail
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/mail.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/mail.go
     title: internal/api/mail.go
 ---
 

@@ -17,8 +17,8 @@ import (
 
 	"golang.org/x/text/encoding/charmap"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Limits of uploaded zip files (untrusted).

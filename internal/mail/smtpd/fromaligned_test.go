@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/auth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/auth"
 )
 
 // TestFromAligned: only SPF or DKIM of exactly the From domain makes a

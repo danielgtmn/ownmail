@@ -9,7 +9,7 @@ import (
 
 	"github.com/danielgtmn/ablage/memstore"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // The actors of the tests: every signed-in admin may do everything.

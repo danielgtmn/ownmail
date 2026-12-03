@@ -102,8 +102,8 @@ docs/                 user documentation (usage, architecture, groupware, runnin
 - **New dependencies** need a good reason; prefer the standard library. Pin
   GitHub Actions to commit SHAs with a version comment.
 - **UI text** describes the effect for the person, never the technology.
-- **Updates** come only from releases of danielgtmn/ownmail and the image
-  `ghcr.io/danielgtmn/ownmail` by digest (`internal/updates/source.go`).
+- **Updates** come only from releases of ownlabs-dev/ownmail and the image
+  `ghcr.io/ownlabs-dev/ownmail` by digest (`internal/updates/source.go`).
   Only the `e2etest` build tag may change that, for tests; never weaken the
   checks in `internal/updater`. Updating and changing how it is done need a
   password session (`needSession`), never an access token.

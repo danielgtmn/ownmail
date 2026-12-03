@@ -6,19 +6,19 @@ tags: [mail, tls, dns, setup]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T17:00:00Z }
 sources:
   - id: clienthost
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/clienthost.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/clienthost.go
     title: internal/control/clienthost.go
   - id: mailtls
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailtls.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailtls.go
     title: internal/control/mailtls.go (refreshOwnCerts)
   - id: server-tls
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/server/tls.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/server/tls.go
     title: internal/mail/server/tls.go (certificate by SNI)
   - id: issue-29
-    resource: https://github.com/danielgtmn/ownmail/issues/29
+    resource: https://github.com/ownlabs-dev/ownmail/issues/29
     title: "Issue #29: own name per domain for mail programs, with certificates"
   - id: docs-usage
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md
     title: docs/Usage.md, own name for mail programs
 ---
 
