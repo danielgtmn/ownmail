@@ -95,6 +95,11 @@ type mailDomainRow struct {
 	// NoMCP: no mailbox of the domain may be used from AI programs;
 	// false, the default, allows it.
 	NoMCP bool `db:"no_mcp"`
+	// ClientHost is the domain's own name for mail programs ("" when it
+	// uses the mail host); ClientHostRecord how it points here: "cname"
+	// (to the mail host) or "address" (A/AAAA with the server's addresses).
+	ClientHost       string `db:"client_host"`
+	ClientHostRecord string `db:"client_host_record"`
 }
 
 // dkimKeyRow: ActiveDomain holds the domain while the key is active and is

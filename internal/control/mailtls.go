@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -69,7 +70,10 @@ type mailCerts struct {
 	// directory is the ACME directory URL ("" means Let's Encrypt).
 	directory string
 
-	mu       sync.Mutex
+	mu sync.Mutex
+	// own are the certificates of the domains' own names for mail
+	// programs (clienthost.go), by name; only names in it are allowed.
+	own      map[string]*ownCert
 	host     string // what certs and mgr are for
 	email    string
 	mgr      *autocert.Manager
@@ -85,6 +89,58 @@ func newMailCerts(dir, mode, certFile, keyFile string) *mailCerts {
 		return nil
 	}
 	return &mailCerts{dir: dir, mode: mode, certFile: certFile, keyFile: keyFile}
+}
+
+// ownCert is the certificate of one domain's own name for mail programs.
+type ownCert struct {
+	certs    []config.Certificate
+	notAfter time.Time
+	nextTry  time.Time
+	backoff  time.Duration
+}
+
+// allowed: name is the mail host or a domain's own name (for the CA's
+// challenges and autocert's host policy).
+func (c *mailCerts) allowed(name string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if name == "" {
+		return false
+	}
+	_, ok := c.own[name]
+	return name == c.host || ok
+}
+
+// mailOtherCertificates are the certificates of the domains' own names to
+// push, sorted by name (nil if none).
+func (s *Service) mailOtherCertificates() []config.Certificate {
+	if s.certs == nil {
+		return nil
+	}
+	s.certs.mu.Lock()
+	defer s.certs.mu.Unlock()
+	names := make([]string, 0, len(s.certs.own))
+	for n := range s.certs.own {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	var out []config.Certificate
+	for _, n := range names {
+		out = append(out, s.certs.own[n].certs...)
+	}
+	return out
+}
+
+// ownCertValid: there is a certificate for the domain's own name that has
+// not expired, so mail programs can be told to use the name.
+func (s *Service) ownCertValid(name string) bool {
+	if s.certs == nil || name == "" {
+		return false
+	}
+	s.certs.mu.Lock()
+	defer s.certs.mu.Unlock()
+	o, ok := s.certs.own[name]
+	return ok && len(o.certs) > 0 && s.now().Before(o.notAfter)
 }
 
 // mailCertificates are the certificates to push (nil if none yet).
@@ -121,7 +177,7 @@ func (s *Service) MailChallengeHandler(next http.Handler) http.Handler {
 			if h, _, err := net.SplitHostPort(host); err == nil {
 				host = h
 			}
-			if mh := s.MailHost(); mh != "" && host == mh {
+			if s.certs.allowed(host) {
 				if mgr := s.certs.manager(); mgr != nil {
 					mgr.HTTPHandler(http.NotFoundHandler()).ServeHTTP(w, r)
 					return
@@ -165,10 +221,16 @@ func (s *Service) runMailCerts(ctx context.Context) {
 	}
 }
 
-// refreshMailCerts loads, obtains or renews the certificates when due and
-// reports whether they changed. Without issue, the CA is never asked (only
-// cached or self-signed certificates are used), so it returns quickly.
+// refreshMailCerts loads, obtains or renews the certificates (the mail
+// host's and the domains' own names') when due and reports whether they
+// changed. Without issue, the CA is never asked (only cached or
+// self-signed certificates are used), so it returns quickly.
 func (s *Service) refreshMailCerts(ctx context.Context, issue bool) bool {
+	changed := s.refreshMailHostCert(ctx, issue)
+	return s.refreshOwnCerts(ctx, issue) || changed
+}
+
+func (s *Service) refreshMailHostCert(ctx context.Context, issue bool) bool {
 	c := s.certs
 	if c == nil {
 		return false
@@ -181,10 +243,15 @@ func (s *Service) refreshMailCerts(ctx context.Context, issue bool) bool {
 		c.nextTry, c.backoff, c.lastGood, c.mgr = time.Time{}, 0, time.Time{}, nil
 		if host != "" && isACME {
 			c.mgr = &autocert.Manager{
-				Prompt:     autocert.AcceptTOS,
-				Cache:      autocert.DirCache(filepath.Join(c.dir, "acme")),
-				HostPolicy: autocert.HostWhitelist(host),
-				Email:      email,
+				Prompt: autocert.AcceptTOS,
+				Cache:  autocert.DirCache(filepath.Join(c.dir, "acme")),
+				HostPolicy: func(_ context.Context, name string) error {
+					if c.allowed(name) {
+						return nil
+					}
+					return fmt.Errorf("no certificate for %q here", name)
+				},
+				Email: email,
 			}
 			if c.directory != "" {
 				c.mgr.Client = &acme.Client{DirectoryURL: c.directory}
@@ -268,7 +335,7 @@ func (s *Service) refreshACME(ctx context.Context, c *mailCerts, host, before st
 	// validation counts against the CA's limits. When the server's
 	// addresses are known, it must point to them.
 	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
-	pointsHere := s.mailHostResolvesHere(lctx, host)
+	pointsHere := s.resolvesHere(lctx, host)
 	cancel()
 	if !pointsHere {
 		c.mu.Lock()
@@ -418,9 +485,9 @@ func parseSelfSigned(b []byte, host string, now time.Time) (config.Certificate, 
 	return c, true
 }
 
-// mailHostResolvesHere: the mail host has address records, and when the
-// server's addresses are known, only those.
-func (s *Service) mailHostResolvesHere(ctx context.Context, host string) bool {
+// resolvesHere: host has address records, and when the server's addresses
+// are known, only those.
+func (s *Service) resolvesHere(ctx context.Context, host string) bool {
 	ips := s.effectiveServerIPs()
 	if len(ips) > 0 {
 		return dns.CheckDomain(ctx, s.resolver, host, ips).State == dns.PointsHere
@@ -464,4 +531,171 @@ func certFromFiles(certFile, keyFile, host string, now time.Time) ([]config.Cert
 // certPEMOf encodes a parsed pair like certPEM.
 func certPEMOf(pair tls.Certificate) (config.Certificate, error) {
 	return certPEM(&pair)
+}
+
+// refreshOwnCerts keeps the certificates of the domains' own names for
+// mail programs (active domains only) and reports whether they changed.
+// Like the mail host's, the CA is only asked with issue, once the name
+// points here, with its own back-off. With -tls files a name gets the
+// files' certificate when it is valid for the name; with -tls internal a
+// self-signed one.
+func (s *Service) refreshOwnCerts(ctx context.Context, issue bool) bool {
+	c := s.certs
+	if c == nil {
+		return false
+	}
+	names, err := s.ownNames(ctx)
+	if err != nil {
+		slog.Warn("could not list the domains' own names for mail programs", "err", err)
+		return false
+	}
+	c.mu.Lock()
+	before := c.ownFingerprint()
+	if c.own == nil {
+		c.own = map[string]*ownCert{}
+	}
+	for n := range c.own {
+		if !slices.Contains(names, n) {
+			delete(c.own, n)
+		}
+	}
+	for _, n := range names {
+		if c.own[n] == nil {
+			c.own[n] = &ownCert{}
+		}
+	}
+	mgr := c.mgr
+	c.mu.Unlock()
+
+	now := s.now()
+	for _, n := range names {
+		switch c.mode {
+		case TLSFiles:
+			// Only when the files' certificate is valid for the name too.
+			certs, err := certFromFiles(c.certFile, c.keyFile, n, now)
+			if err != nil {
+				certs = nil
+			}
+			c.setOwn(n, certs)
+		case TLSACME:
+			if mgr != nil {
+				s.refreshOwnACME(ctx, c, mgr, n, issue)
+			}
+		default:
+			certs, err := selfSigned(c.dir, n, now)
+			if err != nil {
+				slog.Error("could not make a certificate for a domain's own name", "name", n, "err", err)
+				continue
+			}
+			c.setOwn(n, certs)
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.ownFingerprint() != before
+}
+
+// ownNames are the own names for mail programs of the active domains.
+func (s *Service) ownNames(ctx context.Context) ([]string, error) {
+	all, err := s.store.MailDomains(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, d := range all {
+		if d.Active && d.ClientHost != "" {
+			out = append(out, d.ClientHost)
+		}
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+// ownFingerprint identifies the certificates of all own names; c.mu held.
+func (c *mailCerts) ownFingerprint() string {
+	names := make([]string, 0, len(c.own))
+	for n := range c.own {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	var all []config.Certificate
+	for _, n := range names {
+		all = append(all, config.Certificate{CertPEM: n})
+		all = append(all, c.own[n].certs...)
+	}
+	return fingerprint(all)
+}
+
+// setOwn keeps certs for name (when name is still one of the own names).
+func (c *mailCerts) setOwn(name string, certs []config.Certificate) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	o, ok := c.own[name]
+	if !ok {
+		return
+	}
+	o.certs, o.notAfter = certs, notAfterOf(certs)
+}
+
+// notAfterOf is when the first certificate ends (zero without one).
+func notAfterOf(certs []config.Certificate) time.Time {
+	if len(certs) == 0 {
+		return time.Time{}
+	}
+	b, _ := pem.Decode([]byte(certs[0].CertPEM))
+	if b == nil {
+		return time.Time{}
+	}
+	leaf, err := x509.ParseCertificate(b.Bytes)
+	if err != nil {
+		return time.Time{}
+	}
+	return leaf.NotAfter
+}
+
+func (s *Service) refreshOwnACME(ctx context.Context, c *mailCerts, mgr *autocert.Manager, name string, issue bool) {
+	now := s.now()
+	c.mu.Lock()
+	o, ok := c.own[name]
+	if !ok {
+		c.mu.Unlock()
+		return
+	}
+	have, due := len(o.certs) > 0, issue && !now.Before(o.nextTry)
+	c.mu.Unlock()
+	if !have {
+		// Certificates in the cache are used at once, without asking the CA.
+		_, e1 := mgr.Cache.Get(ctx, name)
+		_, e2 := mgr.Cache.Get(ctx, name+"+rsa")
+		if e1 == nil && e2 == nil {
+			if certs, err := obtainBoth(mgr, name); err == nil {
+				c.mu.Lock()
+				o.certs, o.notAfter, o.nextTry = certs, notAfterOf(certs), now.Add(mailCertCheck)
+				c.mu.Unlock()
+				return
+			}
+		}
+	}
+	if !due {
+		return
+	}
+	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
+	pointsHere := s.resolvesHere(lctx, name)
+	cancel()
+	if !pointsHere {
+		c.mu.Lock()
+		o.nextTry = now.Add(mailCertDNSRetry)
+		c.mu.Unlock()
+		return
+	}
+	certs, err := obtainBoth(mgr, name)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if err != nil {
+		o.backoff = min(max(2*o.backoff, mailCertBackoffMin), mailCertBackoffMax)
+		o.nextTry = now.Add(o.backoff)
+		slog.Warn("could not obtain a certificate for a domain's own name for mail programs", "name", name, "retry_in", o.backoff, "err", err)
+		return
+	}
+	o.certs, o.notAfter, o.backoff, o.nextTry = certs, notAfterOf(certs), 0, now.Add(mailCertCheck)
 }

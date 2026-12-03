@@ -225,3 +225,34 @@ func TestMailNoMCP(t *testing.T) {
 		}
 	})
 }
+
+func TestMailDomainClientHost(t *testing.T) {
+	eachStore(t, func(t *testing.T, s *Store) {
+		if _, err := s.CreateMailDomain(ctx, "example.com", dkim("op202611"), 0); err != nil {
+			t.Fatal(err)
+		}
+		if d, _ := s.MailDomain(ctx, "example.com"); d.ClientHost != "" || d.ClientHostRecord != "" {
+			t.Fatalf("default: %+v", d)
+		}
+		if err := s.SetMailDomainClientHost(ctx, "example.com", "mail.example.com", ClientHostAddress); err != nil {
+			t.Fatal(err)
+		}
+		d, _ := s.MailDomain(ctx, "example.com")
+		all, _ := s.MailDomains(ctx)
+		if d.ClientHost != "mail.example.com" || d.ClientHostRecord != ClientHostAddress || len(all) != 1 || all[0].ClientHost != "mail.example.com" {
+			t.Fatalf("after setting: %+v %+v", d, all)
+		}
+		if err := s.SetMailDomainClientHost(ctx, "example.com", "mail.example.com", "mx"); err == nil {
+			t.Fatal("unknown kind of record accepted")
+		}
+		if err := s.SetMailDomainClientHost(ctx, "example.com", "", ClientHostCNAME); err != nil {
+			t.Fatal(err)
+		}
+		if d, _ := s.MailDomain(ctx, "example.com"); d.ClientHost != "" || d.ClientHostRecord != "" {
+			t.Fatalf("after removing: %+v", d)
+		}
+		if err := s.SetMailDomainClientHost(ctx, "missing.com", "", ""); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("missing domain: %v", err)
+		}
+	})
+}

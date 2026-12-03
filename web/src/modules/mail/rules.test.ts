@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   accessFacts,
+  clientHostSentence,
+  suggestedClientHost,
+  validateClientHost,
   SENDER_POLICIES,
   senderPolicyText,
   aliasTitle,
@@ -289,5 +292,27 @@ describe('shared mailboxes', () => {
     expect(senderPolicyText('organisation')).toBe('Only the organisation may write to it')
     expect(senderPolicyText('members')).toBe('Only its members may write to it')
     expect(SENDER_POLICIES.map((policy) => policy.value)).toEqual(['anyone', 'organisation', 'members'])
+  })
+})
+
+describe('own name for mail programs', () => {
+  it('suggests and checks the name', () => {
+    expect(suggestedClientHost('example.com')).toBe('mail.example.com')
+    expect(validateClientHost('Mail.Example.com.', 'example.com')).toBeUndefined()
+    expect(validateClientHost('', 'example.com')).toMatch(/Enter a name/)
+    expect(validateClientHost('example.com', 'example.com')).toMatch(/must end in .example.com/)
+    expect(validateClientHost('mail.other.com', 'example.com')).toMatch(/must end in/)
+    expect(validateClientHost('mail example.com', 'example.com')).toMatch(/no spaces/)
+  })
+
+  it('says what mail programs use', () => {
+    expect(clientHostSentence(null, 'mx.host.net')).toBe('Mail programs connect to mx.host.net, the name of the mail server.')
+    expect(clientHostSentence({ name: 'mail.example.com', record: 'cname', in_use: true }, 'mx.host.net')).toBe(
+      'Mail programs of this domain connect to mail.example.com.',
+    )
+    expect(clientHostSentence({ name: 'mail.example.com', record: 'address', in_use: false }, 'mx.host.net')).toMatch(
+      /keep connecting to mx.host.net until mail.example.com points to this server/,
+    )
+    expect(recordPurpose('client-host-a')).toMatch(/own name/)
   })
 })

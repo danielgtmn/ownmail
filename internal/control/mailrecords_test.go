@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/danielgtmn/ownmail/internal/store"
 )
 
 func TestMergeSPF(t *testing.T) {
@@ -456,7 +458,7 @@ func TestDAVRecords(t *testing.T) {
 		t.Fatalf("%+v", x)
 	}
 	// Programs get the address too.
-	if c := w.svc.clientSettings(testMailHost); c.DAVURL != "https://mail.host.test/dav/" {
+	if c := w.svc.clientSettings(testMailHost, store.MailDomain{}); c.DAVURL != "https://mail.host.test/dav/" {
 		t.Fatal(c.DAVURL)
 	}
 }

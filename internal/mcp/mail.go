@@ -20,18 +20,21 @@ import (
 // imports. Nothing here writes DNS records: OwnMail never changes DNS.
 
 type mailDomainInfo struct {
-	Domain         string `json:"domain" jsonschema:"the mail domain"`
-	Active         bool   `json:"active" jsonschema:"whether mail is received for the domain; it becomes active once its MX record points to the mail server"`
-	Problem        string `json:"problem" jsonschema:"why the domain is not active yet; empty when active"`
-	CheckedAt      string `json:"checked_at" jsonschema:"when the MX record was last looked at, RFC 3339 (UTC); empty if never"`
-	Mailboxes      int    `json:"mailboxes" jsonschema:"number of mailboxes"`
-	Aliases        int    `json:"aliases" jsonschema:"number of aliases"`
-	DKIMSelector   string `json:"dkim_selector" jsonschema:"DKIM selector; the DKIM record is entered as TXT at <selector>._domainkey.<domain> (get_mail_records lists it)"`
-	DKIMRecord     string `json:"dkim_record" jsonschema:"value of the DKIM TXT record"`
-	CreatedAt      string `json:"created_at" jsonschema:"when e-mail was enabled, RFC 3339 (UTC)"`
-	Organisation   string `json:"organisation,omitempty" jsonschema:"name of the organisation the domain belongs to; empty when it stands alone"`
-	OrganisationID string `json:"organisation_id,omitempty" jsonschema:"id of that organisation"`
-	MayUseAI       bool   `json:"may_use_ai" jsonschema:"whether the domain's mailboxes may be used from AI programs (set_mail_domain_ai_access); when false no mailbox of the domain may, whatever its own may_use_ai says"`
+	Domain           string `json:"domain" jsonschema:"the mail domain"`
+	Active           bool   `json:"active" jsonschema:"whether mail is received for the domain; it becomes active once its MX record points to the mail server"`
+	Problem          string `json:"problem" jsonschema:"why the domain is not active yet; empty when active"`
+	CheckedAt        string `json:"checked_at" jsonschema:"when the MX record was last looked at, RFC 3339 (UTC); empty if never"`
+	Mailboxes        int    `json:"mailboxes" jsonschema:"number of mailboxes"`
+	Aliases          int    `json:"aliases" jsonschema:"number of aliases"`
+	DKIMSelector     string `json:"dkim_selector" jsonschema:"DKIM selector; the DKIM record is entered as TXT at <selector>._domainkey.<domain> (get_mail_records lists it)"`
+	DKIMRecord       string `json:"dkim_record" jsonschema:"value of the DKIM TXT record"`
+	CreatedAt        string `json:"created_at" jsonschema:"when e-mail was enabled, RFC 3339 (UTC)"`
+	Organisation     string `json:"organisation,omitempty" jsonschema:"name of the organisation the domain belongs to; empty when it stands alone"`
+	OrganisationID   string `json:"organisation_id,omitempty" jsonschema:"id of that organisation"`
+	MayUseAI         bool   `json:"may_use_ai" jsonschema:"whether the domain's mailboxes may be used from AI programs (set_mail_domain_ai_access); when false no mailbox of the domain may, whatever its own may_use_ai says"`
+	ClientHost       string `json:"client_host,omitempty" jsonschema:"the domain's own name for mail programs (set_mail_domain_client_host); empty when they use the mail server's name"`
+	ClientHostRecord string `json:"client_host_record,omitempty" jsonschema:"how that name points to the server: cname (to the mail server's name) or address (A/AAAA with the server's addresses)"`
+	ClientHostInUse  bool   `json:"client_host_in_use,omitempty" jsonschema:"true once the name has a valid certificate and mail programs are told to use it; until then they get the mail server's name"`
 }
 
 func mailDomainInfoOf(d control.MailDomain) mailDomainInfo {
@@ -42,6 +45,9 @@ func mailDomainInfoOf(d control.MailDomain) mailDomainInfo {
 	}
 	if o := d.Organisation; o != nil {
 		v.Organisation, v.OrganisationID = o.Name, o.ID
+	}
+	if h := d.ClientHost; h != nil {
+		v.ClientHost, v.ClientHostRecord, v.ClientHostInUse = h.Name, h.Record, h.InUse
 	}
 	return v
 }

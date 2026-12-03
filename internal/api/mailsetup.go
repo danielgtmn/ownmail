@@ -283,6 +283,22 @@ func (s *Server) autodiscover(w http.ResponseWriter, r *http.Request, domain str
 	_, _ = w.Write(out)
 }
 
+// ---- A domain's own name for mail programs ----
+
+// setMailDomainClientHost sets or removes ({"name": ""}) the domain's own
+// name for mail programs.
+func (s *Server) setMailDomainClientHost(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name   string `json:"name"`
+		Record string `json:"record"`
+	}
+	if !decodeJSON(w, r, &body, `{"name": "mail.example.com", "record": "cname"}`) {
+		return
+	}
+	v, err := s.Control.SetMailDomainClientHost(r.Context(), actorOf(r), r.PathValue("domain"), body.Name, body.Record)
+	answer(w, http.StatusOK, v, err)
+}
+
 // ---- The reverse proxy's certificates ----
 
 func (s *Server) proxyCertificate(w http.ResponseWriter, r *http.Request) {

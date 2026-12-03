@@ -74,6 +74,16 @@ http://mail.example.com {
 		redir https://{host}{uri} 308
 	}
 }
+http:// {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Host {host}
+		}
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}
 https:// {
 	tls {
 		on_demand

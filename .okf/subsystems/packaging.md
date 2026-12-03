@@ -101,6 +101,12 @@ Coolify routes only the service's domains. Now:
   the service's domains by hand; Coolify's proxies have no on-demand
   certificates through Coolify's settings.[^docs-coolify]
 
+The generic Caddy also passes ACME challenges of every other name on port 80
+to OwnMail (`http://` catch-all), so OwnMail gets certificates for the
+domains' [own names for mail programs](/concepts/own-name-for-mail-programs.md).
+On Coolify that works behind Caddy once the name is a service domain, not
+behind Traefik.
+
 [^image-yml]: .github/workflows/image.yml
 [^dockerfile]: Dockerfile
 [^pr-3]: "PR #3: container image and Coolify setup"

@@ -25,6 +25,10 @@ type ClientSettings struct {
 	// (https://<mail host>/dav/); empty when the server offers no
 	// calendars and contacts.
 	DAVURL string `json:"dav_url,omitempty"`
+	// MailHost is the server's mail host (Server may be a domain's own
+	// name for mail programs instead); the profile's identifiers use it,
+	// so a profile downloaded again replaces the installed one.
+	MailHost string `json:"-"`
 }
 
 // DAVPath is where calendars and contacts start on the mail host.
@@ -40,7 +44,33 @@ func (c ClientSettings) WithDAV() ClientSettings {
 // IMAP over TLS on 993, sending over TLS on 465 or with STARTTLS on 587,
 // the whole address as user name.
 func Settings(host string) ClientSettings {
-	return ClientSettings{Server: host, IMAPPort: 993, SMTPPort: 465, SMTPStartTLS: 587, UserNameIsEmail: true}
+	return ClientSettings{Server: host, IMAPPort: 993, SMTPPort: 465, SMTPStartTLS: 587, UserNameIsEmail: true, MailHost: host}
+}
+
+// WithServer has mail programs connect to name (a domain's own name for
+// mail programs) instead of the mail host; calendars and contacts stay on
+// the mail host. An empty name changes nothing.
+func (c ClientSettings) WithServer(name string) ClientSettings {
+	if name != "" {
+		c.Server = name
+	}
+	return c
+}
+
+// idHost is the host the profile's identifiers are made from.
+func (c ClientSettings) idHost() string {
+	if c.MailHost != "" {
+		return c.MailHost
+	}
+	return c.Server
+}
+
+// davHost is the host of DAVURL.
+func (c ClientSettings) davHost() string {
+	if u, err := url.Parse(c.DAVURL); err == nil && u.Hostname() != "" {
+		return u.Hostname()
+	}
+	return c.Server
 }
 
 // profileUUID is a stable UUID (version 5 layout) for a part of the
@@ -116,9 +146,9 @@ func AppleProfile(address string, c ClientSettings) []byte {
 	p.boolean("OutgoingPasswordSameAsIncomingPassword", true)
 	p.str("PayloadDescription", "Mail account "+addr)
 	p.str("PayloadDisplayName", addr)
-	p.str("PayloadIdentifier", "ownpanel.mail."+profileUUID("account", addr, c.Server))
+	p.str("PayloadIdentifier", "ownpanel.mail."+profileUUID("account", addr, c.idHost()))
 	p.str("PayloadType", "com.apple.mail.managed")
-	p.str("PayloadUUID", profileUUID("account", addr, c.Server))
+	p.str("PayloadUUID", profileUUID("account", addr, c.idHost()))
 	p.integer("PayloadVersion", 1)
 	p.WriteString("</dict>\n")
 	what := "the mail account"
@@ -130,16 +160,16 @@ func AppleProfile(address string, c ClientSettings) []byte {
 		} {
 			p.WriteString("<dict>\n")
 			p.str(d.prefix+"AccountDescription", d.label+" "+addr)
-			p.str(d.prefix+"HostName", c.Server)
+			p.str(d.prefix+"HostName", c.davHost())
 			p.integer(d.prefix+"Port", 443)
 			p.boolean(d.prefix+"UseSSL", true)
 			p.str(d.prefix+"Username", addr)
 			p.str(d.prefix+"PrincipalURL", principal)
 			p.str("PayloadDescription", d.label+" of "+addr)
 			p.str("PayloadDisplayName", d.label+" "+addr)
-			p.str("PayloadIdentifier", "ownpanel.mail."+profileUUID(d.part, addr, c.Server))
+			p.str("PayloadIdentifier", "ownpanel.mail."+profileUUID(d.part, addr, c.idHost()))
 			p.str("PayloadType", d.payload)
-			p.str("PayloadUUID", profileUUID(d.part, addr, c.Server))
+			p.str("PayloadUUID", profileUUID(d.part, addr, c.idHost()))
 			p.integer("PayloadVersion", 1)
 			p.WriteString("</dict>\n")
 		}
@@ -148,10 +178,10 @@ func AppleProfile(address string, c ClientSettings) []byte {
 	p.WriteString("</array>\n")
 	p.str("PayloadDescription", "Sets up "+what+" "+addr+". The password is asked for when the profile is installed.")
 	p.str("PayloadDisplayName", "Mail: "+addr)
-	p.str("PayloadIdentifier", "ownpanel.mail.profile."+profileUUID("profile", addr, c.Server))
+	p.str("PayloadIdentifier", "ownpanel.mail.profile."+profileUUID("profile", addr, c.idHost()))
 	p.boolean("PayloadRemovalDisallowed", false)
 	p.str("PayloadType", "Configuration")
-	p.str("PayloadUUID", profileUUID("profile", addr, c.Server))
+	p.str("PayloadUUID", profileUUID("profile", addr, c.idHost()))
 	p.integer("PayloadVersion", 1)
 	p.WriteString("</dict>\n</plist>\n")
 	return p.Bytes()

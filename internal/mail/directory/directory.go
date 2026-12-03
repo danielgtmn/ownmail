@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/danielgtmn/ownmail/internal/mailsetup"
 )
 
 // MaxAliasDepth bounds alias expansion.
@@ -82,6 +83,19 @@ func (d *Directory) Config() *config.Config { return d.cfg }
 
 // Hostname is the server's mail name.
 func (d *Directory) Hostname() string { return d.cfg.Hostname }
+
+// ClientSettings are the settings for mail programs of a mailbox at addr:
+// the domain's own name when it has one with a valid certificate, else
+// the mail host; calendars and contacts on the mail host.
+func (d *Directory) ClientSettings(addr string) mailsetup.ClientSettings {
+	c := mailsetup.Settings(d.cfg.Hostname).WithDAV()
+	if _, domain, ok := config.SplitAddress(addr); ok {
+		if dom, ok := d.domains[domain]; ok {
+			c = c.WithServer(dom.ClientHost)
+		}
+	}
+	return c
+}
 
 // Limits are the service limits with defaults applied.
 func (d *Directory) Limits() config.Limits { return d.limits }

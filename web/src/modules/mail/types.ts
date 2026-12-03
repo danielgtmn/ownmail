@@ -16,6 +16,20 @@ export type MailDomain = {
   // The domain's mailboxes may be used from AI programs; false turns it off for all of them.
   // Older servers don't send it (allowed).
   may_use_ai?: boolean
+  // The domain's own name for mail programs; null (or, from an older server, missing): they use the mail
+  // server's name.
+  client_host?: MailDomainClientHost | null
+}
+
+// How the domain's own name points to the server: "cname" to the mail server's name, "address" with the
+// server's addresses.
+export type ClientHostRecord = 'cname' | 'address'
+
+export type MailDomainClientHost = {
+  name: string
+  record: ClientHostRecord
+  // It has a valid certificate and mail programs are told to use it.
+  in_use: boolean
 }
 
 export type MailDomainOrganisation = {

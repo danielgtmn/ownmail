@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-03
+* **Creation**: a domain's own name for mail programs (#29) — CNAME or A/AAAA, certificate by OwnMail (ACME, self-signed, files), presented by SNI on the mail ports (`OtherCertificates`), used by setup answers, Apple profile, mailbox area and SRV records only while its certificate is valid; MX stays on the mail host — [Own name for mail programs](/concepts/own-name-for-mail-programs.md), [DNS records to enter](/concepts/dns-records-to-enter.md), [Packaging](/subsystems/packaging.md).
 * **Update**: `autoconfig.`/`autodiscover.` of each domain had no certificate at the proxy (HTTPS failed for Thunderbird and Outlook); the generic Caddy now gets them on demand after asking `GET /api/mail/proxy-certificate`, Coolify gets the names as service domains (#29) — [Packaging](/subsystems/packaging.md), [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: names behind Cloudflare's proxy are recognised by its published address ranges; the records and the mail server name's health check say to set them to "DNS only"; a stray A/AAAA record of the mail server name is no longer optional — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: the SRV records for submissions and IMAPS are optional like the other names programs look up to set themselves up; the web interface groups those, closed, with how many are set up — [DNS records to enter](/concepts/dns-records-to-enter.md).

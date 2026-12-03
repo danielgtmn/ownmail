@@ -2,6 +2,7 @@ import { ApiError, encodeSegment, fallbackMessage, isNotFound, request } from '.
 import type {
   AppPassword,
   BookingChange,
+  ClientHostRecord,
   ImportCheck,
   ImportChoices,
   ImportSource,
@@ -63,6 +64,11 @@ export const deleteOrganisation = (id: string) => request<void>(organisationPath
 export const setDomainOrganisation = async (domain: string, organisation: string) =>
   withDomainLists(
     await request<MailDomain>(`${domainPath(domain)}/organisation`, { method: 'PUT', body: { organisation } }),
+  )
+// The domain's own name for mail programs; name "" removes it.
+export const setMailDomainClientHost = async (domain: string, name: string, record: ClientHostRecord | '') =>
+  withDomainLists(
+    await request<MailDomain>(`${domainPath(domain)}/client-host`, { method: 'PUT', body: { name, record } }),
   )
 // The domain's mailboxes may be used from AI programs, or none of them.
 export const setMailDomainMayUseAI = async (domain: string, allowed: boolean) =>

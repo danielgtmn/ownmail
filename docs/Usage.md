@@ -210,7 +210,7 @@ the rest) are listed in the [README](../README.md#flags).
 
 | | |
 |---|---|
-| Server (incoming and outgoing) | the mail server name, e.g. `mail.example.com` |
+| Server (incoming and outgoing) | the mail server name, e.g. `mail.example.com`, or the domain's [own name for mail programs](#own-name-for-mail-programs) |
 | User name | the full e-mail address |
 | Password | the mailbox's password, or an app password |
 | Incoming (IMAP) | port 993, SSL/TLS |
@@ -226,6 +226,47 @@ Mac, **Connect a device → Download setup for Apple devices** gives a
 profile to install with the mail account, calendars and contacts; it
 contains no password and asks for it during installation (it is not
 signed, so the device shows it as unverified).
+
+### Own name for mail programs
+
+By default every domain's mail programs connect to the mail server's name.
+A domain can offer its own name instead (**Settings → Name for mail
+programs**, for example `mail.example.org`): people see their own domain,
+and the domain can later move to another server by changing DNS, without
+setting up every device again. Choose how the name points here:
+
+- **Follow the mail server's name**: a CNAME record to the mail server's
+  name. Keeps working when the server's address changes.
+- **The server's addresses**: A (and AAAA) records with the server's
+  addresses. No other name appears when the name is looked up, which
+  helps in networks that block names they don't know (many filters also
+  check where a CNAME leads). These records must be changed when the
+  server's address changes; the **DNS records** page then shows them as
+  different.
+
+The record appears under **DNS records → For setting up mail programs**.
+Once the name points here, OwnMail gets a certificate for it (like the
+mail server's own, within a few minutes) and presents it on the mail ports
+to programs that ask for that name. Only then do **Connect a device**, the
+answers for automatic setup, the Apple profile and the recommended SRV
+records use the name; until then (and whenever its certificate is not
+valid) they keep the mail server's name, so nothing breaks while DNS is
+being changed. An SRV record that still names the mail server is fine too.
+
+The MX record always names the mail server (an MX must not point to a
+CNAME), and calendars and contacts stay on the mail server's name.
+
+Because such filters also block by name ending, run the mail server's own
+name under a widely used domain ending (`.com`, `.net`, `.org`, a country
+ending), not a new or unusual one.
+
+Behind a reverse proxy, port 80 of the name must reach OwnMail for the
+certificate, like the mail server's name: the Caddy of the Docker setup and
+the systemd example do that for every name. On Coolify, add the name to the
+service's domains (works with Coolify's Caddy; with Traefik, which answers
+every challenge itself, the name is not used, see
+[Coolify.md](Coolify.md#settings-for-mail-programs)). With `-tls files` the
+name is used when the files' certificate is valid for it too.
 
 A mailbox can send as its own address and as forwarding addresses that
 deliver to it (not as addresses the catch-all covers), and for shared
@@ -1138,7 +1179,7 @@ example. Errors are `{"error": "…"}`.
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
 | Status | `GET /api/mail/status`, `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
 | Reverse proxy | `GET /api/mail/proxy-certificate?domain=<name>` (no sign-in): 200 when `<name>` is `autoconfig.` or `autodiscover.` of an active domain, else 404; Caddy's `on_demand_tls ask` (see [Docker.md](Docker.md#settings-for-mail-programs)) |
-| Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai` |
+| Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai`, `PUT …/client-host` (`{"name": "mail.example.com", "record": "cname"}` or `"address"`; `{"name": ""}` removes it) |
 | Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
 | Forwarding | `GET`/`POST /api/mail/domains/{domain}/aliases`, `GET /api/mail/aliases`, `GET`/`PUT`/`DELETE /api/mail/aliases/{id}` |
 | Organisations | `GET`/`POST /api/mail/organisations`, `PATCH`/`DELETE /api/mail/organisations/{id}` |

@@ -31,6 +31,7 @@ func (s *Service) buildMailConfig(ctx context.Context) (*config.Config, error) {
 	cfg := &config.Config{
 		Hostname:          s.MailHost(),
 		Certificates:      s.mailCertificates(),
+		OtherCertificates: s.mailOtherCertificates(),
 		Domains:           []config.Domain{},
 		Mailboxes:         []config.Mailbox{},
 		Aliases:           []config.Alias{},
@@ -67,7 +68,7 @@ func (s *Service) buildMailConfig(ctx context.Context) (*config.Config, error) {
 			// "dom-" and a domain of up to 253 characters would not fit an
 			// organisation id and fail the push for everyone.
 			cd := config.Domain{Name: d.Domain, DKIM: []config.DKIMKey{}, SendPerHour: config.DefaultDomainSendPerHour,
-				Organisation: d.OrganisationID, NoMCP: d.NoMCP}
+				Organisation: d.OrganisationID, NoMCP: d.NoMCP, ClientHost: s.clientHostInUse(d)}
 			keys, err := s.store.DKIMKeys(ctx, d.Domain)
 			if err != nil {
 				return nil, err
@@ -505,7 +506,7 @@ func (s *Service) MailStatus(ctx context.Context, a Actor) (MailStatus, error) {
 	out := MailStatus{
 		MailHost:  host,
 		Listeners: []MailListener{},
-		Client:    s.clientSettings(host),
+		Client:    s.clientSettings(host, store.MailDomain{}),
 	}
 	if host == "" {
 		out.Problem = "The name of the mail server is not set yet; set it in the settings."

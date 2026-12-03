@@ -67,6 +67,7 @@ func Handler(svc *control.Service, version string) http.Handler {
 	addSharingTools(srv, svc)
 	addMailRulesTools(srv, svc)
 	addMailAIAccessTools(srv, svc)
+	addMailClientHostTools(srv, svc)
 	addServerTools(srv, svc)
 	addBackupTools(srv, svc)
 	addUpdateTools(srv, svc)
