@@ -272,7 +272,7 @@ the mail server's name.
 | `CERTS_INTERVAL` | `300` | seconds between looks of the `certs` service (Traefik) |
 
 Every flag of `ownmail serve` can be set as `OWNMAIL_<FLAG>` (see the
-[README](../README.md#flags)).
+[Reference.md](Reference.md#flags-of-ownmail-serve)).
 
 ## Data, updates, backups
 

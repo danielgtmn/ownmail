@@ -3,7 +3,7 @@ type: Convention
 title: Documentation
 description: User docs live in docs/ and change in the same PR as the behaviour; this bundle changes with the rules it describes.
 tags: [docs, process, okf]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -12,6 +12,12 @@ sources:
   - id: docs-readme
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/README.md
     title: docs/README.md
+  - id: readme
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/README.md
+    title: README.md
+  - id: contributing
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/CONTRIBUTING.md
+    title: CONTRIBUTING.md
   - id: skills-readme
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/.claude/skills/README.md
     title: .claude/skills/README.md
@@ -20,9 +26,16 @@ sources:
 # Rules
 
 * User documentation lives in `docs/` (Usage, Architecture, Groupware,
-  Docker, systemd, Coolify; index in `docs/README.md`) and in `README.md`
-  for flags, paths and a local start. Update the page that covers a
-  behaviour in the same PR as the behaviour.[^docs-readme]
+  Docker, systemd, Coolify, Reference for commands, flags and paths; index
+  in `docs/README.md`). Update the page that covers a behaviour in the
+  same PR as the behaviour.[^docs-readme]
+* `README.md` is the front page for people who find the repository: what
+  OwnMail does and does not do, requirements, a three-step quick start,
+  screenshots (`docs/images/`, taken from a test setup with example
+  domains only), and links. Operator detail goes to `docs/`, building,
+  testing and a local start to `CONTRIBUTING.md`, reporting
+  vulnerabilities to `SECURITY.md`. Figures in the README are measured,
+  never guessed.[^readme] [^contributing]
 * The mail pages came from ownpanel's wiki (`E-Mail.md`,
   `E-Mail-Architecture.md`, `Groupware-Architecture.md`), rewritten for
   OwnMail; links to ownpanel issues and PRs stay as history.
@@ -41,4 +54,6 @@ sources:
 
 [^docs-readme]: docs/README.md
 [^agents]: AGENTS.md, incl. "Project knowledge (.okf)"
+[^readme]: README.md
+[^contributing]: CONTRIBUTING.md
 [^skills-readme]: .claude/skills/README.md

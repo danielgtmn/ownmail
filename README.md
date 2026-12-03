@@ -1,207 +1,166 @@
 # OwnMail
 
-OwnMail is a self-hosted mail server written in Go: it receives, stores,
-filters and sends e-mail for your own domains and offers calendars,
-contacts and access for AI programs on the same host. It does not run
-Postfix, Dovecot or any other mail product next to it.
+Your own mail server in one Go program — with mailboxes AI agents can use.
 
-OwnMail runs on its own, on any server with Docker or as a systemd
-service. It tells you which DNS records to enter at your DNS
-provider; you add them there yourself.
+[![Latest release](https://img.shields.io/github/v/release/ownlabs-dev/ownmail?sort=semver)](https://github.com/ownlabs-dev/ownmail/releases/latest)
+[![CI](https://github.com/ownlabs-dev/ownmail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ownlabs-dev/ownmail/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/github/license/ownlabs-dev/ownmail)](LICENSE)
+[![Container image](https://img.shields.io/badge/image-ghcr.io%2Fownlabs--dev%2Fownmail-blue?logo=docker&logoColor=white)](https://github.com/ownlabs-dev/ownmail/pkgs/container/ownmail)
 
-> **Status:** early. The mail server itself (SMTP, IMAP, filtering, queue,
-> calendars and contacts) was moved here from
-> [ownpanel](https://github.com/danielgtmn/ownpanel), where it ran under the
-> panel's control. OwnMail now runs on its own with its own sign-in,
-> administration API, web interface and list of DNS records, with Docker
-> or as a systemd service.
+![A domain's DNS records, each with its check result and copy buttons, and buttons to copy all of them as a zone file or for an AI assistant](docs/images/dns.png)
 
-## Running
+OwnMail receives, filters, stores and sends mail for your own domains, and
+syncs calendars and contacts, on one server you run yourself. It is one
+program with a web interface for administrators and one for the people
+with a mailbox.
 
-One binary, one process. Ways to run it, simplest first:
+## Why OwnMail
 
-- **Docker Compose** on any server with Docker:
-  [`docker-compose.yml`](docker-compose.yml) runs OwnMail with Caddy in
-  front for the web interface over HTTPS. Put `OWNMAIL_HOSTNAME` (and
-  `OWNMAIL_ACME_EMAIL`) into a `.env` file next to it, `docker compose up -d`, then
-  `docker compose logs ownmail | grep setup_code`. Step by step, with
-  ports, reverse DNS and certificates: [docs/Docker.md](docs/Docker.md).
-- **`docker run` behind your own reverse proxy:** the image
-  `ghcr.io/ownlabs-dev/ownmail` (`X.Y.Z`/`X.Y`/`X`/`latest` from releases,
-  `edge` from `main`; `linux/amd64` and `linux/arm64`; see
-  [docs/Releases.md](docs/Releases.md)), see
-  [docs/Docker.md](docs/Docker.md#behind-your-own-reverse-proxy).
-- **systemd** on a server without containers:
-  [`deploy/ownmail.service`](deploy/ownmail.service), see
-  [docs/systemd.md](docs/systemd.md).
-- **Coolify**, as one option among these:
-  [`deploy/coolify/`](deploy/coolify/) has a file for Coolify's Traefik
-  proxy and one for its Caddy proxy, see [docs/Coolify.md](docs/Coolify.md).
+- **One program instead of a stack.** No Postfix, Dovecot, Rspamd and
+  glue to keep in sync: SMTP, IMAP, filters, spam checks, signing,
+  calendars and contacts run in a single process. The release binary is
+  about 33 MB; on a small test setup (3 domains, 7 mailboxes) it used
+  around 175 MB of memory.
+- **DNS you can get right.** Every domain lists each record it needs,
+  checked live (in place, missing or different), with copy buttons, and
+  copies all of them at once as a zone file or as step-by-step
+  instructions for an AI assistant. OwnMail never changes your DNS itself.
+- **Built for AI agents.** Each mailbox has its own MCP endpoint: an agent
+  can search, read, sort and send mail within the person's rights. A
+  second MCP endpoint manages the whole server with access tokens.
+- **Safe to run.** Two-factor sign-in for administrators and mailboxes,
+  administrators for single domains, encrypted incremental backups to a
+  Storage Box, SFTP, S3-compatible storage or a folder, with restoring of
+  single mailboxes, and updates on a click that go back to the old version
+  if the new one does not start (with the update container of the compose
+  file, or a deploy hook).
+- **Groupware included.** Calendars and contacts (CalDAV/CardDAV) that
+  sync to phones and computers, filters, out-of-office replies, shared
+  mailboxes, rooms and equipment, and forwarding and distribution groups.
+- **Easy for mail programs.** Thunderbird and Outlook find their settings
+  from the address, Apple devices get a setup file, and each domain can
+  have its own server name for mail programs (`mail.your-domain.com`).
+- **You see what happens.** The start page shows what stands between
+  your server and good delivery and how much mail came in, went out and
+  was turned away.
 
-From source:
+## What it does not do (yet)
 
-```sh
-go build -o ownmail ./cmd/ownmail
-./ownmail serve -data /var/lib/ownmail -hostname mail.example.com
-```
+- **No webmail**, and no calendar or contacts in the browser: use any
+  IMAP and CalDAV/CardDAV program, such as Thunderbird, Apple Mail and
+  Calendar, Outlook (over IMAP), or DAVx⁵ on Android. Planned:
+  [webmail #13](https://github.com/ownlabs-dev/ownmail/issues/13),
+  [calendar #31](https://github.com/ownlabs-dev/ownmail/issues/31),
+  [contacts #32](https://github.com/ownlabs-dev/ownmail/issues/32).
+- **No Exchange/ActiveSync** ([#34](https://github.com/ownlabs-dev/ownmail/issues/34)).
+- No virus scanning, no reports from receivers about your mail, no
+  MTA-STS or DANE for outgoing mail ([docs/Usage.md](docs/Usage.md#what-you-get)).
 
-`serve` runs the mail service (ports 25, 587, 465, 993, 4190) and serves on
-`-listen` (default `:8080`, plain HTTP meant to sit behind a reverse proxy
-that terminates HTTPS for the mail server's name):
+## Quick start
 
-| Path | What |
-|------|------|
-| `/api/mcp` | the administration for AI programs, with an access token ([docs/MCP.md](docs/MCP.md)) |
-| `/api/...` | the administration API (session or access token) |
-| `/account/api/`, `/dav/`, `/.well-known/caldav`, `/.well-known/carddav` | the mailbox's own account, calendars and contacts |
-| `/mcp`, `/oauth/...`, `/.well-known/oauth-...` | access for AI programs per mailbox |
-| `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`; the reverse proxy must pass port 80's challenges for the mail server's name on, as Caddy does and Traefik does not, see [docs/Docker.md](docs/Docker.md#certificates)) |
-| `/mail/config-v1.1.xml`, `/autodiscover/autodiscover.xml` | settings for mail programs (under `autoconfig.<domain>` and `autodiscover.<domain>`; the reverse proxy needs certificates for those names, see [docs/Docker.md](docs/Docker.md#settings-for-mail-programs)) |
-| `/admin`, `/admin/...` | the administration in the browser (with the `webui` build tag) |
-| `/`, everything else | mailbox users sign in with their address and password and manage their own mailbox (with the `webui` build tag; a short note otherwise) |
+You need:
 
-On the first start, OwnMail prints a one-time **setup code** to its log.
-Open the web interface and create the first admin with it (or
-`POST /api/setup` with `{"code", "email", "password"}`); without the code
-nobody can take over a fresh server.
+- a server where **port 25 is open in both directions**: many cloud
+  hosters block outgoing port 25 and unblock it only on request;
+- the **reverse DNS (PTR)** of the server's address set to the mail
+  server's name, at your hoster;
+- a **domain you control**, to point the mail server's name and the mail
+  records at the server;
+- **Docker** with the Compose plugin (or [systemd](docs/systemd.md)).
 
-### Flags
+[docs/Docker.md](docs/Docker.md#before-you-start) explains each of these
+and how to test them. Then:
 
-Every flag can also be set in the environment as `OWNMAIL_<NAME>` (`-data`
-is `OWNMAIL_DATA`, `-trusted-proxies` is `OWNMAIL_TRUSTED_PROXIES`); a flag
-on the command line wins.
+1. Point `mail.example.com` at the server (`A` record) and fetch the
+   compose file:
 
-| Flag | Default | |
-|------|---------|---|
-| `-data` | `/data` | database, secret key, mail, certificates |
-| `-listen` | `:8080` | web interface and API |
-| `-hostname` | | the mail server's name; set here, it cannot be changed in the settings |
-| `-tls` | `acme` | `acme` (Let's Encrypt over HTTP on `-listen`), `internal` (self-signed) or `files` |
-| `-tls-cert`, `-tls-key` | | certificate and key for `-tls files` |
-| `-acme-email` | | e-mail for the certificate authority |
-| `-trusted-proxies` | | CIDRs whose `X-Forwarded-For`/`X-Forwarded-Proto` are believed |
-| `-insecure-http` | off | let the admin cookie work over plain HTTP on any name (test setups only) |
-| `-server-ip` | | the server's public addresses, for the DNS records to enter |
-| `-smtp`, `-submission`, `-submissions`, `-imaps`, `-managesieve` | `:25`, `:587`, `:465`, `:993`, `:4190` | mail ports (`""` turns one off) |
-| `-update-check` | on | look for new versions every 6 hours; `false` turns it off for good ([docs/Updates.md](docs/Updates.md)) |
-| `-updates-dir` | | the volume shared with the update container (`ownmail updater`), which then updates OwnMail on a click |
+   ```sh
+   mkdir ownmail && cd ownmail
+   curl -fsSLO https://raw.githubusercontent.com/ownlabs-dev/ownmail/main/docker-compose.yml
+   printf 'OWNMAIL_HOSTNAME=mail.example.com\nOWNMAIL_ACME_EMAIL=you@example.com\n' > .env
+   ```
 
-### Behind a reverse proxy
+2. Start it and read the one-time setup code from the log:
 
-Tell OwnMail which proxy terminates HTTPS in front of it, so it sees each
-client's real address (sign-in limits count per client) and knows the
-connection is secure, for example with a proxy on the same server:
+   ```sh
+   docker compose up -d
+   docker compose logs ownmail | grep setup_code
+   ```
 
-```sh
-OWNMAIL_DATA=/data \
-OWNMAIL_HOSTNAME=mail.example.com \
-OWNMAIL_ACME_EMAIL=you@example.com \
-OWNMAIL_TRUSTED_PROXIES=127.0.0.1/32,::1/128 \
-ownmail serve
-```
+3. Open `https://mail.example.com/admin`, create the first administrator
+   with the code, add your domain and enter the DNS records it shows.
 
-The compose file and the systemd unit already set it for their proxy.
+Other ways to run it: [systemd](docs/systemd.md),
+[Coolify](docs/Coolify.md), or the image `ghcr.io/ownlabs-dev/ownmail`
+[behind your own reverse proxy](docs/Docker.md#behind-your-own-reverse-proxy).
+All flags and paths: [docs/Reference.md](docs/Reference.md).
 
-Without it every client looks like the proxy; OwnMail logs a warning when
-requests with forwarding headers come from an address it does not trust.
-The admin session cookie is always marked secure (`__Host-` prefix) unless
-OwnMail is opened as `localhost` or a loopback address, or `-insecure-http`
-is set.
+## Screenshots
 
-### Locally
+| | |
+|---|---|
+| ![The administration's start page: what needs attention, domains, mailboxes, backups and the mail traffic of the last 24 hours](docs/images/overview.png) | ![A mailbox in the administration: storage, sending limits, devices and app passwords](docs/images/mailbox.png) |
+| **The start page:** what needs attention and the mail traffic | **A mailbox** in the administration |
+| ![The mailbox owner's own page: settings for mail programs, calendars and contacts](docs/images/account.png) | ![The administration's start page in the dark theme](docs/images/overview-dark.png) |
+| **The mailbox owner's own page** | **Dark theme** |
 
-```sh
-go build -o /tmp/ownmail ./cmd/ownmail
-/tmp/ownmail serve -data /tmp/ownmail-data -listen 127.0.0.1:8080 \
-  -hostname mail.localhost -tls internal \
-  -smtp 127.0.0.1:2525 -submission 127.0.0.1:2587 -submissions 127.0.0.1:2465 \
-  -imaps 127.0.0.1:2993 -managesieve 127.0.0.1:4190
-```
+## AI programs (MCP)
 
-Keep `-data` short: the mail service's admin socket lives in
-`<data>/run/admin.sock`, and Unix socket paths are limited to about 100
-characters. Then, with the setup code from the log:
+OwnMail speaks the Model Context Protocol in two places:
+
+- **`https://<mail server>/mcp`**, per mailbox: an AI program (Claude
+  Code, Cursor, claude.ai, ChatGPT, …) can list folders, search and read
+  messages and attachments, flag, move and delete them, save drafts, set
+  the out-of-office reply, and send, reply and forward, with the same
+  rights and sending limits as the person. Connect it with an app password
+  or by signing in and choosing what it may do (read, organise, send).
+- **`https://<mail server>/api/mcp`**, for administrators: manage domains,
+  DNS records, mailboxes, forwarding, settings and backups with an access
+  token that can be limited to reading. It never reads mail.
 
 ```sh
-curl -c jar -X POST localhost:8080/api/setup \
-  -d '{"code":"…","email":"you@example.com","password":"…"}'
-H='X-Ownmail-Request: 1'   # every changing request with a session needs it
-curl -b jar -H "$H" -X POST localhost:8080/api/mail/domains -d '{"domain":"example.test"}'
-curl -b jar -H "$H" -X POST localhost:8080/api/mail/domains/example.test/activate
-curl -b jar -H "$H" -X POST localhost:8080/api/mail/domains/example.test/mailboxes \
-  -d '{"local_part":"info","password":"…"}'
-curl -b jar localhost:8080/api/mail/domains/example.test/records
+claude mcp add --transport http mail https://mail.example.com/mcp \
+  --header "Authorization: Bearer <app password>"
 ```
 
-`activate` makes a domain receive mail before its MX record points here
-(useful locally); otherwise OwnMail activates it by itself once the MX
-record is in place.
+Details: [docs/MCP.md](docs/MCP.md) for the administration,
+[docs/Usage.md](docs/Usage.md#ai-programs) for mailboxes.
 
-### Lost the admin password
+## Documentation
 
-```sh
-ownmail admin reset-password -data /var/lib/ownmail you@example.com
-```
+- [Usage](docs/Usage.md): domains and DNS records, mailboxes, forwarding,
+  sharing, filters, mail programs, AI programs, administrators.
+- [Docker](docs/Docker.md), [systemd](docs/systemd.md),
+  [Coolify](docs/Coolify.md): running OwnMail.
+- [Reference](docs/Reference.md): commands, flags and paths.
+- [Backups](docs/Backups.md), [Updates](docs/Updates.md),
+  [Releases](docs/Releases.md).
+- [MCP](docs/MCP.md): the administration for AI programs and scripts.
+- [Groupware](docs/Groupware.md) and [Architecture](docs/Architecture.md):
+  how it is built and why.
 
-prints a new password, ends every session of that admin and turns their
-two-factor sign-in off.
+The full index is [docs/README.md](docs/README.md).
 
-### Backups
+## Status
 
-Set up in the administration under **Backups**: encrypted, incremental
-backups of the database, the key, the mail and the certificates to a
-Hetzner Storage Box, another SFTP server, S3-compatible storage or a
-folder, daily with a retention rule, run inside `ownmail serve`. Single
-mailboxes can be left out of backups and restored into a new folder, also
-from an ownpanel server's backups. `ownmail backup`, `ownmail
-backup-target` and `ownmail restore` (the whole server into a data
-directory) do the same on the command line. Everything is in
-[docs/Backups.md](docs/Backups.md).
-### Updates
+OwnMail is a young project (current release
+[v0.4.0](https://github.com/ownlabs-dev/ownmail/releases/latest)) and
+changes quickly. Release versions are computed from Conventional Commits,
+see [docs/Releases.md](docs/Releases.md). Read the release notes
+before you update, and keep backups.
 
-OwnMail shows a notice when a new release is out and, with the update
-container of `docker-compose.yml` or a deploy hook (Coolify), updates itself
-when an administrator clicks "Update now" under Settings → Updates; it goes
-back to the old version if the new one does not start. The update container
-can control Docker on the server. Details: [docs/Updates.md](docs/Updates.md).
+## Contributing
 
-## Web interface
+Issues and pull requests are welcome; for bigger changes please open an
+issue first. How to build, test and run it locally:
+[CONTRIBUTING.md](CONTRIBUTING.md). The rules of the codebase are in
+[AGENTS.md](AGENTS.md).
 
-Two pages in the browser, both in [`web/`](web/) (React, Vite; see
-[web/README.md](web/README.md)). `make build` builds them into
-`internal/webui/dist` and then `bin/ownmail` with the `webui` build tag,
-which embeds them. A plain `go build` leaves them out and answers a short
-note instead.
+## Security
 
-**`https://<mail host>/admin/`** is the administration: first-run setup
-with the code from the log, sign-in, domains with the DNS records to enter
-(each with a copy button and whether it is in place, missing or different,
-plus the reverse name of the server), mailboxes (password, app passwords,
-devices and the Apple setup file, sharing, out-of-office and forwarding,
-access for AI programs, import and download), forwarding addresses,
-organisations, server status, activity, settings, backups (encrypted, on a
-schedule, to a Storage Box, SFTP, S3-compatible storage or a folder, with
-restoring single mailboxes; [docs/Backups.md](docs/Backups.md)),
-administrators (of the whole server, or of some domains only; see
-[docs/Usage.md](docs/Usage.md#administrators)), access tokens for AI programs and scripts
-([docs/MCP.md](docs/MCP.md)) and the own password.
-
-**`https://<mail host>/`** is for the people with a mailbox: they sign in
-with their address and password and manage their own settings (password,
-two-factor sign-in, app passwords, devices, calendars and contacts, sharing, out-of-office,
-forwarding where allowed, filters, connected AI programs).
-
-## Development
-
-```sh
-make test                      # go vet + go test
-go test -race ./...            # what CI runs
-cd web && npm ci && npm run lint && npm test -- --run && npm run build
-make build                     # bin/ownmail with the web interface
-```
-
-Node comes from nvm on the maintainer's machine; the Makefile loads it.
+Please report vulnerabilities privately as described in
+[SECURITY.md](SECURITY.md), never in a public issue.
 
 ## License
 
-AGPL-3.0, see [LICENSE](LICENSE).
+[AGPL-3.0](LICENSE).

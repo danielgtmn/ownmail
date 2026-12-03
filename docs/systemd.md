@@ -33,7 +33,7 @@ and create the first admin with the setup code.
   secret key, mail, certificates. Back it up as a whole; without
   `secret.key` the stored DKIM keys and app passwords cannot be read.
 - Settings in `/etc/ownmail/ownmail.env` as `OWNMAIL_<FLAG>` (see the
-  [README](../README.md#flags)); restart the service after changing it.
+  [Reference.md](Reference.md#flags-of-ownmail-serve)); restart the service after changing it.
 - The web interface on `127.0.0.1:8080`, plain HTTP, for the reverse
   proxy; `OWNMAIL_TRUSTED_PROXIES=127.0.0.1/32,::1/128`, so a proxy on the
   same server is believed for the visitor's address and HTTPS.

@@ -3,7 +3,7 @@ type: Convention
 title: Testing and "done means tested"
 description: What has to run before a change counts as done, what CI runs, and the habits for tests.
 tags: [testing, ci, process]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -12,9 +12,9 @@ sources:
   - id: ci-yml
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/ci.yml
     title: .github/workflows/ci.yml
-  - id: readme
-    resource: https://github.com/ownlabs-dev/ownmail/blob/main/README.md
-    title: README.md, Locally
+  - id: contributing
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/CONTRIBUTING.md
+    title: CONTRIBUTING.md, Run it locally
   - id: certs-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/deploy/traefik-certs_test.sh
     title: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
@@ -38,10 +38,10 @@ uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict
 # Done means tested
 
 Run what you touched. For UI changes run `bin/ownmail serve` locally (see
-the README, "Locally": `-tls internal`, mail ports on high loopback ports,
+CONTRIBUTING.md, "Run it locally": `-tls internal`, mail ports on high loopback ports,
 a short `-data` because the admin socket path is limited to about 100
 characters) and click through the flow in a browser, light and dark,
-desktop and 375 px. Say explicitly what could not be tested end to end.[^agents] [^readme]
+desktop and 375 px. Say explicitly what could not be tested end to end.[^agents] [^contributing]
 
 # CI
 
@@ -54,7 +54,7 @@ Coolify certificate helper's test against broken and good stores.[^ci-yml] [^cer
   ManageSieve commands).[^sieve-test]
 
 [^agents]: AGENTS.md, Commands and Git
-[^readme]: README.md, Locally
+[^contributing]: CONTRIBUTING.md, Run it locally
 [^ci-yml]: .github/workflows/ci.yml
 [^certs-test]: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
 [^sieve-test]: internal/mail/sieve/sieve_test.go (fuzz test)
