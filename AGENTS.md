@@ -54,10 +54,13 @@ docs/                 user documentation (usage, architecture, groupware, runnin
 ## Rules that are easy to break
 
 - **Permissions are checked only in `internal/control`.** Every operation
-  takes the acting `Actor`; the API and the MCP tools only translate. There
-  is one role: signed-in admins manage everything; an admin's access token
-  acts as them, narrowed to reading with access "read", and never manages
-  tokens, admins or passwords. Mailbox owners never act through the
+  takes the acting `Actor`; the API and the MCP tools only translate.
+  Admins manage either the whole server or only chosen mail domains; for
+  the latter, other domains and everything in them answer "not found", and
+  everything about the server (admins, settings, backups, updates, adding
+  or deleting domains) is refused. An admin's access token acts as them,
+  narrowed to reading with access "read", and never manages tokens, admins
+  or passwords. Mailbox owners never act through the
   API; they use the mail service's self-service (`/account/api/`).
 - **Schema changes** are changes to the row structs in
   `internal/store/repos.go`; ablage only adds tables, fields and indexes.
