@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/danielgtmn/depot"
+	"github.com/ownlabs-dev/depot"
 )
 
 // Policy says which snapshots Prune keeps: the Last newest, and the newest

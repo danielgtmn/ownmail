@@ -14,7 +14,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/danielgtmn/depot/local"
+	"github.com/ownlabs-dev/depot/local"
 	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )

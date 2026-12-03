@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Shared mailboxes, delegation and distribution groups (G3).

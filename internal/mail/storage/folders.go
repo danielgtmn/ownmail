@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Separator is the hierarchy delimiter of folder names.

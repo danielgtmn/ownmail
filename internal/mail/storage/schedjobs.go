@@ -6,7 +6,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Scheduling jobs between mailboxes (wiki/Groupware-Architecture.md, G5b):

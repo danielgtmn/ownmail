@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ablage/memstore"
-	"github.com/danielgtmn/panzerschrank"
+	"github.com/ownlabs-dev/ablage/memstore"
+	"github.com/ownlabs-dev/panzerschrank"
 
 	"github.com/ownlabs-dev/ownmail/internal/store"
 	"github.com/ownlabs-dev/ownmail/internal/updates"

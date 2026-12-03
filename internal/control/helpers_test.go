@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/danielgtmn/ablage/memstore"
+	"github.com/ownlabs-dev/ablage/memstore"
 
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )

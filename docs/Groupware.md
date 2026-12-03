@@ -102,7 +102,7 @@ and talks only to this API, never to the administration's `/api/`.
   `ownmail serve` sets to exactly the address the trusted proxies
   (`-trusted-proxies`) report.
 - **Sessions** in `mail.db`, kept by
-  [sesam](https://github.com/danielgtmn/sesam) in its `auth_*` tables:
+  [sesam](https://github.com/ownlabs-dev/sesam) in its `auth_*` tables:
   only the SHA-256 of a 256-bit token is stored; the mailbox is the sesam
   user named by its storage id, and `account_signins` holds the address
   and a fingerprint of the password hash the sessions were opened with;

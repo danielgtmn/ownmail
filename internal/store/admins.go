@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Admin is a person who manages the server. AuthUserID is the admin's

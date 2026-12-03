@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )

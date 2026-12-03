@@ -19,7 +19,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/depot"
+	"github.com/ownlabs-dev/depot"
 
 	"github.com/ownlabs-dev/ownmail/internal/backup"
 	"github.com/ownlabs-dev/ownmail/internal/backup/repo"

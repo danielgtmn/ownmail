@@ -12,7 +12,7 @@
 //     With two-factor sign-in on, a code from an authenticator app or a
 //     backup code is needed next (twofactor.go); mail programs never need
 //     one.
-//   - Sessions are sesam's (github.com/danielgtmn/sesam), in its auth_*
+//   - Sessions are sesam's (github.com/ownlabs-dev/sesam), in its auth_*
 //     tables of mail.db: the mailbox signs in as the sesam user whose
 //     username is its storage id. Only a hash of the 256-bit token is
 //     stored; the token is only in the cookie __Host-ownpanel_mailbox
@@ -52,9 +52,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/panzerschrank"
-	"github.com/danielgtmn/sesam/v2"
-	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
+	"github.com/ownlabs-dev/panzerschrank"
+	"github.com/ownlabs-dev/sesam/v2"
+	"github.com/ownlabs-dev/sesam/v2/plugins/twofactor"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"

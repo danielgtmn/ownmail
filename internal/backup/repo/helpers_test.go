@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/depot"
-	"github.com/danielgtmn/depot/local"
+	"github.com/ownlabs-dev/depot"
+	"github.com/ownlabs-dev/depot/local"
 )
 
 const testChunk = 1024

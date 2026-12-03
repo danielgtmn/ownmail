@@ -3,7 +3,7 @@ type: Decision
 title: Backups use ownpanel's format unchanged
 description: OwnMail writes its backups in ownpanel's encrypted, deduplicated format v1 on depot, with new snapshot parts, so a target written by ownpanel can be read and single mailboxes moved over from it.
 tags: [decision, backup, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
 sources:
   - id: issue-9
     resource: https://github.com/ownlabs-dev/ownmail/issues/9
@@ -26,7 +26,7 @@ sources:
 
 `internal/backup/repo` is ownpanel's backup format v1, copied without
 changes together with its pinned test vectors; storage goes through the
-same [depot](https://github.com/danielgtmn/depot) module (S3-compatible
+same [depot](https://github.com/ownlabs-dev/depot) module (S3-compatible
 storage, SFTP, a local directory). OwnMail only defines its own snapshot
 parts (`ownmail.db`, `secret.key`, `mail`, `tls`), and keeps the `mail`
 part in exactly ownpanel's layout.[^issue-9] [^repo-go] [^backup-go]

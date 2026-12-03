@@ -4,7 +4,7 @@ title: Backups and restore
 description: Encrypted, incremental backups of the whole server to a Storage Box, SFTP, S3-compatible storage or a folder, run inside ownmail serve on a schedule, with mailboxes left out, one mailbox restored into a new folder (also from ownpanel's backups) and the whole server restored from the command line.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/backup
 tags: [backup, restore, encryption, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
 sources:
   - id: issue-9
     resource: https://github.com/ownlabs-dev/ownmail/issues/9
@@ -39,7 +39,7 @@ sources:
 
 | Layer | Where | Job |
 |-------|-------|-----|
-| Transport | [depot](https://github.com/danielgtmn/depot) | put/get/list/delete on S3-compatible storage, SFTP (pinned host keys), a local folder |
+| Transport | [depot](https://github.com/ownlabs-dev/depot) | put/get/list/delete on S3-compatible storage, SFTP (pinned host keys), a local folder |
 | Format | `internal/backup/repo` | ownpanel's format v1, unchanged: snapshots, pages, encrypted deduplicated objects, locks, prune, check, restore |
 | Targets | `internal/backup/target` | settings (JSON, `OWNMAIL_BACKUP_*`), validation, opening a store |
 | Producers | `internal/backup` | the parts of a snapshot (`Parts`), the `tar.gz` archive, `WriteMail` |

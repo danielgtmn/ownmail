@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/depot"
+	"github.com/ownlabs-dev/depot"
 	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
 )
 

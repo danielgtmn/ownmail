@@ -76,8 +76,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/danielgtmn/depot"
-	"github.com/danielgtmn/panzerschrank"
+	"github.com/ownlabs-dev/depot"
+	"github.com/ownlabs-dev/panzerschrank"
 )
 
 // Names and strings that are part of the stored format.

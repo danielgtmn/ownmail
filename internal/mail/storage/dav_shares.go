@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Shares of calendars and address books (wiki/Groupware-Architecture.md,

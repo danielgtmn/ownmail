@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/depot/local"
-	"github.com/danielgtmn/panzerschrank"
+	"github.com/ownlabs-dev/depot/local"
+	"github.com/ownlabs-dev/panzerschrank"
 )
 
 // testdata/v1 is a target written once by format version 1, with the

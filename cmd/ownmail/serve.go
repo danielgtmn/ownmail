@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/danielgtmn/panzerschrank"
+	"github.com/ownlabs-dev/panzerschrank"
 
 	"github.com/ownlabs-dev/ownmail/internal/api"
 	"github.com/ownlabs-dev/ownmail/internal/control"

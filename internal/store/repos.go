@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // The rows as stored. The mail tables keep the field (column) names they

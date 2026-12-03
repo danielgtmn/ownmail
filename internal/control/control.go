@@ -23,10 +23,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/danielgtmn/panzerschrank"
-	"github.com/danielgtmn/sesam/v2"
-	"github.com/danielgtmn/sesam/v2/plugins/password"
-	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
+	"github.com/ownlabs-dev/panzerschrank"
+	"github.com/ownlabs-dev/sesam/v2"
+	"github.com/ownlabs-dev/sesam/v2/plugins/password"
+	"github.com/ownlabs-dev/sesam/v2/plugins/twofactor"
 
 	"github.com/ownlabs-dev/ownmail/internal/dns"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"

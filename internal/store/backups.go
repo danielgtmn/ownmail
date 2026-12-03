@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Backup targets, their runs and the recovery key (#9). The store keeps

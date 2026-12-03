@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/panzerschrank"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/ownlabs-dev/panzerschrank"
 
 	"github.com/ownlabs-dev/ownmail/internal/backup"
 	"github.com/ownlabs-dev/ownmail/internal/control"

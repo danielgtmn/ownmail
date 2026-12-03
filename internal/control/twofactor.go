@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/panzerschrank"
-	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
+	"github.com/ownlabs-dev/panzerschrank"
+	"github.com/ownlabs-dev/sesam/v2/plugins/twofactor"
 
 	"github.com/ownlabs-dev/ownmail/internal/qrcode"
 	"github.com/ownlabs-dev/ownmail/internal/store"

@@ -3,7 +3,7 @@ type: Core Concept
 title: Sealed secrets and frozen purposes
 description: Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings are kept from ownpanel and must never change.
 tags: [secrets, security, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -40,7 +40,7 @@ messages. The one exception is the one-time setup code (see
 [Admins](/concepts/admins-and-sessions.md)).[^agents]
 
 Secrets stored in `ownmail.db` are sealed with
-[panzerschrank](https://github.com/danielgtmn/panzerschrank) and the key in
+[panzerschrank](https://github.com/ownlabs-dev/panzerschrank) and the key in
 `<data>/secret.key`. The purpose passed to `Seal`/`Open` is authenticated
 data: **changing it makes existing values unreadable**.[^agents]
 

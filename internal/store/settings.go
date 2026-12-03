@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Settings returns every stored setting by key.

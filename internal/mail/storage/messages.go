@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // System flags. \Recent is not stored (IMAP4rev2 dropped it).

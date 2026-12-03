@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Forwarding by filters (G2): mailboxes listed in mailbox_no_forwarding
