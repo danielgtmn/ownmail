@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-03
+* **Update**: two-factor sign-in for admins (#16, admin part) — sesam's `twofactor` plugin, the code step after the password with a short-lived cookie, routes under `/api/session/two-factor` that need a password session, access tokens unaffected, `reset-password` turns it off; the page `#/admins/two-factor` — [Admins, sessions and the setup code](/concepts/admins-and-sessions.md), [Sealed secrets](/concepts/secrets.md), [Sign-in with sesam](/decisions/sesam-sign-in.md), [Store](/subsystems/store-ablage.md).
 * **Update**: names behind Cloudflare's proxy are recognised by its published address ranges; the records and the mail server name's health check say to set them to "DNS only"; a stray A/AAAA record of the mail server name is no longer optional — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: the SRV records for submissions and IMAPS are optional like the other names programs look up to set themselves up; the web interface groups those, closed, with how many are set up — [DNS records to enter](/concepts/dns-records-to-enter.md).
 
