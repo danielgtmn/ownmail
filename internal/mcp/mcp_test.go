@@ -18,9 +18,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ablage/memstore"
-	"github.com/danielgtmn/panzerschrank"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/ownlabs-dev/ablage/memstore"
+	"github.com/ownlabs-dev/panzerschrank"
 
 	"github.com/ownlabs-dev/ownmail/internal/control"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"

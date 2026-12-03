@@ -12,7 +12,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/danielgtmn/depot"
+	"github.com/ownlabs-dev/depot"
 )
 
 // objectID is the HMAC-SHA256 of content under the naming key, in hex.

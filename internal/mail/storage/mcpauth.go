@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Programs connected to a mailbox (package oauth, G7b): the programs

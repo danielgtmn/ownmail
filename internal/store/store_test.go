@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/danielgtmn/ablage/memstore"
+	"github.com/ownlabs-dev/ablage/memstore"
 )
 
 var ctx = context.Background()

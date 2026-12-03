@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/danielgtmn/panzerschrank"
+	"github.com/ownlabs-dev/panzerschrank"
 
 	"github.com/ownlabs-dev/ownmail/internal/backup"
 	"github.com/ownlabs-dev/ownmail/internal/backup/repo"

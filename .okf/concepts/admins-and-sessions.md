@@ -3,7 +3,7 @@ type: Core Concept
 title: Admins, sessions and the setup code
 description: "Admins of the whole server or of some domains; cookie sessions with lifetimes and sign-in limits; optional two-factor sign-in per admin; the first admin needs the one-time setup code from the log."
 tags: [auth, admins, sessions, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
 sources:
   - id: signin-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/signin.go
@@ -50,7 +50,7 @@ through the admin API.[^actor-go] See
 
 `admins` rows hold the e-mail address (lowercased, unique), `PasswordAt`
 and `auth_user_id`, the admin's user in
-[sesam](https://github.com/danielgtmn/sesam), which keeps the argon2id
+[sesam](https://github.com/ownlabs-dev/sesam), which keeps the argon2id
 password hash, the sessions and the failed-attempt counters in its `auth_*`
 tables of `ownmail.db`. A password change ends the admin's other sessions.
 The last admin of the whole server cannot be deleted or limited to some

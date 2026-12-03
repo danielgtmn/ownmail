@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // The outbound queue: one row per message in queue, one per recipient in

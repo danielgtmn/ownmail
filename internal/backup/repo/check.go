@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/danielgtmn/depot"
+	"github.com/ownlabs-dev/depot"
 )
 
 // ErrCheckFailed means Check found problems (listed in CheckResult).

@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-03
+* **Update**: the libraries ablage, depot, panzerschrank and sesam moved to the `ownlabs-dev` organisation; OwnMail requires them from their new paths (ablage v0.5.0, depot v0.3.0, panzerschrank v0.2.0, sesam/v2 v2.5.0) and the links follow — [Sealed secrets](/concepts/secrets.md), [Store](/subsystems/store-ablage.md), [Backups](/subsystems/backups.md), [Sign-in with sesam](/decisions/sesam-sign-in.md).
 * **Update**: the new product mark (rounded square with two server slots) in the web interface, the favicon and the README; the wordmark in Manrope ExtraBold, served locally — [Web UI](/subsystems/web-ui.md).
 * **Update**: the README became the front page (why OwnMail, what it does not do, requirements and quick start, screenshots in `docs/images/`); flags, paths, trusted proxies and the lost admin password moved to `docs/Reference.md`, the local start and development to `CONTRIBUTING.md`; `SECURITY.md` added — [Documentation](/conventions/documentation.md), [Testing](/conventions/testing.md), [Packaging](/subsystems/packaging.md).
 * **Update**: the repository, its releases and the image move to the `ownlabs-dev` organisation (`github.com/ownlabs-dev/ownmail`, `ghcr.io/ownlabs-dev/ownmail`); the Go module path, the update source and every link follow; installations of v0.4.0 and earlier are not carried over (there were none in use) — [Updates](/subsystems/updates.md), [Packaging](/subsystems/packaging.md).

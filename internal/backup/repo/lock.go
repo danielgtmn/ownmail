@@ -13,7 +13,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/danielgtmn/depot"
+	"github.com/ownlabs-dev/depot"
 )
 
 // Locks: every writer (Backup, Prune) puts its own lock locks/<random> with

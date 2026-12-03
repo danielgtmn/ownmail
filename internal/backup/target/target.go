@@ -40,10 +40,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/depot"
-	"github.com/danielgtmn/depot/local"
-	"github.com/danielgtmn/depot/s3"
-	"github.com/danielgtmn/depot/sftp"
+	"github.com/ownlabs-dev/depot"
+	"github.com/ownlabs-dev/depot/local"
+	"github.com/ownlabs-dev/depot/s3"
+	"github.com/ownlabs-dev/depot/sftp"
 )
 
 // Kind is the type of a target.

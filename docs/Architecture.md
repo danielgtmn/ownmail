@@ -25,9 +25,9 @@ algorithm again would only add risk:
 | `github.com/emersion/go-ical`, `go-vcard`, `teambition/rrule-go` | parsing calendars and contacts (see [Groupware.md](Groupware.md#libraries)) |
 | `github.com/modelcontextprotocol/go-sdk` | the MCP endpoint per mailbox |
 | `golang.org/x/crypto/acme/autocert`, `golang.org/x/net/publicsuffix` | the mail server's certificate; organisational domain for DMARC |
-| `github.com/danielgtmn/ablage`, `modernc.org/sqlite` | the databases |
-| `github.com/danielgtmn/panzerschrank` | sealing secrets in the database |
-| `github.com/danielgtmn/sesam` | sign-in in the browser: the administrators' passwords, sessions and attempt limits, and the sessions of the mailbox area |
+| `github.com/ownlabs-dev/ablage`, `modernc.org/sqlite` | the databases |
+| `github.com/ownlabs-dev/panzerschrank` | sealing secrets in the database |
+| `github.com/ownlabs-dev/sesam` | sign-in in the browser: the administrators' passwords, sessions and attempt limits, and the sessions of the mailbox area |
 
 Everything that decides what happens to mail (who may receive and send,
 forwarding, queueing, retries, bounces, filtering, limits) is OwnMail's own
@@ -131,7 +131,7 @@ short.
 **OwnMail's database** `<data>/ownmail.db` (ablage repositories,
 `internal/store/repos.go`; ablage only adds tables, fields and indexes,
 and there are no joins): administrators (their passwords, sessions and
-failed sign-in counts in [sesam](https://github.com/danielgtmn/sesam)'s
+failed sign-in counts in [sesam](https://github.com/ownlabs-dev/sesam)'s
 `auth_*` tables of the same database), access tokens, mail domains,
 DKIM keys (sealed with `<data>/secret.key`), mailboxes (random 128-bit
 `storage_id`, never reused, password hash, quota, send limits, kind,
@@ -141,7 +141,7 @@ settings (`mail_host`, server addresses, certificate e-mail, postmaster
 address, spam checks).
 
 **The mail service's data** `<data>/mail`: `mail.db` (the index, kept with
-[ablage](https://github.com/danielgtmn/ablage) repositories, SQLite WAL,
+[ablage](https://github.com/ownlabs-dev/ablage) repositories, SQLite WAL,
 one writer, `synchronous=FULL`), `messages/<storage_id>/…`,
 `dav/<storage_id>/<collection>/…` (calendars and contacts), the queue,
 import spools, and the SRS key (32 random bytes, created on first start).

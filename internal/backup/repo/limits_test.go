@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/depot"
+	"github.com/ownlabs-dev/depot"
 )
 
 // rawTar writes the headers (and bodies of regular files) as they are.

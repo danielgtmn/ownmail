@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/depot/s3"
+	"github.com/ownlabs-dev/depot/s3"
 
 	"github.com/ownlabs-dev/ownmail/internal/backup"
 	"github.com/ownlabs-dev/ownmail/internal/backup/repo"

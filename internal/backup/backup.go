@@ -27,7 +27,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/danielgtmn/panzerschrank"
+	"github.com/ownlabs-dev/panzerschrank"
 	_ "modernc.org/sqlite" // VACUUM INTO
 
 	"github.com/ownlabs-dev/ownmail/internal/backup/repo"

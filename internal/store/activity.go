@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Activity is one entry of the activity log.

@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ablage"
-	"github.com/danielgtmn/sesam/v2"
-	"github.com/danielgtmn/sesam/v2/plugins/password"
+	"github.com/ownlabs-dev/ablage"
+	"github.com/ownlabs-dev/sesam/v2"
+	"github.com/ownlabs-dev/sesam/v2/plugins/password"
 
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
-// Signing in is done by sesam (github.com/danielgtmn/sesam): its users,
+// Signing in is done by sesam (github.com/ownlabs-dev/sesam): its users,
 // password hashes, sessions and attempt counters live in the auth_* tables
 // of ownmail.db, in the same ablage store as OwnMail's own data. An admin
 // (admins: id, e-mail address) points at their sesam user with

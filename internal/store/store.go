@@ -3,7 +3,7 @@
 // sharing, settings and the activity log. It knows nothing about
 // permissions; internal/control decides who may do what.
 //
-// The data lives in typed ablage repositories (github.com/danielgtmn/ablage):
+// The data lives in typed ablage repositories (github.com/ownlabs-dev/ablage):
 // on SQLite in ownmail.db (Open), or in memory for tests (New with a
 // memstore). There are no joins: related rows are loaded in one batch per
 // relation and merged in Go. Ids are strings.
@@ -17,8 +17,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/danielgtmn/ablage"
-	"github.com/danielgtmn/ablage/sqlstore"
+	"github.com/ownlabs-dev/ablage"
+	"github.com/ownlabs-dev/ablage/sqlstore"
 
 	_ "modernc.org/sqlite" // registers the "sqlite" driver (pure Go, no cgo)
 )

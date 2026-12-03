@@ -3,7 +3,7 @@ type: Decision
 title: Sign-in in the browser with sesam
 description: Admins and the mailbox area sign in through sesam (users, sessions, attempt counters in auth_* tables), as in ownpanel; OwnMail keeps its own cookies, request checks, limits and permission checks.
 tags: [decision, auth, sessions, sesam]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
 sources:
   - id: signin-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/signin.go
@@ -12,7 +12,7 @@ sources:
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/account/account.go
     title: internal/mail/account/account.go
   - id: sesam
-    resource: https://github.com/danielgtmn/sesam
+    resource: https://github.com/ownlabs-dev/sesam
     title: sesam (authentication embedded in a Go app)
   - id: op-signin
     resource: https://github.com/danielgtmn/ownpanel/blob/main/internal/panel/signin.go
@@ -21,7 +21,7 @@ sources:
 
 # Decision
 
-Browser sign-in uses [sesam](https://github.com/danielgtmn/sesam) v2, the
+Browser sign-in uses [sesam](https://github.com/ownlabs-dev/sesam) v2, the
 way ownpanel's panel does: sesam's Go API is called from OwnMail's own
 handlers; sesam's HTTP handler is not mounted.[^signin-go] [^op-signin]
 

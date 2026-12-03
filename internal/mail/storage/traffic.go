@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )

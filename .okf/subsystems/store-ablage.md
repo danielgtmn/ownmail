@@ -4,7 +4,7 @@ title: Store on ablage
 description: internal/store keeps ownmail.db as typed ablage repositories with string ids, no joins and Go-side validation; mail tables keep ownpanel's column names.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/store
 tags: [store, ablage, sqlite, schema]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
 sources:
   - id: store-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/store.go
@@ -27,7 +27,7 @@ sources:
 # Shape
 
 `<data>/ownmail.db` is SQLite (`modernc.org/sqlite`, pure Go) behind typed
-[ablage](https://github.com/danielgtmn/ablage) repositories; tests use an
+[ablage](https://github.com/ownlabs-dev/ablage) repositories; tests use an
 in-memory store. There are no joins: related rows are loaded in one batch
 per relation and merged in Go. Ids are strings. The store knows nothing
 about permissions.[^store-go]

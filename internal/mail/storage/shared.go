@@ -12,7 +12,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/danielgtmn/ablage"
+	"github.com/ownlabs-dev/ablage"
 )
 
 // Shared mailboxes (G3 in wiki/Groupware-Architecture.md): the read state
