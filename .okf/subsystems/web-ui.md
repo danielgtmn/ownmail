@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -42,6 +42,9 @@ sources:
   - id: account-router
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/account/router.ts
     title: web/src/account/router.ts
+  - id: brand
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/app/Brand.tsx
+    title: web/src/app/Brand.tsx
 ---
 
 # Stack and layout
@@ -168,6 +171,22 @@ no inline script, `frame-ancestors 'none'`); unknown page paths get the matching
 so deep links survive a reload; reserved prefixes (`/api`, `/account`,
 `/dav`, `/mcp`, …) are never answered with an app page.[^webui-handler]
 
+# Brand
+
+The mark is a rounded square with a round cut-out holding two bars (server
+slots). `Brand.tsx` draws it inline with `fill="currentColor"`, so it
+follows light and dark; `BrandMark` alone stands next to the server's name
+in the mailbox area. The wordmark "OwnMail" next to it is Manrope
+ExtraBold (800, `letter-spacing: -0.03em`), the only text in that font:
+one WOFF2 file with Latin letters only, served by OwnMail itself
+(`src/app/fonts/`, with its SIL Open Font License), so the CSP's
+`font-src 'self'` is enough and no font is loaded from elsewhere. The rest
+of the interface keeps the system font. `public/favicon.svg` switches
+between the dark and the light mark with the browser's colour scheme;
+`favicon.ico` and `apple-touch-icon.png` sit next to it. The brand colours
+are anthracite `#141820` and warm white `#F7F7F2`; the README shows the
+mark from `docs/images/ownmail-icon-{dark,light}.svg`.[^brand]
+
 # Reload after an update
 
 Every API answer carries `X-Ownmail-Build`; when it changes the page
@@ -190,3 +209,4 @@ UI text rules: [UI text](/conventions/ui-text.md).
 [^settings-module]: web/src/modules/settings
 [^mail-page]: web/src/modules/mail/MailPage.tsx (the addresses of the mail pages)
 [^account-router]: web/src/account/router.ts
+[^brand]: web/src/app/Brand.tsx
