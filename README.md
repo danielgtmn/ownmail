@@ -7,7 +7,7 @@ Your own mail server in one Go program — with mailboxes AI agents can use.
 [![License: AGPL-3.0](https://img.shields.io/github/license/danielgtmn/ownmail)](LICENSE)
 [![Container image](https://img.shields.io/badge/image-ghcr.io%2Fdanielgtmn%2Fownmail-blue?logo=docker&logoColor=white)](https://github.com/danielgtmn/ownmail/pkgs/container/ownmail)
 
-![The administration's start page: what needs attention, domains, mailboxes, backups and the mail traffic of the last 24 hours](docs/images/overview.png)
+![A domain's DNS records, each with its check result and copy buttons, and buttons to copy all of them as a zone file or for an AI assistant](docs/images/dns.png)
 
 OwnMail receives, filters, stores and sends mail for your own domains, and
 syncs calendars and contacts, on one server you run yourself. It is one
@@ -99,8 +99,8 @@ All flags and paths: [docs/Reference.md](docs/Reference.md).
 
 | | |
 |---|---|
-| ![A domain's DNS records, each with its check result and copy buttons, and buttons to copy all of them as a zone file or for an AI assistant](docs/images/dns.png) | ![A mailbox in the administration: storage, sending limits, devices and app passwords](docs/images/mailbox.png) |
-| **DNS records** of a domain, checked live | **A mailbox** in the administration |
+| ![The administration's start page: what needs attention, domains, mailboxes, backups and the mail traffic of the last 24 hours](docs/images/overview.png) | ![A mailbox in the administration: storage, sending limits, devices and app passwords](docs/images/mailbox.png) |
+| **The start page:** what needs attention and the mail traffic | **A mailbox** in the administration |
 | ![The mailbox owner's own page: settings for mail programs, calendars and contacts](docs/images/account.png) | ![The administration's start page in the dark theme](docs/images/overview-dark.png) |
 | **The mailbox owner's own page** | **Dark theme** |
 
