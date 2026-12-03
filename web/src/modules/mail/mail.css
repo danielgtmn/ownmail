@@ -47,6 +47,23 @@
   margin: 0;
 }
 
+.mail-records-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mail-records-copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mail-records-copy p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
 .mail-record-list {
   display: flex;
   flex-direction: column;

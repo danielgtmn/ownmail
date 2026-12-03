@@ -222,6 +222,9 @@ type mailRecordsOutput struct {
 	Records  []mailRecordInfo `json:"records" jsonschema:"the records to enter at the domain's DNS provider, checked now"`
 	PTR      healthCheckInfo  `json:"ptr" jsonschema:"whether each server address has the mail server's name as reverse name (only the hosting provider can set it)"`
 	Note     string           `json:"note" jsonschema:"what to do with the records"`
+	ZoneFile string           `json:"zone_file" jsonschema:"the records that are missing or different as a zone file (RFC 1035 master file) for DNS providers that import one; empty when nothing needs to be entered. Some providers replace the whole zone on import"`
+	// AgentInstructions is the same text the web interface copies.
+	AgentInstructions string `json:"agent_instructions" jsonschema:"step-by-step instructions to enter the records that are missing or different (never deleting other records, changing an existing SPF record instead of adding one, splitting long TXT values, checking with dig); empty when nothing needs to be entered"`
 }
 
 type mailStatusOutput struct {
@@ -320,14 +323,16 @@ func addMailTools(s *sdk.Server, svc *control.Service) {
 			"optional ones that let mail, calendar and contacts programs set themselves up (SRV records, autoconfig, " +
 			"autodiscover), and check each live against what the domain's " +
 			"nameservers answer now. OwnMail never changes DNS: tell the user exactly what to enter at their DNS provider " +
-			"(type, name, value), then call it again to check.",
+			"(type, name, value), then call it again to check. zone_file and agent_instructions hold only the records that " +
+			"need a change, ready to import or to follow.",
 		Annotations: annotations("Show the DNS records of a mail domain", true, false, true),
 	}, func(ctx context.Context, c call, in mailDomainInput) (mailRecordsOutput, error) {
 		r, err := svc.MailRecords(ctx, c.actor, in.Domain)
 		if err != nil {
 			return mailRecordsOutput{}, err
 		}
-		out := mailRecordsOutput{Domain: r.Domain, MailHost: r.MailHost, Records: []mailRecordInfo{}, PTR: healthCheckOf(r.PTR), Note: r.ApplyNote}
+		out := mailRecordsOutput{Domain: r.Domain, MailHost: r.MailHost, Records: []mailRecordInfo{}, PTR: healthCheckOf(r.PTR), Note: r.ApplyNote,
+			ZoneFile: r.ZoneFile, AgentInstructions: r.AgentInstructions}
 		for _, x := range r.Records {
 			out.Records = append(out.Records, mailRecordInfo{Kind: x.Kind, Type: x.Type, Name: x.Name, FQDN: x.FQDN, Want: x.Want, TTL: x.TTL,
 				Found: nonNil(x.Found), Status: x.Status, Note: x.Note, Optional: x.Optional})
