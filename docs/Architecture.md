@@ -114,6 +114,7 @@ controls the mail service. Endpoints:
 |---|---|
 | `POST /load` | Replace the configuration. Refused if invalid, or if a `storage_id` is already bound to another address. |
 | `GET /status` | Configuration hash, listeners, certificate expiry, queue size, per-mailbox usage and block state, the mailbox kinds it knows. |
+| `GET /traffic` | Hourly mail counts of the last 8 days (received, junk, turned away, greylisted, sent, bounced, submitted), kept in `mail.db` as numbers only. |
 | `GET /events?after=<id>` | Events since a cursor: mailbox blocked, sign-in failures from many addresses, delivery problems, changes a mailbox made itself, imports. |
 | `POST /mailboxes/{storage_id}/unblock` | Lift a sending block. |
 | `DELETE /mailboxes/{storage_id}` | Delete a mailbox's data. |
@@ -192,9 +193,10 @@ The certificate (`-tls`):
   only). The reverse proxy in front must pass port 80's challenges for
   `mail_host` on to OwnMail. Both an ECDSA and an RSA certificate are
   obtained (old servers without ECDSA); the service presents them whatever
-  the SNI. autocert tries the TLS-ALPN challenge first, which cannot
-  succeed behind a reverse proxy, so a first issuance costs one failed
-  validation; failures back off, well inside the CA's limits.
+  the SNI. Only the HTTP-01 challenge is used: port 443 belongs to the
+  reverse proxy, so the TLS-ALPN challenge could never succeed and would
+  only cost a failed validation at the CA. Failures back off, well inside
+  the CA's limits.
 - `internal`: a self-signed certificate (tests, private setups).
 - `files`: `-tls-cert` and `-tls-key`, read again when they change (for a
   certificate the reverse proxy already has, as on Coolify).

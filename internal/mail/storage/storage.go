@@ -79,6 +79,9 @@ type Store struct {
 	// (SetSchedJobHook).
 	jobHook atomic.Pointer[func()]
 
+	// traffic holds the traffic counts not written yet (traffic.go).
+	traffic trafficCounts
+
 	watchMu  sync.Mutex
 	watchers map[string]map[int]func(Change)
 	watchSeq int

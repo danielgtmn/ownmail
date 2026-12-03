@@ -55,6 +55,7 @@ func (q *Queue) Bounce(ctx context.Context, sender, storageID string, originalHe
 	if q.opts.Event != nil {
 		q.opts.Event(config.Event{Kind: config.EventBounced, StorageID: storageID, Address: sender, Detail: detail})
 	}
+	q.opts.Store.CountTraffic(storage.TrafficBounced, len(failed))
 	q.log.Info("mail queue: bounced", "recipients", len(failed), "status", failed[0].Status)
 	if sender == "" {
 		return // no bounce for bounces

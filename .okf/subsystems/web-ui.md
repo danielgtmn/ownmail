@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/danielgtmn/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T15:30:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
@@ -70,7 +70,10 @@ mailboxes and its forwarding. ownpanel's grouping of subdomains under their
 registrable domain, site icons and its separate family page are left out: a
 mail domain stands on its own and its page already is its overview.[^sidebar] [^web-agents]
 The start page at `#/` (`src/app/start/`) shows what needs attention, the
-server at a glance and, while the server is new, the first steps.
+server at a glance, the mail traffic of the last 24 hours or 7 days
+(totals and one chart of received and sent mail, drawn as inline SVG: the
+web interface has no chart library) and, while the server is new, the
+first steps.
 
 # Dialogs and pages
 

@@ -892,6 +892,12 @@ func TestMailCertificates(t *testing.T) {
 	if !reflect.ValueOf(svc.certs.manager()).Elem().FieldByName("tryHTTP01").Bool() {
 		t.Fatal("the certificate manager does not offer the HTTP-01 challenge")
 	}
+	// ...and TLS-ALPN-01 is never tried.
+	if cl := svc.certs.manager().Client; cl == nil || cl.HTTPClient == nil {
+		t.Fatal("the certificate manager has no ACME client of its own")
+	} else if _, ok := cl.HTTPClient.Transport.(http01Only); !ok {
+		t.Fatal("the ACME client does not drop the TLS-ALPN-01 challenge")
+	}
 	svc.refreshMailCerts(ctx, true)
 	if res.count() != 1 {
 		t.Fatal("looked up again before the retry time")

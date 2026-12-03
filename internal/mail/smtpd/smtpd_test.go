@@ -545,3 +545,26 @@ func TestServeAfterShutdown(t *testing.T) {
 		t.Fatal("Serve kept accepting after Shutdown")
 	}
 }
+
+func TestTrafficCounts(t *testing.T) {
+	e := start(t, testConfig(t))
+	c := dial(t, e.addr, false)
+	if err := c.Mail("x@sender.test", nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := code(c.Rcpt("nobody@example.org", nil)); got != 550 {
+		t.Fatalf("unknown recipient: %d", got)
+	}
+	c.Reset()
+	// Two mailboxes: one message.
+	if err := send(c, "x@sender.test", []string{"alice@example.org", "bob@example.org"}, body); err != nil {
+		t.Fatal(err)
+	}
+	got, err := e.store.Traffic(context.Background(), time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].Received != 1 || got[0].Rejected != 1 || got[0].Junk != 0 {
+		t.Fatalf("traffic = %+v", got)
+	}
+}
