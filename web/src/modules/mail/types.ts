@@ -30,8 +30,12 @@ export type MailDomainOrganisation = {
 export type MailOrganisation = {
   id: string
   name: string
+  // The domains this person may see (for an administrator of some domains, only theirs).
   domains: string[]
   created_at: string
+  // This person may rename or delete it and put domains into it: false when it also has domains they don't
+  // manage. Older servers don't send it (true).
+  own?: boolean
 }
 
 export type MailboxUsage = {

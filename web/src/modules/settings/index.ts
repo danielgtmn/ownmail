@@ -9,5 +9,6 @@ export const settingsModule: PanelModule = {
   basePath: '/settings',
   icon: SettingsIcon,
   group: 'server',
+  wholeServer: true,
   page: () => import('./SettingsPage.tsx').then((page) => page.SettingsPage),
 }

@@ -30,6 +30,7 @@ func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/mail/mailboxes/{id}/password", s.setMailboxPassword)
 	mux.HandleFunc("POST /api/mail/mailboxes/{id}/unblock", s.unblockMailbox)
 	mux.HandleFunc("GET /api/mail/mailboxes/{id}/apple-profile", s.appleMailProfile)
+	mux.HandleFunc("GET "+ProxyCertificatePath, s.proxyCertificate)
 	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/kind", s.setMailboxKind)
 	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/keep-sent-copy", s.setMailboxKeepSentCopy)
 	mux.HandleFunc("PUT /api/mail/mailboxes/{id}/booking", s.setMailboxBooking)

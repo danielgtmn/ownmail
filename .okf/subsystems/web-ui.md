@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/danielgtmn/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T15:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
@@ -74,6 +74,17 @@ server at a glance, the mail traffic of the last 24 hours or 7 days
 (totals and one chart of received and sent mail, drawn as inline SVG: the
 web interface has no chart library) and, while the server is new, the
 first steps.
+
+An admin of some domains (`admin.all_domains` false in the session) gets
+no area marked `wholeServer` (status, activity, settings, backups, admins),
+neither as a tile nor by address (`modulesFor`, `routeFor`; only a module's
+`ownPages`, such as their own `#/admins/two-factor`, stay open), no "Add domain", no update
+notice or recovery key check, and a start page with only their domains,
+mailboxes, forwarding and storage. Buttons the server refuses them (delete
+domain, receive mail now, allow sending, restore, raising limits) are not
+shown. Admins choose what someone manages when adding them and with
+**Change domains** (`modules/admins/AccessChoice.tsx`). See
+[Admins of some domains](/decisions/domain-admins.md).
 
 # Dialogs and pages
 

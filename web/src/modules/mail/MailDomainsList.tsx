@@ -6,6 +6,7 @@ import { ADD, AREA } from '../../shared/areas/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery } from '../../shared/query/index.ts'
 import { clearQuery, hrefFor, navigate, prefilledDomain, useSearchParams } from '../../shared/routing/index.ts'
+import { useSession } from '../../shared/session/index.ts'
 import { EmptyState, ErrorState, LoadingState, PageHeader, StatusBadge } from '../../shared/ui/index.ts'
 import { AddDomainDialog } from './AddDomainDialog.tsx'
 import { enableMailDomain, listMailDomains } from './api.ts'
@@ -21,6 +22,8 @@ export function MailDomainsList() {
   const query = useSearchParams()
   const wantsNew = query.has('new')
   const prefilled = wantsNew ? prefilledDomain(query) : undefined
+  // Domains are added by administrators of the whole server; the others manage the domains they were given.
+  const addsDomains = useSession().admin.all_domains
   usePageTitle(AREA.domains)
 
   async function add(domain: string) {
@@ -47,19 +50,26 @@ export function MailDomainsList() {
     <>
       <PageHeader
         title={AREA.domains}
-        description="The domains this server receives and sends mail for."
-        actions={list.length > 0 ? addButton : null}
+        description={addsDomains ? 'The domains this server receives and sends mail for.' : 'The domains you manage on this server.'}
+        actions={list.length > 0 && addsDomains ? addButton : null}
       />
       {domains.status === 'pending' ? <LoadingState label="Loading domains…" /> : null}
       {domains.status === 'error' ? (
         <ErrorState title="Couldn't load the domains" message={errorMessage(domains.error)} onRetry={() => domains.refetch()} />
       ) : null}
       {domains.status === 'success' && list.length === 0 ? (
-        <EmptyState
-          title="No domains yet"
-          description="Add a domain of yours to create mailboxes like info@ or you@ on it."
-          action={addButton}
-        />
+        addsDomains ? (
+          <EmptyState
+            title="No domains yet"
+            description="Add a domain of yours to create mailboxes like info@ or you@ on it."
+            action={addButton}
+          />
+        ) : (
+          <EmptyState
+            title="No domains yet"
+            description="An administrator of the whole server chooses the domains you manage. Ask them to give you one."
+          />
+        )
       ) : null}
       {list.length > 0 ? (
         <ul className="record-list" aria-label={AREA.domains}>
@@ -84,7 +94,7 @@ export function MailDomainsList() {
         </ul>
       ) : null}
       <AddDomainDialog
-        open={open || wantsNew}
+        open={addsDomains && (open || wantsNew)}
         onOpenChange={(next) => {
           setOpen(next)
           if (!next) clearQuery()

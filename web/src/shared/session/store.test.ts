@@ -14,7 +14,7 @@ import {
 import type { Admin } from './types.ts'
 import { request } from '../api/index.ts'
 
-const anna: Admin = { id: '1', email: 'anna@example.com', created_at: '2026-01-01T00:00:00Z', two_factor: false }
+const anna: Admin = { id: '1', email: 'anna@example.com', created_at: '2026-01-01T00:00:00Z', all_domains: true, domains: [], two_factor: false }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })

@@ -1,5 +1,12 @@
 package control
 
+import (
+	"context"
+	"slices"
+
+	"github.com/danielgtmn/ownmail/internal/store"
+)
+
 // How an actor authenticated.
 const (
 	ViaSession = "session"
@@ -8,16 +15,20 @@ const (
 )
 
 // Actor is who performs an operation. Front doors get one from
-// SessionActor or TokenActor; the zero Actor may do nothing. There is one
-// role: admins manage everything, narrowed only by an access token that
-// can only read. Mailbox owners never act here; they sign in to their own
-// mailbox through the mail service's self-service (/account/...).
+// SessionActor or TokenActor; the zero Actor may do nothing. There are two
+// roles: admins who manage everything (Admin) and admins who manage only
+// some domains (Admin false, the domains in domains), like ownpanel's
+// owners of domains. An access token acts as its admin, narrowed to
+// reading with access "read". Mailbox owners never act here; they sign in
+// to their own mailbox through the mail service's self-service
+// (/account/...).
 type Actor struct {
 	// UserID is the admin's id; Name their e-mail address.
 	UserID string
 	Name   string
-	// Admin is true for every authenticated actor (kept so the checks read
-	// like ownpanel's, where the operations come from).
+	// Admin: the actor manages everything. False for an admin who manages
+	// only some domains: they see and change those domains with their
+	// mailboxes and aliases and nothing of the server itself.
 	Admin bool
 	// ReadOnly: an access token with access "read"; it may look but not
 	// change anything.
@@ -26,6 +37,28 @@ type Actor struct {
 
 	sessionID string // hash of the session, to keep it on password change
 	tokenName string // for the activity log
+	// domains are the mail domains an actor without Admin manages.
+	domains []string
+}
+
+// seesDomain: the actor may see and manage the mail domain d with its
+// mailboxes and aliases. Everything else answers "not found".
+func (a Actor) seesDomain(d string) bool {
+	return a.authenticated() && (a.Admin || slices.Contains(a.domains, d))
+}
+
+// adminActor is the actor of admin ad signed in through via; an admin
+// limited to some domains gets them loaded.
+func (s *Service) adminActor(ctx context.Context, ad store.Admin, via string) (Actor, error) {
+	a := Actor{UserID: ad.ID, Name: ad.Email, Admin: !ad.DomainsOnly, Via: via}
+	if ad.DomainsOnly {
+		m, err := s.store.AdminDomains(ctx, ad.ID)
+		if err != nil {
+			return Actor{}, storeError(err)
+		}
+		a.domains = m[ad.ID]
+	}
+	return a, nil
 }
 
 // System is OwnMail itself, e.g. the background loop.
@@ -68,24 +101,26 @@ func needAdmin(a Actor) error {
 		return errReadOnly
 	}
 	if !a.administers() {
-		return errorf(Forbidden, "only admins can do this")
+		return errWholeServer
 	}
 	return nil
 }
 
 var errReadOnly = errorf(Forbidden, "this access token can only read; use one with write access to change anything")
 
-// needAdminRead: reading what only admins see, also with a read-only
-// access token.
+// needAdminRead: reading what only admins who manage everything see,
+// also with a read-only access token.
 func needAdminRead(a Actor) error {
 	if err := needAuth(a); err != nil {
 		return err
 	}
 	if !a.Admin {
-		return errorf(Forbidden, "only admins can do this")
+		return errWholeServer
 	}
 	return nil
 }
+
+var errWholeServer = errorf(Forbidden, "only administrators who manage the whole server can do this")
 
 // needPerson: what an access token may never do, whatever its access:
 // anything that sets or reveals a password or app password, or reads or

@@ -17,7 +17,10 @@ server.
 
 ## Access tokens
 
-An access token acts as the administrator who made it. Make one in the
+An access token acts as the administrator who made it: one who manages
+only some domains makes tokens that reach only those domains, and the
+tools about the server itself (settings, backups, health, activity) answer
+that only administrators of the whole server can use them. Make one in the
 administration under **Access tokens** → **Add access token**:
 
 - **Name:** which program uses it. It shows in the activity log, e.g.

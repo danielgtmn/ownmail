@@ -24,6 +24,7 @@ func (s *Server) sessionRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/session/two-factor/backup-codes", s.newBackupCodes)
 	mux.HandleFunc("GET /api/admins", s.listAdmins)
 	mux.HandleFunc("POST /api/admins", s.createAdmin)
+	mux.HandleFunc("PUT /api/admins/{id}/access", s.setAdminAccess)
 	mux.HandleFunc("DELETE /api/admins/{id}", s.deleteAdmin)
 	mux.HandleFunc("GET /api/activity", s.activity)
 }
@@ -225,16 +226,42 @@ func (s *Server) listAdmins(w http.ResponseWriter, r *http.Request) {
 	answer(w, http.StatusOK, v, err)
 }
 
+// adminAccess is what an admin manages: the whole server (all_domains,
+// the default when neither is given) or only the domains.
+type adminAccess struct {
+	AllDomains *bool    `json:"all_domains"`
+	Domains    []string `json:"domains"`
+}
+
+func (b adminAccess) access() control.AdminAccess {
+	all := b.Domains == nil
+	if b.AllDomains != nil {
+		all = *b.AllDomains
+	}
+	return control.AdminAccess{AllDomains: all, Domains: b.Domains}
+}
+
 func (s *Server) createAdmin(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
+		adminAccess
 	}
-	if !decodeJSON(w, r, &body, `{"email": "…", "password": "…"}`) {
+	if !decodeJSON(w, r, &body, `{"email": "…", "password": "…", "all_domains": true, "domains": ["…"]}`) {
 		return
 	}
-	v, err := s.Control.CreateAdmin(r.Context(), actorOf(r), body.Email, body.Password)
+	v, err := s.Control.CreateAdmin(r.Context(), actorOf(r), body.Email, body.Password, body.access())
 	answer(w, http.StatusCreated, v, err)
+}
+
+// setAdminAccess changes what another admin manages.
+func (s *Server) setAdminAccess(w http.ResponseWriter, r *http.Request) {
+	var body adminAccess
+	if !decodeJSON(w, r, &body, `{"all_domains": false, "domains": ["…"]}`) {
+		return
+	}
+	v, err := s.Control.SetAdminAccess(r.Context(), actorOf(r), r.PathValue("id"), body.access())
+	answer(w, http.StatusOK, v, err)
 }
 
 func (s *Server) deleteAdmin(w http.ResponseWriter, r *http.Request) {

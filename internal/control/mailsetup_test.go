@@ -53,6 +53,32 @@ func TestMailSetupFor(t *testing.T) {
 	}
 }
 
+func TestProxyCertificateAllowed(t *testing.T) {
+	w := newMailWorld(t)
+	ctx := context.Background()
+	if _, err := w.svc.EnableMailDomain(ctx, bob, "bobzone.org"); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{
+		"autoconfig.bobsite.example.com":    true,
+		"AutoDiscover.BobSite.Example.com.": true,
+		"autoconfig.bobzone.org":            false, // not active
+		"autoconfig.unknown.example":        false,
+		"bobsite.example.com":               false,
+		"mail.bobsite.example.com":          false,
+		"autoconfig." + testMailHost:        false,
+		testMailHost:                        false,
+		"autoconfig.":                       false,
+		"":                                  false,
+		"x.autoconfig.bobsite.example.com":  false,
+	} {
+		got, err := w.svc.ProxyCertificateAllowed(ctx, name)
+		if err != nil || got != want {
+			t.Errorf("%q: %v %v, want %v", name, got, err, want)
+		}
+	}
+}
+
 func TestMailboxSetupOf(t *testing.T) {
 	w := newMailWorld(t)
 	ctx := context.Background()

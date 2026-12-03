@@ -4,7 +4,7 @@ title: Packaging and deployment
 description: One image and one binary; the generic Docker Compose setup with Caddy in front, systemd, and Coolify as one option.
 resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
 tags: [packaging, docker, systemd, coolify, deployment]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: dockerfile
     resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
@@ -81,6 +81,25 @@ A Coolify server's proxy is Traefik or Caddy (Coolify supports both):
   get its own certificate through the proxy (`-tls acme`); the Traefik
   helper is not used. The Caddy variant of the compose file
   (`deploy/coolify/docker-compose.caddy.yml`) is for that setup.[^coolify-proxies] [^coolify-dir]
+
+# Certificates for the names mail programs ask
+
+Thunderbird and Outlook fetch their settings over HTTPS from
+`autoconfig.<domain>` and `autodiscover.<domain>`, which point at the mail
+host by CNAME. The proxy needs a certificate for each. Until #29 none of the
+setups had one: the generic Caddy had sites only for the mail host (the TLS
+handshake for other names failed, port 80 redirected into that failure), and
+Coolify routes only the service's domains. Now:
+
+* **Generic Caddy** (root compose file, the systemd example) gets them on
+  demand (`on_demand_tls`), and only after asking OwnMail
+  (`GET /api/mail/proxy-certificate?domain=`, `Service.ProxyCertificateAllowed`:
+  only those two names of active domains), so names pointed at the server by
+  others cannot make it request certificates. Those names pass on only the
+  three setup paths; the rest is 404.[^compose] [^docs-docker]
+* **Coolify** (Traefik or Caddy): the two names of each domain are added to
+  the service's domains by hand; Coolify's proxies have no on-demand
+  certificates through Coolify's settings.[^docs-coolify]
 
 [^image-yml]: .github/workflows/image.yml
 [^dockerfile]: Dockerfile

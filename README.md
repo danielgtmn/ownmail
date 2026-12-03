@@ -56,7 +56,7 @@ that terminates HTTPS for the mail server's name):
 | `/account/api/`, `/dav/`, `/.well-known/caldav`, `/.well-known/carddav` | the mailbox's own account, calendars and contacts |
 | `/mcp`, `/oauth/...`, `/.well-known/oauth-...` | access for AI programs per mailbox |
 | `/.well-known/acme-challenge/...` | the mail server's certificate (`-tls acme`; the reverse proxy must pass port 80's challenges for the mail server's name on, as Caddy does and Traefik does not, see [docs/Docker.md](docs/Docker.md#certificates)) |
-| `/mail/config-v1.1.xml`, `/autodiscover/autodiscover.xml` | settings for mail programs |
+| `/mail/config-v1.1.xml`, `/autodiscover/autodiscover.xml` | settings for mail programs (under `autoconfig.<domain>` and `autodiscover.<domain>`; the reverse proxy needs certificates for those names, see [docs/Docker.md](docs/Docker.md#settings-for-mail-programs)) |
 | `/admin`, `/admin/...` | the administration in the browser (with the `webui` build tag) |
 | `/`, everything else | mailbox users sign in with their address and password and manage their own mailbox (with the `webui` build tag; a short note otherwise) |
 
@@ -182,7 +182,8 @@ access for AI programs, import and download), forwarding addresses,
 organisations, server status, activity, settings, backups (encrypted, on a
 schedule, to a Storage Box, SFTP, S3-compatible storage or a folder, with
 restoring single mailboxes; [docs/Backups.md](docs/Backups.md)),
-administrators, access tokens for AI programs and scripts
+administrators (of the whole server, or of some domains only; see
+[docs/Usage.md](docs/Usage.md#administrators)), access tokens for AI programs and scripts
 ([docs/MCP.md](docs/MCP.md)) and the own password.
 
 **`https://<mail host>/`** is for the people with a mailbox: they sign in

@@ -12,11 +12,12 @@ import { modules } from '../modules/registry.ts'
 import { checkRecoveryKeyOnce, resetRecoveryKeyCheck } from '../shared/backups/index.ts'
 import { useCurrentPageTitle, useMediaQuery, usePageTitle } from '../shared/hooks/index.ts'
 import { hrefFor, useRoute } from '../shared/routing/index.ts'
+import { useSession } from '../shared/session/index.ts'
 import { EmptyState, MenuIcon } from '../shared/ui/index.ts'
 import { Brand } from './Brand.tsx'
 import { ChangePasswordDialog } from './ChangePasswordDialog.tsx'
 import { lazyPage } from './lazyPage.ts'
-import { moduleFor } from './modules.ts'
+import { modulesFor, routeFor } from './modules.ts'
 import { ModulePage, PageFrame } from './ModulePage.tsx'
 import { ALL, currentRow, overviewRows, railEntries, selectTile } from './sidebar/selection.ts'
 import { Sidebar, type ColumnRow, type SidebarProps } from './sidebar/Sidebar.tsx'
@@ -57,12 +58,19 @@ function NotFound() {
   )
 }
 
-const overview: ColumnRow[] = overviewRows(modules).map((row) => ({
-  ...row,
-  useCount: modules.find((module) => `overview:${module.id}` === row.key)?.useCount,
-}))
+function overviewOf(shown: typeof modules): ColumnRow[] {
+  return overviewRows(shown).map((row) => ({
+    ...row,
+    useCount: shown.find((module) => `overview:${module.id}` === row.key)?.useCount,
+  }))
+}
 
 export function Shell() {
+  const { admin } = useSession()
+  // An administrator of some domains gets no pages about the server itself, neither in the sidebar nor by address.
+  const wholeServer = admin.all_domains
+  const shown = useMemo(() => modulesFor(modules, { all_domains: wholeServer }), [wholeServer])
+  const overview = useMemo(() => overviewOf(shown), [shown])
   const route = useRoute()
   const { segments } = route
   const phone = useMediaQuery('(max-width: 760px)')
@@ -72,7 +80,7 @@ export function Shell() {
   const [lastTile, setLastTile] = useState(ALL)
   const mainRef = useRef<HTMLElement>(null)
   const firstRender = useRef(true)
-  const match = moduleFor(modules, segments)
+  const match = routeFor(modules, segments, { all_domains: wholeServer })
   const routeKey = segments.join('/') + '?' + route.query.toString()
   const allHref = hrefFor()
   const pageTitle = published && published.area === (segments[0] ?? '') ? published.title : null
@@ -101,9 +109,10 @@ export function Shell() {
   // The shell lives as long as a sign-in: once in it, an admin is shown a
   // recovery key nobody confirmed yet as kept safe, on whatever page.
   useEffect(() => {
+    if (!wholeServer) return
     void checkRecoveryKeyOnce()
     return resetRecoveryKeyCheck
-  }, [])
+  }, [wholeServer])
 
   useEffect(() => {
     if (firstRender.current) {
@@ -127,7 +136,7 @@ export function Shell() {
     allHref,
     families: families.map((family) => ({ family, status: familyStatus(family) })),
     // A domain's tile is not a server page: only the open area's tile is current.
-    railEntries: railEntries(modules, match?.module.id ?? null),
+    railEntries: railEntries(shown, match?.module.id ?? null),
     column: {
       title: tile === ALL ? 'All domains' : tile,
       summary:
@@ -184,7 +193,7 @@ export function Shell() {
       )}
       <main className="shell-main" ref={mainRef} tabIndex={-1} aria-label={pageTitle ?? undefined}>
         <div className="shell-content">
-          <UpdateNotice onUpdatesPage={segments[0] === 'settings' && segments[1] === 'updates'} />
+          {wholeServer ? <UpdateNotice onUpdatesPage={segments[0] === 'settings' && segments[1] === 'updates'} /> : null}
           {content}
         </div>
       </main>

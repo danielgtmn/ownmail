@@ -62,7 +62,7 @@ describe('a new recovery key', () => {
   })
 
   it('stays on screen when the person is signed out meanwhile', async () => {
-    const admin = { id: '1', email: 'admin@example.com', created_at: '2026-01-01T00:00:00Z' }
+    const admin = { id: '1', email: 'admin@example.com', created_at: '2026-01-01T00:00:00Z', all_domains: true, domains: [] }
     answer(json({ setup_required: false, admin }))
     await loadSession()
     expect(getSessionState().status).toBe('signedIn')

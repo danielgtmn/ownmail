@@ -9,5 +9,6 @@ export const backupsModule: PanelModule = {
   basePath: '/backups',
   icon: BackupIcon,
   group: 'server',
+  wholeServer: true,
   page: () => import('./BackupsPage.tsx').then((page) => page.BackupsPage),
 }

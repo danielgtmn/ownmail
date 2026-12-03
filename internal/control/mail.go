@@ -20,9 +20,11 @@ import (
 )
 
 // E-mail: mail domains with their mailboxes and aliases. The mail service
-// gets the whole configuration pushed over its admin socket. Every signed-in
-// admin manages everything; mailbox owners use the mail service's own
-// self-service (/account/...) to change their password and app passwords.
+// gets the whole configuration pushed over its admin socket. An admin of the
+// whole server manages every domain; an admin of some domains only those
+// (visibleMailDomain, visibleMailbox, visibleAlias), and the others answer
+// "not found". Mailbox owners use the mail service's own self-service
+// (/account/...) to change their password and app passwords.
 //
 // The MCP endpoint of a mailbox lives in the mail service and authenticates
 // the mailbox itself; no operation here takes a mailbox password from an
@@ -91,9 +93,14 @@ func (s *Service) visibleMailDomain(ctx context.Context, a Actor, domain string)
 		return store.MailDomain{}, err
 	}
 	d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domain), "."))
+	notFound := errorf(NotFound, "e-mail is not enabled for %q", d)
+	if !a.seesDomain(d) {
+		// Answered before the lookup, so nothing tells whether it exists.
+		return store.MailDomain{}, notFound
+	}
 	md, err := s.store.MailDomain(ctx, d)
 	if errors.Is(err, store.ErrNotFound) {
-		return store.MailDomain{}, errorf(NotFound, "e-mail is not enabled for %q", d)
+		return store.MailDomain{}, notFound
 	}
 	if err != nil {
 		return store.MailDomain{}, storeError(err)
@@ -162,6 +169,9 @@ func (s *Service) MailDomains(ctx context.Context, a Actor) ([]MailDomain, error
 	}
 	out := []MailDomain{}
 	for _, d := range all {
+		if !a.seesDomain(d.Domain) {
+			continue
+		}
 		v, err := s.mailDomainViewFor(ctx, a, d)
 		if err != nil {
 			return nil, err
@@ -232,6 +242,11 @@ func (s *Service) EnableMailDomain(ctx context.Context, a Actor, domain string) 
 	if err := needMailWrite(a); err != nil {
 		return MailDomain{}, err
 	}
+	// Which domains an admin of some domains manages is decided by an
+	// admin of the whole server, so they neither add nor delete domains.
+	if !a.Admin {
+		return MailDomain{}, errorf(Forbidden, "only administrators who manage the whole server can add domains")
+	}
 	d, err := s.mailDomainName(domain)
 	if err != nil {
 		return MailDomain{}, err
@@ -296,7 +311,7 @@ func (s *Service) ActivateMailDomain(ctx context.Context, a Actor, domain string
 		return MailDomain{}, err
 	}
 	if !a.administers() {
-		return MailDomain{}, errorf(Forbidden, "only administrators can turn on receiving before the domain's mail points here")
+		return MailDomain{}, errorf(Forbidden, "only administrators who manage the whole server can turn on receiving before the domain's mail points here")
 	}
 	if !md.Active {
 		now := s.now()
@@ -323,6 +338,9 @@ func (s *Service) DeleteMailDomain(ctx context.Context, a Actor, domain, confirm
 	}
 	if err := needMailWrite(a); err != nil {
 		return err
+	}
+	if !a.Admin {
+		return errorf(Forbidden, "only administrators who manage the whole server can delete domains")
 	}
 	if strings.ToLower(strings.TrimSpace(confirm)) != md.Domain {
 		return errorf(Invalid, "to delete e-mail for %s with all its mailboxes and stored mail, repeat the domain name exactly", md.Domain)

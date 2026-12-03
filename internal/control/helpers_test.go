@@ -17,6 +17,8 @@ var (
 	admin  = Actor{UserID: "1", Name: "root@example.org", Admin: true, Via: ViaSession}
 	bob    = Actor{UserID: "2", Name: "bob@example.org", Admin: true, Via: ViaSession}
 	nobody = Actor{}
+	// all: an admin who manages the whole server.
+	all = AdminAccess{AllDomains: true}
 )
 
 // ok is the expected kind of an operation that succeeds.

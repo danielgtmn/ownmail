@@ -294,7 +294,7 @@ func (s *Service) SetMailboxGrant(ctx context.Context, a Actor, id string, grant
 	if err != nil {
 		return Mailbox{}, err
 	}
-	g, err := s.granteeFor(ctx, m, grantee)
+	g, err := s.granteeFor(ctx, a, m, grantee)
 	if err != nil {
 		return Mailbox{}, err
 	}
@@ -314,10 +314,10 @@ func (s *Service) SetMailboxGrant(ctx context.Context, a Actor, id string, grant
 	return v, s.mailChanged(ctx, m.Domain)
 }
 
-// granteeFor finds the personal mailbox address in the organisation of m.
-// Anything else answers the same, so nothing outside the organisation
-// shows.
-func (s *Service) granteeFor(ctx context.Context, m store.Mailbox, address string) (store.Mailbox, error) {
+// granteeFor finds the personal mailbox address in the organisation of m,
+// in a domain the actor manages. Anything else answers the same, so
+// nothing outside the organisation or the actor's domains shows.
+func (s *Service) granteeFor(ctx context.Context, a Actor, m store.Mailbox, address string) (store.Mailbox, error) {
 	addr := strings.ToLower(strings.TrimSpace(address))
 	notHere := errorf(Invalid, "there is no personal mailbox %s in this organisation", strings.TrimSpace(address))
 	local, domain, ok := config.SplitAddress(addr)
@@ -335,7 +335,7 @@ func (s *Service) granteeFor(ctx context.Context, m store.Mailbox, address strin
 	if err != nil {
 		return store.Mailbox{}, err
 	}
-	if orgs[g.Domain] == "" || orgs[g.Domain] != orgs[m.Domain] {
+	if orgs[g.Domain] == "" || orgs[g.Domain] != orgs[m.Domain] || !a.seesDomain(g.Domain) {
 		return store.Mailbox{}, notHere
 	}
 	if g.ID == m.ID {

@@ -145,8 +145,12 @@ func (s *Service) finishSignIn(ctx context.Context, authUserID, secret, detail s
 		return Admin{}, "", storeError(err)
 	}
 	s.record(ctx, Actor{Name: a.Email}, "session.create", a.Email, detail)
-	v, err := s.adminWithTwoFactor(ctx, a)
-	return v, secret, err
+	v, err := s.adminViews(ctx, a)
+	if err != nil {
+		s.endSession(ctx, secret)
+		return Admin{}, "", err
+	}
+	return v[0], secret, nil
 }
 
 // actorAuthUser returns the admin of a session actor and their sesam user

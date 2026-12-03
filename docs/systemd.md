@@ -49,9 +49,18 @@ The proxy serves HTTPS for the mail server's name and forwards everything
 to `127.0.0.1:8080`. On port 80 it passes `/.well-known/acme-challenge/`
 for the mail server's name on to OwnMail (except the challenges it solves
 itself), so OwnMail gets the certificate for the mail ports from Let's
-Encrypt (`-tls acme`, the default). With Caddy:
+Encrypt (`-tls acme`, the default). It also serves `autoconfig.<domain>`
+and `autodiscover.<domain>` of every domain with a certificate (Thunderbird
+and Outlook fetch their settings there over HTTPS); Caddy gets those when a
+mail program first asks, after OwnMail confirmed the name (see
+[Docker.md](Docker.md#settings-for-mail-programs)). With Caddy:
 
 ```
+{
+	on_demand_tls {
+		ask http://127.0.0.1:8080/api/mail/proxy-certificate
+	}
+}
 mail.example.com {
 	reverse_proxy 127.0.0.1:8080
 }
@@ -63,6 +72,18 @@ http://mail.example.com {
 	}
 	handle {
 		redir https://{host}{uri} 308
+	}
+}
+https:// {
+	tls {
+		on_demand
+	}
+	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml
+	handle @setup {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond 404
 	}
 }
 ```

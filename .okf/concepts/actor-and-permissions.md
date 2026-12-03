@@ -3,7 +3,7 @@ type: Core Concept
 title: Actor and permission checks
 description: Every operation takes the acting Actor, and permission checks exist only in internal/control; the API only translates.
 tags: [permissions, security, control]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T13:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
@@ -32,23 +32,32 @@ handler "already checked".[^agents] [^control-go]
 | Field | Meaning |
 |-------|---------|
 | `UserID`, `Name` | the admin's id and e-mail address |
-| `Admin` | true for every authenticated actor (one role) |
+| `Admin` | the admin manages the whole server; false for an admin of some domains, whose domains the actor carries (`seesDomain`) |
 | `ReadOnly` | an access token with access `read`: may look, not change |
 | `Via` | `session` (signed in with a password), `token` (an admin's access token) or `system` (OwnMail itself, e.g. the sync loop) |
 
-The zero `Actor` may do nothing. Helpers: `needAuth`, `needAdmin`,
-`needAdminRead` (also read-only tokens), `needMailWrite` (refuses read-only
-tokens), `needPerson` (refuses every token: passwords, app passwords, import
-and export) and `needSession` for what only a person signed in with a
-password may do (tokens, admins, the password).[^actor-go] Tokens are
+The zero `Actor` may do nothing. Helpers: `needAuth`, `needAdmin` and
+`needAdminRead` (admins of the whole server; the latter also read-only
+tokens), `needMailWrite` (refuses read-only tokens), `needPerson` (refuses
+every token: passwords, app passwords, import and export), `needSession` for
+what only a person signed in with a password may do (tokens, the password)
+and `needAdminsManager` (a session of an admin of the whole server: adding,
+changing and removing admins).[^actor-go]
+
+What an admin of some domains may not see answers `NotFound` with the words
+of something missing: `visibleMailDomain`, `visibleMailbox`,
+`visibleAlias` and `visibleOrganisation` check `seesDomain` before anything
+else, and lists leave the rest out. See
+[Admins of the whole server and admins of some domains](/decisions/domain-admins.md). Tokens are
 described in [Administration for AI programs](/subsystems/admin-mcp.md).[^tokens-go]
 
-# Why keep the checks with one role
+# Why the checks kept ownpanel's shape
 
-The checks cost little and keep the shape of ownpanel's code the operations
-came from; access tokens, the second way in, only needed the helpers
-changed, not every operation. See
-[One admin role](/decisions/one-admin-role.md).[^actor-go]
+While there was one role the checks cost little and kept the shape of
+ownpanel's code the operations came from; access tokens and then admins of
+some domains only needed the helpers and the `visible…` functions changed,
+not every operation ([One admin role](/decisions/one-admin-role.md), now
+deprecated).[^actor-go]
 
 [^agents]: AGENTS.md, "Rules that are easy to break"
 [^control-go]: internal/control/control.go

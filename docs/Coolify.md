@@ -220,6 +220,26 @@ remove that line; the service never uses the network.
 If Coolify's proxy keeps its data elsewhere, set `TRAEFIK_ACME_JSON` to
 the path of `acme.json` on the server.
 
+### Settings for mail programs
+
+Thunderbird and Outlook fetch their settings over HTTPS from
+`autoconfig.<domain>` and `autodiscover.<domain>` (the recommended CNAME
+records of each domain). Coolify's proxy serves and gets certificates only
+for the names set as the service's domains, so add those two names of each
+mail domain there, after the mail server's name, and redeploy:
+
+```
+https://mail.example.com,https://autoconfig.example.com,https://autodiscover.example.com
+```
+
+The proxy (Traefik or Caddy) then gets a certificate for each name once
+its CNAME points here, and passes them on to OwnMail, which answers only
+the settings for mail programs under them (the web interface still works
+under those names, but nobody needs it there). The `certs` service keeps
+taking the certificate whose main name is the mail server's name. Without
+these names Thunderbird and Outlook may not find the settings by
+themselves and ask for them; the settings in **Connect a device** always work.
+
 ### Other ways
 
 - **`OWNMAIL_TLS=acme`** with Traefik works only where port 80 of the

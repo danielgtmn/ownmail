@@ -17,6 +17,7 @@ import {
   twoFactorStatus,
   type TwoFactorSetup,
   type TwoFactorStatus,
+  useSession,
 } from '../../shared/session/index.ts'
 import { ArrowLeftIcon, copyText, ErrorState, LoadingState, PageHeader, Section } from '../../shared/ui/index.ts'
 import { ADMINS_HREF, backupCodesLeft, groupSecret, qrPath } from './twoFactor.ts'
@@ -28,6 +29,8 @@ const TITLE = 'Two-factor sign-in'
 
 // #/admins/two-factor: the signed-in admin turns two-factor sign-in on or off and makes new backup codes.
 export function TwoFactorPage() {
+  // An administrator of some domains has no list of administrators to go back to.
+  const { admin } = useSession()
   usePageTitle(TITLE)
   const status = useQuery({ queryKey: twoFactorKey, queryFn: twoFactorStatus })
   const [step, setStep] = useState<Step>({ kind: 'status' })
@@ -91,10 +94,12 @@ export function TwoFactorPage() {
     <>
       <PageHeader
         back={
-          <a className="inline-link" href={ADMINS_HREF}>
-            <ArrowLeftIcon />
-            {AREA.admins}
-          </a>
+          admin.all_domains ? (
+            <a className="inline-link" href={ADMINS_HREF}>
+              <ArrowLeftIcon />
+              {AREA.admins}
+            </a>
+          ) : undefined
         }
         title={TITLE}
         description="After your password, OwnMail also asks for a code from an app on your phone. Someone who learns your password still can't sign in."

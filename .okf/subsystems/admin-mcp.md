@@ -4,7 +4,7 @@ title: Administration for AI programs and access tokens
 description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change."
 resource: https://github.com/danielgtmn/ownmail/tree/main/internal/mcp
 tags: [mcp, tokens, api, permissions, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T15:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
 sources:
   - id: mcp-handler
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mcp/handler.go
@@ -44,7 +44,9 @@ server.[^mcp-handler] [^docs-mcp]
   once by `CreateToken`.[^store-tokens] [^control-tokens]
 * The prefix `oma_` tells them apart from app passwords (`op_…`).
 * `TokenActor` gives an `Actor` with `Via: token`, the admin's id and
-  `ReadOnly` for access `read`; a revoked, expired or orphaned token
+  `ReadOnly` for access `read`, and the admin's domains as they are now
+  for an admin of some domains (see
+  [Admins of some domains](/decisions/domain-admins.md)); a revoked, expired or orphaned token
   (admin removed: rows cascade) is `Unauthenticated` on the next
   request.[^control-tokens]
 * Tokens are managed only by an admin signed in with a password

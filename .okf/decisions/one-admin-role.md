@@ -1,9 +1,10 @@
 ---
 type: Decision
 title: One admin role
-description: Every signed-in admin manages everything; mailbox owners use the mail service's self-service instead of admin accounts.
+description: "Superseded: every signed-in admin managed everything; now an admin manages the whole server or only some domains."
+status: deprecated
 tags: [decision, auth, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: issue-1
     resource: https://github.com/danielgtmn/ownmail/issues/1
@@ -15,6 +16,13 @@ sources:
     resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
     title: docs/Usage.md, Administrators
 ---
+
+# Superseded
+
+Issue #15 added admins who manage only some domains; see
+[Admins of the whole server and admins of some domains](/decisions/domain-admins.md).
+Mailbox owners still use the self-service, and admins from before stay
+admins of the whole server. What follows is the decision as it was.
 
 # Decision
 

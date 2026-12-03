@@ -101,7 +101,7 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
       title="Overview"
       actions={
         <RowActions subject={mailbox.address} more={more}>
-          {blocked ? (
+          {blocked && actions.wholeServer ? (
             <Button pendingAnnouncement="Allowing" onClick={() => actions.unblock(mailbox)}>
               Allow sending
             </Button>
@@ -114,6 +114,7 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
         {blocked ? (
           <p className="notice mail-blocked">
             {mailbox.usage?.blocked_reason || 'The mail server stopped this mailbox from sending.'}
+            {actions.wholeServer ? null : ' An administrator of the whole server can let it send again.'}
           </p>
         ) : null}
         <div className="mail-usage">
@@ -234,14 +235,16 @@ function MailboxContent({ mail, mailbox, onSettled }: { mail: MailDomain; mailbo
         <MailboxAISwitch mailbox={mailbox} domainAllowed={mayUseAI(mail)} />
       </Section>
       <MovingSection mailbox={mailbox} actions={actions} onSettled={onSettled} />
-      <BackupsSection
-        mailbox={mailbox}
-        onRestore={() => setRestoreFor(mailbox)}
-        onSettled={() => {
-          actions.refreshImports(mailbox)
-          onSettled()
-        }}
-      />
+      {actions.wholeServer ? (
+        <BackupsSection
+          mailbox={mailbox}
+          onRestore={() => setRestoreFor(mailbox)}
+          onSettled={() => {
+            actions.refreshImports(mailbox)
+            onSettled()
+          }}
+        />
+      ) : null}
       {actions.dialogs}
       <RestoreDialog
         target={restoreFor}
