@@ -132,7 +132,7 @@ Notice and instructions only:
 
 ## API
 
-For signed-in administrators (see the README for the session header):
+For signed-in administrators (with a session, changing requests need the header `X-Ownmail-Request: 1`, see [Usage.md](Usage.md#administration-api)):
 
 | | |
 |---|---|

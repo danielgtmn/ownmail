@@ -46,8 +46,9 @@ internal/mailsetup/   how mail programs connect, Apple setup profile
 internal/passwd/      argon2id hashing
 deploy/               running OwnMail: systemd, Coolify (deploy/coolify/)
 docker-compose.yml    OwnMail with Caddy in front, for any Docker server
-docs/                 user documentation (usage, architecture, groupware, running it)
+docs/                 user documentation (usage, running it, reference of flags and paths, architecture, groupware); images/ has the screenshots
 .okf/                 project knowledge bundle (Open Knowledge Format), see below
+CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: reporting vulnerabilities
 .claude/skills/       agent skills for this repository (okf, okf-validate)
 ```
 
@@ -123,7 +124,7 @@ scripts/next-version.sh notes.md   # the next version and its notes (what a rele
 Node comes from nvm on the maintainer's machine: load it first
 (`export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"`). The web interface has
 its own rules in [`web/AGENTS.md`](web/AGENTS.md); read both when you touch
-`web/`. For UI changes, run `bin/ownmail serve` (see README, "Locally") and
+`web/`. For UI changes, run `bin/ownmail serve` (see [CONTRIBUTING.md](CONTRIBUTING.md#run-it-locally)) and
 click through the flow in a browser, light and dark, desktop and 375 px.
 
 ## Documentation
