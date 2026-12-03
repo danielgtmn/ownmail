@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-04
+* **Update**: dates and times follow the browser's locale everywhere, the traffic chart's times too (they were fixed to English 12-hour), through the helpers in `web/src/shared/format/`; links to guides go to `docs/` on GitHub (the wiki is empty); OwnMail's mark heads the desktop sidebar's rail — [Web UI](/subsystems/web-ui.md).
+
 ## 2026-12-03
 * **Update**: the libraries ablage, depot, panzerschrank and sesam moved to the `ownlabs-dev` organisation; OwnMail requires them from their new paths (ablage v0.5.0, depot v0.3.0, panzerschrank v0.2.0, sesam/v2 v2.5.0) and the links follow — [Sealed secrets](/concepts/secrets.md), [Store](/subsystems/store-ablage.md), [Backups](/subsystems/backups.md), [Sign-in with sesam](/decisions/sesam-sign-in.md).
 * **Update**: the new product mark (rounded square with two server slots) in the web interface, the favicon and the README; the wordmark in Manrope ExtraBold, served locally — [Web UI](/subsystems/web-ui.md).
