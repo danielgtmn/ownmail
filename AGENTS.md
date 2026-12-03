@@ -68,6 +68,8 @@ docs/                 user documentation (usage, architecture, groupware, runnin
   `"ownpanel mail app password key"`, `"ownpanel blocklist zone"`) are kept
   from ownpanel so its sealed values can be taken over. The deploy hook's
   token uses `"ownmail update hook token"`. Never change them.
+  Admins' authenticator app keys are sealed by sesam's `twofactor` plugin
+  under its own name (`twofactor:<sesam user id>`).
   The same holds for the backups' purposes (`"ownpanel/backup/target-credentials"`,
   `"ownpanel/backup/recovery-key"`, `"ownpanel/backup-target/recovery-key"`).
 - **The backup format is frozen.** `internal/backup/repo` is ownpanel's

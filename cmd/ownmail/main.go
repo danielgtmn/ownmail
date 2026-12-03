@@ -27,7 +27,7 @@ const usage = `usage:
   ownmail updater [flags]                     the update container: replaces OwnMail's container with a
                                               new release when the administration asks (Docker only)
   ownmail admin reset-password [-data DIR] <email>
-                                              set a new password for an admin (printed once)
+                                              set a new password for an admin (printed once) and turn their two-factor sign-in off
   ownmail backup [-data DIR] -out FILE [-no-mail]
                                               write an archive of the data directory
   ownmail backup-target init|run|list|prune|check|forget [flags]

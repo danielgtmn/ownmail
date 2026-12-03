@@ -276,7 +276,7 @@ func TestSetupAndSession(t *testing.T) {
 	// More admins.
 	rec = e.as("POST", "/api/admins", jsonOf("email", "second@example.org", "password", newPassword()))
 	wantStatus(t, rec, 201, "")
-	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at")
+	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "two_factor")
 	id := decode[control.Admin](t, rec).ID
 	if list := decode[[]control.Admin](t, e.as("GET", "/api/admins", "")); len(list) != 2 {
 		t.Fatalf("admins %v", list)

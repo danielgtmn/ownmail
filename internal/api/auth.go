@@ -1,8 +1,10 @@
 package api
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/danielgtmn/ownmail/internal/control"
 )
@@ -12,8 +14,14 @@ func (s *Server) sessionRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/setup", s.setup)
 	mux.HandleFunc("GET /api/session", s.session)
 	mux.HandleFunc("POST /api/session", s.signIn)
+	mux.HandleFunc("POST /api/session/two-factor", s.signInTwoFactor)
 	mux.HandleFunc("DELETE /api/session", s.signOut)
 	mux.HandleFunc("PUT /api/session/password", s.changePassword)
+	mux.HandleFunc("GET /api/session/two-factor", s.twoFactorStatus)
+	mux.HandleFunc("POST /api/session/two-factor/setup", s.startTwoFactor)
+	mux.HandleFunc("POST /api/session/two-factor/enable", s.enableTwoFactor)
+	mux.HandleFunc("POST /api/session/two-factor/disable", s.disableTwoFactor)
+	mux.HandleFunc("POST /api/session/two-factor/backup-codes", s.newBackupCodes)
 	mux.HandleFunc("GET /api/admins", s.listAdmins)
 	mux.HandleFunc("POST /api/admins", s.createAdmin)
 	mux.HandleFunc("DELETE /api/admins/{id}", s.deleteAdmin)
@@ -82,12 +90,108 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a, secret, err := s.Control.SignIn(r.Context(), s.credentials(r, body.Email, body.Password))
+	var step *control.TwoFactorRequired
+	if errors.As(err, &step) {
+		// No session yet: the waiting sign-in is kept in a short-lived
+		// cookie the page cannot read, for POST /api/session/two-factor.
+		s.setPendingCookie(w, r, step.Pending, step.TTL)
+		writeErrorCode(w, http.StatusAccepted, step.Error(), control.CodeTwoFactorRequired)
+		return
+	}
 	if err != nil {
 		writeFailure(w, err)
 		return
 	}
 	s.setSessionCookie(w, r, secret)
 	writeJSON(w, http.StatusOK, a)
+}
+
+// signInTwoFactor finishes a sign-in that answered 202
+// two_factor_required with a code from the authenticator app or a backup
+// code.
+func (s *Server) signInTwoFactor(w http.ResponseWriter, r *http.Request) {
+	code, ok := twoFactorCode(w, r)
+	if !ok {
+		return
+	}
+	pending := ""
+	if c, err := r.Cookie(s.pendingCookieName(r)); err == nil {
+		pending = c.Value
+	}
+	a, secret, err := s.Control.SignInTwoFactor(r.Context(), pending, code, s.credentials(r, "", ""))
+	if err != nil {
+		if control.CodeOf(err) == control.CodeSignInExpired {
+			s.clearPendingCookie(w, r)
+		}
+		writeFailure(w, err)
+		return
+	}
+	s.clearPendingCookie(w, r)
+	s.setSessionCookie(w, r, secret)
+	writeJSON(w, http.StatusOK, a)
+}
+
+// pendingCookieName is the cookie of a sign-in that waits for a code,
+// named like the session cookie (with __Host- where that is secure).
+func (s *Server) pendingCookieName(r *http.Request) string {
+	return s.sessionCookieName(r) + "_pending"
+}
+
+func (s *Server) setPendingCookie(w http.ResponseWriter, r *http.Request, token string, ttl time.Duration) {
+	writeSessionCookie(w, s.pendingCookieName(r), token, max(int(ttl/time.Second), 1), s.secureCookie(r))
+}
+
+func (s *Server) clearPendingCookie(w http.ResponseWriter, r *http.Request) {
+	writeSessionCookie(w, s.pendingCookieName(r), "", -1, s.secureCookie(r))
+}
+
+func (s *Server) twoFactorStatus(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.TwoFactorStatus(r.Context(), actorOf(r))
+	answer(w, http.StatusOK, v, err)
+}
+
+func (s *Server) startTwoFactor(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.StartTwoFactor(r.Context(), actorOf(r))
+	answer(w, http.StatusOK, v, err)
+}
+
+// twoFactorCode reads {"code"} for the two-factor routes that need one.
+func twoFactorCode(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var body struct {
+		Code string `json:"code"`
+	}
+	ok := decodeJSON(w, r, &body, `{"code": "123456"}`)
+	return body.Code, ok
+}
+
+func (s *Server) enableTwoFactor(w http.ResponseWriter, r *http.Request) {
+	code, ok := twoFactorCode(w, r)
+	if !ok {
+		return
+	}
+	v, err := s.Control.EnableTwoFactor(r.Context(), actorOf(r), code)
+	answer(w, http.StatusOK, v, err)
+}
+
+func (s *Server) disableTwoFactor(w http.ResponseWriter, r *http.Request) {
+	code, ok := twoFactorCode(w, r)
+	if !ok {
+		return
+	}
+	if err := s.Control.DisableTwoFactor(r.Context(), actorOf(r), code); err != nil {
+		writeFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *Server) newBackupCodes(w http.ResponseWriter, r *http.Request) {
+	code, ok := twoFactorCode(w, r)
+	if !ok {
+		return
+	}
+	v, err := s.Control.NewBackupCodes(r.Context(), actorOf(r), code)
+	answer(w, http.StatusOK, v, err)
 }
 
 func (s *Server) signOut(w http.ResponseWriter, r *http.Request) {

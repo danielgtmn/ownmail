@@ -1179,6 +1179,38 @@ answered "too many attempts" for further wrong ones, but a right password
 still signs in. These counts survive a restart. A lost password is reset on the
 server, see the [README](../README.md#lost-the-admin-password).
 
+### Two-factor sign-in
+
+Each administrator can ask for a second step after the password: a code
+from an authenticator app on their phone (Google Authenticator, Microsoft
+Authenticator, Aegis, or a password manager that shows sign-in codes).
+Someone who learns the password still cannot sign in.
+
+- Turn it on under **Two-factor sign-in** in the account menu (or with the
+  button next to your own row in **Administrators**): **Set up** shows a
+  code to scan and the key to type in by hand; enter the 6-digit code the
+  app shows and choose **Turn on**.
+- You then get **ten backup codes**, shown only this once. Each one signs
+  you in one time instead of a code from the app; keep them apart from your
+  phone. **New backup codes** replaces them (the old ones stop working).
+- From then on, signing in asks for the code after the password. Codes
+  from the app change every 30 seconds and each works once; wrong codes are
+  held back after 5 within 15 minutes. The step must be finished within 5
+  minutes of the password.
+- **Turn off** needs a code from the app or a backup code too, so a
+  computer left signed in is not enough. Setting it up, turning it off and
+  new backup codes only work when signed in with a password, never with an
+  access token.
+- **Access tokens are not affected:** programs using one keep working
+  without a code.
+- **Lost the phone and the backup codes?** `ownmail admin reset-password`
+  on the server sets a new password and turns two-factor sign-in off for
+  that administrator.
+
+The app's key is stored encrypted with the server's `secret.key`; without
+that file nobody with two-factor sign-in can sign in until it is reset on
+the command line. Backup codes are stored only as fingerprints.
+
 Administrators can set any mailbox's password, and with it read the
 mailbox and its calendars and contacts; they can also download all of its
 mail, calendars and contacts. Mailbox owners should know this.
@@ -1192,13 +1224,17 @@ forwarded). It never shows passwords or message contents.
 
 Everything in the web interface is also available under `/api/`. Sign in
 with `POST /api/session` and `{"email", "password"}`; the answer sets a
-session cookie. Every changing request with the cookie needs the header
+session cookie. With two-factor sign-in on, it answers `202` with
+`"code": "two_factor_required"` and a short-lived cookie instead; finish
+with `POST /api/session/two-factor` and `{"code"}` (a code from the app or
+a backup code), which sets the session cookie. Every changing request with the cookie needs the header
 `X-Ownmail-Request: 1`. The [README](../README.md#locally) has a short
 example. Errors are `{"error": "…"}`.
 
 | Area | Routes |
 |---|---|
-| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password` |
+| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password`, `POST /api/session/two-factor` |
+| Two-factor sign-in | `GET /api/session/two-factor`, `POST /api/session/two-factor/setup`, `POST …/enable`, `POST …/disable`, `POST …/backup-codes` (with `{"code"}`; signed in with a password only) |
 | Administrators | `GET`/`POST /api/admins`, `DELETE /api/admins/{id}` |
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
 | Status | `GET /api/mail/status`, `GET /api/mail/traffic?range=24h\|7d` (hourly counts: `totals` and `series`), `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |

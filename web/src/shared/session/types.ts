@@ -3,6 +3,8 @@ export type Admin = {
   id: string
   email: string
   created_at: string
+  // Signs in with a code from an authenticator app after the password.
+  two_factor: boolean
 }
 
 export type SessionInfo = {
