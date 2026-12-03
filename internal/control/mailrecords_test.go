@@ -341,6 +341,47 @@ func TestMailHostAddressRecords(t *testing.T) {
 	}
 }
 
+// TestCloudflareProxy: a name that answers with the addresses of
+// Cloudflare's proxy is told to be set to "DNS only", also without the
+// server's addresses.
+func TestCloudflareProxy(t *testing.T) {
+	w := newRecordsWorld(t)
+	ctx := context.Background()
+	d := w.dns
+	w.svc.serverIPs = []netip.Addr{serverV4}
+	d.put(testMailHost, "A", "104.21.32.1")
+	d.put("autoconfig.bobzone.org", "A", "172.67.1.1")
+	r, err := w.svc.MailRecords(ctx, bob, "bobzone.org")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordDifferent || a.Note != cloudflareMailHostNote || a.Optional {
+		t.Fatalf("host A %+v", a)
+	}
+	if ac := recordOf(t, r, MailRecordAutoconfig); ac.Status != RecordDifferent || ac.Note != cloudflareSetupNote {
+		t.Fatalf("autoconfig %+v", ac)
+	}
+	// Another foreign address keeps the usual note.
+	d.put("autoconfig.bobzone.org", "A", "198.51.100.7")
+	r, _ = w.svc.MailRecords(ctx, bob, "bobzone.org")
+	if ac := recordOf(t, r, MailRecordAutoconfig); ac.Note == cloudflareSetupNote {
+		t.Fatalf("autoconfig elsewhere %+v", ac)
+	}
+
+	// A server with only IPv6: the proxied A record must go.
+	w.svc.serverIPs = []netip.Addr{serverV6}
+	r, _ = w.svc.MailRecords(ctx, bob, "bobzone.org")
+	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordDifferent || a.Note != cloudflareStrayNote || a.Optional || a.Want != "" {
+		t.Fatalf("host A of a server without IPv4 %+v", a)
+	}
+
+	w.svc.serverIPs = nil
+	r, _ = w.svc.MailRecords(ctx, bob, "bobzone.org")
+	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordUnknown || a.Note != cloudflareMailHostNote {
+		t.Fatalf("host A without addresses %+v", a)
+	}
+}
+
 // TestMailSetupNames: the names for setting up mail programs are judged
 // against the server's addresses, or without them, against where the mail
 // host points.

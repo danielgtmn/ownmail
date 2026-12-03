@@ -662,11 +662,25 @@ func (s *Service) mailHostRecords(ctx context.Context, host string, ips []netip.
 	addrRecord := func(kind, typ string, want, found []string, required bool) MailRecord {
 		slices.Sort(want)
 		slices.Sort(found)
+		// A record of a kind the server has no address of must go: it sends
+		// mail and programs elsewhere, so it is not optional then.
+		stray := len(ips) > 0 && len(want) == 0 && len(found) > 0
 		r := MailRecord{Kind: kind, Type: typ, Name: host, FQDN: host, Want: strings.Join(want, ", "), TTL: recordTTL,
-			Found: nonNil(found), Optional: !required}
+			Found: nonNil(found), Optional: !required && !stray}
 		switch {
 		case addrErr != nil && !notFound:
 			r.Status, r.Note = RecordUnknown, "The address of the mail server could not be looked up; try again in a moment."
+		case dns.AnyCloudflareProxy(found):
+			// Known wrong even without the server's addresses.
+			if len(ips) == 0 {
+				r.Status = RecordUnknown
+			} else {
+				r.Status = RecordDifferent
+			}
+			r.Note = cloudflareMailHostNote
+			if stray {
+				r.Note = cloudflareStrayNote
+			}
 		case len(ips) == 0:
 			r.Status = RecordUnknown
 			r.Note = "The server's public addresses are not set, so it cannot be told what to enter here. Enter them in the settings."
@@ -715,6 +729,15 @@ func appendNew(list []string, v string) []string {
 	return append(list, v)
 }
 
+// Notes for names that answer with the addresses of Cloudflare's proxy
+// ("Proxied", the orange cloud): it passes only web pages, so mail and mail
+// programs never reach the server, and where the name leads cannot be seen.
+const (
+	cloudflareMailHostNote = "This name goes through Cloudflare's proxy, which passes only web pages, not mail: other mail servers and mail programs cannot reach this server. At Cloudflare, set this record to \"DNS only\" (grey cloud) with the server's address."
+	cloudflareStrayNote    = "This name goes through Cloudflare's proxy, which passes only web pages, not mail. The server has no address of this kind: at Cloudflare, remove this record so other mail servers and mail programs use the server's other address."
+	cloudflareSetupNote    = "This name goes through Cloudflare's proxy, so it cannot be checked where it leads, and mail programs may not find their settings. At Cloudflare, set this record to \"DNS only\" (grey cloud)."
+)
+
 // judgeSetupName judges an optional name for setting up mail programs by
 // where it leads: a CNAME to the mail host and A/AAAA records with the
 // server's addresses both end at this server.
@@ -729,6 +752,8 @@ func judgeSetupName(c dns.Check, haveTarget bool, hostErr error) (status, note s
 		return RecordOK, ""
 	case c.State == dns.NoRecord:
 		return RecordMissing, "Recommended: mail programs such as Thunderbird and Outlook look up this name to set themselves up with just the address and password."
+	case c.State == dns.PointsElsewhere && dns.AnyCloudflareProxy(c.Found):
+		return RecordDifferent, cloudflareSetupNote
 	case c.State == dns.PointsElsewhere:
 		return RecordDifferent, "This name points to another server, so mail programs that look here are not set up for this one. Point it to the mail server's name."
 	}

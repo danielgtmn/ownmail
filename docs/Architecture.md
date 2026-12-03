@@ -388,6 +388,15 @@ postmaster of `mail_host` uses it as sender domain. Without this record
 those messages fail SPF. Its reverse name (PTR) can only be set by the
 hosting provider; the record list says whether it fits.
 
+Names behind Cloudflare's proxy (a record set to "Proxied") answer with
+Cloudflare's addresses, and the proxy passes only HTTP(S). OwnMail keeps the
+published ranges (`internal/dns/cloudflare.go`) and, when the mail server
+name or `autoconfig`/`autodiscover` answer with them, says to set the record
+to "DNS only" instead of "points to another server"; this works without the
+server's addresses too. The health check `mail_host_dns` then has
+`cause: "cloudflare_proxy"`. An A or AAAA record of a kind the server has no
+address of is never optional: it has to be removed.
+
 Each record has a suggested TTL of an hour and a state: ok, missing,
 different, or unknown when the lookup failed. Long TXT values are split
 into strings of 255 characters, which some providers need done by hand.

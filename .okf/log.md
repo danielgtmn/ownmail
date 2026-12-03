@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-03
+* **Update**: names behind Cloudflare's proxy are recognised by its published address ranges; the records and the mail server name's health check say to set them to "DNS only"; a stray A/AAAA record of the mail server name is no longer optional — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: the SRV records for submissions and IMAPS are optional like the other names programs look up to set themselves up; the web interface groups those, closed, with how many are set up — [DNS records to enter](/concepts/dns-records-to-enter.md).
 
 ## 2026-11-30

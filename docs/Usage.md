@@ -167,8 +167,16 @@ the rest) are listed in the [README](../README.md#flags).
    **reverse name of the server** fits; only your hosting provider can set
    that. The records are checked again every time the page is opened.
 
+   **At Cloudflare**, create every record as **DNS only** (grey cloud), in
+   particular the A and AAAA records of the mail server name. Cloudflare's
+   proxy (orange cloud) passes only web pages, not mail; OwnMail recognises
+   its addresses and says which record to switch.
+
    The recommended names let mail programs, calendars and contacts set
-   themselves up from just the address and password. For `autoconfig.` and
+   themselves up from just the address and password; mail is delivered and
+   accepted without them. Hosted mail such as Google's needs only MX, SPF,
+   DKIM and DMARC at the domain for the same reason: its servers' own
+   records are in the provider's DNS, and its programs know the servers. For `autoconfig.` and
    `autodiscover.` to work, the web server in front of OwnMail must pass
    those names on to it too, with a certificate for them.
 6. **Wait for the domain to receive mail.** The domain becomes active once

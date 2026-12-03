@@ -11,6 +11,9 @@ sources:
   - id: records-section
     resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/modules/mail/RecordsSection.tsx
     title: web/src/modules/mail/RecordsSection.tsx
+  - id: cloudflare
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/dns/cloudflare.go
+    title: internal/dns/cloudflare.go
   - id: dns-pkg
     resource: https://github.com/danielgtmn/ownmail/tree/main/internal/dns
     title: internal/dns (lookups only)
@@ -57,6 +60,22 @@ lookup failed. `can_apply` stays in the JSON, always false, with an
 `apply_note`, so the web module ported from ownpanel shows "enter these at
 your DNS provider".[^pr-2]
 
+# Cloudflare's proxy
+
+A record set to "Proxied" at Cloudflare answers with Cloudflare's addresses,
+and the proxy passes only web traffic, so a proxied mail server name means
+no mail and no mail programs. OwnMail keeps Cloudflare's published address
+ranges in code and, when the mail server name, `autoconfig` or
+`autodiscover` answer with them, tells the person to set the record to
+"DNS only" (grey cloud); it can tell even before the server's addresses are
+known. The health check of the mail server name carries
+`cause: "cloudflare_proxy"` for the web interface's sentence. Detection by
+addresses needs no lookup of the nameservers. The ranges change rarely;
+update them from cloudflare.com/ips when they do.[^cloudflare] [^mailrecords]
+
+An A or AAAA record of the mail server name of a kind the server has no
+address of is not optional: it leads elsewhere and has to be removed.[^mailrecords]
+
 # Lookups
 
 Lookups ask the domain's authoritative nameservers directly, so a record
@@ -71,3 +90,4 @@ just entered is seen at once, and fall back to the system resolver.[^dns-pkg]
 [^pr-2]: "PR #2: run on its own with sign-in, administration and DNS records"
 [^dns-pkg]: internal/dns (lookups only)
 [^records-section]: web/src/modules/mail/RecordsSection.tsx
+[^cloudflare]: internal/dns/cloudflare.go
