@@ -1,13 +1,13 @@
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { AREA } from '../../shared/areas/index.ts'
-import { hrefFor } from '../../shared/routing/index.ts'
+import { guideHref, hrefFor } from '../../shared/routing/index.ts'
 import { ALL_PARTS, type BackupPart } from './api.ts'
 import { normalParts, PART_INFO } from './rules.ts'
 
 // How to bring back a whole server: OwnMail's documentation (it can't happen here, the server may be
 // the thing that's gone).
-export const RESTORE_GUIDE = 'https://github.com/ownlabs-dev/ownmail/blob/main/docs/Backups.md'
+const RESTORE_GUIDE = guideHref('Backups')
 
 // Where single mailboxes are left out of every backup.
 export function LeaveOutHint() {
