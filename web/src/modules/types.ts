@@ -32,6 +32,8 @@ export type PanelModule = {
   // main: what is managed, a row in the sidebar's overview column; server: the mail server itself and who
   // manages it, a tile at the bottom of the sidebar's rail.
   group: 'main' | 'server'
+  // Only for administrators of the whole server: an administrator of some domains neither sees nor opens it.
+  wholeServer?: boolean
   // Loads the page on demand, so its code stays out of the first download:
   // `() => import('./DomainsPage.tsx').then((page) => page.DomainsPage)`.
   page: () => Promise<ComponentType<ModuleProps>>

@@ -7,7 +7,21 @@ export async function listAdmins(): Promise<Admin[]> {
   return (await request<Admin[] | null>('/admins')) ?? []
 }
 
-export const createAdmin = (email: string, password: string) =>
-  request<Admin>('/admins', { method: 'POST', body: { email, password } })
+// What an administrator manages: the whole server, or only the domains listed.
+export type AdminAccess = { all_domains: boolean; domains: string[] }
+
+export const createAdmin = (email: string, password: string, access: AdminAccess) =>
+  request<Admin>('/admins', { method: 'POST', body: { email, password, ...access } })
+
+export const setAdminAccess = (id: string, access: AdminAccess) =>
+  request<Admin>(`/admins/${encodeSegment(id)}/access`, { method: 'PUT', body: access })
 
 export const deleteAdmin = (id: string) => request<void>(`/admins/${encodeSegment(id)}`, { method: 'DELETE' })
+
+// The domains to choose from, loaded here: modules never import from each other.
+export const domainChoicesKey = ['admins', 'domain-choices'] as const
+
+export async function listDomainNames(): Promise<string[]> {
+  const list = (await request<{ domain: string }[] | null>('/mail/domains')) ?? []
+  return list.map((domain) => domain.domain)
+}

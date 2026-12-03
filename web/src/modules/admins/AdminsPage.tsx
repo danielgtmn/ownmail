@@ -9,21 +9,31 @@ import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
 import { useSession, type Admin } from '../../shared/session/index.ts'
 import { ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
-import { AddAdminDialog } from './AddAdminDialog.tsx'
-import { adminsKey, createAdmin, deleteAdmin, listAdmins } from './api.ts'
+import { AccessDialog } from './AccessDialog.tsx'
+import { AddAdminDialog, type NewAdmin } from './AddAdminDialog.tsx'
+import { accessText } from './access.ts'
+import { adminsKey, createAdmin, deleteAdmin, listAdmins, setAdminAccess, type AdminAccess } from './api.ts'
 
 export function AdminsPage() {
   const { admin: me } = useSession()
   const admins = useQuery({ queryKey: adminsKey, queryFn: listAdmins })
   const [adding, setAdding] = useState(false)
-  const addAdmin = useMutation({ mutationFn: (input: { email: string; password: string }) => createAdmin(input.email, input.password), gcTime: 0 })
+  const [changing, setChanging] = useState<Admin | null>(null)
+  const addAdmin = useMutation({ mutationFn: (input: NewAdmin) => createAdmin(input.email, input.password, input.access), gcTime: 0 })
+  const changeAccess = useMutation({ mutationFn: (input: { id: string; access: AdminAccess }) => setAdminAccess(input.id, input.access) })
   const removeAdmin = useMutation({ mutationFn: deleteAdmin, meta: { errorToast: true } })
   usePageTitle(AREA.admins)
 
-  async function add(email: string, password: string) {
-    await addAdmin.mutateAsync({ email, password })
+  async function add(input: NewAdmin) {
+    await addAdmin.mutateAsync(input)
     setAdding(false)
-    toast.success(`${email} can sign in now.`)
+    toast.success(`${input.email} can sign in now.`)
+  }
+
+  async function change(admin: Admin, access: AdminAccess) {
+    const next = await changeAccess.mutateAsync({ id: admin.id, access })
+    setChanging(null)
+    toast.success(`${admin.email}: ${accessText(next).toLowerCase()}.`)
   }
 
   async function remove(admin: Admin) {
@@ -41,7 +51,7 @@ export function AdminsPage() {
     <>
       <PageHeader
         title={AREA.admins}
-        description="Everyone who can sign in here. Each of them manages the whole mail server."
+        description="Everyone who can sign in here: for the whole mail server, or for some domains only."
         actions={
           <Button data-variant="solid" onClick={() => setAdding(true)}>
             {ADD.admin}
@@ -64,6 +74,7 @@ export function AdminsPage() {
                       {admin.email} {self ? <StatusBadge tone="neutral">You</StatusBadge> : null}
                     </h3>
                     <ul className="record-facts">
+                      <li>{accessText(admin)}</li>
                       <li>
                         Since <time dateTime={isoTimestamp(admin.created_at)}>{formatDate(admin.created_at)}</time>
                       </li>
@@ -71,6 +82,9 @@ export function AdminsPage() {
                   </div>
                   {self ? null : (
                     <div className="record-actions">
+                      <Button onClick={() => setChanging(admin)}>
+                        Change domains<span className="visually-hidden"> of {admin.email}</span>
+                      </Button>
                       <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => remove(admin)}>
                         Remove<span className="visually-hidden"> {admin.email}</span>
                       </Button>
@@ -83,6 +97,7 @@ export function AdminsPage() {
         </Section>
       ) : null}
       <AddAdminDialog open={adding} onOpenChange={setAdding} onSubmit={add} />
+      <AccessDialog admin={changing} onOpenChange={(open) => (open ? null : setChanging(null))} onSubmit={change} />
     </>
   )
 }

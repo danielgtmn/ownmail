@@ -8,5 +8,6 @@ export const adminsModule: PanelModule = {
   basePath: '/admins',
   icon: PeopleIcon,
   group: 'server',
+  wholeServer: true,
   page: () => import('./AdminsPage.tsx').then((page) => page.AdminsPage),
 }
