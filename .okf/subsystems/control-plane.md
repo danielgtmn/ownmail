@@ -4,7 +4,7 @@ title: Control plane
 description: "internal/control: the desired state, operations and permission checks, the push and the sync loop, events, the mail host's certificate and the DNS records to enter."
 resource: https://github.com/danielgtmn/ownmail/tree/main/internal/control
 tags: [control, sync, tls, dns, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T12:00:00Z }
 sources:
   - id: control-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
@@ -53,7 +53,10 @@ and lock them in the web interface.[^control-go] [^settings-go]
 # Certificate of the mail host
 
 `-tls acme` gets an ECDSA and an RSA certificate from Let's Encrypt
-(autocert) with the HTTP-01 challenge answered on the main listener;
+(autocert) with the HTTP-01 challenge answered on the main listener (only
+HTTP-01: the ACME client's transport drops TLS-ALPN-01 from the CA's
+authorizations, since port 443 is the reverse proxy's and autocert would
+otherwise try it first and fail once per certificate);
 `-tls internal` makes a self-signed one; `-tls files` reads `-tls-cert`
 and `-tls-key` and reads them again when they change. Certificates and the
 ACME account live in `<data>/tls`. A mail host that does not point here yet

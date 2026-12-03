@@ -192,9 +192,10 @@ The certificate (`-tls`):
   only). The reverse proxy in front must pass port 80's challenges for
   `mail_host` on to OwnMail. Both an ECDSA and an RSA certificate are
   obtained (old servers without ECDSA); the service presents them whatever
-  the SNI. autocert tries the TLS-ALPN challenge first, which cannot
-  succeed behind a reverse proxy, so a first issuance costs one failed
-  validation; failures back off, well inside the CA's limits.
+  the SNI. Only the HTTP-01 challenge is used: port 443 belongs to the
+  reverse proxy, so the TLS-ALPN challenge could never succeed and would
+  only cost a failed validation at the CA. Failures back off, well inside
+  the CA's limits.
 - `internal`: a self-signed certificate (tests, private setups).
 - `files`: `-tls-cert` and `-tls-key`, read again when they change (for a
   certificate the reverse proxy already has, as on Coolify).
