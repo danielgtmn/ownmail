@@ -4,7 +4,7 @@ title: Packaging and deployment
 description: One image and one binary; the generic Docker Compose setup with Caddy in front, systemd, and Coolify as one option.
 resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
 tags: [packaging, docker, systemd, coolify, deployment]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
 sources:
   - id: dockerfile
     resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
@@ -15,9 +15,9 @@ sources:
   - id: pr-3
     resource: https://github.com/danielgtmn/ownmail/pull/3
     title: "PR #3: container image and Coolify setup"
-  - id: readme
-    resource: https://github.com/danielgtmn/ownmail/blob/main/README.md
-    title: README.md (flags, behind a reverse proxy)
+  - id: reference
+    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Reference.md
+    title: docs/Reference.md (flags, paths, behind a reverse proxy)
   - id: compose
     resource: https://github.com/danielgtmn/ownmail/blob/main/docker-compose.yml
     title: docker-compose.yml (generic Docker setup)
@@ -64,7 +64,7 @@ In every setup the mail ports (25, 465, 587, 993, 4190) are published
 directly and the HTTP listener (`:8080`) sits behind a reverse proxy that
 terminates HTTPS for the mail host's name. `-trusted-proxies` names that
 proxy so OwnMail sees each client's address (sign-in limits count per
-client) and knows the connection is secure.[^readme]
+client) and knows the connection is secure.[^reference]
 
 # Certificates for the mail ports
 
@@ -115,5 +115,5 @@ behind Traefik.
 [^docs-systemd]: docs/systemd.md
 [^coolify-dir]: deploy/coolify/ (compose file and traefik-certs.sh)
 [^docs-coolify]: docs/Coolify.md
-[^readme]: README.md (flags, behind a reverse proxy)
+[^reference]: docs/Reference.md (flags, paths, behind a reverse proxy)
 [^coolify-proxies]: Coolify docs, server proxies (Traefik or Caddy)

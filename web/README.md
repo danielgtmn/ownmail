@@ -18,7 +18,7 @@ npm ci
 npm run dev      # http://localhost:5173 (mailbox area) and /admin/, forwards /api and /account/api to http://127.0.0.1:8080
 ```
 
-Start `ownmail serve -listen 127.0.0.1:8080 …` first (see the main README). The mailbox area only works under the
+Start `ownmail serve -listen 127.0.0.1:8080 …` first (see [CONTRIBUTING.md](../CONTRIBUTING.md#run-it-locally)). The mailbox area only works under the
 mail server's name and over HTTPS (its sign-in is refused otherwise), so try it against a built `bin/ownmail` behind
 an HTTPS proxy rather than the dev server.
 

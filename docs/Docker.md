@@ -118,7 +118,7 @@ keeps retrying with growing pauses; once DNS is right, run
 
 Every flag of `ownmail serve` can also be set as `OWNMAIL_<FLAG>` in the
 `environment` of the `ownmail` service (see the
-[README](../README.md#flags)).
+[Reference.md](Reference.md#flags-of-ownmail-serve)).
 
 ### The setup code
 

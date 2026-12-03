@@ -12,7 +12,7 @@
 # Lost admin password:
 #   sudo -u ownmail /usr/local/bin/ownmail admin reset-password -data /var/lib/ownmail you@example.com
 #
-# Settings go into /etc/ownmail/ownmail.env as OWNMAIL_<FLAG> (see README).
+# Settings go into /etc/ownmail/ownmail.env as OWNMAIL_<FLAG> (see docs/Reference.md).
 # Data lives in /var/lib/ownmail. The web interface listens on
 # 127.0.0.1:8080 for a reverse proxy (e.g. Caddy) that serves HTTPS for the
 # mail host and passes port 80's /.well-known/acme-challenge/ on to it.

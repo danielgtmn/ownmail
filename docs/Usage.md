@@ -86,7 +86,7 @@ web interface together. See:
   and [`../deploy/coolify/traefik-certs.sh`](../deploy/coolify/traefik-certs.sh).
 
 The flags (`-data`, `-hostname`, `-tls`, `-server-ip`, the mail ports and
-the rest) are listed in the [README](../README.md#flags).
+the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
 
 ## Before you start
 
@@ -95,7 +95,7 @@ the rest) are listed in the [README](../README.md#flags).
    Azure, many others) and unblock it on request. Ask before you rely on
    sending. Incoming 25, 465, 587, 993 and 4190 must be reachable, and the
    web interface needs HTTPS (port 443) through the web server in front of
-   OwnMail. [Coolify.md](Coolify.md#before-you-start) has a test command.
+   OwnMail. [Docker.md](Docker.md#port-25-outgoing) has a test command.
 2. **A mail server name.** Pick a name such as `mail.example.com` and point
    it at the server (A and, if the server has IPv6, AAAA record). Mail
    programs connect to it, other servers deliver to it, and the web
@@ -1294,7 +1294,7 @@ for one address from one client, or 50 for one address from all clients
 together; a client with many wrong tries for different addresses is
 answered "too many attempts" for further wrong ones, but a right password
 still signs in. These counts survive a restart. A lost password is reset on the
-server, see the [README](../README.md#lost-the-admin-password).
+server, see [Reference.md](Reference.md#lost-the-admin-password).
 
 ### Two-factor sign-in
 
@@ -1345,7 +1345,7 @@ session cookie. With two-factor sign-in on, it answers `202` with
 `"code": "two_factor_required"` and a short-lived cookie instead; finish
 with `POST /api/session/two-factor` and `{"code"}` (a code from the app or
 a backup code), which sets the session cookie. Every changing request with the cookie needs the header
-`X-Ownmail-Request: 1`. The [README](../README.md#locally) has a short
+`X-Ownmail-Request: 1`. [CONTRIBUTING.md](../CONTRIBUTING.md#run-it-locally) has a short
 example. Errors are `{"error": "…"}`.
 
 | Area | Routes |
