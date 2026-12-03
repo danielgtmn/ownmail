@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Update**: dates and times follow the browser's locale everywhere, the traffic chart's times too (they were fixed to English 12-hour), through the helpers in `web/src/shared/format/`; links to guides go to `docs/` on GitHub (the wiki is empty); OwnMail's mark heads the desktop sidebar's rail — [Web UI](/subsystems/web-ui.md).
 * **Update**: the name of the earlier program disappears from what people read — docs, UI text, error messages, comments and this bundle describe it as "an earlier version" or "another server"; the stored names stay (listed in [Stored-format names](/concepts/stored-format-names.md)). The mailbox area's cookie becomes `__Host-ownmail_mailbox` and the account API's header `X-Ownmail-Request` (the administration's), so mailbox owners sign in once again; the mailbox MCP server name, ManageSieve's `IMPLEMENTATION` and the `Received` lines say OwnMail. Two decisions renamed: [A standalone mail server](/decisions/standalone.md), [Backups keep the earlier format](/decisions/backup-format-kept.md) — [Backups](/subsystems/backups.md), [Sealed secrets](/concepts/secrets.md), [Mailbox self-service](/concepts/mailbox-self-service.md), [Web UI](/subsystems/web-ui.md), [Documentation](/conventions/documentation.md).
 
 ## 2026-12-03

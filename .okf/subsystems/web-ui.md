@@ -45,6 +45,12 @@ sources:
   - id: brand
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/app/Brand.tsx
     title: web/src/app/Brand.tsx
+  - id: format
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/shared/format/index.ts
+    title: web/src/shared/format/index.ts
+  - id: guide
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/shared/routing/guide.ts
+    title: web/src/shared/routing/guide.ts
 ---
 
 # Stack and layout
@@ -174,7 +180,10 @@ so deep links survive a reload; reserved prefixes (`/api`, `/account`,
 
 The mark is a rounded square with a round cut-out holding two bars (server
 slots). `Brand.tsx` draws it inline with `fill="currentColor"`, so it
-follows light and dark; `BrandMark` alone stands next to the server's name
+follows light and dark. In the administration it stands at the top of the
+desktop sidebar's rail (the mark one tile wide, the wordmark beside it while
+the names show, a link to the start page) and in the phone's top bar; the
+phone's drawer has none of its own. `BrandMark` alone stands next to the server's name
 in the mailbox area. The wordmark "OwnMail" next to it is Manrope
 ExtraBold (800, `letter-spacing: -0.03em`), the only text in that font:
 one WOFF2 file with Latin letters only, served by OwnMail itself
@@ -185,6 +194,23 @@ between the dark and the light mark with the browser's colour scheme;
 `favicon.ico` and `apple-touch-icon.png` sit next to it. The brand colours
 are anthracite `#141820` and warm white `#F7F7F2`; the README shows the
 mark from `docs/images/ownmail-icon-{dark,light}.svg`.[^brand]
+
+# Dates and times
+
+Dates and times follow the browser's locale everywhere (a German browser
+gets `02.12.2028` and `18:00`, an American one `Dec 2, 2028` and
+`6:00 PM`): only the helpers in `src/shared/format/` format them, never a
+fixed locale. A time next to a weekday takes the locale's own hour cycle,
+so it reads the same as a time alone. The words around them stay English,
+like the rest of the interface; numbers still use English grouping. Tests
+pass a locale and a time zone.[^format]
+
+# Links to the documentation
+
+The project has no wiki: links for what can't be done in the interface
+(restoring a whole server, updating by hand, scripts with access tokens)
+go to the user documentation in `docs/` on GitHub, built by
+`guideHref()`.[^guide]
 
 # Reload after an update
 
@@ -197,6 +223,8 @@ See [Web paths](/decisions/web-paths-admin-and-mailbox.md).
 UI text rules: [UI text](/conventions/ui-text.md).
 
 [^web-agents]: web/AGENTS.md
+[^format]: web/src/shared/format/index.ts
+[^guide]: web/src/shared/routing/guide.ts
 [^pr-4]: "PR #4: administration in the browser"
 [^makefile]: Makefile
 [^webui-handler]: internal/webui/handler.go

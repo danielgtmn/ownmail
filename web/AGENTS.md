@@ -28,8 +28,8 @@ between the two are plain `<a href="/admin/">` and `<a href="/">`.
 - `src/app/` is the administration's shell: sidebar, routing, the setup and sign-in screens, global styles.
 - `src/account/` is the mailbox area (sign-in, the account page, connecting AI programs).
 - `src/shared/` holds code every module may use: `api/` (API client), `query/` (data loading, see
-  below), `session/` (the signed-in admin, `useSession()`, password rules), `format/` (dates),
-  `routing/`, `hooks/`, `ui/` (small UI pieces and the inline icons; there is no icon library),
+  below), `session/` (the signed-in admin, `useSession()`, password rules), `format/` (dates and
+  times, see below), `routing/` (`guideHref()` for links to the documentation in `docs/`), `hooks/`, `ui/` (small UI pieces and the inline icons; there is no icon library),
   `settings/` (the mail server's settings and its health checks, used by Settings, Server status and
   the records of a domain), `mailrules/` and `sharing/` (out-of-office, forwarding and sharing rights).
 - `src/modules/<name>/` is one area. A module exports `PanelModule`s from its `index.ts`, listed in
@@ -44,16 +44,25 @@ between the two are plain `<a href="/admin/">` and `<a href="/">`.
 ## Navigation
 
 The sidebar (`src/app/sidebar/`) is a dark rail of tiles and a column next to it. The rail
-has "All domains" and "Add" at the top, one tile per domain (initials, a colour of its own and a dot:
+starts with OwnMail's mark (the wordmark shows with the names; a link to the start page), then has
+"All domains" and "Add", one tile per domain (initials, a colour of its own and a dot:
 receives mail, or waits for its mail records; right-click or Shift+F10 for its menu) in a list that
 scrolls, and at the bottom the areas of the `server` group, the account menu and the toggle that shows
 names next to the tiles (`[`, remembered in the browser, `railPrefs.ts`). The column shows the rows of
 the selected tile: for "All" the start page and the areas of the `main` group with their counts
 (`useCount`), for a domain its pages, mailboxes and forwarding (`modules/mail/sidebar.ts`). Which tile a
 page belongs to is decided in `selection.ts`. On a phone the sidebar is a drawer behind a menu button
-and the top bar shows the page's title. The start page at `#/` is `src/app/start/`. Sub-pages keep their
+and the top bar shows the brand and the page's title (the drawer has no brand of its own). The start page at `#/` is `src/app/start/`. Sub-pages keep their
 place in the address as a segment (`/admin/#/domains/example.com/dns`) and are reached through the sidebar only; the page heading names the sub-page, so no
 tabs repeat what the sidebar already shows.
+
+## Dates and times
+
+Dates and times follow the browser's locale (a German browser gets `02.12.2028` and `18:00`, an
+American one `Dec 2, 2028` and `6:00 PM`), everywhere: format them only with the helpers in
+`src/shared/format/` (`formatDate`, `formatDateTime`, `formatTime`, `formatWeekday`,
+`formatWeekdayTime`), never with `Intl.DateTimeFormat` or `toLocale…String` and a fixed locale. The
+words around them stay English. Tests pass `{ locale, timeZone }` to the helpers.
 
 ## Data
 

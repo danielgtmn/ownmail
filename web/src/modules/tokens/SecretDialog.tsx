@@ -3,10 +3,11 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, 
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { toast } from '@ui-sdk/react/toast'
+import { guideHref } from '../../shared/routing/index.ts'
 import { copyText } from '../../shared/ui/index.ts'
 import { aiAddress } from './rules.ts'
 
-const SCRIPTS_GUIDE = 'https://github.com/ownlabs-dev/ownmail/blob/main/docs/MCP.md'
+const SCRIPTS_GUIDE = guideHref('MCP')
 
 type SecretDialogProps = {
   name: string

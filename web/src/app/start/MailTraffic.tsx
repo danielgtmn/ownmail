@@ -1,6 +1,7 @@
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from '@ui-sdk/react/segmented-control'
 import { useId, useState, type PointerEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
+import { formatWeekdayTime } from '../../shared/format/index.ts'
 import { useQuery } from '../../shared/query/index.ts'
 import { ErrorState, Section } from '../../shared/ui/index.ts'
 import {
@@ -94,8 +95,6 @@ function TrafficBody({ traffic }: { traffic: Traffic | undefined }) {
   )
 }
 
-const hourFormat = new Intl.DateTimeFormat('en', { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-
 function Chart({ traffic }: { traffic: Traffic }) {
   const summaryId = useId()
   const [hover, setHover] = useState<number | null>(null)
@@ -116,7 +115,7 @@ function Chart({ traffic }: { traffic: Traffic }) {
     <figure className="start-traffic-figure">
       <p className="start-traffic-readout muted" aria-hidden="true">
         {point
-          ? `${hourFormat.format(new Date(point.at))}: ${point.received.toLocaleString('en')} received, ${point.sent.toLocaleString('en')} sent`
+          ? `${formatWeekdayTime(point.at)}: ${point.received.toLocaleString('en')} received, ${point.sent.toLocaleString('en')} sent`
           : `Up to ${max.toLocaleString('en')} ${max === 1 ? 'message' : 'messages'} an hour`}
       </p>
       <div className="start-traffic-chart" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>

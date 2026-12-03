@@ -1,4 +1,5 @@
 import { request } from '../../shared/api/index.ts'
+import { type DateFormatOptions, formatTime, formatWeekday, formatWeekdayTime } from '../../shared/format/index.ts'
 
 // How much mail flowed (GET /api/mail/traffic): counts per hour kept by the mail service. Only numbers, never
 // addresses or content.
@@ -70,22 +71,20 @@ export type AxisLabel = { index: number; label: string }
 
 // Where the time axis gets a label: every 6 hours (at the hour, local time) over 24 hours, every midnight
 // (the day's name) over 7 days.
-export function axisLabels(series: TrafficPoint[], range: TrafficRange, locale = 'en'): AxisLabel[] {
+export function axisLabels(series: TrafficPoint[], range: TrafficRange, options?: DateFormatOptions): AxisLabel[] {
   const labels: AxisLabel[] = []
-  const hour = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' })
-  const day = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   series.forEach((point, index) => {
     const at = new Date(point.at)
     if (Number.isNaN(at.getTime())) return
     if (range === '24h' ? at.getHours() % 6 === 0 : at.getHours() === 0) {
-      labels.push({ index, label: range === '24h' ? hour.format(at) : day.format(at) })
+      labels.push({ index, label: range === '24h' ? formatTime(at, options) : formatWeekday(at, options) })
     }
   })
   return labels
 }
 
 // What the chart shows, for people who can't see it.
-export function chartSummary(traffic: Traffic): string {
+export function chartSummary(traffic: Traffic, options?: DateFormatOptions): string {
   const span = traffic.range === '24h' ? 'the last 24 hours' : 'the last 7 days'
   let busiest: TrafficPoint | null = null
   for (const point of traffic.series) {
@@ -93,7 +92,7 @@ export function chartSummary(traffic: Traffic): string {
   }
   const parts = [`Received and sent mail per hour over ${span}: ${count(traffic.totals.received, 'message')} received, ${count(traffic.totals.sent, 'message')} sent.`]
   if (busiest) {
-    const at = new Intl.DateTimeFormat('en', { weekday: traffic.range === '7d' ? 'short' : undefined, hour: 'numeric', minute: '2-digit' }).format(new Date(busiest.at))
+    const at = traffic.range === '7d' ? formatWeekdayTime(busiest.at, options) : formatTime(busiest.at, options)
     parts.push(`Most received in one hour: ${busiest.received.toLocaleString('en')}, at ${at}.`)
   }
   return parts.join(' ')
