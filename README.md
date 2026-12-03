@@ -11,6 +11,7 @@ Your own mail server in one Go program — with mailboxes AI agents can use.
 [![CI](https://github.com/ownlabs-dev/ownmail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ownlabs-dev/ownmail/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/github/license/ownlabs-dev/ownmail)](LICENSE)
 [![Container image](https://img.shields.io/badge/image-ghcr.io%2Fownlabs--dev%2Fownmail-blue?logo=docker&logoColor=white)](https://github.com/ownlabs-dev/ownmail/pkgs/container/ownmail)
+[![OwnMail on Glama](https://glama.ai/mcp/servers/ownlabs-dev/ownmail/badges/score.svg)](https://glama.ai/mcp/servers/ownlabs-dev/ownmail)
 
 ![A domain's DNS records, each with its check result and copy buttons, and buttons to copy all of them as a zone file or for an AI assistant](docs/images/dns.png)
 
@@ -130,6 +131,10 @@ claude mcp add --transport http mail https://mail.example.com/mcp \
 
 Details: [docs/MCP.md](docs/MCP.md) for the administration,
 [docs/Usage.md](docs/Usage.md#ai-programs) for mailboxes.
+
+OwnMail is also listed on [Glama](https://glama.ai/mcp/servers/ownlabs-dev/ownmail),
+a directory of MCP servers: there you can browse its tools and see its
+quality score before installing it.
 
 ## Documentation
 
