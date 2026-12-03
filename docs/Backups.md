@@ -3,9 +3,9 @@
 OwnMail backs up the whole server, encrypted and incremental, to places
 off the server, on a schedule, and can bring back a single mailbox or the
 whole server from them. Everything runs inside `ownmail serve`: no root,
-no cron job, no extra container. The format is the one ownpanel uses, so
-mail can also be brought over from an ownpanel server's backups (see
-[From ownpanel](#from-ownpanel)).
+no cron job, no extra container. Mail can also be brought over from the
+backups of another server that uses the same format (see
+[From another server](#from-another-server)).
 
 ## What a backup holds
 
@@ -130,20 +130,22 @@ listed, and each mailbox's **Restore from backup** offers those that hold
 a mailbox with the same address (found in the backup's mail settings),
 marked as coming from another server.
 
-### From ownpanel
+### From another server
 
-ownpanel's backups (to a Storage Box, S3 or SFTP) use the same format and
-keep the mail the same way, so moving mail from ownpanel to OwnMail is:
+Some servers write their backups (to a Storage Box, S3 or SFTP) in the
+same format as OwnMail and keep the mail the same way. Moving mail from
+such a server to OwnMail is:
 
 1. Create the domains and mailboxes in OwnMail (same addresses).
-2. **Add backups from another server** with ownpanel's backup place
-   settings and ownpanel's recovery key.
-3. On each mailbox, **Restore from backup** and choose the ownpanel backup.
+2. **Add backups from another server** with the other server's backup
+   place settings and its recovery key.
+3. On each mailbox, **Restore from backup** and choose the other server's
+   backup.
 
 What does not come over this way: mailbox passwords and app passwords,
 aliases, filters, calendars and contacts (set them up again, or ask
-people to sign in once and set them). A whole-server restore of an
-ownpanel backup is refused: it holds ownpanel's database, not OwnMail's.
+people to sign in once and set them). A whole-server restore of such a
+backup is refused: it holds the other program's database, not OwnMail's.
 
 ## The command line
 
@@ -249,12 +251,13 @@ What it does:
 - Everything from the target is treated as untrusted: files are written
   only below the part they belong to, never below a link, and links that
   lead outside their part are refused before anything is written.
-- A backup made by ownpanel is refused (see [From ownpanel](#from-ownpanel)).
+- A backup made by a different program is refused (see
+  [From another server](#from-another-server)).
 
 ## The format
 
-The format on a target is fixed; it is ownpanel's format version 1,
-unchanged ([#9](https://github.com/ownlabs-dev/ownmail/issues/9)):
+The format on a target is fixed; it is format version 1 of an earlier
+version, unchanged ([#9](https://github.com/ownlabs-dev/ownmail/issues/9)):
 
 | Name | What |
 |---|---|

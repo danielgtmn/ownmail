@@ -1,9 +1,9 @@
 ---
 type: Core Concept
 title: Sealed secrets and frozen purposes
-description: Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings are kept from ownpanel and must never change.
+description: Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings keep the names of an earlier version and must never change.
 tags: [secrets, security, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -60,13 +60,13 @@ data: **changing it makes existing values unreadable**.[^agents]
 
 [^purpose-dkim] [^purpose-apppw] [^purpose-blocklist] [^purpose-backup] [^purpose-hook]
 
-The backup purposes are ownpanel's for the same values, so both read
-them alike ([Backups use ownpanel's format](/decisions/backup-format-from-ownpanel.md)).[^issue-9]
+The backup purposes are the earlier version's for the same values, so
+both read them alike ([Backups keep the earlier format](/decisions/backup-format-kept.md)).[^issue-9]
 The recovery key itself is never derived from `secret.key`: a backup can
 be read with it alone, after the server and its key are gone.
 
-They are kept from ownpanel so values sealed there can be taken over when
-an ownpanel installation is imported.[^pr-2] A new kind of secret gets a
+They are kept from an earlier version so values sealed there can be taken
+over when such an installation is imported.[^pr-2] A new kind of secret gets a
 **new** purpose string, which may say `ownmail`.
 
 See also [Stored-format names](/concepts/stored-format-names.md).

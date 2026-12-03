@@ -4,7 +4,7 @@ title: Administration for AI programs and access tokens
 description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change."
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mcp
 tags: [mcp, tokens, api, permissions, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: mcp-handler
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mcp/handler.go
@@ -73,8 +73,7 @@ cookie and refuses browsers' cross-site requests.[^api-tokens] [^mcp-handler]
 
 # Tools
 
-Ported from ownpanel's panel MCP (its mail tools), translated onto
-`internal/control`. Left out on purpose:
+The tools sit on `internal/control`. Left out on purpose:
 
 * tools that wrote DNS (`set_up_mail_records`, `set_up_mail_host_spf`,
   `point_mail_host_at_server`): see [OwnMail never writes DNS](/decisions/never-write-dns.md);
@@ -86,8 +85,8 @@ Ported from ownpanel's panel MCP (its mail tools), translated onto
 Added in OwnMail: `get_mail_traffic` (read only, hourly counts of the
 last 24 hours or 7 days, never addresses or content; #47).[^docs-mcp]
 
-There is no OAuth sign-in for the administration (ownpanel's used its
-sesam dependency); programs that need it can use tokens with a header.[^docs-mcp]
+There is no OAuth sign-in for the administration; programs that need it
+can use tokens with a header.[^docs-mcp]
 
 The SDK's DNS rebinding protection is off: behind a reverse proxy on the
 same machine every request would look like rebinding, and a rebinding page

@@ -3,7 +3,7 @@ type: Core Concept
 title: Admins, sessions and the setup code
 description: "Admins of the whole server or of some domains; cookie sessions with lifetimes and sign-in limits; optional two-factor sign-in per admin; the first admin needs the one-time setup code from the log."
 tags: [auth, admins, sessions, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: signin-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/signin.go
@@ -103,7 +103,7 @@ password.[^auth-go] [^signin-go] [^commit-sessions]
 An admin can turn on a second step after the password: a code from an
 authenticator app (6 digits, every 30 seconds) or one of ten one-time
 backup codes. It is sesam's `twofactor` plugin, added to the plugins in
-`initSignIn`, as in ownpanel; its rows are in `auth_twofactor_secrets` and
+`initSignIn`; its rows are in `auth_twofactor_secrets` and
 `auth_twofactor_backup_codes` of `ownmail.db`. The app's key is sealed with
 `secret.key` under the plugin's own name (`twofactor:<sesam user id>`, see
 [Sealed secrets](/concepts/secrets.md)); backup codes are stored as

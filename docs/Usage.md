@@ -390,12 +390,12 @@ For example, with curl:
 curl -c jar -X POST https://mail.example.com/account/api/session \
   -d '{"address":"anna@example.com","password":"…"}'
 curl -b jar https://mail.example.com/account/api/me
-curl -b jar -H 'X-Ownpanel-Request: 1' -X POST \
+curl -b jar -H 'X-Ownmail-Request: 1' -X POST \
   https://mail.example.com/account/api/app-passwords -d '{"name":"Phone"}'
 ```
 
-Changing requests need the header `X-Ownpanel-Request: 1` (the name is
-kept from where OwnMail's code comes from) and are refused when the browser
+Changing requests need the header `X-Ownmail-Request: 1` (the same as
+the administration API's) and are refused when the browser
 says they come from another site. Bodies are JSON; errors are
 `{"error": "…"}` in plain words, and `401` means the session ended. The
 routes:
@@ -1000,7 +1000,7 @@ and phones that speak ManageSieve take the same settings.
 - A mailbox keeps up to 10 filter scripts of at most 64 KB each; **one** of
   them is active at a time. The filters set through the account API or by
   an administrator are the script called `ownpanel` (a name kept from
-  where OwnMail's code comes from).
+  an earlier version).
 - A script with a mistake is refused with the line and the problem; it is
   not saved, so the filters in use stay as they were.
 - The active script cannot be deleted; switch to another one (or to none)

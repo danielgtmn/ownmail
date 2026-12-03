@@ -11,10 +11,10 @@ and why decisions were made) is in [`.okf/`](.okf/index.md); see
 
 OwnMail is a self-hosted mail server in Go (SMTP, submission, IMAP,
 ManageSieve, CalDAV/CardDAV, an MCP endpoint per mailbox, and one for the
-administration at `/api/mcp`). It was moved
-out of [ownpanel](https://github.com/danielgtmn/ownpanel), where the panel
-held the desired state and pushed it to the mail service over an admin
-socket (`internal/mail/config`). OwnMail is becoming standalone: it gets its
+administration at `/api/mcp`). Its mail service started inside an earlier
+program, where a panel held the desired state and pushed it to the mail
+service over an admin socket (`internal/mail/config`). OwnMail is
+standalone: it has its
 own state, administration, web interface and the list of DNS records the
 person enters at their DNS provider. It never changes DNS itself.
 
@@ -22,7 +22,7 @@ person enters at their DNS provider. It never changes DNS itself.
 with its admin socket in `<data>/run/admin.sock`, and the control plane
 (`internal/control`), which keeps the desired state in `<data>/ownmail.db`
 and pushes the complete configuration to the mail service through
-`internal/mail/config`, exactly like ownpanel did.
+`internal/mail/config`.
 
 ## Layout
 
@@ -30,14 +30,14 @@ and pushes the complete configuration to the mail service through
 cmd/ownmail/          entry point: serve, version, admin reset-password, backup, backup-target, restore; flags with OWNMAIL_* env
 scripts/              release version and notes from Conventional Commits (next-version.sh, commit-type.sh)
 internal/control/     the single place where operations and permission checks live
-internal/api/         the administration HTTP API, one file per area (routes as ownpanel's /api/mail/...)
+internal/api/         the administration HTTP API, one file per area (mail routes below /api/mail/...)
 internal/mcp/         the administration for AI programs at /api/mcp (tools on top of internal/control, access tokens)
 internal/store/       data in ablage repositories (repos.go): admins, sessions, mail state, settings
 internal/backup/      backups: the parts of a backup, the archive, restoring a data directory, one mailbox from a snapshot;
-                      repo/ is ownpanel's encrypted format on a target (frozen), target/ the target settings (depot)
+                      repo/ is the encrypted format on a target (frozen), target/ the target settings (depot)
 internal/dns/         DNS lookups only (authoritative nameservers); OwnMail never writes DNS
 internal/webui/       serves the embedded web interface (build tag webui; dist/ is built from web/)
-web/                  the web interface: React + Vite, ported from ownpanel (see web/AGENTS.md)
+web/                  the web interface: React + Vite (see web/AGENTS.md)
 internal/updates/     releases from GitHub, versions, the files shared with the update container
 internal/updater/     `ownmail updater`: the update container (Docker Engine API over the socket)
 internal/timeouts/    time limits of the HTTP server
@@ -69,8 +69,8 @@ CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: report
 - **Purpose strings of sealed secrets are frozen.** DKIM keys, the app
   password key and blocklist access keys are sealed with panzerschrank and
   `<data>/secret.key`; their purposes (`"ownpanel dkim key"`,
-  `"ownpanel mail app password key"`, `"ownpanel blocklist zone"`) are kept
-  from ownpanel so its sealed values can be taken over. The deploy hook's
+  `"ownpanel mail app password key"`, `"ownpanel blocklist zone"`) are names
+  kept from an earlier version so values sealed there can be taken over. The deploy hook's
   token uses `"ownmail update hook token"`. Never change them.
   Admins' authenticator app keys are sealed by sesam's `twofactor` plugin
   under its own name (`twofactor:<sesam user id>`); mailboxes' the same way
@@ -79,9 +79,9 @@ CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: report
   turns it off).
   The same holds for the backups' purposes (`"ownpanel/backup/target-credentials"`,
   `"ownpanel/backup/recovery-key"`, `"ownpanel/backup-target/recovery-key"`).
-- **The backup format is frozen.** `internal/backup/repo` is ownpanel's
-  format v1, unchanged (`testdata/v1` pins it; its strings say `ownpanel`
-  because they name the format), and the parts of an OwnMail snapshot
+- **The backup format is frozen.** `internal/backup/repo` is the
+  format v1 of an earlier version, unchanged (`testdata/v1` pins it; its
+  strings keep that version's name because they name the format), and the parts of an OwnMail snapshot
   (`ownmail.db`, `secret.key`, `mail`, `tls`) are stored data too (#9).
   Changes need a design review on an issue first.
 
@@ -92,7 +92,11 @@ CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: report
   `ownpanel`, `ownpanel-mail-export` and
   `-//ownpanel//calendar//EN` are part of data and client caches that
   already exist. Never rename them, or existing mailboxes moved from
-  ownpanel break (app passwords stop working, calendar programs resync).
+  the earlier version break (app passwords stop working, calendar programs
+  resync). The same holds for the mail headers `X-Ownpanel-Score` and
+  `X-Ownpanel-Loop`, the calendar values `X-OWNPANEL-*`, the Apple
+  profile's `ownpanel.mail.` identifiers and the part name `ownpanel.db`
+  in other servers' backups.
 - **Untrusted input** is everything from the network and every uploaded
   file. Keep size limits, strict parsing and `os.Root`; never shell out
   with user input.

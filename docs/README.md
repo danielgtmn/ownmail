@@ -21,7 +21,7 @@ requirements and a quick start.
   and how releases are made.
 - [Backups.md](Backups.md): backups to a Storage Box, SFTP, S3-compatible
   storage or a folder, leaving mailboxes out, restoring a mailbox or the
-  whole server, moving mail over from ownpanel, the format.
+  whole server, moving mail over from another server, the format.
 
 ## Using OwnMail
 

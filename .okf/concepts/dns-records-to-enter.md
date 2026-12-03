@@ -3,7 +3,7 @@ type: Core Concept
 title: DNS records to enter
 description: OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
 tags: [dns, mail, records]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: mailrecords
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrecords.go
@@ -39,7 +39,7 @@ sources:
 OwnMail knows which records a mail domain needs, lists them for the person
 to enter at their DNS provider and checks them. It **never writes DNS**:
 there is no DNS provider connection, and `internal/dns` is only the lookup
-part of ownpanel's package.[^mailrecords] [^issue-1] [^pr-2]
+part of the package it came from.[^mailrecords] [^issue-1] [^pr-2]
 
 # The records
 
@@ -74,7 +74,7 @@ IMAPS name it once it is in use (one to the mail host still counts as ok).
 Each record has name, type, value, a TTL suggestion (3600) and a live state
 `ok`, `missing`, `different` (with what was found) or `unknown` when a
 lookup failed. `can_apply` stays in the JSON, always false, with an
-`apply_note`, so the web module ported from ownpanel shows "enter these at
+`apply_note`, so the web module shows "enter these at
 your DNS provider".[^pr-2]
 
 # Cloudflare's proxy

@@ -2,7 +2,7 @@
 
 * [Own mail server in Go](own-mail-server-in-go.md) - OwnMail implements SMTP, IMAP, queue, filtering and groupware itself in Go instead of running Postfix, Dovecot or another mail product, using libraries only for wire formats and well-specified algorithms.
 * [Own Sieve interpreter for mail filters](own-sieve-interpreter.md) - Mail filters and out-of-office use a Sieve interpreter written for the project, because the available Go library lacked needed extensions and limits.
-* [Split out of ownpanel](split-out-of-ownpanel.md) - The mail service left ownpanel to run on its own (container, Coolify, systemd) with its own state, sign-in and web interface, and without writing DNS.
+* [A standalone mail server](standalone.md) - The mail service left the panel it was built in to run on its own (container, Coolify, systemd) with its own state, sign-in and web interface, and without writing DNS.
 * [Admins of the whole server and admins of some domains](domain-admins.md) - An admin manages the whole server or only chosen mail domains; for the latter everything else answers "not found", and the server itself stays with admins of the whole server.
 * [One admin role](one-admin-role.md) - Deprecated: every signed-in admin managed everything; replaced by admins of some domains.
 * [OwnMail never writes DNS](never-write-dns.md) - Records are listed and checked, never written; there is no DNS provider connection.
@@ -10,6 +10,6 @@
 * [Web paths: /admin for admins, / for mailbox users](web-paths-admin-and-mailbox.md) - The administration is served at /admin/ and everything else is the area for mailbox users; /api stays.
 * [Releases by hand from main, versions from Conventional Commits](releases-by-hand.md) - A release is a manual workflow run on main (dry run first); the version is computed from the Conventional Commits since the last tag, the image is pushed before the release is published and the release notes carry its digest.
 * [Updates through a separate update container](update-container.md) - One-click updates with Docker go through a second container from the same image that holds the Docker socket and acts only on a request file, only for published releases by digest and only on one labelled container; OwnMail itself never gets the socket.
-* [Typed ablage repositories instead of hand-written SQL](ablage-store.md) - The store is typed ablage repositories with string ids, no joins and additive-only schema changes, as in ownpanel.
-* [Backups use ownpanel's format unchanged](backup-format-from-ownpanel.md) - OwnMail writes its backups in ownpanel's encrypted, deduplicated format v1 on depot, with new snapshot parts, so a target written by ownpanel can be read and single mailboxes moved over from it.
-* [Sign-in in the browser with sesam](sesam-sign-in.md) - Admins and the mailbox area sign in through sesam (users, sessions, attempt counters in auth_* tables), as in ownpanel; OwnMail keeps its own cookies, request checks, limits and permission checks.
+* [Typed ablage repositories instead of hand-written SQL](ablage-store.md) - The store is typed ablage repositories with string ids, no joins and additive-only schema changes.
+* [Backups keep the earlier format unchanged](backup-format-kept.md) - OwnMail writes its backups in the encrypted, deduplicated format v1 of the program it came from, on depot, with new snapshot parts, so a target written by that program can be read and single mailboxes moved over from it.
+* [Sign-in in the browser with sesam](sesam-sign-in.md) - Admins and the mailbox area sign in through sesam (users, sessions, attempt counters in auth_* tables); OwnMail keeps its own cookies, request checks, limits and permission checks.

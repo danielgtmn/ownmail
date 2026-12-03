@@ -4,7 +4,7 @@ title: OwnMail at a glance
 description: What OwnMail is, how it runs, where it came from, and where to start reading this bundle.
 resource: https://github.com/ownlabs-dev/ownmail
 tags: [overview, architecture]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 stale_after: 2027-03-01
 sources:
   - id: readme
@@ -22,7 +22,7 @@ sources:
     title: "Issue #1: Run on its own: state, sign-in, web interface, DNS records to enter"
   - id: commit-move
     resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
-    title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
+    title: "Commit 6bba17a: the mail service moves into this repository"
 ---
 
 # Overview
@@ -34,10 +34,10 @@ contacts (CalDAV/CardDAV) and an MCP endpoint per mailbox for AI programs.
 It runs no Postfix, Dovecot or other mail product next to it.[^readme]
 
 The mail service, argon2id hashing and the mail-program setup were moved
-out of [ownpanel](https://github.com/danielgtmn/ownpanel) as of its commit
-`d1ecc10c`, with the module path changed; stored-format strings keep their
-ownpanel names.[^commit-move] See
-[Split out of ownpanel](/decisions/split-out-of-ownpanel.md).
+here from the panel program they were built in, with the module path
+changed; stored-format strings keep the names of that earlier
+version.[^commit-move] See
+[A standalone mail server](/decisions/standalone.md).
 
 # One process
 
@@ -70,7 +70,7 @@ a plain server with systemd in `docs/systemd.md`; Coolify as one option in
 * [Conventions](/conventions/index.md) and [Decisions](/decisions/index.md).
 
 [^readme]: README.md
-[^commit-move]: Commit 6bba17a: feat: move the mail service out of ownpanel
+[^commit-move]: Commit 6bba17a: the mail service moves into this repository
 [^serve-go]: cmd/ownmail/serve.go
 [^agents]: AGENTS.md (layout, rules, workflow)
 [^issue-1]: Issue #1: Run on its own: state, sign-in, web interface, DNS records to enter

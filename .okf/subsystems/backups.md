@@ -1,10 +1,10 @@
 ---
 type: Subsystem
 title: Backups and restore
-description: Encrypted, incremental backups of the whole server to a Storage Box, SFTP, S3-compatible storage or a folder, run inside ownmail serve on a schedule, with mailboxes left out, one mailbox restored into a new folder (also from ownpanel's backups) and the whole server restored from the command line.
+description: Encrypted, incremental backups of the whole server to a Storage Box, SFTP, S3-compatible storage or a folder, run inside ownmail serve on a schedule, with mailboxes left out, one mailbox restored into a new folder (also from another server's backups) and the whole server restored from the command line.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/backup
 tags: [backup, restore, encryption, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: issue-9
     resource: https://github.com/ownlabs-dev/ownmail/issues/9
@@ -30,9 +30,6 @@ sources:
   - id: control-mailrestore
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrestore.go
     title: internal/control/mailrestore.go
-  - id: op-backup
-    resource: https://github.com/danielgtmn/ownpanel/blob/main/.okf/subsystems/backup.md
-    title: ownpanel .okf/subsystems/backup.md
 ---
 
 # Layers
@@ -40,18 +37,18 @@ sources:
 | Layer | Where | Job |
 |-------|-------|-----|
 | Transport | [depot](https://github.com/ownlabs-dev/depot) | put/get/list/delete on S3-compatible storage, SFTP (pinned host keys), a local folder |
-| Format | `internal/backup/repo` | ownpanel's format v1, unchanged: snapshots, pages, encrypted deduplicated objects, locks, prune, check, restore |
+| Format | `internal/backup/repo` | the earlier format v1, unchanged: snapshots, pages, encrypted deduplicated objects, locks, prune, check, restore |
 | Targets | `internal/backup/target` | settings (JSON, `OWNMAIL_BACKUP_*`), validation, opening a store |
 | Producers | `internal/backup` | the parts of a snapshot (`Parts`), the `tar.gz` archive, `WriteMail` |
 | Restore | `internal/backup` | `RestoreDataDir` (whole server), `mailbox.go` (one mailbox as an import file) |
 | Operations | `internal/control` | targets, schedule, retention, runs, recovery key, exclusion, mailbox restore, permissions |
 | Front doors | `internal/api`, `internal/mcp`, `cmd/ownmail`, `web/src/modules/backups` | HTTP, admin MCP, `backup`, `backup-target`, `restore`, the Backups page |
 
-See [Backups use ownpanel's format unchanged](/decisions/backup-format-from-ownpanel.md).[^issue-9]
+See [Backups keep the earlier format unchanged](/decisions/backup-format-kept.md).[^issue-9]
 
 # Parts of a snapshot (frozen)
 
-`ownmail.db` (`VACUUM INTO`), `secret.key`, `mail` (ownpanel's layout:
+`ownmail.db` (`VACUUM INTO`), `secret.key`, `mail` (the earlier layout:
 `mail.db` via `VACUUM INTO`, `config.json`, `messages/<storage id>/`,
 `dav/<storage id>/`, `queue/`, an empty `restored`; without `tmp`,
 `trash`, `imports` (upload spools of imports under way, which belong to
@@ -61,8 +58,8 @@ mailboxes left out in `ownmail.db` like the scheduler. A target chooses `server`
 
 # One process, no root
 
-ownpanel hands backups to a root worker and a child running as an
-unprivileged user; OwnMail is one unprivileged process, so the scheduler
+The program OwnMail came from hands backups to a root worker and a child
+running as an unprivileged user; OwnMail is one unprivileged process, so the scheduler
 is a goroutine of `ownmail serve` (`RunBackups`, a tick every minute):
 daily times in local time, one backup at a time, "back up now" first, a
 scheduled time marked as taken only once its backup ended (a stop or crash
@@ -96,14 +93,14 @@ like imports.[^control-backups]
   stopped (`ownmail serve` holds a flock on `<data>/ownmail.lock`, the
   restore checks it and the admin socket and holds the lock while it
   writes); never overwrites (`-move-aside`), removes stale journals,
-  refuses links leaving their part and snapshots made by ownpanel.[^restore-go]
+  refuses links leaving their part and snapshots made by a different program (`ErrOtherServerSnapshot`).[^restore-go]
 * One mailbox: the messages and `mail.db` of the snapshot are fetched,
   `storage.ReadBackupIndex` reads folders and flags of that mailbox, the
   result is packed as a mailbox export (messages over 1 MB pass through a
   file, so memory stays small) and imported through the mail
   service into a new folder. On a `restore_only` target the mailbox is
   found by address in the snapshot's `mail/config.json` — the migration
-  path from ownpanel.[^mailbox-go] [^control-mailrestore] [^op-backup]
+  path from another server.[^mailbox-go] [^control-mailrestore]
 
 [^issue-9]: "Issue #9: Backups: format and contract"
 [^parts-go]: internal/backup/parts.go
@@ -112,4 +109,3 @@ like imports.[^control-backups]
 [^restore-go]: internal/backup/restore.go
 [^mailbox-go]: internal/backup/mailbox.go
 [^control-mailrestore]: internal/control/mailrestore.go
-[^op-backup]: ownpanel .okf/subsystems/backup.md

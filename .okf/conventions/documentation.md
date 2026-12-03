@@ -3,7 +3,7 @@ type: Convention
 title: Documentation
 description: User docs live in docs/ and change in the same PR as the behaviour; this bundle changes with the rules it describes.
 tags: [docs, process, okf]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -36,9 +36,10 @@ sources:
   testing and a local start to `CONTRIBUTING.md`, reporting
   vulnerabilities to `SECURITY.md`. Figures in the README are measured,
   never guessed.[^readme] [^contributing]
-* The mail pages came from ownpanel's wiki (`E-Mail.md`,
-  `E-Mail-Architecture.md`, `Groupware-Architecture.md`), rewritten for
-  OwnMail; links to ownpanel issues and PRs stay as history.
+* The mail pages came from the wiki of the program the mail service was
+  built in, rewritten for OwnMail. Documentation and UI text do not name
+  that program; where a stored name keeps its old spelling, they call it a
+  name kept from an earlier version.
 * Rules for agents are in `AGENTS.md` and `web/AGENTS.md`; this bundle
   (`.okf/`) summarises them and the reasons behind them and links back
   rather than replacing them. Where they disagree, the code and `AGENTS.md`
