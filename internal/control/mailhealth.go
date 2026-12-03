@@ -63,6 +63,10 @@ type MailHealthCheck struct {
 	Found    []string `json:"found"`
 	Expected []string `json:"expected"`
 	Detail   string   `json:"detail"`
+	// Cause names a known reason for the state, for a plainer sentence:
+	// "cloudflare_proxy" when the mail server name goes through Cloudflare's
+	// proxy (it passes only web pages, not mail).
+	Cause string `json:"cause,omitempty"`
 	// CanApply is always false: OwnMail never changes DNS records (kept so
 	// the answer has the same shape as ownpanel's).
 	CanApply bool `json:"can_apply"`
@@ -254,13 +258,20 @@ func (s *Service) healthMailHostDNS(ctx context.Context, host string) MailHealth
 	ips := s.effectiveServerIPs()
 	c := check("", HealthUnknown, "")
 	c.Expected = ipStrings(ips)
+	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
+	defer cancel()
+	// Without the server's addresses every address found is foreign; that
+	// is enough to see Cloudflare's proxy.
+	r := dns.CheckDomain(lctx, s.resolver, host, ips)
+	if r.State == dns.PointsElsewhere && dns.AnyCloudflareProxy(r.Found) {
+		c.Found, c.State, c.Cause = r.Found, HealthError, "cloudflare_proxy"
+		c.Detail = host + " goes through Cloudflare's proxy, which passes only web pages, not mail. At Cloudflare, set its A and AAAA records to \"DNS only\" (grey cloud)."
+		return c
+	}
 	if len(ips) == 0 {
 		c.Detail = "The server's public addresses are not set, so it cannot be checked where " + host + " points. Enter them in the settings."
 		return c
 	}
-	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
-	defer cancel()
-	r := dns.CheckDomain(lctx, s.resolver, host, ips)
 	c.Found = r.Found
 	switch r.State {
 	case dns.PointsHere:

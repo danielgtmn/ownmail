@@ -365,9 +365,15 @@ nameservers.
 | TXT (SPF) | `@` | `v=spf1 mx -all` | the value to enter has `mx` inserted after `v=spf1`; several SPF records, `+all`/`?all` or more than 10 lookups are reported |
 | TXT (DKIM) | `<selector>._domainkey` | `v=DKIM1; k=rsa; p=…` | shown as different |
 | TXT (DMARC) | `_dmarc` | `v=DMARC1; p=none; adkim=r; aspf=r` | an existing policy is fine |
-| SRV | `_submissions._tcp`, `_imaps._tcp` | `0 1 465 <mail_host>.`, `0 1 993 <mail_host>.` | shown as different |
+| SRV (optional) | `_submissions._tcp`, `_imaps._tcp` | `0 1 465 <mail_host>.`, `0 1 993 <mail_host>.` | shown as different |
 | CNAME (optional) | `autoconfig`, `autodiscover` | `<mail_host>.` | judged by where the name resolves (A/AAAA with the server's addresses are fine) |
 | SRV, TXT (optional) | `_caldavs._tcp`, `_carddavs._tcp` | `0 1 443 <mail_host>.`, `path=/dav/` | listed once `mail_host` is set |
+
+Optional records only let mail, calendar and contacts programs set
+themselves up (RFC 6186, RFC 6764, autoconfig, autodiscover); mail is
+delivered and accepted without them. They do not count as work to do, and
+the web interface groups them, closed, under "For setting up mail
+programs" with how many are set up.
 
 The mail server name itself needs records too, listed with every domain:
 
@@ -381,6 +387,15 @@ against the HELO name (`mail_host`), and mail forwarded with SRS for the
 postmaster of `mail_host` uses it as sender domain. Without this record
 those messages fail SPF. Its reverse name (PTR) can only be set by the
 hosting provider; the record list says whether it fits.
+
+Names behind Cloudflare's proxy (a record set to "Proxied") answer with
+Cloudflare's addresses, and the proxy passes only HTTP(S). OwnMail keeps the
+published ranges (`internal/dns/cloudflare.go`) and, when the mail server
+name or `autoconfig`/`autodiscover` answer with them, says to set the record
+to "DNS only" instead of "points to another server"; this works without the
+server's addresses too. The health check `mail_host_dns` then has
+`cause: "cloudflare_proxy"`. An A or AAAA record of a kind the server has no
+address of is never optional: it has to be removed.
 
 Each record has a suggested TTL of an hour and a state: ok, missing,
 different, or unknown when the lookup failed. Long TXT values are split

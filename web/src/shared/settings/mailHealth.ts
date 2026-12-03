@@ -9,6 +9,8 @@ export type HealthCheck = {
   found: string[]
   expected: string[]
   detail: string
+  // A known reason for the state: 'cloudflare_proxy' when the name goes through Cloudflare's proxy.
+  cause?: string
 }
 
 export type MailHealth = { mail_host: string; checks: HealthCheck[] }
@@ -97,6 +99,13 @@ function sentence(check: HealthCheck, host: string): { title: string; hint?: str
           }
     case 'mail_host_dns':
       if (!host) return { title: 'The mail server has no name yet.', hint: 'Set one in the settings, like mail.example.com.' }
+      if (check.cause === 'cloudflare_proxy') {
+        return {
+          title: `${host} goes through Cloudflare's proxy, so no mail reaches this server.`,
+          hint: `The proxy passes only web pages. At Cloudflare, set the records of ${host} to "DNS only" (grey cloud).`,
+          ownDetail: true,
+        }
+      }
       return ok
         ? { title: `${host} points to this server.` }
         : {

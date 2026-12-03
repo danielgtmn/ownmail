@@ -9,6 +9,7 @@ export {
   AppsIcon,
   ArrowLeftIcon,
   BackupIcon,
+  ChevronDownIcon,
   CopyIcon,
   DatabaseIcon,
   ExternalIcon,

@@ -18,6 +18,14 @@ export function ExternalIcon() {
   )
 }
 
+export function ChevronDownIcon() {
+  return (
+    <svg {...common}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  )
+}
+
 export function ArrowLeftIcon() {
   return (
     <svg {...common}>

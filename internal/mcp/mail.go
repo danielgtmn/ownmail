@@ -316,8 +316,9 @@ func addMailTools(s *sdk.Server, svc *control.Service) {
 	add(s, &sdk.Tool{
 		Name:  "get_mail_records",
 		Title: "Show the DNS records of a mail domain",
-		Description: "List the DNS records a mail domain needs (MX, SPF, DKIM, DMARC, and SRV records for mail programs and " +
-			"calendars), plus the optional autoconfig and autodiscover names, and check each live against what the domain's " +
+		Description: "List the DNS records a mail domain needs (MX, SPF, DKIM, DMARC, the mail server's addresses and SPF), plus the " +
+			"optional ones that let mail, calendar and contacts programs set themselves up (SRV records, autoconfig, " +
+			"autodiscover), and check each live against what the domain's " +
 			"nameservers answer now. OwnMail never changes DNS: tell the user exactly what to enter at their DNS provider " +
 			"(type, name, value), then call it again to check.",
 		Annotations: annotations("Show the DNS records of a mail domain", true, false, true),

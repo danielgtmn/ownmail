@@ -66,6 +66,16 @@ describe('healthLine', () => {
     expect(healthLine(check('mail_host_dns', 'error'), '').title).toBe('The mail server has no name yet.')
   })
 
+  it('says when the mail server name goes through Cloudflare\'s proxy', () => {
+    const line = healthLine(
+      check('mail_host_dns', 'error', { found: ['104.21.32.1'], cause: 'cloudflare_proxy', detail: 'x' }),
+      'mail.example.com',
+    )
+    expect(line).toMatchObject({ tone: 'warning', badge: 'Needs fixing', ownDetail: true })
+    expect(line.title).toBe("mail.example.com goes through Cloudflare's proxy, so no mail reaches this server.")
+    expect(line.hint).toContain('"DNS only"')
+  })
+
   it('tells which record the mail server name needs for bounces and forwarded mail', () => {
     const missing = healthLine(check('mail_host_spf', 'warning', { expected: ['v=spf1 a -all'] }), 'mail.example.com')
     expect(missing.title).toBe('Bounces and forwarded mail from mail.example.com may land in spam.')

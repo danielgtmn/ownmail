@@ -18,11 +18,13 @@ import {
   addressSuggestions,
   checkTargets,
   TARGETS_MAX,
+  isSetupRecord,
   recordName,
   recommendedOpen,
   recordPurpose,
   recordStatus,
   recordsNeedWork,
+  setupProgress,
   sortAliases,
   usageText,
   validateLocalPart,
@@ -198,6 +200,19 @@ describe('DNS records', () => {
     expect(recordStatus('unknown', true).label).toBe("Couldn't check")
     expect(recordPurpose('autoconfig')).toBe('Lets mail programs set themselves up')
     expect(recordPurpose('autodiscover')).toBe('Lets Outlook set itself up')
+  })
+
+  it('groups the records for setting up programs and says how far they are', () => {
+    expect(isSetupRecord({ kind: 'srv-imaps' })).toBe(true)
+    expect(isSetupRecord({ kind: 'txt-carddav' })).toBe(true)
+    expect(isSetupRecord({ kind: 'mx' })).toBe(false)
+    expect(isSetupRecord({ kind: 'mail-host-a' })).toBe(false)
+    expect(setupProgress([{ status: 'missing' }, { status: 'missing' }])).toEqual({ tone: 'neutral', label: 'Recommended' })
+    expect(setupProgress([{ status: 'ok' }, { status: 'different' }, { status: 'missing' }])).toEqual({
+      tone: 'neutral',
+      label: '1 of 3 set up',
+    })
+    expect(setupProgress([{ status: 'ok' }, { status: 'ok' }])).toEqual({ tone: 'positive', label: 'All set up' })
   })
 
   it('says how long a value may be kept in words', () => {

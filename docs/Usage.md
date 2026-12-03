@@ -142,7 +142,10 @@ the rest) are listed in the [README](../README.md#flags).
 5. **Enter the DNS records:** the domain's **DNS records** page lists every
    record mail needs, each with copy buttons for name and value and whether
    it is in place, missing or different at the domain's nameservers. Enter
-   them at your DNS provider:
+   them at your DNS provider. Mail needs only the first four and the records
+   of the mail server name below; the others are recommended and grouped
+   under **For setting up mail programs**, closed, with how many of them
+   are set up:
 
    | Record | Name | Value |
    |---|---|---|
@@ -150,8 +153,8 @@ the rest) are listed in the [README](../README.md#flags).
    | TXT | `@` | `v=spf1 mx -all` (or your existing one with `mx` added) |
    | TXT | `<selector>._domainkey` | shown on the page |
    | TXT | `_dmarc` | `v=DMARC1; p=none; adkim=r; aspf=r` (only if you have none) |
-   | SRV | `_submissions._tcp` | `0 1 465 mail.example.com.` |
-   | SRV | `_imaps._tcp` | `0 1 993 mail.example.com.` |
+   | SRV | `_submissions._tcp` | `0 1 465 mail.example.com.` (recommended) |
+   | SRV | `_imaps._tcp` | `0 1 993 mail.example.com.` (recommended) |
    | CNAME | `autoconfig` | `mail.example.com.` (recommended) |
    | CNAME | `autodiscover` | `mail.example.com.` (recommended) |
    | SRV | `_caldavs._tcp`, `_carddavs._tcp` | `0 1 443 mail.example.com.` (recommended) |
@@ -164,8 +167,16 @@ the rest) are listed in the [README](../README.md#flags).
    **reverse name of the server** fits; only your hosting provider can set
    that. The records are checked again every time the page is opened.
 
+   **At Cloudflare**, create every record as **DNS only** (grey cloud), in
+   particular the A and AAAA records of the mail server name. Cloudflare's
+   proxy (orange cloud) passes only web pages, not mail; OwnMail recognises
+   its addresses and says which record to switch.
+
    The recommended names let mail programs, calendars and contacts set
-   themselves up from just the address and password. For `autoconfig.` and
+   themselves up from just the address and password; mail is delivered and
+   accepted without them. Hosted mail such as Google's needs only MX, SPF,
+   DKIM and DMARC at the domain for the same reason: its servers' own
+   records are in the provider's DNS, and its programs know the servers. For `autoconfig.` and
    `autodiscover.` to work, the web server in front of OwnMail must pass
    those names on to it too, with a certificate for them.
 6. **Wait for the domain to receive mail.** The domain becomes active once

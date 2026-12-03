@@ -167,6 +167,21 @@ func TestMailHealth(t *testing.T) {
 		t.Fatalf("dns %+v", c)
 	}
 
+	// The mail server name behind Cloudflare's proxy: a reason of its own,
+	// also without the server's addresses.
+	res.mu.Lock()
+	delete(res.errs, testMailHost)
+	res.answers[testMailHost] = []netip.Addr{netip.MustParseAddr("104.21.32.1")}
+	res.mu.Unlock()
+	for _, ips := range [][]netip.Addr{{serverV4, serverV6}, nil} {
+		svc.serverIPs = ips
+		h, _ = svc.MailHealth(ctx, admin)
+		if c := healthCheck(t, h, HealthMailHostDNS); c.State != HealthError || c.Cause != "cloudflare_proxy" || !strings.Contains(c.Detail, "DNS only") {
+			t.Fatalf("dns behind the proxy %+v", c)
+		}
+	}
+	svc.serverIPs = []netip.Addr{serverV4, serverV6}
+
 	// Without a postmaster address, an active domain without a mailbox
 	// has nowhere to send postmaster mail.
 	if _, err := svc.UpdateSettings(ctx, admin, SettingsUpdate{PostmasterAddress: strp("")}); err != nil {
