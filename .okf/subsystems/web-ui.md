@@ -2,45 +2,45 @@
 type: Subsystem
 title: Web UI
 description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
-resource: https://github.com/danielgtmn/ownmail/tree/main/web
+resource: https://github.com/ownlabs-dev/ownmail/tree/main/web
 tags: [web, react, ui]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
 sources:
   - id: web-agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
     title: web/AGENTS.md
   - id: webui-handler
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/webui/handler.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/webui/handler.go
     title: internal/webui/handler.go
   - id: api-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/api.go
     title: internal/api/api.go (BuildHeader)
   - id: client-ts
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/shared/api/client.ts
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/shared/api/client.ts
     title: web/src/shared/api/client.ts
   - id: pr-6
-    resource: https://github.com/danielgtmn/ownmail/pull/6
+    resource: https://github.com/ownlabs-dev/ownmail/pull/6
     title: "PR #6: mailbox area at /, administration at /admin"
   - id: makefile
-    resource: https://github.com/danielgtmn/ownmail/blob/main/Makefile
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/Makefile
     title: Makefile
   - id: pr-4
-    resource: https://github.com/danielgtmn/ownmail/pull/4
+    resource: https://github.com/ownlabs-dev/ownmail/pull/4
     title: "PR #4: administration in the browser"
   - id: sidebar
-    resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/app/sidebar
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/web/src/app/sidebar
     title: web/src/app/sidebar
   - id: backups-module
-    resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/modules/backups
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/web/src/modules/backups
     title: web/src/modules/backups
   - id: settings-module
-    resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/modules/settings
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/web/src/modules/settings
     title: web/src/modules/settings
   - id: mail-page
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/modules/mail/MailPage.tsx
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/modules/mail/MailPage.tsx
     title: web/src/modules/mail/MailPage.tsx (the addresses of the mail pages)
   - id: account-router
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/account/router.ts
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/account/router.ts
     title: web/src/account/router.ts
 ---
 

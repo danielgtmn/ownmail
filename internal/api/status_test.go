@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 func TestStatus(t *testing.T) {

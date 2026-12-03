@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 func TestMergeSPF(t *testing.T) {

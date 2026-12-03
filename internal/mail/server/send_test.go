@@ -13,8 +13,8 @@ import (
 	"github.com/emersion/go-sasl"
 	"github.com/emersion/go-smtp"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/mailtest"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
 )
 
 // TestSendEndToEnd: a mail client sends through both submission ports to a

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/oauth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
 )
 
 // Connecting AI programs by address (G7b): the consent page reads the

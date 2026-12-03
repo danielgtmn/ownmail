@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/rules"
-	"github.com/danielgtmn/ownmail/internal/mail/sieve"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/rules"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sieve"
 )
 
 // A script a mail program activates while the page saves is not silently

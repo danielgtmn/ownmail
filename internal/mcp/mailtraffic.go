@@ -6,7 +6,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 // How much mail flowed: counts only, never addresses or content.

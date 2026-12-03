@@ -6,22 +6,22 @@ tags: [decision, releases, ci, versions]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
 sources:
   - id: issue-23
-    resource: https://github.com/danielgtmn/ownmail/issues/23
+    resource: https://github.com/ownlabs-dev/ownmail/issues/23
     title: "Issue #23: Versions and releases"
   - id: issue-28
-    resource: https://github.com/danielgtmn/ownmail/issues/28
+    resource: https://github.com/ownlabs-dev/ownmail/issues/28
     title: "Issue #28: Updates from the administration"
   - id: release-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/release.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/release.yml
     title: .github/workflows/release.yml
   - id: image-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/image.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/image.yml
     title: .github/workflows/image.yml
   - id: next-version
-    resource: https://github.com/danielgtmn/ownmail/blob/main/scripts/next-version.sh
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/scripts/next-version.sh
     title: scripts/next-version.sh
   - id: docs-releases
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Releases.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Releases.md
     title: docs/Releases.md
 ---
 
@@ -37,7 +37,7 @@ also writes the notes.[^release-yml] [^next-version] [^issue-23]
 The run builds and pushes the image first (`X.Y.Z`, `X.Y`, `X`, `latest`;
 `image.yml` called as a reusable workflow), then pushes the tag and
 publishes the GitHub release; the notes end with a line
-`Image: ghcr.io/danielgtmn/ownmail@sha256:…`.[^image-yml] `edge` keeps
+`Image: ghcr.io/ownlabs-dev/ownmail@sha256:…`.[^image-yml] `edge` keeps
 coming from every push to `main`. The binary knows its version
 (`-X main.version=X.Y.Z`; `edge-<commit>` for `edge`, `dev` locally):
 `ownmail version` and `GET /api/status`.[^docs-releases]

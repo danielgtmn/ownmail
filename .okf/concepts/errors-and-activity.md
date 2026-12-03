@@ -6,13 +6,13 @@ tags: [errors, activity, api]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: errors-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/errors.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/errors.go
     title: internal/control/errors.go
   - id: api-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/api.go
     title: internal/api/api.go (status mapping)
   - id: control-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
     title: internal/control/control.go (record, Activities)
 ---
 

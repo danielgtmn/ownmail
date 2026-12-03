@@ -11,9 +11,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mailsetup"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mailsetup"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // keyMailEventsCursor is the id of the last mail service event recorded.

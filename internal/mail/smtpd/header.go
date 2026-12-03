@@ -4,7 +4,7 @@ import (
 	"io"
 	"net/textproto"
 
-	"github.com/danielgtmn/ownmail/internal/mail/header"
+	"github.com/ownlabs-dev/ownmail/internal/mail/header"
 )
 
 // maxHeaderBytes bounds the header of an incoming message; a larger one

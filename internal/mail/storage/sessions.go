@@ -8,7 +8,7 @@ import (
 
 	"github.com/danielgtmn/ablage"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // Sessions of the self-service area (package account) are sesam's, in its

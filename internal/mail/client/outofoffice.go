@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/rules"
-	"github.com/danielgtmn/ownmail/internal/mail/server"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/rules"
+	"github.com/ownlabs-dev/ownmail/internal/mail/server"
 )
 
 // OutOfOffice is a mailbox's out-of-office reply (the simple settings of

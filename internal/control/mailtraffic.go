@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // MailTrafficSource is the part of the mail service's admin socket that

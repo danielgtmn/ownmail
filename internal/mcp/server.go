@@ -5,7 +5,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 // The server's settings, the activity log and how mail programs connect.

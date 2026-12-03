@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // fakeRules is the mail service's state of filters, per storage id.

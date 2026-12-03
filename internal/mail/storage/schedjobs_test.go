@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
 func job(kind, uid string) SchedJob {

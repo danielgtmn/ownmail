@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/dav"
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/dav"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Sharing calendars and address books with mailboxes of the same

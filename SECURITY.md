@@ -6,7 +6,7 @@ very welcome.
 ## Reporting a vulnerability
 
 Please report it privately through GitHub: open the
-[**Security** tab](https://github.com/danielgtmn/ownmail/security) of this
+[**Security** tab](https://github.com/ownlabs-dev/ownmail/security) of this
 repository and choose **Report a vulnerability**. The report stays private
 between you and the maintainers.
 

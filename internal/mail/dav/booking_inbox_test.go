@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/mailtest"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
 )
 
 // Rooms and equipment with the scheduling inbox and the notification mail

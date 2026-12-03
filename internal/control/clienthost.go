@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // A domain's own name for mail programs (#29): instead of the mail host,

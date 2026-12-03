@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/sched"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sched"
 )
 
 // Finding attendees (G5a): principal-property-search (RFC 3744 section

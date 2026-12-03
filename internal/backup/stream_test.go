@@ -15,8 +15,8 @@ import (
 	"testing"
 
 	"github.com/danielgtmn/depot/local"
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // streamEntry is one header of a stream: its name, what it holds and,

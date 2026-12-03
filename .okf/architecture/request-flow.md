@@ -6,25 +6,25 @@ tags: [architecture, http, admin-socket, sync]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
 sources:
   - id: http-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/cmd/ownmail/http.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/http.go
     title: cmd/ownmail/http.go
   - id: serve-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/cmd/ownmail/serve.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/serve.go
     title: cmd/ownmail/serve.go
   - id: config-api
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/config/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
     title: internal/mail/config/api.go
   - id: control-run
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
     title: internal/control/control.go (Service.Run)
   - id: mailsync
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailsync.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailsync.go
     title: internal/control/mailsync.go
   - id: errors-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/errors.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/errors.go
     title: internal/control/errors.go
   - id: pr-2
-    resource: https://github.com/danielgtmn/ownmail/pull/2
+    resource: https://github.com/ownlabs-dev/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
 ---
 

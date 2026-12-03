@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // newPassword is a fresh password that meets the rules.

@@ -7,7 +7,7 @@ import { normalParts, PART_INFO } from './rules.ts'
 
 // How to bring back a whole server: OwnMail's documentation (it can't happen here, the server may be
 // the thing that's gone).
-export const RESTORE_GUIDE = 'https://github.com/danielgtmn/ownmail/blob/main/docs/Backups.md'
+export const RESTORE_GUIDE = 'https://github.com/ownlabs-dev/ownmail/blob/main/docs/Backups.md'
 
 // Where single mailboxes are left out of every backup.
 export function LeaveOutHint() {

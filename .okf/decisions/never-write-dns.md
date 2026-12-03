@@ -6,13 +6,13 @@ tags: [decision, dns]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: issue-1
-    resource: https://github.com/danielgtmn/ownmail/issues/1
+    resource: https://github.com/ownlabs-dev/ownmail/issues/1
     title: "Issue #1: Run on its own (Admin API)"
   - id: mailrecords
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrecords.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrecords.go
     title: internal/control/mailrecords.go
   - id: pr-2
-    resource: https://github.com/danielgtmn/ownmail/pull/2
+    resource: https://github.com/ownlabs-dev/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
 ---
 

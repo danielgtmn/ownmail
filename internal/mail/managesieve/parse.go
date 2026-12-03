@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/danielgtmn/ownmail/internal/mail/sieve"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sieve"
 )
 
 // Limits of the command parser. Everything a command can hold is bounded:

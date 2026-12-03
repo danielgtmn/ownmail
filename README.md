@@ -2,10 +2,10 @@
 
 Your own mail server in one Go program — with mailboxes AI agents can use.
 
-[![Latest release](https://img.shields.io/github/v/release/danielgtmn/ownmail?sort=semver)](https://github.com/danielgtmn/ownmail/releases/latest)
-[![CI](https://github.com/danielgtmn/ownmail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/danielgtmn/ownmail/actions/workflows/ci.yml)
-[![License: AGPL-3.0](https://img.shields.io/github/license/danielgtmn/ownmail)](LICENSE)
-[![Container image](https://img.shields.io/badge/image-ghcr.io%2Fdanielgtmn%2Fownmail-blue?logo=docker&logoColor=white)](https://github.com/danielgtmn/ownmail/pkgs/container/ownmail)
+[![Latest release](https://img.shields.io/github/v/release/ownlabs-dev/ownmail?sort=semver)](https://github.com/ownlabs-dev/ownmail/releases/latest)
+[![CI](https://github.com/ownlabs-dev/ownmail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ownlabs-dev/ownmail/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/github/license/ownlabs-dev/ownmail)](LICENSE)
+[![Container image](https://img.shields.io/badge/image-ghcr.io%2Fownlabs--dev%2Fownmail-blue?logo=docker&logoColor=white)](https://github.com/ownlabs-dev/ownmail/pkgs/container/ownmail)
 
 ![A domain's DNS records, each with its check result and copy buttons, and buttons to copy all of them as a zone file or for an AI assistant](docs/images/dns.png)
 
@@ -49,10 +49,10 @@ with a mailbox.
 - **No webmail**, and no calendar or contacts in the browser: use any
   IMAP and CalDAV/CardDAV program, such as Thunderbird, Apple Mail and
   Calendar, Outlook (over IMAP), or DAVx⁵ on Android. Planned:
-  [webmail #13](https://github.com/danielgtmn/ownmail/issues/13),
-  [calendar #31](https://github.com/danielgtmn/ownmail/issues/31),
-  [contacts #32](https://github.com/danielgtmn/ownmail/issues/32).
-- **No Exchange/ActiveSync** ([#34](https://github.com/danielgtmn/ownmail/issues/34)).
+  [webmail #13](https://github.com/ownlabs-dev/ownmail/issues/13),
+  [calendar #31](https://github.com/ownlabs-dev/ownmail/issues/31),
+  [contacts #32](https://github.com/ownlabs-dev/ownmail/issues/32).
+- **No Exchange/ActiveSync** ([#34](https://github.com/ownlabs-dev/ownmail/issues/34)).
 - No virus scanning, no reports from receivers about your mail, no
   MTA-STS or DANE for outgoing mail ([docs/Usage.md](docs/Usage.md#what-you-get)).
 
@@ -76,7 +76,7 @@ and how to test them. Then:
 
    ```sh
    mkdir ownmail && cd ownmail
-   curl -fsSLO https://raw.githubusercontent.com/danielgtmn/ownmail/main/docker-compose.yml
+   curl -fsSLO https://raw.githubusercontent.com/ownlabs-dev/ownmail/main/docker-compose.yml
    printf 'OWNMAIL_HOSTNAME=mail.example.com\nOWNMAIL_ACME_EMAIL=you@example.com\n' > .env
    ```
 
@@ -91,7 +91,7 @@ and how to test them. Then:
    with the code, add your domain and enter the DNS records it shows.
 
 Other ways to run it: [systemd](docs/systemd.md),
-[Coolify](docs/Coolify.md), or the image `ghcr.io/danielgtmn/ownmail`
+[Coolify](docs/Coolify.md), or the image `ghcr.io/ownlabs-dev/ownmail`
 [behind your own reverse proxy](docs/Docker.md#behind-your-own-reverse-proxy).
 All flags and paths: [docs/Reference.md](docs/Reference.md).
 
@@ -144,7 +144,7 @@ The full index is [docs/README.md](docs/README.md).
 ## Status
 
 OwnMail is a young project (current release
-[v0.4.0](https://github.com/danielgtmn/ownmail/releases/latest)) and
+[v0.4.0](https://github.com/ownlabs-dev/ownmail/releases/latest)) and
 changes quickly. Release versions are computed from Conventional Commits,
 see [docs/Releases.md](docs/Releases.md). Read the release notes
 before you update, and keep backups.

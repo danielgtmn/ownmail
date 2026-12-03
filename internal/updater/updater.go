@@ -28,7 +28,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
 )
 
 // Label marks the container the updater may replace; its value must be

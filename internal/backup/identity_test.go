@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // tarRecords reads a tar stream and returns each regular file's PAX

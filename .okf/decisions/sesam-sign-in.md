@@ -6,10 +6,10 @@ tags: [decision, auth, sessions, sesam]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
 sources:
   - id: signin-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/signin.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/signin.go
     title: internal/control/signin.go
   - id: account-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/account/account.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/account/account.go
     title: internal/mail/account/account.go
   - id: sesam
     resource: https://github.com/danielgtmn/sesam

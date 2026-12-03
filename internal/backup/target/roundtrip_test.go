@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/danielgtmn/depot"
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
 )
 
 // roundTrip sets up a backup target with cfg, backs up twice, lists,

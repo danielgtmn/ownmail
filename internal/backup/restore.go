@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
 )
 
 // Whole-state restore: a snapshot on a backup target back into a data

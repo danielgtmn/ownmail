@@ -2,45 +2,45 @@
 type: Subsystem
 title: Packaging and deployment
 description: One image and one binary; the generic Docker Compose setup with Caddy in front, systemd, and Coolify as one option.
-resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
+resource: https://github.com/ownlabs-dev/ownmail/blob/main/Dockerfile
 tags: [packaging, docker, systemd, coolify, deployment]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
 sources:
   - id: dockerfile
-    resource: https://github.com/danielgtmn/ownmail/blob/main/Dockerfile
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/Dockerfile
     title: Dockerfile
   - id: image-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/image.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/image.yml
     title: .github/workflows/image.yml
   - id: pr-3
-    resource: https://github.com/danielgtmn/ownmail/pull/3
+    resource: https://github.com/ownlabs-dev/ownmail/pull/3
     title: "PR #3: container image and Coolify setup"
   - id: reference
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Reference.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Reference.md
     title: docs/Reference.md (flags, paths, behind a reverse proxy)
   - id: compose
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docker-compose.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docker-compose.yml
     title: docker-compose.yml (generic Docker setup)
   - id: docs-docker
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Docker.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Docker.md
     title: docs/Docker.md
   - id: docs-systemd
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/systemd.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/systemd.md
     title: docs/systemd.md
   - id: docs-coolify
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Coolify.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Coolify.md
     title: docs/Coolify.md
   - id: coolify-proxies
     resource: https://coolify.io/docs/knowledge-base/server/proxies
     title: Coolify docs, server proxies (Traefik or Caddy)
   - id: coolify-dir
-    resource: https://github.com/danielgtmn/ownmail/tree/main/deploy/coolify
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/deploy/coolify
     title: deploy/coolify/ (compose file and traefik-certs.sh)
 ---
 
 # The image
 
-`ghcr.io/danielgtmn/ownmail`: `X.Y.Z`, `X.Y`, `X` and `latest` from a
+`ghcr.io/ownlabs-dev/ownmail`: `X.Y.Z`, `X.Y`, `X` and `latest` from a
 release (made by hand, see [Releases by hand](/decisions/releases-by-hand.md);
 pre-releases only their own tag), `edge` from `main`, for `linux/amd64` and
 `linux/arm64`. The binary carries its version (`-X main.version`):

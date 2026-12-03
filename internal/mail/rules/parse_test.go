@@ -3,8 +3,8 @@ package rules
 import (
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/sieve"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sieve"
 )
 
 // A script whose settings regenerate it but would not pass the checks is

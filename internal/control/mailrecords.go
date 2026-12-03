@@ -10,9 +10,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/danielgtmn/ownmail/internal/dns"
-	"github.com/danielgtmn/ownmail/internal/mailsetup"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/dns"
+	"github.com/ownlabs-dev/ownmail/internal/mailsetup"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // DNS records of a mail domain: OwnMail knows which records a mail domain

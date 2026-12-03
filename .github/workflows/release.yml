@@ -133,9 +133,9 @@ jobs:
             cat notes.md
             echo "## Image"
             echo
-            echo "\`ghcr.io/danielgtmn/ownmail:$VERSION\`"
+            echo "\`ghcr.io/ownlabs-dev/ownmail:$VERSION\`"
             echo
-            echo "Image: ghcr.io/danielgtmn/ownmail@$DIGEST"
+            echo "Image: ghcr.io/ownlabs-dev/ownmail@$DIGEST"
             if [ -n "$PREVIOUS" ]; then
               echo
               echo "**Full changes:** https://github.com/$GH_REPO/compare/v$PREVIOUS...$tag"

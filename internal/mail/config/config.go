@@ -18,7 +18,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/passwd"
+	"github.com/ownlabs-dev/ownmail/internal/passwd"
 )
 
 // Config is everything the mail service needs to know. It is replaced as a

@@ -54,15 +54,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/deliver"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/sched"
-	"github.com/danielgtmn/ownmail/internal/mail/signin"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
-	"github.com/danielgtmn/ownmail/internal/mail/submission"
-	"github.com/danielgtmn/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/deliver"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sched"
+	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/submission"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
 )
 
 // Limits.

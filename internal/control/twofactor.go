@@ -9,8 +9,8 @@ import (
 	"github.com/danielgtmn/panzerschrank"
 	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
 
-	"github.com/danielgtmn/ownmail/internal/qrcode"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/qrcode"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Two-factor sign-in of admins is sesam's twofactor plugin, as in

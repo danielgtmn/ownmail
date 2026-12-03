@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Kind tells callers what went wrong without string matching.

@@ -2,33 +2,33 @@
 type: Project Overview
 title: OwnMail at a glance
 description: What OwnMail is, how it runs, where it came from, and where to start reading this bundle.
-resource: https://github.com/danielgtmn/ownmail
+resource: https://github.com/ownlabs-dev/ownmail
 tags: [overview, architecture]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
 stale_after: 2027-03-01
 sources:
   - id: readme
-    resource: https://github.com/danielgtmn/ownmail/blob/main/README.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/README.md
     title: README.md
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md (layout, rules, workflow)
     last_modified: 2026-11-30
   - id: serve-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/cmd/ownmail/serve.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/serve.go
     title: cmd/ownmail/serve.go
   - id: issue-1
-    resource: https://github.com/danielgtmn/ownmail/issues/1
+    resource: https://github.com/ownlabs-dev/ownmail/issues/1
     title: "Issue #1: Run on its own: state, sign-in, web interface, DNS records to enter"
   - id: commit-move
-    resource: https://github.com/danielgtmn/ownmail/commit/6bba17a
+    resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
     title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
 ---
 
 # Overview
 
 OwnMail is a self-hosted mail server written in Go, built as the module
-`github.com/danielgtmn/ownmail` and licensed AGPL-3.0. It receives, stores,
+`github.com/ownlabs-dev/ownmail` and licensed AGPL-3.0. It receives, stores,
 filters and sends mail for the person's own domains and offers calendars,
 contacts (CalDAV/CardDAV) and an MCP endpoint per mailbox for AI programs.
 It runs no Postfix, Dovecot or other mail product next to it.[^readme]

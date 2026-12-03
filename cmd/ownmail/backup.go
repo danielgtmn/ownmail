@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/danielgtmn/ownmail/internal/backup"
+	"github.com/ownlabs-dev/ownmail/internal/backup"
 )
 
 // runBackup writes an archive of the data directory (`ownmail backup`):

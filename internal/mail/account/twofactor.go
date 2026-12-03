@@ -10,8 +10,8 @@ import (
 	"github.com/danielgtmn/sesam/v2"
 	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/qrcode"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/qrcode"
 )
 
 // Two-factor sign-in to the mailbox area is sesam's twofactor plugin, as

@@ -6,20 +6,20 @@ tags: [testing, ci, process]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, Commands and Git
     last_modified: 2026-11-30
   - id: ci-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/ci.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/ci.yml
     title: .github/workflows/ci.yml
   - id: contributing
-    resource: https://github.com/danielgtmn/ownmail/blob/main/CONTRIBUTING.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/CONTRIBUTING.md
     title: CONTRIBUTING.md, Run it locally
   - id: certs-test
-    resource: https://github.com/danielgtmn/ownmail/blob/main/deploy/traefik-certs_test.sh
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/deploy/traefik-certs_test.sh
     title: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
   - id: sieve-test
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/sieve/sieve_test.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sieve/sieve_test.go
     title: internal/mail/sieve/sieve_test.go (fuzz test)
 ---
 

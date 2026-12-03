@@ -6,20 +6,20 @@ tags: [git, process, ci]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, Git
     last_modified: 2026-11-30
   - id: ci-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/ci.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/ci.yml
     title: .github/workflows/ci.yml
   - id: image-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/image.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/image.yml
     title: .github/workflows/image.yml
   - id: commits-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/commits.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/commits.yml
     title: .github/workflows/commits.yml
   - id: release-yml
-    resource: https://github.com/danielgtmn/ownmail/blob/main/.github/workflows/release.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/release.yml
     title: .github/workflows/release.yml
 ---
 

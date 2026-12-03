@@ -2,24 +2,24 @@
 type: Subsystem
 title: Control plane
 description: "internal/control: the desired state, operations and permission checks, the push and the sync loop, events, the mail host's certificate and the DNS records to enter."
-resource: https://github.com/danielgtmn/ownmail/tree/main/internal/control
+resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/control
 tags: [control, sync, tls, dns, permissions]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T12:00:00Z }
 sources:
   - id: control-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
     title: internal/control/control.go
   - id: mailsync
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailsync.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailsync.go
     title: internal/control/mailsync.go
   - id: mailtls
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailtls.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailtls.go
     title: internal/control/mailtls.go
   - id: settings-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/settings.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/settings.go
     title: internal/control/settings.go
   - id: pr-2
-    resource: https://github.com/danielgtmn/ownmail/pull/2
+    resource: https://github.com/ownlabs-dev/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
 ---
 

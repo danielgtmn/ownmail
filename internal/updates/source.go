@@ -9,8 +9,8 @@ type releaseSource struct{ api, repo, page string }
 
 func source() releaseSource {
 	return releaseSource{
-		api:  "https://api.github.com/repos/danielgtmn/ownmail/releases",
-		repo: "ghcr.io/danielgtmn/ownmail",
-		page: "https://github.com/danielgtmn/ownmail/releases/tag/",
+		api:  "https://api.github.com/repos/ownlabs-dev/ownmail/releases",
+		repo: "ghcr.io/ownlabs-dev/ownmail",
+		page: "https://github.com/ownlabs-dev/ownmail/releases/tag/",
 	}
 }

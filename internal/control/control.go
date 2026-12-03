@@ -28,10 +28,10 @@ import (
 	"github.com/danielgtmn/sesam/v2/plugins/password"
 	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
 
-	"github.com/danielgtmn/ownmail/internal/dns"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/store"
-	"github.com/danielgtmn/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/dns"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
 )
 
 // TLS modes of the mail host's certificate.

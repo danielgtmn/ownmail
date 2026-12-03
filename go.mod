@@ -1,4 +1,4 @@
-module github.com/danielgtmn/ownmail
+module github.com/ownlabs-dev/ownmail
 
 go 1.26.0
 

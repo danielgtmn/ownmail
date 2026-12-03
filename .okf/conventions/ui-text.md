@@ -6,14 +6,14 @@ tags: [ui, text, web]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, UI text rule
     last_modified: 2026-11-30
   - id: web-agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
     title: web/AGENTS.md, Rules
   - id: commit-sessions
-    resource: https://github.com/danielgtmn/ownmail/commit/bfeb417
+    resource: https://github.com/ownlabs-dev/ownmail/commit/bfeb417
     title: "Commit bfeb417: fix: secure sessions and fair sign-in limits behind a reverse proxy"
 ---
 

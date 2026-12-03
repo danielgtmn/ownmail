@@ -15,8 +15,8 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/danielgtmn/ownmail/internal/mail/client"
-	"github.com/danielgtmn/ownmail/internal/mail/oauth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/client"
+	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
 )
 
 // untrusted is said by every tool that returns mail content.

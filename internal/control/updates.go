@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
 )
 
 // Updates: OwnMail looks for a new release every 6 hours (unless turned

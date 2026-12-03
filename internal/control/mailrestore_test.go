@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
 )
 
 // The list of a mailbox's backups is kept for a moment: listing reads

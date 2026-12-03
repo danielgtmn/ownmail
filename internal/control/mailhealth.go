@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/dns"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/dns"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Mail health: what an admin needs to know before mail from this server is

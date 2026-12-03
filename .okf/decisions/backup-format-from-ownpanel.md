@@ -6,13 +6,13 @@ tags: [decision, backup, storage-format]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
 sources:
   - id: issue-9
-    resource: https://github.com/danielgtmn/ownmail/issues/9
+    resource: https://github.com/ownlabs-dev/ownmail/issues/9
     title: "Issue #9: Backups: format and contract"
   - id: repo-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/backup/repo/repo.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/backup/repo/repo.go
     title: internal/backup/repo/repo.go
   - id: backup-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/backup/backup.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/backup/backup.go
     title: internal/backup/backup.go
   - id: op-backup
     resource: https://github.com/danielgtmn/ownpanel/blob/main/.okf/subsystems/backup.md

@@ -254,7 +254,7 @@ What it does:
 ## The format
 
 The format on a target is fixed; it is ownpanel's format version 1,
-unchanged ([#9](https://github.com/danielgtmn/ownmail/issues/9)):
+unchanged ([#9](https://github.com/ownlabs-dev/ownmail/issues/9)):
 
 | Name | What |
 |---|---|

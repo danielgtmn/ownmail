@@ -6,7 +6,7 @@ import { toast } from '@ui-sdk/react/toast'
 import { copyText } from '../../shared/ui/index.ts'
 import { aiAddress } from './rules.ts'
 
-const SCRIPTS_GUIDE = 'https://github.com/danielgtmn/ownmail/blob/main/docs/MCP.md'
+const SCRIPTS_GUIDE = 'https://github.com/ownlabs-dev/ownmail/blob/main/docs/MCP.md'
 
 type SecretDialogProps = {
   name: string

@@ -6,25 +6,25 @@ tags: [mail, self-service, app-passwords, mcp, oauth]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
 sources:
   - id: actor-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
     title: internal/control/actor.go
   - id: account-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/account/account.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/account/account.go
     title: internal/mail/account/account.go
   - id: docs-groupware
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Groupware.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Groupware.md
     title: docs/Groupware.md (mailbox accounts, AI programs)
   - id: docs-usage
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md
     title: docs/Usage.md (app passwords, AI programs)
   - id: web-account
-    resource: https://github.com/danielgtmn/ownmail/tree/main/web/src/account
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/web/src/account
     title: web/src/account (the mailbox area)
   - id: connect-screen
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/account/ConnectScreen.tsx
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/account/ConnectScreen.tsx
     title: web/src/account/ConnectScreen.tsx
   - id: mailai
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailai.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailai.go
     title: internal/control/mailai.go
   - id: op-pr-209
     resource: https://github.com/danielgtmn/ownpanel/pull/209
@@ -33,13 +33,13 @@ sources:
     resource: https://github.com/danielgtmn/ownpanel/pull/211
     title: "ownpanel PR #211: connect AI programs by address and send from them (G7b)"
   - id: account-twofactor
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/account/twofactor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/account/twofactor.go
     title: internal/mail/account/twofactor.go (two-factor sign-in of mailboxes)
   - id: control-mailtwofactor
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailtwofactor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailtwofactor.go
     title: internal/control/mailtwofactor.go (an admin turns it off)
   - id: issue-16
-    resource: https://github.com/danielgtmn/ownmail/issues/16
+    resource: https://github.com/ownlabs-dev/ownmail/issues/16
     title: "Issue #16: two-factor sign-in"
 ---
 

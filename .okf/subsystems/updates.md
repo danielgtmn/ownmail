@@ -2,34 +2,34 @@
 type: Subsystem
 title: Updates
 description: The check for new releases every 6 hours, the notice and Settings page, and the three ways a click updates (the update container, a deploy hook, by hand).
-resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/updates.go
+resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/updates.go
 tags: [updates, docker, releases, security]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:30:00Z }
 sources:
   - id: issue-28
-    resource: https://github.com/danielgtmn/ownmail/issues/28
+    resource: https://github.com/ownlabs-dev/ownmail/issues/28
     title: "Issue #28: Updates from the administration"
   - id: updates-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/updates.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/updates.go
     title: internal/control/updates.go
   - id: updates-pkg
-    resource: https://github.com/danielgtmn/ownmail/tree/main/internal/updates
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/updates
     title: internal/updates (release list, versions, shared files)
   - id: updater-pkg
-    resource: https://github.com/danielgtmn/ownmail/tree/main/internal/updater
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/updater
     title: internal/updater (ownmail updater)
   - id: compose
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docker-compose.yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docker-compose.yml
     title: docker-compose.yml (updater service)
   - id: docs-updates
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Updates.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Updates.md
     title: docs/Updates.md
 ---
 
 # What it does
 
 `ownmail serve` asks GitHub's releases API for the newest release of
-`danielgtmn/ownmail` a minute after the start and then every 6 hours, with a
+`ownlabs-dev/ownmail` a minute after the start and then every 6 hours, with a
 fixed User-Agent and nothing about the server; the answer is kept in the
 settings (`update_latest`) across restarts. A setting turns it off; the flag
 `-update-check=false` turns it off for good. Development builds (`edge-…`,
@@ -58,7 +58,7 @@ password session (`needSession`), never an access token.[^docs-updates]
 `internal/updater` talks to the Docker Engine API over the mounted socket
 with `net/http` (no Docker SDK). For each request it checks that the
 version is a published release (asking GitHub itself), takes the image the
-release notes name (`Image: ghcr.io/danielgtmn/ownmail@sha256:…`), verifies
+release notes name (`Image: ghcr.io/ownlabs-dev/ownmail@sha256:…`), verifies
 the pulled image's digest and version label, and only touches the one
 container labelled `dev.ownmail.updatable=<its -updater-id>` that runs an
 older OwnMail release. It stops the old container, renames it, creates the

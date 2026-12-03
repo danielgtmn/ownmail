@@ -6,20 +6,20 @@ tags: [security, conventions]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, "Rules that are easy to break"
     last_modified: 2026-11-30
   - id: http-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/cmd/ownmail/http.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/http.go
     title: cmd/ownmail/http.go (forwardedFor)
   - id: api-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/api.go
     title: internal/api/api.go (trusted proxies, cookie, CSRF)
   - id: auth-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/auth.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/auth.go
     title: internal/control/auth.go
   - id: commit-sessions
-    resource: https://github.com/danielgtmn/ownmail/commit/bfeb417
+    resource: https://github.com/ownlabs-dev/ownmail/commit/bfeb417
     title: "Commit bfeb417: fix: secure sessions and fair sign-in limits behind a reverse proxy"
   - id: op-commit-field-wins
     resource: https://github.com/danielgtmn/ownpanel/commit/dc65d8c
