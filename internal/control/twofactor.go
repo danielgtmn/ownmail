@@ -3,14 +3,13 @@ package control
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 
 	"github.com/danielgtmn/panzerschrank"
 	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
-	"rsc.io/qr"
 
+	"github.com/danielgtmn/ownmail/internal/qrcode"
 	"github.com/danielgtmn/ownmail/internal/store"
 )
 
@@ -203,7 +202,7 @@ func (s *Service) StartTwoFactor(ctx context.Context, a Actor) (TwoFactorSetup, 
 	if err != nil {
 		return TwoFactorSetup{}, twoFactorError(err)
 	}
-	rows, err := qrRows(info.URI)
+	rows, err := qrcode.Rows(info.URI)
 	if err != nil {
 		return TwoFactorSetup{}, newError(Internal, err)
 	}
@@ -288,26 +287,4 @@ func needCode(code string) error {
 		return errorf(Invalid, "enter a code from your authenticator app or one of your backup codes")
 	}
 	return nil
-}
-
-// qrRows draws text as a QR code, one string per row.
-func qrRows(text string) ([]string, error) {
-	c, err := qr.Encode(text, qr.M)
-	if err != nil {
-		return nil, fmt.Errorf("QR code: %w", err)
-	}
-	rows := make([]string, c.Size)
-	var b strings.Builder
-	for y := range c.Size {
-		b.Reset()
-		for x := range c.Size {
-			if c.Black(x, y) {
-				b.WriteByte('1')
-			} else {
-				b.WriteByte('0')
-			}
-		}
-		rows[y] = b.String()
-	}
-	return rows, nil
 }

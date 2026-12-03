@@ -3,7 +3,7 @@ type: Core Concept
 title: Sealed secrets and frozen purposes
 description: Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings are kept from ownpanel and must never change.
 tags: [secrets, security, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
@@ -56,6 +56,7 @@ data: **changing it makes existing values unreadable**.[^agents]
 | key file of `ownmail backup-target` | `ownpanel/backup-target/recovery-key` |
 | `updateHookTokenPurpose` | `ownmail update hook token` (the deploy hook's token, new in OwnMail) |
 | sesam's `twofactor` plugin | `twofactor:<sesam user id>` (an admin's authenticator app key; the name is the plugin's own, OwnMail does not choose it) |
+| the same, in the mail service | `twofactor:<sesam user id>` of `mail.db`, sealed with the mail service's own key `<data>/mail/secret.key`, not with `<data>/secret.key` (a mailbox's authenticator app key, see [Mailbox self-service](/concepts/mailbox-self-service.md)) |
 
 [^purpose-dkim] [^purpose-apppw] [^purpose-blocklist] [^purpose-backup] [^purpose-hook]
 

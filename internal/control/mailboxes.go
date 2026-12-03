@@ -61,6 +61,9 @@ type MailboxUsage struct {
 	BlockedAt     *time.Time `json:"blocked_at"`
 	// OutOfOffice: an out-of-office reply is on now (not its text).
 	OutOfOffice bool `json:"out_of_office"`
+	// TwoFactor: the mailbox signs in to the mailbox area with a code from
+	// an authenticator app as well (mail programs need none).
+	TwoFactor bool `json:"two_factor"`
 }
 
 // MailboxInput is a mailbox to create. Nil limits mean the defaults. A
@@ -113,7 +116,7 @@ func mailboxView(m store.Mailbox, usage map[string]config.MailboxStatus) Mailbox
 	if usage != nil {
 		u := MailboxUsage{}
 		if st, ok := usage[m.StorageID]; ok {
-			u = MailboxUsage{UsedBytes: st.UsedBytes, Messages: st.Messages, Blocked: st.Blocked, BlockedReason: st.BlockedReason, OutOfOffice: st.OutOfOffice}
+			u = MailboxUsage{UsedBytes: st.UsedBytes, Messages: st.Messages, Blocked: st.Blocked, BlockedReason: st.BlockedReason, OutOfOffice: st.OutOfOffice, TwoFactor: st.TwoFactor}
 			if !st.BlockedAt.IsZero() {
 				t := st.BlockedAt
 				u.BlockedAt = &t

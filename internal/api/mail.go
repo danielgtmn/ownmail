@@ -29,6 +29,7 @@ func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/mail/mailboxes/{id}", s.deleteMailbox)
 	mux.HandleFunc("POST /api/mail/mailboxes/{id}/password", s.setMailboxPassword)
 	mux.HandleFunc("POST /api/mail/mailboxes/{id}/unblock", s.unblockMailbox)
+	mux.HandleFunc("POST /api/mail/mailboxes/{id}/two-factor/off", s.turnOffMailboxTwoFactor)
 	mux.HandleFunc("GET /api/mail/mailboxes/{id}/apple-profile", s.appleMailProfile)
 	mux.HandleFunc("GET "+ProxyCertificatePath, s.proxyCertificate)
 	mux.HandleFunc("PUT /api/mail/domains/{domain}/client-host", s.setMailDomainClientHost)
@@ -395,5 +396,12 @@ func (s *Server) setMailboxBackup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := s.Control.SetMailboxBackupExcluded(r.Context(), actorOf(r), r.PathValue("id"), *body.Excluded)
+	answer(w, http.StatusOK, v, err)
+}
+
+// turnOffMailboxTwoFactor turns off a mailbox's two-factor sign-in to the
+// mailbox area (lost phone and backup codes).
+func (s *Server) turnOffMailboxTwoFactor(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.TurnOffMailboxTwoFactor(r.Context(), actorOf(r), r.PathValue("id"))
 	answer(w, http.StatusOK, v, err)
 }

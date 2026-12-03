@@ -22,6 +22,7 @@ import {
 import { CalendarsSection } from './CalendarsSection.tsx'
 import { DisplayName } from './DisplayName.tsx'
 import { FilterRulePage } from './FilterRulePage.tsx'
+import { TwoFactorPage, TwoFactorSection } from './TwoFactorPage.tsx'
 import { groupInAddress, revealGroup, useAccountRoute } from './router.ts'
 import { managedMailboxes } from './filters.ts'
 import {
@@ -243,6 +244,8 @@ export function AccountPage({
       <main className="account-main">
         {route.view === 'rule' ? (
           <FilterRulePage key={`${route.mailbox ?? ''}/${route.index ?? 'new'}`} index={route.index} mailbox={route.mailbox} />
+        ) : route.view === 'two-factor' ? (
+          <TwoFactorPage />
         ) : (
         <>
         <header className="page-header">
@@ -347,6 +350,8 @@ export function AccountPage({
             <Button onClick={() => setDialog('password')}>Change password</Button>
           </div>
         </Section>
+
+        <TwoFactorSection />
 
         <Section
           title="App passwords"

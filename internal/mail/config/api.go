@@ -396,6 +396,9 @@ type MailboxStatus struct {
 	// OutOfOffice: an out-of-office reply is on now (the text is not
 	// reported).
 	OutOfOffice bool `json:"out_of_office,omitempty"`
+	// TwoFactor: the mailbox signs in to the mailbox area with a code
+	// from an authenticator app as well (mail programs are not affected).
+	TwoFactor bool `json:"two_factor,omitempty"`
 }
 
 // Event kinds.
@@ -423,6 +426,12 @@ const (
 	EventImportFailed      = "import.failed"
 	EventImportPaused      = "import.paused"
 	EventImportInterrupted = "import.interrupted"
+	// EventTwoFactorOn and EventTwoFactorOff: the mailbox turned its
+	// two-factor sign-in to the mailbox area on or off (StorageID set; no
+	// secret in Detail). EventBackupCodes: it made new backup codes.
+	EventTwoFactorOn  = "mailbox.two-factor-on"
+	EventTwoFactorOff = "mailbox.two-factor-off"
+	EventBackupCodes  = "mailbox.backup-codes"
 )
 
 // Event is something the panel should record in its activity log. Detail is

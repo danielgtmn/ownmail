@@ -368,6 +368,8 @@ programs through the mail service's account API at
 - **create and revoke app passwords**, see when each was last used in the
   last 30 days, and switch **Only allow mail programs with app passwords**
   on or off;
+- turn on **two-factor sign-in** for this page (see
+  [Two-factor sign-in for mailboxes](#two-factor-sign-in-for-mailboxes));
 - set an **out-of-office reply**, **forwarding** and **filters** (see
   [Out-of-office and filters](#out-of-office-and-filters));
 - read the settings for mail programs and download the **setup for Apple
@@ -400,7 +402,10 @@ routes:
 
 | Method | Path below `/account/api` | What |
 |---|---|---|
-| `POST`, `DELETE` | `/session` | sign in with `{"address", "password"}`, sign out |
+| `POST`, `DELETE` | `/session` | sign in with `{"address", "password"}`, sign out; with two-factor sign-in on, `202` with `"code": "two_factor_required"` |
+| `POST` | `/session/two-factor` | finish that sign-in with `{"code"}` (a code from the app or a backup code) |
+| `GET` | `/two-factor` | `{"available", "enabled", "backup_codes_left"}` |
+| `POST` | `/two-factor/setup`, `/two-factor/enable`, `/two-factor/disable`, `/two-factor/backup-codes` | set it up (the key and a code to scan), turn it on or off and make new backup codes (`{"code"}`; on and new codes answer with the backup codes, only this once) |
 | `GET` | `/me` | address, display name, storage, app passwords, settings for programs, sharing, AI access, the two calendar settings |
 | `PUT` | `/password` | `{"current_password", "new_password", "revoke_app_passwords"}` |
 | `PUT` | `/display-name` | `{"display_name"}` |
@@ -424,6 +429,39 @@ password is changed elsewhere (on another device, or by an administrator)
 or the mailbox is deleted. Too many wrong passwords from one network hold
 back further tries for 15 minutes. The account API answers only under the
 mail server name.
+
+#### Two-factor sign-in for mailboxes
+
+A mailbox can ask for a second step when signing in to its page: a code
+from an authenticator app on the person's phone, as for administrators (see
+[Two-factor sign-in](#two-factor-sign-in)). Under **Sign-in and devices**,
+**Set up two-factor sign-in** shows a code to scan and the key to type in;
+the 6-digit code from the app turns it on and shows **ten backup codes**
+once. From then on the page asks for the code after the password; each code
+from the app and each backup code works once, wrong codes are held back
+after 5 within 15 minutes, and the step must be finished within 5 minutes.
+Turning it off and new backup codes need a code too.
+
+- **Mail programs are not affected.** Phones and mail programs keep signing
+  in with the mailbox password or app passwords, without a code (switch on
+  **Only allow mail programs with app passwords** so the password alone
+  opens nothing but this page).
+- **AI programs** connected by address sign in on this page, so they ask
+  for the code as well.
+- **Lost the phone and the backup codes?** An administrator of the whole
+  server, or of the mailbox's domain, chooses **Turn off two-factor
+  sign-in** on the mailbox's page (it is there only while it is on; with
+  `POST /api/mail/mailboxes/{id}/two-factor/off`, signed in with a password,
+  never with an access token). The mailbox then signs in with its password
+  alone and can turn it on again. The mailbox's page in the administration
+  shows whether it is on.
+
+The app's key is stored encrypted with the mail service's own key,
+`mail/secret.key` in the data directory, made on the first start; it is in
+every backup of the mail. Without it, nobody can finish the second step
+until an administrator turns it off. Backup codes are stored only as
+fingerprints. Turning it on or off and new backup codes are in the activity
+log.
 
 Changes made there show up in the web interface and the activity log with
 the mailbox as the one who made them (never with a password). There is no
@@ -1319,7 +1357,7 @@ example. Errors are `{"error": "…"}`.
 | Status | `GET /api/mail/status`, `GET /api/mail/traffic?range=24h\|7d` (hourly counts: `totals` and `series`), `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
 | Reverse proxy | `GET /api/mail/proxy-certificate?domain=<name>` (no sign-in): 200 when `<name>` is `autoconfig.` or `autodiscover.` of an active domain, else 404; Caddy's `on_demand_tls ask` (see [Docker.md](Docker.md#settings-for-mail-programs)) |
 | Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai`, `PUT …/client-host` (`{"name": "mail.example.com", "record": "cname"}` or `"address"`; `{"name": ""}` removes it) |
-| Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
+| Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `POST …/two-factor/off`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
 | Forwarding | `GET`/`POST /api/mail/domains/{domain}/aliases`, `GET /api/mail/aliases`, `GET`/`PUT`/`DELETE /api/mail/aliases/{id}` |
 | Organisations | `GET`/`POST /api/mail/organisations`, `PATCH`/`DELETE /api/mail/organisations/{id}` |
 | Import and export | below `/api/mail/domains/{domain}/mailboxes/{local_part}`: `POST /imports/check`, `POST`/`GET /imports`, `GET`/`DELETE /imports/{id}`, `POST /imports/{id}/start`, `POST /uploads`, `PUT /uploads/{id}?offset=N`, `GET /export` |

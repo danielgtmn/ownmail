@@ -121,6 +121,7 @@ func (s *Service) buildMailConfig(ctx context.Context) (*config.Config, error) {
 				Revision: m.Revision, PasswordSetAt: unixOrZero(m.AdminPasswordAt),
 				DisplayNameSetAt: unixOrZero(m.AdminDisplayNameAt), AppPasswordsOnlySetAt: unixOrZero(m.AdminAppPasswordsOnlyAt),
 				Grants: grantsOf[m.ID], GrantsSetAt: unixOrZero(m.AdminGrantsAt), NoMCP: m.NoMCP,
+				TwoFactorOffAt: unixOrZero(m.AdminTwoFactorOffAt),
 			}
 			// Personal is pushed as "", so configurations without shared
 			// mailboxes stay as they were.

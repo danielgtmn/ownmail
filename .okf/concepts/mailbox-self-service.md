@@ -3,7 +3,7 @@ type: Core Concept
 title: Mailbox self-service, app passwords and AI access
 description: Mailbox owners never use the admin API; the mail service authenticates them itself for their account, DAV and MCP, and reports their changes back as events.
 tags: [mail, self-service, app-passwords, mcp, oauth]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
 sources:
   - id: actor-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
@@ -32,6 +32,15 @@ sources:
   - id: op-pr-211
     resource: https://github.com/danielgtmn/ownpanel/pull/211
     title: "ownpanel PR #211: connect AI programs by address and send from them (G7b)"
+  - id: account-twofactor
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/account/twofactor.go
+    title: internal/mail/account/twofactor.go (two-factor sign-in of mailboxes)
+  - id: control-mailtwofactor
+    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailtwofactor.go
+    title: internal/control/mailtwofactor.go (an admin turns it off)
+  - id: issue-16
+    resource: https://github.com/danielgtmn/ownmail/issues/16
+    title: "Issue #16: two-factor sign-in"
 ---
 
 # Two kinds of people
@@ -62,6 +71,41 @@ In the browser this is the mailbox area at `https://<mail host>/`
 (`web/src/account/`, ported from ownpanel), which talks only to
 `/account/api/`. See [Web paths](/decisions/web-paths-admin-and-mailbox.md).[^web-account] [^docs-usage]
 
+# Two-factor sign-in
+
+The mailbox can turn on two-factor sign-in for this area (issue #16), with
+sesam's `twofactor` plugin as for admins: after the password, a code from
+an authenticator app or one of ten backup codes. `POST /account/api/session`
+then answers `202` with `code: two_factor_required` and keeps the waiting
+sign-in in the cookie `__Host-ownmail_mailbox_pending` (5 minutes);
+`POST /account/api/session/two-factor` with `{code}` finishes it. Setting
+up, turning on and off and new backup codes are under
+`/account/api/two-factor`; the page is `/two-factor` in the mailbox
+area.[^account-twofactor] [^issue-16]
+
+* **Only the browser sign-in.** IMAP, SMTP, DAV and the mailbox MCP keep
+  signing in with the password or app passwords, without a code. The
+  consent page of AI programs connected by address needs a session of this
+  area, so it asks for the code as well.
+* **Its own key.** The app keys are sealed with the mail service's own key,
+  `<data>/mail/secret.key` (made on the first start, in the backup part
+  `mail`), under the plugin's name `twofactor:<sesam user id>`. The mail
+  service never gets `<data>/secret.key`; a key pushed through the
+  configuration would arrive only after the start, while sesam needs its
+  plugins when the handler is made. The tables are sesam's
+  `auth_twofactor_*` in `mail.db`; `account_prefs.two_factor_on_at` says
+  when it was turned on.
+* **An admin turns it off** (lost phone and backup codes) with
+  `TurnOffMailboxTwoFactor` (`POST /api/mail/mailboxes/{id}/two-factor/off`,
+  a password session only, admins of the mailbox's domain too). The time is
+  stored (`mailboxes.admin_two_factor_off_at`) and pushed as
+  `config.Mailbox.TwoFactorOffAt`; two-factor sign-in turned on at or
+  before it is reset before the mailbox's next sign-in, like the other
+  `…SetAt` fields. The mail service reports whether it is on in its status
+  (`MailboxStatus.TwoFactor`, shown as `usage.two_factor`), and the events
+  `mailbox.two-factor-on`, `mailbox.two-factor-off` and
+  `mailbox.backup-codes` go to the activity log.[^control-mailtwofactor]
+
 # App passwords
 
 Created by an admin (`POST /api/mail/mailboxes/{id}/app-passwords`) or the
@@ -90,3 +134,6 @@ and chooses the rights (`web/src/account/ConnectScreen.tsx`).[^connect-screen] [
 [^op-pr-211]: "ownpanel PR #211: connect AI programs by address and send from them (G7b)"
 [^web-account]: web/src/account (the mailbox area)
 [^connect-screen]: web/src/account/ConnectScreen.tsx
+[^account-twofactor]: internal/mail/account/twofactor.go (two-factor sign-in of mailboxes)
+[^control-mailtwofactor]: internal/control/mailtwofactor.go (an admin turns it off)
+[^issue-16]: "Issue #16: two-factor sign-in"

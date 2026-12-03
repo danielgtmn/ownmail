@@ -1,22 +1,11 @@
 import { ApiError, request } from '../api/index.ts'
+import type { TwoFactorSetup, TwoFactorStatus } from '../twofactor/index.ts'
 import { endSession, updateOwnAdmin } from './store.ts'
 
 // Two-factor sign-in of the signed-in admin: after the password, a code from an authenticator app or one of
 // the backup codes.
 
-export type TwoFactorStatus = {
-  enabled: boolean
-  backup_codes_left: number
-}
-
-export type TwoFactorSetup = {
-  // The key to type into the app by hand.
-  secret: string
-  // The link the app reads from the QR code.
-  uri: string
-  // The QR code, one string per row, "1" for a dark square.
-  qr: string[]
-}
+export type { TwoFactorSetup, TwoFactorStatus } from '../twofactor/index.ts'
 
 export const twoFactorKey = ['session', 'two-factor'] as const
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backupCodesLeft, groupSecret, qrPath } from './twoFactor.ts'
+import { backupCodesLeft, groupSecret, qrPath } from './format.ts'
 
 describe('two-factor sign-in', () => {
   it('groups the key in fours', () => {

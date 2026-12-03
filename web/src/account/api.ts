@@ -65,11 +65,14 @@ export type NewAppPassword = { app_password: AppPassword; password: string }
 
 export class AccountError extends Error {
   status: number
+  // Set where the page must tell answers apart, like a wrong code from a sign-in that took too long.
+  code: string
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code = '') {
     super(message)
     this.name = 'AccountError'
     this.status = status
+    this.code = code
   }
 }
 
@@ -109,14 +112,16 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   }
   if (!response.ok) {
     let message = ''
+    let code = ''
     try {
       const data: unknown = await response.json()
       if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') message = data.error
+      if (data && typeof data === 'object' && 'code' in data && typeof data.code === 'string') code = data.code
     } catch {
       // Not JSON: use the fallback.
     }
     if (response.status === 401 && !options.quiet401) sessionEnded?.()
-    throw new AccountError(response.status, message.trim() || fallback(response.status))
+    throw new AccountError(response.status, message.trim() || fallback(response.status), code)
   }
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
@@ -150,9 +155,58 @@ export function withLists<T extends Me>(me: T): T {
 
 const account = async (path: string, options: Options = {}) => withLists(await request<Me>(path, options))
 
-// Wrong address or password answers 401 too; that is not an ended session.
-export const signIn = (address: string, password: string) =>
-  account('/session', { method: 'POST', body: { address, password }, quiet401: true })
+// The password was right, and a code from the authenticator app (or a backup code) is needed next.
+export const CODE_NEEDED = 'codeNeeded'
+
+// Wrong address or password answers 401 too; that is not an ended session. With two-factor sign-in on, the
+// server answers 202 and keeps the waiting sign-in itself, for verifySignIn.
+export async function signIn(address: string, password: string): Promise<Me | typeof CODE_NEEDED> {
+  const answer = await request<Me | { code?: string }>('/session', {
+    method: 'POST',
+    body: { address, password },
+    quiet401: true,
+  })
+  if ('code' in answer && answer.code === 'two_factor_required') return CODE_NEEDED
+  return withLists(answer as Me)
+}
+
+// The second step of signing in: a code from the app or one of the backup codes.
+export const verifySignIn = (code: string) =>
+  account('/session/two-factor', { method: 'POST', body: { code }, quiet401: true })
+
+// Two-factor sign-in to this area. Mail programs are not affected: they keep signing in with the password or
+// app passwords.
+export type AccountTwoFactorStatus = {
+  // False where the mail server can't keep the app's key.
+  available: boolean
+  enabled: boolean
+  backup_codes_left: number
+}
+
+export const twoFactorKey = ['account', 'two-factor'] as const
+
+export const twoFactorStatus = () => request<AccountTwoFactorStatus>('/two-factor')
+
+export const startTwoFactor = () =>
+  request<{ secret: string; uri: string; qr: string[] }>('/two-factor/setup', { method: 'POST' })
+
+// A wrong code answers 401 like an ended session; only the latter leads back to signing in.
+async function withCode<T>(path: string, code: string): Promise<T> {
+  try {
+    return await request<T>(path, { method: 'POST', body: { code }, quiet401: true })
+  } catch (error) {
+    if (error instanceof AccountError && error.status === 401 && error.code !== 'invalid_code') sessionEnded?.()
+    throw error
+  }
+}
+
+export const enableTwoFactor = async (code: string) =>
+  (await withCode<{ backup_codes: string[] }>('/two-factor/enable', code)).backup_codes
+
+export const disableTwoFactor = (code: string) => withCode<void>('/two-factor/disable', code)
+
+export const newBackupCodes = async (code: string) =>
+  (await withCode<{ backup_codes: string[] }>('/two-factor/backup-codes', code)).backup_codes
 
 export const signOut = () => request<void>('/session', { method: 'DELETE', quiet401: true })
 

@@ -177,6 +177,18 @@ describe('organisations, display names and app passwords', () => {
       'A connected program was removed from a mailbox',
     )
     expect(self('mail.mailbox.app-password-revoked')).toBe('info@example.com deleted an app password')
+    expect(describeActivity({ actor: 'mail', action: 'mail.mailbox.two-factor-on', target: 'info@example.com' })).toBe(
+      'info@example.com turned on two-factor sign-in',
+    )
+    expect(describeActivity({ actor: 'mail', action: 'mail.mailbox.two-factor-off', target: '' })).toBe(
+      'A mailbox turned off two-factor sign-in',
+    )
+    expect(describeActivity({ actor: 'mail', action: 'mail.mailbox.backup-codes', target: 'info@example.com' })).toBe(
+      'info@example.com made new backup codes for two-factor sign-in',
+    )
+    expect(describeActivity({ actor: 'anna', action: 'mail.mailbox.two-factor-reset', target: 'info@example.com' })).toBe(
+      'anna turned off two-factor sign-in for info@example.com',
+    )
     expect(describeActivity({ actor: 'mail', action: 'mail.mailbox.app-password-revoked', target: '' })).toBe(
       'An app password was deleted',
     )

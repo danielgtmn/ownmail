@@ -37,6 +37,7 @@ const actions: MailboxActions = {
   refreshImports: noop,
   download: later,
   unblock: later,
+  turnOffTwoFactor: later,
   remove: async () => false,
   makeShared: later,
   makePersonal: noop,

@@ -90,6 +90,9 @@ type Mailbox struct {
 	BackupExcluded bool
 	// NoMCP: the mailbox may not be used from AI programs.
 	NoMCP bool
+	// AdminTwoFactorOffAt is when an admin last turned off the mailbox's
+	// two-factor sign-in to the mailbox area (zero: never).
+	AdminTwoFactorOffAt time.Time
 }
 
 // MailAlias delivers mail for LocalPart@Domain to Targets. LocalPart "*" is
@@ -328,7 +331,8 @@ func mailboxOf(m mailboxRow) Mailbox {
 		DisplayName: m.DisplayName, AppPasswordsOnly: m.AppPasswordsOnly, Revision: m.Revision,
 		AdminPasswordAt: m.AdminPasswordAt, AdminDisplayNameAt: m.AdminDisplayNameAt,
 		AdminAppPasswordsOnlyAt: m.AdminAppPasswordsOnlyAt, Kind: m.Kind, KeepSentCopy: m.KeepSentCopy,
-		AdminGrantsAt: m.AdminGrantsAt, BackupExcluded: m.BackupExcluded, NoMCP: m.NoMCP, Booking: m.Booking}
+		AdminGrantsAt: m.AdminGrantsAt, BackupExcluded: m.BackupExcluded, NoMCP: m.NoMCP, Booking: m.Booking,
+		AdminTwoFactorOffAt: m.AdminTwoFactorOffAt}
 }
 
 func findMailbox(ctx context.Context, r repos, where ablage.Cond) (Mailbox, error) {
@@ -479,6 +483,12 @@ func (s *Store) SetMailboxBackupExcluded(ctx context.Context, id string, exclude
 // SetMailboxNoMCP sets whether a mailbox may not be used from AI programs.
 func (s *Store) SetMailboxNoMCP(ctx context.Context, id string, off bool) error {
 	return s.updateMailbox(ctx, id, ablage.Row{"no_mcp": off})
+}
+
+// SetMailboxTwoFactorOff records that an admin turned off the mailbox's
+// two-factor sign-in at at.
+func (s *Store) SetMailboxTwoFactorOff(ctx context.Context, id string, at time.Time) error {
+	return s.updateMailbox(ctx, id, ablage.Row{"admin_two_factor_off_at": at})
 }
 
 // SetMailDomainNoMCP sets whether no mailbox of a domain may be used from

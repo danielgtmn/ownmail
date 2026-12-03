@@ -1,0 +1,101 @@
+import { Button } from '@ui-sdk/react/button'
+import { useEffect } from 'react'
+import { useQuery } from '../shared/query/index.ts'
+import { backupCodesLeft, TwoFactorSettings, type TwoFactorApi } from '../shared/twofactor/index.ts'
+import { ArrowLeftIcon, PageHeader, Section, StatusBadge } from '../shared/ui/index.ts'
+import {
+  accountErrorMessage,
+  disableTwoFactor,
+  enableTwoFactor,
+  newBackupCodes,
+  startTwoFactor,
+  twoFactorKey,
+  twoFactorStatus,
+} from './api.ts'
+import { leavePage, openPage, SIGN_IN_GROUP, TWO_FACTOR_PATH } from './router.ts'
+
+const api: TwoFactorApi = {
+  queryKey: twoFactorKey,
+  status: twoFactorStatus,
+  start: startTwoFactor,
+  enable: enableTwoFactor,
+  disable: disableTwoFactor,
+  newBackupCodes,
+  errorMessage: accountErrorMessage,
+  // The mail server words wrong and late codes for people already.
+  codeErrorMessage: accountErrorMessage,
+}
+
+export const MAIL_PROGRAMS_UNAFFECTED =
+  'Mail programs and phones are not affected: they keep signing in with your password or app passwords, without a code.'
+
+// "/two-factor": the person turns two-factor sign-in to their mailbox's page on or off and makes new backup codes.
+export function TwoFactorPage() {
+  // The page replaces the account page: keyboard and screen reader users continue from its title.
+  useEffect(() => {
+    const title = document.querySelector<HTMLElement>('.account-main h1')
+    if (!title) return
+    title.tabIndex = -1
+    title.focus({ preventScroll: true })
+  }, [])
+
+  return (
+    <>
+      <PageHeader
+        back={
+          <a
+            className="inline-link"
+            href={`/#${SIGN_IN_GROUP}`}
+            onClick={(event) => {
+              event.preventDefault()
+              leavePage(SIGN_IN_GROUP)
+            }}
+          >
+            <ArrowLeftIcon />
+            Sign-in and devices
+          </a>
+        }
+        title="Two-factor sign-in"
+        description={`After your password, this page also asks for a code from an app on your phone. Someone who learns your password still can't sign in here. ${MAIL_PROGRAMS_UNAFFECTED}`}
+      />
+      <TwoFactorSettings api={api} />
+    </>
+  )
+}
+
+// The section on the account page: whether it is on, and the way to the page.
+export function TwoFactorSection() {
+  const status = useQuery({ queryKey: twoFactorKey, queryFn: twoFactorStatus })
+  if (status.status === 'success' && !status.data.available) return null
+  const on = status.status === 'success' && status.data.enabled
+  let facts = 'You sign in here with your password alone.'
+  if (status.status === 'pending') facts = 'Loading…'
+  else if (status.status === 'error') facts = accountErrorMessage(status.error)
+  else if (on) facts = backupCodesLeft(status.data.backup_codes_left)
+  return (
+    <Section
+      title="Two-factor sign-in"
+      description={`A code from an app on your phone after your password, to sign in here. ${MAIL_PROGRAMS_UNAFFECTED}`}
+    >
+      <div className="account-twofactor">
+        <p className="account-twofactor-state">
+          {status.status === 'success' ? (
+            <StatusBadge tone={on ? 'positive' : 'neutral'}>{on ? 'On' : 'Off'}</StatusBadge>
+          ) : null}
+          <span className="muted">{facts}</span>
+        </p>
+        <div className="record-actions">
+          <Button
+            render={<a href={TWO_FACTOR_PATH} />}
+            onClick={(event) => {
+              event.preventDefault()
+              openPage(TWO_FACTOR_PATH, SIGN_IN_GROUP)
+            }}
+          >
+            {on ? 'Manage two-factor sign-in' : 'Set up two-factor sign-in'}
+          </Button>
+        </div>
+      </div>
+    </Section>
+  )
+}

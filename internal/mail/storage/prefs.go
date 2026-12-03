@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/danielgtmn/ablage"
 )
@@ -74,4 +75,18 @@ func (s *Store) ScheduleDefault(ctx context.Context, id string) (string, error) 
 // usual one).
 func (s *Store) SetScheduleDefault(ctx context.Context, id, collection string) error {
 	return s.setPrefs(ctx, id, func(r *accountPrefRec) { r.ScheduleDefault = collection })
+}
+
+// TwoFactorOnAt is when the mailbox's person turned on two-factor sign-in
+// to the mailbox area; zero when it is off. An admin turning it off is
+// compared with it (config.Mailbox.TwoFactorOffAt).
+func (s *Store) TwoFactorOnAt(ctx context.Context, id string) (time.Time, error) {
+	r, err := s.prefs(ctx, id)
+	return r.TwoFactorOnAt, err
+}
+
+// SetTwoFactorOnAt records when two-factor sign-in was turned on; the zero
+// time records that it is off.
+func (s *Store) SetTwoFactorOnAt(ctx context.Context, id string, at time.Time) error {
+	return s.setPrefs(ctx, id, func(r *accountPrefRec) { r.TwoFactorOnAt = at })
 }

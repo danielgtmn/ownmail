@@ -12,6 +12,7 @@ import {
   setMailboxKind,
   setMailboxLimits,
   setMailboxPassword,
+  turnOffMailboxTwoFactor,
   unblockMailbox,
 } from './api.ts'
 import {
@@ -58,6 +59,7 @@ export type MailboxActions = {
   refreshImports: (mailbox: Mailbox) => void
   download: (mailbox: Mailbox) => Promise<void>
   unblock: (mailbox: Mailbox) => Promise<void>
+  turnOffTwoFactor: (mailbox: Mailbox) => Promise<void>
   remove: (mailbox: Mailbox) => Promise<boolean>
   makeShared: (mailbox: Mailbox) => Promise<void>
   makePersonal: (mailbox: Mailbox) => void
@@ -112,6 +114,7 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     mutationFn: ({ id, change }: { id: string; change: LimitsChange }) => setMailboxLimits(id, change),
   })
   const allowSending = useMutation({ mutationFn: unblockMailbox, meta: { errorToast: true } })
+  const twoFactorOff = useMutation({ mutationFn: turnOffMailboxTwoFactor, meta: { errorToast: true } })
   // Leaves a page about the mailbox before the refresh after the change would load it again and find nothing.
   const removeMailbox = useMutation({ mutationFn: deleteMailbox, meta: { errorToast: true }, onSuccess: () => onDeleted?.() })
 
@@ -202,6 +205,20 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     if (await wentThrough(allowSending.mutateAsync(mailbox.id))) toast.success(`${mailbox.address} can send again.`)
   }
 
+  async function turnOffTwoFactor(mailbox: Mailbox) {
+    const yes = await confirm({
+      title: `Turn off two-factor sign-in for ${mailbox.address}?`,
+      description:
+        "Its mailbox page then asks only for the password again, also on a stolen phone or laptop that knows it. Do this for someone who lost their phone and their backup codes, after making sure it's really them. They can turn it on again themselves. Mail programs are not affected.",
+      confirmLabel: 'Turn off two-factor sign-in',
+      cancelLabel: 'Cancel',
+    })
+    if (!yes) return
+    if (await wentThrough(twoFactorOff.mutateAsync(mailbox.id))) {
+      toast.success(`${mailbox.address} signs in to its mailbox page with the password alone now.`)
+    }
+  }
+
   async function remove(mailbox: Mailbox): Promise<boolean> {
     const yes = await confirm({
       title: `Delete ${mailbox.address}?`,
@@ -235,6 +252,7 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     refreshImports,
     download,
     unblock,
+    turnOffTwoFactor,
     wholeServer,
     remove,
     makeShared,

@@ -102,6 +102,7 @@ type req struct {
 	ip                 string
 	header             map[string]string
 	host               string
+	cookies            []*http.Cookie
 }
 
 func (e *env) do(r req) *httptest.ResponseRecorder {
@@ -133,6 +134,9 @@ func (e *env) do(r req) *httptest.ResponseRecorder {
 	}
 	if r.cookie != "" {
 		hr.AddCookie(&http.Cookie{Name: CookieName, Value: r.cookie})
+	}
+	for _, c := range r.cookies {
+		hr.AddCookie(c)
 	}
 	rec := httptest.NewRecorder()
 	e.web.ServeHTTP(rec, hr)

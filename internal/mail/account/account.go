@@ -9,6 +9,9 @@
 //   - Only the main password signs in here, also when the mailbox lets mail
 //     programs in with app passwords only; app passwords never do
 //     (signin.Checker.CheckMain on a Checker and hashing slots of its own).
+//     With two-factor sign-in on, a code from an authenticator app or a
+//     backup code is needed next (twofactor.go); mail programs never need
+//     one.
 //   - Sessions are sesam's (github.com/danielgtmn/sesam), in its auth_*
 //     tables of mail.db: the mailbox signs in as the sesam user whose
 //     username is its storage id. Only a hash of the 256-bit token is
@@ -49,7 +52,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/danielgtmn/panzerschrank"
 	"github.com/danielgtmn/sesam/v2"
+	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
 
 	"github.com/danielgtmn/ownmail/internal/mail/config"
 	"github.com/danielgtmn/ownmail/internal/mail/directory"
@@ -110,6 +115,10 @@ type Options struct {
 	// OAuth is the authorization server of programs connected by address
 	// (consent page, connected programs); nil offers none.
 	OAuth *oauth.Server
+	// TwoFactorKey seals the secrets of authenticator apps for two-factor
+	// sign-in (twofactor.go): the mail service's own key,
+	// <mail data>/secret.key. nil offers no two-factor sign-in.
+	TwoFactorKey *panzerschrank.Box
 }
 
 // Handler serves /account/api/… (everything but health, which package web
@@ -118,10 +127,12 @@ type Handler struct {
 	opts   Options
 	log    *slog.Logger
 	signIn *signin.Checker
-	// auth keeps the sessions (sesam, without sign-in plugins: the
+	// auth keeps the sessions (sesam, without a password plugin: the
 	// password is checked by signIn against the directory).
 	auth *sesam.Auth
-	mux  *http.ServeMux
+	// tf is sesam's two-factor sign-in; nil without Options.TwoFactorKey.
+	tf  *twofactor.Plugin
+	mux *http.ServeMux
 
 	wmu    sync.Mutex
 	writes map[[32]byte]*writeWindow
@@ -143,8 +154,15 @@ func New(opts Options) *Handler {
 	if opts.Now == nil {
 		opts.Now = time.Now
 	}
+	var tf *twofactor.Plugin
+	var plugins []sesam.Plugin
+	if opts.TwoFactorKey != nil {
+		tf = twofactor.New(twofactor.Options{Box: opts.TwoFactorKey, Issuer: TwoFactorIssuer})
+		plugins = append(plugins, tf)
+	}
 	auth, err := sesam.New(sesam.Config{
-		Store: opts.Backend.Store().SignInStore(),
+		Plugins: plugins,
+		Store:   opts.Backend.Store().SignInStore(),
 		// sesam's HTTP handler, cookie and request checks are not used:
 		// this package sets its own cookie and checks requests itself.
 		BaseURL: "https://localhost",
@@ -162,6 +180,7 @@ func New(opts Options) *Handler {
 		log:    opts.Logger,
 		signIn: signin.New(signin.Options{Slots: opts.Slots, Event: opts.Backend.RecordEvent, Now: opts.Now}),
 		auth:   auth,
+		tf:     tf,
 		writes: map[[32]byte]*writeWindow{},
 	}
 	mux := http.NewServeMux()
@@ -185,6 +204,7 @@ func New(opts Options) *Handler {
 	mux.HandleFunc("GET /account/api/collections/received", h.authed(h.receivedCollections))
 	mux.HandleFunc("GET /account/api/collections/people", h.authed(h.sharePeople))
 	mux.HandleFunc("DELETE /account/api/collections/received/{id}", h.authed(h.removeReceived))
+	h.twoFactorRoutes(mux)
 	h.filterRoutes(mux)
 	h.connectRoutes(mux)
 	mux.HandleFunc("/account/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -453,7 +473,15 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "Wrong address or password.")
 		return
 	}
-	token, sess, u, err := h.startSession(r.Context(), g.StorageID, g.Address, g.PasswordHash, sesam.SessionMeta{IP: ip.String(), UserAgent: r.UserAgent()})
+	token, sess, u, err := h.startSession(r.Context(), &g.Mailbox, sesam.SessionMeta{IP: ip.String(), UserAgent: r.UserAgent()})
+	// The password was right; a code is needed next (twofactor.go). The
+	// waiting sign-in is kept in a short-lived cookie the page can't read.
+	var step *sesam.StepRequiredError
+	if errors.As(err, &step) {
+		h.setPendingCookie(w, step.Token, step.TTL)
+		writeErrorCode(w, http.StatusAccepted, msgCodeNeeded, codeTwoFactorRequired)
+		return
+	}
 	if err != nil {
 		h.fail(w, err)
 		return
@@ -464,11 +492,13 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 
 // startSession opens a session for a mailbox whose password was just
 // checked. Sessions opened with another address or password end, and so
-// do the oldest beyond MaxSessions.
-func (h *Handler) startSession(ctx context.Context, storageID, address, passwordHash string, meta sesam.SessionMeta) (string, sesam.Session, sesam.User, error) {
+// do the oldest beyond MaxSessions. With two-factor sign-in on it returns
+// a *sesam.StepRequiredError instead (twofactor.go).
+func (h *Handler) startSession(ctx context.Context, m *config.Mailbox, meta sesam.SessionMeta) (string, sesam.Session, sesam.User, error) {
 	fail := func(err error) (string, sesam.Session, sesam.User, error) {
 		return "", sesam.Session{}, sesam.User{}, err
 	}
+	storageID, address, passwordHash := m.StorageID, m.Address, m.PasswordHash
 	u, err := h.auth.UserByUsername(ctx, storageID)
 	if errors.Is(err, sesam.ErrNotFound) {
 		u, err = h.auth.CreateUser(ctx, sesam.NewUser{Username: storageID})
@@ -491,28 +521,39 @@ func (h *Handler) startSession(ctx context.Context, storageID, address, password
 			return fail(err)
 		}
 	}
+	if err := h.applyTwoFactorOff(ctx, m, u.ID); err != nil {
+		return fail(err)
+	}
 	token, sess, err := h.auth.SignIn(ctx, u, meta)
 	if err != nil {
 		return fail(err)
 	}
-	// Keep the new one and the newest others up to the bound.
-	list, err := h.auth.Sessions(ctx, u.ID)
-	if err != nil {
+	if err := h.keepSessions(ctx, u.ID, sess.ID); err != nil {
 		return fail(err)
+	}
+	return token, sess, u, nil
+}
+
+// keepSessions keeps the new session and the newest others of the user up
+// to MaxSessions.
+func (h *Handler) keepSessions(ctx context.Context, userID, newID string) error {
+	list, err := h.auth.Sessions(ctx, userID)
+	if err != nil {
+		return err
 	}
 	kept := 0
 	for _, o := range list {
-		if o.ID == sess.ID {
+		if o.ID == newID {
 			continue
 		}
 		if kept++; kept < MaxSessions {
 			continue
 		}
-		if err := h.auth.RevokeSession(ctx, u.ID, o.ID); err != nil && !errors.Is(err, sesam.ErrNotFound) {
-			return fail(err)
+		if err := h.auth.RevokeSession(ctx, userID, o.ID); err != nil && !errors.Is(err, sesam.ErrNotFound) {
+			return err
 		}
 	}
-	return token, sess, u, nil
+	return nil
 }
 
 // deleteSession signs out; it succeeds also without a valid session.
@@ -1041,6 +1082,11 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// writeErrorCode is writeError with a code the page tells apart.
+func writeErrorCode(w http.ResponseWriter, status int, msg, code string) {
+	writeJSON(w, status, map[string]string{"error": msg, "code": code})
 }
 
 // fail answers 500; the error goes to the log (store errors carry no
