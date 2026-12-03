@@ -1,6 +1,8 @@
 // Out-of-office reply and forwarding of a mailbox, as the account area and the
 // administrators edit them. The limits are the mail server's (internal/mail/config/rules.go).
 
+import { formatDate } from '../format/index.ts'
+
 export const SUBJECT_MAX = 200
 export const TEXT_MAX_BYTES = 8 * 1024
 export const DAYS_MIN = 1
@@ -142,13 +144,11 @@ export function setByText(
   return setAt ? `Set by ${setBy} on ${formatDateTime(setAt)}` : `Set by ${setBy}`
 }
 
-const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
-
 // A day like 2026-12-24 in the reader's own words, read as a local date (not midnight UTC).
 export function formatDay(day: string): string {
   const match = DATE.exec(day)
   if (!match) return day
-  return dayFormat.format(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  return formatDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
 }
 
 // When a reply that is turned on actually answers mail.
