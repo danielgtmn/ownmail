@@ -59,6 +59,8 @@ type fakeMail struct {
 	sent      []config.OutgoingMail
 	sendErr   error
 	kinds     []string
+	// rulesByID is the mail service's state of filters, per storage id.
+	rulesByID map[string]*config.MailRules
 }
 
 func (f *fakeMail) Send(_ context.Context, m config.OutgoingMail) error {
