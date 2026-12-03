@@ -23,10 +23,15 @@ import (
 //	TXT   @ (SPF)                v=spf1 mx -all         mx inserted into an existing SPF record
 //	TXT   <selector>._domainkey  v=DKIM1; k=rsa; p=…
 //	TXT   _dmarc                 v=DMARC1; p=none; …    an existing policy is fine
-//	SRV   _submissions._tcp      0 1 465 <mail_host>.   optional
-//	SRV   _imaps._tcp            0 1 993 <mail_host>.   optional
+//	SRV   _submissions._tcp      0 1 465 <mail_host>.   optional (*)
+//	SRV   _imaps._tcp            0 1 993 <mail_host>.   optional (*)
 //	CNAME autoconfig             <mail_host>.           optional
 //	CNAME autodiscover           <mail_host>.           optional
+//	CNAME <own name>             <mail_host>.           optional, with an own name (clienthost.go)
+//	A/AAAA <own name>            the server's addresses instead, when chosen
+//
+// (*) to the domain's own name for mail programs while it is in use (its
+// certificate is valid); one to the mail host is fine as well.
 //	SRV   _caldavs._tcp          0 1 443 <mail_host>.   optional (calendars)
 //	TXT   _caldavs._tcp          path=/dav/             optional
 //	SRV   _carddavs._tcp         0 1 443 <mail_host>.   optional (contacts)
@@ -55,6 +60,11 @@ const (
 	MailRecordSRVIMAPS       = "srv-imaps"
 	MailRecordAutoconfig     = "autoconfig"
 	MailRecordAutodiscover   = "autodiscover"
+	// The domain's own name for mail programs: a CNAME to the mail host,
+	// or A and AAAA records with the server's addresses.
+	MailRecordClientHost     = "client-host"
+	MailRecordClientHostA    = "client-host-a"
+	MailRecordClientHostAAAA = "client-host-aaaa"
 	// Discovery of calendars and contacts (RFC 6764).
 	MailRecordSRVCalDAV  = "srv-caldav"
 	MailRecordTXTCalDAV  = "txt-caldav"
@@ -142,9 +152,19 @@ type mailRecordSpec struct {
 	// optional records are recommended only (the names mail, calendar
 	// and contacts programs look up to set themselves up).
 	optional bool
+	// target of an SRV record when it is not the mail host (the domain's
+	// own name for mail programs); one to the mail host is fine too.
+	target string
 }
 
-func (s *Service) mailRecordSpecs(ctx context.Context, domain, host string) ([]mailRecordSpec, error) {
+func (s *Service) mailRecordSpecs(ctx context.Context, md store.MailDomain, host string) ([]mailRecordSpec, error) {
+	domain := md.Domain
+	// Mail programs find the domain's own name in the SRV records once it
+	// is in use.
+	srvHost := host
+	if own := s.clientHostInUse(md); own != "" {
+		srvHost = own
+	}
 	specs := []mailRecordSpec{
 		{kind: MailRecordMX, typ: "MX", sub: "@", want: "10 " + host + "."},
 		{kind: MailRecordSPF, typ: "TXT", sub: "@", want: defaultSPF},
@@ -161,11 +181,14 @@ func (s *Service) mailRecordSpecs(ctx context.Context, domain, host string) ([]m
 	}
 	specs = append(specs,
 		mailRecordSpec{kind: MailRecordDMARC, typ: "TXT", sub: "_dmarc", want: defaultDMARC},
-		mailRecordSpec{kind: MailRecordSRVSubmissions, typ: "SRV", sub: "_submissions._tcp", want: "0 1 465 " + host + ".", optional: true},
-		mailRecordSpec{kind: MailRecordSRVIMAPS, typ: "SRV", sub: "_imaps._tcp", want: "0 1 993 " + host + ".", optional: true},
+		mailRecordSpec{kind: MailRecordSRVSubmissions, typ: "SRV", sub: "_submissions._tcp", want: "0 1 465 " + srvHost + ".", optional: true, target: srvHost},
+		mailRecordSpec{kind: MailRecordSRVIMAPS, typ: "SRV", sub: "_imaps._tcp", want: "0 1 993 " + srvHost + ".", optional: true, target: srvHost},
 		mailRecordSpec{kind: MailRecordAutoconfig, typ: "CNAME", sub: "autoconfig", want: host + ".", optional: true},
 		mailRecordSpec{kind: MailRecordAutodiscover, typ: "CNAME", sub: "autodiscover", want: host + ".", optional: true},
 	)
+	if md.ClientHost != "" && md.ClientHostRecord == ClientHostCNAME {
+		specs = append(specs, mailRecordSpec{kind: MailRecordClientHost, typ: "CNAME", sub: strings.TrimSuffix(md.ClientHost, "."+domain), want: host + ".", optional: true})
+	}
 	if s.selfServiceProblem() == "" {
 		specs = append(specs,
 			mailRecordSpec{kind: MailRecordSRVCalDAV, typ: "SRV", sub: "_caldavs._tcp", want: "0 1 443 " + host + ".", optional: true},
@@ -434,7 +457,7 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 			port, who = "443", "Calendar and contacts programs"
 		}
 		switch {
-		case srvPointsHere(found, host, port):
+		case srvPointsHere(found, host, port) || (spec.target != "" && srvPointsHere(found, spec.target, port)):
 			j.status = RecordOK
 		case len(found) == 0:
 			j.status, j.note = RecordMissing, who+" use this record to find the server by themselves. Add it at your DNS provider."
@@ -537,7 +560,7 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 	if err != nil {
 		return MailRecords{}, err
 	}
-	specs, err := s.mailRecordSpecs(ctx, md.Domain, host)
+	specs, err := s.mailRecordSpecs(ctx, md, host)
 	if err != nil {
 		return MailRecords{}, err
 	}
@@ -581,7 +604,14 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 			res[i] = looked{found: f, err: err}
 		}()
 	}
-	var hostRecords []MailRecord
+	var hostRecords, ownRecords []MailRecord
+	if md.ClientHost != "" && md.ClientHostRecord == ClientHostAddress {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			ownRecords = s.clientHostAddrRecords(lctx, md, ips)
+		}()
+	}
 	var ptr MailHealthCheck
 	wg.Add(1)
 	go func() {
@@ -608,6 +638,14 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 		if spec.typ == "CNAME" {
 			c := res[i].check
 			r.Status, r.Note = judgeSetupName(c, len(setupTarget) > 0, hostErr)
+			if spec.kind == MailRecordClientHost {
+				switch {
+				case r.Status == RecordMissing:
+					r.Note = "The domain's mail programs will connect to this name. Add this record at your DNS provider."
+				case r.Status == RecordDifferent && r.Note != cloudflareSetupNote:
+					r.Note = "This name points to another server. Point it to the mail server's name."
+				}
+			}
 			r.Found = nonNil(c.Found)
 			out.Records = append(out.Records, r)
 			continue
@@ -627,6 +665,7 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 		}
 		out.Records = append(out.Records, r)
 	}
+	out.Records = append(out.Records, ownRecords...)
 	out.Records = append(out.Records, hostRecords...)
 	out.ZoneFile = zoneFileOf(out)
 	out.AgentInstructions = agentInstructionsOf(out)
@@ -792,4 +831,65 @@ func nonNil(v []string) []string {
 		return []string{}
 	}
 	return v
+}
+
+// clientHostAddrRecords are the A and AAAA records of a domain's own name
+// for mail programs that points here by address: exactly the server's
+// addresses. They must be changed when the server's addresses change; the
+// list then shows them as different.
+func (s *Service) clientHostAddrRecords(ctx context.Context, md store.MailDomain, ips []netip.Addr) []MailRecord {
+	name := md.ClientHost
+	sub := strings.TrimSuffix(name, "."+md.Domain)
+	var want4, want6, found4, found6 []string
+	for _, ip := range ips {
+		if ip.Is4() {
+			want4 = append(want4, ip.String())
+		} else {
+			want6 = append(want6, ip.String())
+		}
+	}
+	addrs, err := s.resolver.LookupNetIP(ctx, "ip", name)
+	for _, a := range addrs {
+		a = a.Unmap().WithZone("")
+		if a.Is4() {
+			found4 = appendNew(found4, a.String())
+		} else {
+			found6 = appendNew(found6, a.String())
+		}
+	}
+	var de *net.DNSError
+	failed := err != nil && !(errors.As(err, &de) && de.IsNotFound)
+	row := func(kind, typ string, want, found []string) (MailRecord, bool) {
+		slices.Sort(want)
+		slices.Sort(found)
+		r := MailRecord{Kind: kind, Type: typ, Name: sub, FQDN: name, Want: strings.Join(want, ", "), TTL: recordTTL,
+			Found: nonNil(found), Optional: true}
+		switch {
+		case failed:
+			r.Status, r.Note = RecordUnknown, "The name could not be looked up; try again in a moment."
+		case dns.AnyCloudflareProxy(found):
+			r.Status, r.Note = RecordDifferent, cloudflareSetupNote
+		case len(ips) == 0:
+			r.Status, r.Note = RecordUnknown, "The server's addresses are not set in the settings, so it cannot be told what to enter here."
+		case len(want) == 0 && len(found) == 0:
+			return r, false // nothing of this kind on either side
+		case len(want) == 0:
+			r.Status, r.Note = RecordDifferent, "The server has no address of this kind; remove this record so mail programs do not try an address that does not lead here."
+		case slices.Equal(want, found):
+			r.Status = RecordOK
+		case len(found) == 0:
+			r.Status, r.Note = RecordMissing, "The domain's mail programs will connect to this name. Add this record at your DNS provider."
+		default:
+			r.Status, r.Note = RecordDifferent, "This name points to "+strings.Join(found, ", ")+", not to the server's addresses. Change it at your DNS provider; it needs changing whenever the server's addresses change."
+		}
+		return r, true
+	}
+	var out []MailRecord
+	if r, ok := row(MailRecordClientHostA, "A", want4, found4); ok {
+		out = append(out, r)
+	}
+	if r, ok := row(MailRecordClientHostAAAA, "AAAA", want6, found6); ok {
+		out = append(out, r)
+	}
+	return out
 }

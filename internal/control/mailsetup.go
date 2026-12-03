@@ -43,14 +43,16 @@ type MailClientSetup struct {
 	Client MailClientSettings `json:"client"`
 }
 
-// clientSettings are the settings for programs; calendars and contacts
-// only when the mail host serves them.
-func (s *Service) clientSettings(host string) MailClientSettings {
+// clientSettings are the settings for programs of the domain d: its own
+// name for mail programs while its certificate is valid, else the mail
+// host; calendars and contacts (on the mail host) only when it serves
+// them.
+func (s *Service) clientSettings(host string, d store.MailDomain) MailClientSettings {
 	c := mailsetup.Settings(host)
 	if host == s.MailHost() && s.selfServiceProblem() == "" {
 		c = c.WithDAV()
 	}
-	return c
+	return c.WithServer(s.clientHostInUse(d))
 }
 
 // errNoMailSetup is the answer of the public setup for everything that is
@@ -74,7 +76,7 @@ func (s *Service) MailSetupFor(ctx context.Context, domain string) (MailClientSe
 	if err != nil {
 		return MailClientSetup{}, storeError(err)
 	}
-	return MailClientSetup{Domain: md.Domain, Client: s.clientSettings(host)}, nil
+	return MailClientSetup{Domain: md.Domain, Client: s.clientSettings(host, md)}, nil
 }
 
 // ProxyCertificateAllowed tells the reverse proxy whether it may get a
@@ -115,5 +117,9 @@ func (s *Service) MailboxSetupOf(ctx context.Context, a Actor, id string) (Mailb
 	if err != nil {
 		return MailboxSetup{}, err
 	}
-	return MailboxSetup{Address: m.LocalPart + "@" + m.Domain, Client: s.clientSettings(host)}, nil
+	md, err := s.store.MailDomain(ctx, m.Domain)
+	if err != nil {
+		return MailboxSetup{}, storeError(err)
+	}
+	return MailboxSetup{Address: m.LocalPart + "@" + m.Domain, Client: s.clientSettings(host, md)}, nil
 }

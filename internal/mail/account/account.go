@@ -610,7 +610,7 @@ func (h *Handler) view(ctx context.Context, m *config.Mailbox) (meView, error) {
 		AppPasswords: []appPasswordView{}, AppPasswordsOnly: m.AppPasswordsOnly,
 		AppPasswordsAvailable: dir.Config().AppPasswordKey != "",
 		UsesKnownDays:         int(storage.EventRetention / (24 * time.Hour)),
-		Client:                mailsetup.Settings(dir.Hostname()).WithDAV(),
+		Client:                dir.ClientSettings(m.Address),
 		AIPrograms:            aiProgramsView{Allowed: dir.MayUseAI(m), URL: "https://" + dir.Hostname() + "/mcp"},
 	}
 	hidden, err := st.FreeBusyHidden(ctx, m.StorageID)
@@ -987,7 +987,7 @@ func (h *Handler) revokeAppPassword(w http.ResponseWriter, r *http.Request, s *s
 }
 
 func (h *Handler) appleSetup(w http.ResponseWriter, r *http.Request, s *session) {
-	body := mailsetup.AppleProfile(s.mailbox.Address, mailsetup.Settings(h.opts.Backend.Directory().Hostname()).WithDAV())
+	body := mailsetup.AppleProfile(s.mailbox.Address, h.opts.Backend.Directory().ClientSettings(s.mailbox.Address))
 	hd := w.Header()
 	hd.Set("Content-Type", mailsetup.ProfileContentType)
 	hd.Set("Content-Disposition", `attachment; filename="`+mailsetup.ProfileFileName(s.mailbox.Address)+`"`)

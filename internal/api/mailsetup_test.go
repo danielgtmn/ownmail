@@ -197,3 +197,21 @@ func TestProxyCertificate(t *testing.T) {
 		}
 	}
 }
+
+func TestMailDomainClientHost(t *testing.T) {
+	e, _, _ := newSetupEnv(t)
+	rec := e.as("PUT", "/api/mail/domains/example.com/client-host", `{"name":"mail.example.com","record":"address"}`)
+	wantStatus(t, rec, 200, "")
+	d := decode[control.MailDomain](t, rec)
+	if d.ClientHost == nil || d.ClientHost.Name != "mail.example.com" || d.ClientHost.Record != "address" {
+		t.Fatalf("%+v", d.ClientHost)
+	}
+	wantStatus(t, e.as("PUT", "/api/mail/domains/example.com/client-host", `{"name":"mail.other.example","record":"cname"}`), 400, "")
+	wantStatus(t, e.as("PUT", "/api/mail/domains/example.com/client-host", `{"name":"mail.example.com","record":"mx"}`), 400, "")
+	wantStatus(t, e.do(req{method: "PUT", path: "/api/mail/domains/example.com/client-host", body: `{"name":""}`}), 401, "")
+	rec = e.as("PUT", "/api/mail/domains/example.com/client-host", `{"name":""}`)
+	wantStatus(t, rec, 200, "")
+	if d := decode[control.MailDomain](t, rec); d.ClientHost != nil {
+		t.Fatalf("%+v", d.ClientHost)
+	}
+}

@@ -176,6 +176,11 @@ for mail programs (everything else is 404). The first request for a name
 waits a few seconds for the certificate. Port 80 of those names
 redirects to HTTPS like the mail server's name.
 
+Port 80 of any other name passes `/.well-known/acme-challenge/` on to
+OwnMail and redirects the rest to HTTPS. OwnMail answers only challenges
+for names it has set up: that is how it gets the certificate for a domain's
+[own name for mail programs](Usage.md#own-name-for-mail-programs).
+
 `<domain>/.well-known/autoconfig/…` (the domain's own web site) is not
 served by OwnMail; Thunderbird tries it as well and falls back to the
 names above.
@@ -325,6 +330,16 @@ mail.example.com {
 	reverse_proxy 127.0.0.1:8080
 }
 http://mail.example.com {
+	handle /.well-known/acme-challenge/* {
+		reverse_proxy 127.0.0.1:8080 {
+			header_up Host {host}
+		}
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}
+http:// {
 	handle /.well-known/acme-challenge/* {
 		reverse_proxy 127.0.0.1:8080 {
 			header_up Host {host}

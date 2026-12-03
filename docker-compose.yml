@@ -208,6 +208,22 @@ configs:
       	}
       }
 
+      # Port 80 of every other name (a domain's own name for mail programs,
+      # see docs/Usage.md): ACME challenges Caddy did not start itself go to
+      # OwnMail, which answers only those for names it has set up and gets
+      # their certificates for the mail ports that way; everything else to
+      # HTTPS.
+      http:// {
+      	handle /.well-known/acme-challenge/* {
+      		reverse_proxy ownmail:8080 {
+      			header_up Host {host}
+      		}
+      	}
+      	handle {
+      		redir https://{host}{uri} 308
+      	}
+      }
+
       https:// {
       	import on-demand-{$$CADDY_TLS}
       	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml

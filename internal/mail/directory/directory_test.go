@@ -120,3 +120,21 @@ func TestDeepAlias(t *testing.T) {
 		t.Fatalf("depth 12: %v %+v", out, r)
 	}
 }
+
+func TestClientSettings(t *testing.T) {
+	cfg := testConfig()
+	cfg.Domains[0].ClientHost = "mail.a.test"
+	d := New(cfg)
+	if c := d.ClientSettings("first@a.test"); c.Server != "mail.a.test" || c.DAVURL != "https://mail.example.net/dav/" {
+		t.Fatalf("%+v", c)
+	}
+	for _, addr := range []string{"only@b.test", "x@unknown.test", "nonsense"} {
+		if c := d.ClientSettings(addr); c.Server != "mail.example.net" {
+			t.Fatalf("%s: %+v", addr, c)
+		}
+	}
+	cfg.Domains[0].ClientHost = "not a name"
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("invalid own name accepted")
+	}
+}

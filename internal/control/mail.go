@@ -133,13 +133,16 @@ type MailDomain struct {
 	// MayUseAI: the domain's mailboxes may be used from AI programs (with
 	// an app password); an admin may turn it off for the whole domain.
 	MayUseAI bool `json:"may_use_ai"`
+	// ClientHost is the domain's own name for mail programs; nil when
+	// they use the mail host.
+	ClientHost *MailDomainClientHost `json:"client_host"`
 }
 
 func (s *Service) mailDomainView(ctx context.Context, d store.MailDomain) (MailDomain, error) {
 	v := MailDomain{
 		Domain: d.Domain, Active: d.Active, ActivatedAt: d.ActivatedAt, CheckedAt: d.CheckedAt,
 		Problem: d.CheckError, Mailboxes: d.Mailboxes, Aliases: d.Aliases, CreatedAt: d.CreatedAt,
-		MayUseAI: !d.NoMCP,
+		MayUseAI: !d.NoMCP, ClientHost: s.clientHostView(d),
 	}
 	if d.Active {
 		v.Problem = ""

@@ -332,7 +332,7 @@ func (s *Server) resume() error {
 
 // apply swaps in a validated configuration.
 func (s *Server) apply(cfg *config.Config) error {
-	certs, err := parseCerts(cfg.Certificates)
+	certs, err := parseCerts(cfg.Certificates, cfg.OtherCertificates)
 	if err != nil {
 		return err
 	}

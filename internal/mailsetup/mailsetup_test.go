@@ -43,3 +43,28 @@ func TestProfileWithCalendars(t *testing.T) {
 		t.Fatal("password in profile")
 	}
 }
+
+func TestProfileWithOwnName(t *testing.T) {
+	host := string(AppleProfile("a@example.com", Settings("mail.example.net").WithDAV()))
+	c := Settings("mail.example.net").WithDAV().WithServer("mail.example.com")
+	if c.Server != "mail.example.com" || c.DAVURL != "https://mail.example.net/dav/" || Settings("x").WithServer("").Server != "x" {
+		t.Fatalf("%+v", c)
+	}
+	own := string(AppleProfile("a@example.com", c))
+	for _, want := range []string{"<key>IncomingMailServerHostName</key><string>mail.example.com</string>",
+		"<key>OutgoingMailServerHostName</key><string>mail.example.com</string>",
+		"<key>CalDAVHostName</key><string>mail.example.net</string>"} {
+		if !strings.Contains(own, want) {
+			t.Fatalf("profile lacks %s:\n%s", want, own)
+		}
+	}
+	// The same identifiers: installing it replaces the profile for the
+	// mail host.
+	id := func(p string) string {
+		i := strings.Index(p, "<key>PayloadUUID</key>")
+		return p[i : i+80]
+	}
+	if id(host) != id(own) {
+		t.Fatal("identifiers changed with the own name")
+	}
+}

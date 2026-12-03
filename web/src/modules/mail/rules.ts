@@ -7,6 +7,7 @@ import type {
   MailClientSettings,
   MailDomain,
   Mailbox,
+  MailDomainClientHost,
   MailRecord,
   SenderPolicy,
 } from './types.ts'
@@ -262,6 +263,9 @@ const KIND_LABEL: Record<string, string> = {
   'mail-host-spf': 'Lets bounces and forwarded mail from the mail server pass',
   'mail-host-a': 'Points the name of the mail server to it',
   'mail-host-aaaa': 'Points the name of the mail server to it',
+  'client-host': "Points the domain's own name for mail programs to the server",
+  'client-host-a': "Points the domain's own name for mail programs to the server",
+  'client-host-aaaa': "Points the domain's own name for mail programs to the server",
 }
 
 export function recordPurpose(kind: string): string {
@@ -307,6 +311,9 @@ const SETUP_KINDS = new Set([
   'srv-imaps',
   'autoconfig',
   'autodiscover',
+  'client-host',
+  'client-host-a',
+  'client-host-aaaa',
   'srv-caldav',
   'txt-caldav',
   'srv-carddav',
@@ -469,4 +476,34 @@ export function forwardingStatus(
 // (a place backs up the mail). Older servers don't say, and show none.
 export function showsBackupSwitch(mailbox: Pick<Mailbox, 'backup_exclusion_offered'>): boolean {
   return mailbox.backup_exclusion_offered === true
+}
+
+// ---- the domain's own name for mail programs ----
+
+// The name suggested when a domain gets its own name for mail programs.
+export function suggestedClientHost(domain: string): string {
+  return `mail.${domain}`
+}
+
+// Checks a typed own name before it is sent: a name below the domain. The server checks the rest.
+export function validateClientHost(name: string, domain: string): string | undefined {
+  const value = name.trim().toLowerCase().replace(/\.$/, '')
+  if (value === '') return `Enter a name, for example ${suggestedClientHost(domain)}.`
+  if (/\s/.test(value)) return 'A name has no spaces.'
+  if (value === domain || !value.endsWith(`.${domain}`)) {
+    return `The name must end in .${domain}, like ${suggestedClientHost(domain)}.`
+  }
+  return undefined
+}
+
+// What the domain's settings say about its own name.
+export function clientHostSentence(host: MailDomainClientHost | null | undefined, mailHost: string): string {
+  const server = mailHost || 'the name of the mail server'
+  if (!host) {
+    return mailHost
+      ? `Mail programs connect to ${mailHost}, the name of the mail server.`
+      : 'Mail programs connect to the name of the mail server.'
+  }
+  if (host.in_use) return `Mail programs of this domain connect to ${host.name}.`
+  return `Mail programs keep connecting to ${server} until ${host.name} points to this server and is ready for secure connections, usually a few minutes after its record is in place. The record is listed under DNS records.`
 }

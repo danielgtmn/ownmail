@@ -31,6 +31,10 @@ type Config struct {
 	// Certificates for Hostname (chain and key in PEM). The service presents
 	// them whatever the SNI; several (ECDSA and RSA) let old clients connect.
 	Certificates []Certificate `json:"certificates"`
+	// OtherCertificates are for the domains' own names for mail programs;
+	// the service presents one when the SNI asks for a name it is valid
+	// for, else Certificates.
+	OtherCertificates []Certificate `json:"other_certificates,omitempty"`
 	// Domains are the active mail domains. Only these receive mail, are
 	// delivered to locally and may send.
 	Domains []Domain `json:"domains"`
@@ -136,6 +140,10 @@ type Domain struct {
 	// mailbox MCP endpoint, G7); the domain owner decides, allowed by
 	// default.
 	NoMCP bool `json:"no_mcp,omitempty"`
+	// ClientHost is the domain's own name for mail programs, set only
+	// while its certificate is valid; the mailbox's own area shows it
+	// instead of Hostname. Empty: Hostname.
+	ClientHost string `json:"client_host,omitempty"`
 }
 
 // DKIMKey is one DKIM key of a domain.
@@ -327,6 +335,11 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("certificate %d: %v", i+1, err)
 		}
 	}
+	for i, cert := range c.OtherCertificates {
+		if _, err := tls.X509KeyPair([]byte(cert.CertPEM), []byte(cert.KeyPEM)); err != nil {
+			return fmt.Errorf("other certificate %d: %v", i+1, err)
+		}
+	}
 	domains := map[string]bool{}
 	for _, d := range c.Domains {
 		if err := validateDomain(d); err != nil {
@@ -440,6 +453,9 @@ func validateDomain(d Domain) error {
 	}
 	if d.Organisation != "" && !ValidOrganisation(d.Organisation) {
 		return fmt.Errorf("domain %s: organisation %q is not valid", d.Name, d.Organisation)
+	}
+	if d.ClientHost != "" && !ValidDomain(d.ClientHost) {
+		return fmt.Errorf("domain %s: own name for mail programs %q is not valid", d.Name, d.ClientHost)
 	}
 	return nil
 }

@@ -138,6 +138,14 @@ func TestAccountTools(t *testing.T) {
 		t.Fatalf("personal: %s", msg)
 	}
 
+	// Own name for mail programs.
+	if d := run[mailDomainOutput](t, cs, "set_mail_domain_client_host", map[string]any{"domain": "example.com", "name": "mail.example.com", "record": "cname"}); d.MailDomain.ClientHost != "mail.example.com" || d.MailDomain.ClientHostRecord != "cname" {
+		t.Fatalf("client host: %+v", d)
+	}
+	if d := run[mailDomainOutput](t, cs, "set_mail_domain_client_host", map[string]any{"domain": "example.com", "name": ""}); d.MailDomain.ClientHost != "" {
+		t.Fatalf("client host removed: %+v", d)
+	}
+
 	// AI access.
 	if d := run[mailDomainOutput](t, cs, "set_mail_domain_ai_access", map[string]any{"domain": "example.com", "allowed": false}); d.MailDomain.MayUseAI {
 		t.Fatalf("domain ai: %+v", d)

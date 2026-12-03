@@ -23,7 +23,17 @@ type MailDomain struct {
 	OrganisationName string
 	// NoMCP: no mailbox of the domain may be used from AI programs.
 	NoMCP bool
+	// ClientHost is the domain's own name for mail programs ("" for
+	// none); ClientHostRecord is ClientHostCNAME or ClientHostAddress.
+	ClientHost       string
+	ClientHostRecord string
 }
+
+// How a domain's own name for mail programs points to the server.
+const (
+	ClientHostCNAME   = "cname"
+	ClientHostAddress = "address"
+)
 
 // DKIMKey is one DKIM key of a mail domain. PrivateKey is sealed by the
 // caller (with panzerschrank); the store never sees the plain key.
@@ -159,7 +169,8 @@ func mailDomainsOf(ctx context.Context, r repos, rows []mailDomainRow) ([]MailDo
 	out := make([]MailDomain, len(rows))
 	for i, d := range rows {
 		m := MailDomain{Domain: d.ID, Active: d.Active, ActivatedAt: d.ActivatedAt,
-			CheckedAt: d.CheckedAt, CheckError: d.CheckError, CreatedAt: d.CreatedAt, Mailboxes: mailboxes[d.ID], Aliases: aliases[d.ID], NoMCP: d.NoMCP}
+			CheckedAt: d.CheckedAt, CheckError: d.CheckError, CreatedAt: d.CreatedAt, Mailboxes: mailboxes[d.ID], Aliases: aliases[d.ID], NoMCP: d.NoMCP,
+			ClientHost: d.ClientHost, ClientHostRecord: d.ClientHostRecord}
 		if o, ok := orgs[deref(d.OrganisationID)]; ok {
 			m.OrganisationID, m.OrganisationName = o.ID, o.Name
 		}
@@ -477,6 +488,20 @@ func (s *Store) SetMailDomainNoMCP(ctx context.Context, domain string, off bool)
 		return errMailDomainNotFound
 	}
 	return missing(s.r.mailDomains.Patch(ctx, domain, ablage.Row{"no_mcp": off}), errMailDomainNotFound)
+}
+
+// SetMailDomainClientHost sets the domain's own name for mail programs
+// and how it points here; host "" removes it.
+func (s *Store) SetMailDomainClientHost(ctx context.Context, domain, host, record string) error {
+	if domain == "" {
+		return errMailDomainNotFound
+	}
+	if host == "" {
+		record = ""
+	} else if record != ClientHostCNAME && record != ClientHostAddress {
+		return invalidf("unknown kind of record %q", record)
+	}
+	return missing(s.r.mailDomains.Patch(ctx, domain, ablage.Row{"client_host": host, "client_host_record": record}), errMailDomainNotFound)
 }
 
 func (s *Store) updateMailbox(ctx context.Context, id string, set ablage.Row) error {

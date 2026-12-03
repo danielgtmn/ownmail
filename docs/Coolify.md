@@ -240,6 +240,13 @@ taking the certificate whose main name is the mail server's name. Without
 these names Thunderbird and Outlook may not find the settings by
 themselves and ask for them; the settings in **Connect a device** always work.
 
+A domain's [own name for mail programs](Usage.md#own-name-for-mail-programs)
+is added the same way. Behind Coolify's Caddy, OwnMail then gets its
+certificate through the proxy like the mail server's. Behind Traefik it
+cannot (Traefik answers every challenge itself, and the `certs` service
+copies only the mail server's certificate), so mail programs keep using
+the mail server's name.
+
 ### Other ways
 
 - **`OWNMAIL_TLS=acme`** with Traefik works only where port 80 of the

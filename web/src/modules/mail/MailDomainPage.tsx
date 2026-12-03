@@ -26,6 +26,7 @@ import {
   type MoreAction,
 } from '../../shared/ui/index.ts'
 import { AIAccessSection } from './AIAccessSection.tsx'
+import { ClientHostSection } from './ClientHostSection.tsx'
 import { ClientSettingsList } from './ConnectPage.tsx'
 import {
   activateMailDomain,
@@ -66,8 +67,8 @@ const tabDescription = (domain: string, tab: Exclude<DomainTab, 'addresses'>, wh
   tab === 'dns'
     ? `Records to enter at the DNS provider of ${domain}.`
     : wholeServer
-      ? `Connected programs, the organisation and deleting ${domain}.`
-      : `Connected programs and the organisation of ${domain}.`
+      ? `The name for mail programs, connected programs, the organisation and deleting ${domain}.`
+      : `The name for mail programs, connected programs and the organisation of ${domain}.`
 
 // ---- status ----
 
@@ -544,6 +545,7 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
       ) : null}
       {tab === 'settings' ? (
         <>
+          <ClientHostSection mail={mail} mailHost={status.status === 'success' ? status.data.mail_host : ''} />
           <AIAccessSection mail={mail} />
           <OrganisationSection mail={mail} />
           {wholeServer ? <DangerSection mail={mail} /> : null}

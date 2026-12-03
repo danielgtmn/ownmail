@@ -270,6 +270,15 @@ Built in [ownpanel#24](https://github.com/danielgtmn/ownpanel/issues/24).
   (`Service.ProxyCertificateAllowed`: only those two names of active
   domains), so no certificate is requested for other names pointed at the
   server; on Coolify the names are added to the service's domains.
+- A domain's own name for mail programs (`internal/control/clienthost.go`,
+  #29): optional, a name below the domain, as CNAME to `mail_host` or A/AAAA
+  with the server's addresses. OwnMail gets a certificate for it like for
+  `mail_host` (`refreshOwnCerts`, same ACME account and HTTP-01 through the
+  proxy, own back-off) and pushes it as `other_certificates`; the mail
+  service presents it when the SNI asks for that name, else `mail_host`'s.
+  Setup answers, the Apple profile, the mailbox's own area (pushed as
+  `Domain.client_host`) and the SRV records use it only while its
+  certificate is valid. MX, calendars and contacts stay on `mail_host`.
 - IMAP (implicit TLS on 993 only, RFC 8314): `INBOX`, `Sent`, `Drafts`,
   `Junk`, `Trash`, `Archive` with special-use flags; IDLE, MOVE, UIDPLUS.
   Folders of mailboxes shared with the signed-in mailbox appear under

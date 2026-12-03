@@ -66,6 +66,11 @@ servers, so nothing has to be looked up at the person's domain.
 The `autoconfig` and `autodiscover` CNAMEs only help when the reverse proxy
 has a certificate for those names; see [Packaging](/subsystems/packaging.md).
 
+A domain with an [own name for mail programs](/concepts/own-name-for-mail-programs.md)
+gets its record too (CNAME to the mail host, or A/AAAA with the server's
+addresses), optional like the others; the SRV records for submissions and
+IMAPS name it once it is in use (one to the mail host still counts as ok).
+
 Each record has name, type, value, a TTL suggestion (3600) and a live state
 `ok`, `missing`, `different` (with what was found) or `unknown` when a
 lookup failed. `can_apply` stays in the JSON, always false, with an
