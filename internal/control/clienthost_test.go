@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -52,6 +53,15 @@ func TestSetMailDomainClientHost(t *testing.T) {
 		// Allowed to add, but then it cannot be chosen again.
 		_, err := w.svc.SetMailDomainClientHost(ctx, bob, d, "mail.bobsite.example.com", ClientHostCNAME)
 		wantKind(t, err, Conflict)
+		// An admin of only this domain is not told which other domain it is.
+		some := domainAdmin(t, w.svc, "some@example.org", d)
+		_, err = w.svc.SetMailDomainClientHost(ctx, some, d, "mail.bobsite.example.com", ClientHostCNAME)
+		wantKind(t, err, Conflict)
+		if strings.Contains(err.Error(), "used by the domain") {
+			t.Errorf("names a domain the admin does not see: %v", err)
+		}
+	} else {
+		t.Fatalf("adding mail.bobsite.example.com: %v", err)
 	}
 	md, err = w.svc.SetMailDomainClientHost(ctx, bob, d, "", "")
 	if err != nil || md.ClientHost != nil {

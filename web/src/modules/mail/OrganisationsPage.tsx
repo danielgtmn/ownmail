@@ -159,17 +159,22 @@ export function OrganisationsPage() {
                 ) : (
                   <p className="muted record-note">No domains yet. Add one on a domain's Settings page.</p>
                 )}
+                {organisation.own === false ? (
+                  <p className="muted record-note">It also has domains you don't manage, so an administrator of the whole server changes it.</p>
+                ) : null}
               </div>
-              <RowActions
-                subject={organisation.name}
-                more={[{ id: 'delete', label: 'Delete organisation', destructive: true, onSelect: () => remove(organisation) }]}
-              >
-                {renaming?.id === organisation.id ? null : (
-                  <Button onClick={() => setRenaming(organisation)}>
-                    Rename<span className="visually-hidden"> {organisation.name}</span>
-                  </Button>
-                )}
-              </RowActions>
+              {organisation.own === false ? null : (
+                <RowActions
+                  subject={organisation.name}
+                  more={[{ id: 'delete', label: 'Delete organisation', destructive: true, onSelect: () => remove(organisation) }]}
+                >
+                  {renaming?.id === organisation.id ? null : (
+                    <Button onClick={() => setRenaming(organisation)}>
+                      Rename<span className="visually-hidden"> {organisation.name}</span>
+                    </Button>
+                  )}
+                </RowActions>
+              )}
             </li>
           ))}
         </ul>

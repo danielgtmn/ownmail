@@ -4,7 +4,7 @@ title: Store on ablage
 description: internal/store keeps ownmail.db as typed ablage repositories with string ids, no joins and Go-side validation; mail tables keep ownpanel's column names.
 resource: https://github.com/danielgtmn/ownmail/tree/main/internal/store
 tags: [store, ablage, sqlite, schema]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:30:00Z }
 sources:
   - id: store-go
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/store.go
@@ -41,7 +41,9 @@ about permissions.[^store-go]
 sesam's `auth_users`, `auth_sessions`, `auth_accounts`,
 `auth_verifications`, `auth_rate_limits` (declared by `store/signin.go`, so
 `admins.auth_user_id` can reference `auth_users`; see
-[Sign-in with sesam](/decisions/sesam-sign-in.md)).[^repos-go]
+[Sign-in with sesam](/decisions/sesam-sign-in.md)), and the two-factor
+plugin's `auth_twofactor_secrets` and `auth_twofactor_backup_codes`, which
+sesam's `Migrate` adds at start.[^repos-go]
 
 The mail tables were ported from ownpanel's `store/mail*.go` without panel
 users owning domains, and keep their column names so an ownpanel

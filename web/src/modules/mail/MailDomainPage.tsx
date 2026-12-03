@@ -10,6 +10,7 @@ import { errorMessage, isNotFound, isSavedButNotApplied } from '../../shared/api
 import { ADD } from '../../shared/areas/index.ts'
 import { formatDateTime } from '../../shared/format/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
+import { useSession } from '../../shared/session/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
 import { clearQuery, hrefFor, hrefWithQuery, navigate, navigateTo, replaceHash, useSearchParams } from '../../shared/routing/index.ts'
 import {
@@ -62,10 +63,12 @@ const tabHref = (domain: string, tab: DomainTab) =>
 // The sub-pages of a domain are reached through the sidebar; their own title says which one is open.
 const TAB_TITLE: Record<Exclude<DomainTab, 'addresses'>, string> = { dns: 'DNS records', settings: 'Settings' }
 
-const tabDescription = (domain: string, tab: Exclude<DomainTab, 'addresses'>) =>
+const tabDescription = (domain: string, tab: Exclude<DomainTab, 'addresses'>, wholeServer: boolean) =>
   tab === 'dns'
     ? `Records to enter at the DNS provider of ${domain}.`
-    : `The name for mail programs, connected programs, the organisation and deleting ${domain}.`
+    : wholeServer
+      ? `The name for mail programs, connected programs, the organisation and deleting ${domain}.`
+      : `The name for mail programs, connected programs and the organisation of ${domain}.`
 
 // ---- status ----
 
@@ -73,6 +76,8 @@ function StatusSection({ mail, serverNamed }: { mail: MailDomain; serverNamed: b
   const state = domainState(mail)
   const activateDomain = useMutation({ mutationFn: activateMailDomain, meta: { errorToast: true } })
   const checkDomain = useMutation({ mutationFn: checkMailDomain, meta: { errorToast: true } })
+  // Receiving before the records point here is for administrators of the whole server.
+  const mayActivate = useSession().admin.all_domains
   // A failure is shown by the change itself (meta.errorToast); the page shows the domain as the change left it.
   async function activate() {
     const next = await activateDomain.mutateAsync(mail.domain).catch(() => null)
@@ -105,12 +110,14 @@ function StatusSection({ mail, serverNamed }: { mail: MailDomain; serverNamed: b
         <p>{state.sentence}</p>
         {mail.problem && serverNamed ? <p className="notice">{mail.problem}</p> : null}
         {mail.checked_at ? <p className="muted">Last checked {formatDateTime(mail.checked_at)}.</p> : null}
-        <p className="muted">
-          Mail reaches this server another way, for example through a gateway, or you are trying things out?{' '}
-          <Button pendingAnnouncement="Turning on" onClick={activate}>
-            Receive mail here now
-          </Button>
-        </p>
+        {mayActivate ? (
+          <p className="muted">
+            Mail reaches this server another way, for example through a gateway, or you are trying things out?{' '}
+            <Button pendingAnnouncement="Turning on" onClick={activate}>
+              Receive mail here now
+            </Button>
+          </p>
+        ) : null}
       </div>
     </Section>
   )
@@ -159,7 +166,7 @@ export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: Ma
         </div>
       </div>
       <RowActions subject={mailbox.address} more={more}>
-        {blocked ? (
+        {blocked && actions.wholeServer ? (
           <Button pendingAnnouncement="Allowing" onClick={() => actions.unblock(mailbox)}>
             Allow sending<span className="visually-hidden"> from {mailbox.address}</span>
           </Button>
@@ -449,6 +456,7 @@ function DangerSection({ mail }: { mail: MailDomain }) {
 // ---- page ----
 
 export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab }) {
+  const { admin } = useSession()
   const resource = useQuery({ queryKey: mailKeys.domain(domain), queryFn: () => getMailDomain(domain) })
   // The mail service's own state: changes don't wait for it.
   const status = useQuery({ queryKey: mailKeys.status, queryFn: getMailStatus, meta: { slow: true } })
@@ -483,6 +491,8 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
   }
 
   const mail = resource.data
+  // Deleting the domain and naming the server are for administrators of the whole server.
+  const wholeServer = admin.all_domains
   // Until the status is known, assume the server has a name rather than flashing a warning.
   const serverNamed = status.status !== 'success' || Boolean(status.data.client.server)
   const state = domainState(mail)
@@ -492,7 +502,7 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
       <PageHeader
         back={back}
         title={tab === 'addresses' ? mail.domain : TAB_TITLE[tab]}
-        description={tab === 'addresses' ? `Mailboxes and forwarding for addresses @${mail.domain}.` : tabDescription(mail.domain, tab)}
+        description={tab === 'addresses' ? `Mailboxes and forwarding for addresses @${mail.domain}.` : tabDescription(mail.domain, tab, wholeServer)}
         meta={
           <>
             <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
@@ -503,7 +513,11 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
       {serverNamed ? null : (
         <div className="notice mail-unnamed" role="status">
           <p>E-mail can't work yet: the mail server has no name.</p>
-          <a href={hrefWithQuery(['settings'], { edit: 'name' })}>Name the mail server</a>
+          {wholeServer ? (
+            <a href={hrefWithQuery(['settings'], { edit: 'name' })}>Name the mail server</a>
+          ) : (
+            <p className="muted">An administrator of the whole server names it.</p>
+          )}
         </div>
       )}
       {tab === 'addresses' ? (
@@ -520,8 +534,12 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
         ) : (
           <EmptyState
             title="No records yet"
-            description="The records point to the name of the mail server. Name it first."
-            action={<a href={hrefWithQuery(['settings'], { edit: 'name' })}>Name the mail server</a>}
+            description={
+              wholeServer
+                ? 'The records point to the name of the mail server. Name it first.'
+                : 'The records point to the name of the mail server. An administrator of the whole server names it first.'
+            }
+            action={wholeServer ? <a href={hrefWithQuery(['settings'], { edit: 'name' })}>Name the mail server</a> : undefined}
           />
         )
       ) : null}
@@ -530,7 +548,7 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
           <ClientHostSection mail={mail} mailHost={status.status === 'success' ? status.data.mail_host : ''} />
           <AIAccessSection mail={mail} />
           <OrganisationSection mail={mail} />
-          <DangerSection mail={mail} />
+          {wholeServer ? <DangerSection mail={mail} /> : null}
         </>
       ) : null}
     </>

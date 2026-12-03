@@ -209,13 +209,13 @@ func TestAdmins(t *testing.T) {
 	root, _, secret := setUp(t, svc)
 	a, _ := svc.SessionActor(ctx, secret)
 	pw := newPassword()
-	added, err := svc.CreateAdmin(ctx, a, "Second@Example.org", pw)
+	added, err := svc.CreateAdmin(ctx, a, "Second@Example.org", pw, all)
 	if err != nil || added.Email != "second@example.org" {
 		t.Fatalf("%+v %v", added, err)
 	}
-	_, err = svc.CreateAdmin(ctx, a, "second@example.org", pw)
+	_, err = svc.CreateAdmin(ctx, a, "second@example.org", pw, all)
 	wantKind(t, err, Conflict)
-	_, err = svc.CreateAdmin(ctx, nobody, "third@example.org", pw)
+	_, err = svc.CreateAdmin(ctx, nobody, "third@example.org", pw, all)
 	wantKind(t, err, Unauthenticated)
 	if list, err := svc.Admins(ctx, a); err != nil || len(list) != 2 {
 		t.Fatalf("%+v %v", list, err)
@@ -316,7 +316,7 @@ func TestDeleteAdminEndsSessions(t *testing.T) {
 	_, _, secret := setUp(t, svc)
 	root, _ := svc.SessionActor(ctx, secret)
 	pw := newPassword()
-	second, err := svc.CreateAdmin(ctx, root, "second@example.org", pw)
+	second, err := svc.CreateAdmin(ctx, root, "second@example.org", pw, all)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +332,7 @@ func TestDeleteAdminEndsSessions(t *testing.T) {
 	_, _, err = svc.SignIn(ctx, Credentials{Email: "second@example.org", Password: pw, ClientIP: "192.0.2.2"})
 	wantKind(t, err, Unauthenticated)
 	// The address can be given to a new admin again.
-	if _, err := svc.CreateAdmin(ctx, root, "second@example.org", newPassword()); err != nil {
+	if _, err := svc.CreateAdmin(ctx, root, "second@example.org", newPassword(), all); err != nil {
 		t.Fatal(err)
 	}
 }

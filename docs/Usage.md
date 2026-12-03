@@ -65,6 +65,8 @@ OwnMail over HTTPS, and over plain HTTP only on `localhost` or with
   administrator allows it again.
 - **Access for AI programs** per mailbox (see [AI programs](#ai-programs)).
 - **Server status:** what stands between your server and good delivery.
+- **Mail traffic** on the Overview: how much mail came in, went out and
+  was turned away over the last 24 hours or 7 days.
 
 Not there yet: a webmail in the browser, virus scanning, reports from receivers about your mail, and
 outgoing encryption policies (MTA-STS, DANE).
@@ -183,6 +185,49 @@ the rest) are listed in the [README](../README.md#flags).
    program asks ([Docker.md](Docker.md#settings-for-mail-programs)); on
    Coolify, add the two names of each domain to the service
    ([Coolify.md](Coolify.md#settings-for-mail-programs)).
+
+   **All at once.** While records are missing or different, the page has two
+   more buttons. Both copy only those records (the ones already in place are
+   left out); they are the same texts the administration for AI programs
+   returns with `get_mail_records` (`agent_instructions`, `zone_file`).
+
+   - **Copy for an AI assistant** copies step-by-step instructions for an
+     AI agent that can change your DNS (through the provider's API or a
+     repository with your DNS settings): domain, mail server name, every
+     record with type, name, value, cache time and what is there now, and
+     the rules: change only these records and never delete others, change
+     an existing SPF record instead of adding a second one, split TXT
+     values longer than 255 characters into quoted strings, and how to
+     check the result with `dig` at the domain's own nameservers. Records
+     OwnMail cannot fix by itself (several SPF records, an SPF record that
+     allows every server) are listed for a person to decide; records that
+     could not be checked are listed to look at first.
+   - **Copy as zone file** copies the records as a zone file (RFC 1035:
+     `name TTL IN TYPE value`, `$ORIGIN` the domain, long TXT values
+     split into quoted strings of at most 255 characters), for DNS
+     providers that import one. What it replaces is noted in a comment
+     next to each record. Records that need removing or a decision are
+     only comments. If the mail server name lies in another domain, its
+     records are comments too: enter them where that domain is managed.
+
+   **Careful with importing a zone file.** Some providers replace the whole
+   zone (or every record set in the file) with an import, others only add
+   records, and some refuse records that exist already. A record OwnMail
+   lists as "different" also has to replace the old value, which an import
+   that only adds does not do. What we could check (December 2026):
+
+   | Provider | Imports a zone file | Existing records |
+   |---|---|---|
+   | Hetzner (DNS in the Hetzner Console) | yes, when a zone is created and through the API | the API's import replaces all record sets of the zone ([hcloud-go](https://github.com/hetznercloud/hcloud-go/blob/main/hcloud/zone.go)); only use it on a new zone |
+   | Cloudflare | yes, dashboard and API | Cloudflare's docs do not say; community reports say it only adds, so a changed record ends up twice ([docs](https://developers.cloudflare.com/dns/manage-dns-records/how-to/import-and-export/)). Untick "Proxy imported DNS records" |
+   | Amazon Route 53 | yes, console | the import fails, and creates nothing, if a record in the file exists already ([docs](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-creating-import.html)); use it for missing records only |
+   | PowerDNS (`pdnsutil zone load`) | yes, on the server | replaces all records of the zone ([docs](https://doc.powerdns.com/authoritative/manpages/pdnsutil.1.html)) |
+   | Poweradmin (PowerDNS panel) | yes, Tools → Zone Import | you choose: add all, skip existing, or replace each set of the same name and type ([docs](https://docs.poweradmin.org/configuration/zone-import-export/)) |
+   | PowerDNS-Admin | only when creating a zone, in its development branch so far | not for existing zones |
+   | INWX | yes, Control Panel ([INWX](https://www.inwx.com/en/hosting/anycast-dns)) | not documented; we could not check it |
+   | IONOS Cloud DNS | yes, API only, into a new zone without records ([docs](https://docs.ionos.com/cloud/network-services/cloud-dns/api-how-tos/import-dns-zone)) | not documented for zones with records. We found no import for the DNS of ordinary IONOS domains |
+
+   When in doubt, export the zone first, or enter the records by hand.
 6. **Wait for the domain to receive mail.** The domain becomes active once
    its MX record points at the mail server name; OwnMail checks every few
    minutes, or at once with **Check now**. Until then its mailboxes can
@@ -1019,6 +1064,30 @@ other mail servers see it:
 - mail programs, calendars and contacts can connect to the mail server
   name securely.
 
+## Mail traffic
+
+The **Overview** shows under **Mail traffic** how much mail flowed in the
+last **24 hours** or **7 days**, with a chart of received and sent mail per
+hour:
+
+- **Received:** messages from other servers that were accepted, counted
+  once per message however many mailboxes got it.
+- **Sent:** recipients on other servers the mail was delivered to. Below
+  it, how many recipients could not be reached in the end (a bounce went
+  back to the sender).
+- **Turned away:** recipients and messages refused for good: unknown
+  addresses, mail the sender's domain asks to refuse, dangerous
+  attachments, a sender that cannot be read, servers on a spam list.
+- **Junk:** received messages that went to the Junk folder.
+
+Only numbers are kept, per hour, for 8 days: no addresses, senders or
+content. Mail held back the first time by **Hold back first mail from
+unknown servers** is not counted as turned away (most senders try again
+and their mail is then counted as received); the API and the AI programs
+report it on its own as `greylisted`, and messages sent from mail programs
+and the web as `submitted`. The numbers are written every minute, so they
+survive a restart.
+
 ## Spam checks
 
 **Settings → Spam checks:**
@@ -1143,17 +1212,83 @@ until everything is signed correctly. Raise it to `p=quarantine` later.
 ## Administrators
 
 **Administrators** lists everyone who can sign in to the administration
-(`/admin/`).
-There is one role: every administrator manages every domain, mailbox and
-setting. **Add administrator** asks for an e-mail address and an initial
-password; each administrator changes their own password with **Change
-password**. A session ends after 3 days without use and after 30 days in
+(`/admin/`). **Add administrator** asks for an e-mail address, an initial
+password and what they manage; each administrator changes their own
+password with **Change password**.
+
+There are two kinds of administrators:
+
+- **The whole server:** every domain, mailbox and setting. Everyone who was
+  an administrator before this choice existed stays one of these.
+- **Only some domains** (for example one customer's): they choose the
+  domains when adding someone, or later with **Change domains** on the
+  administrator's row. Such an administrator sees only these domains with
+  their mailboxes, forwarding, records and organisations, and manages them
+  as anyone would: mailboxes, passwords, app passwords, forwarding,
+  sharing, out-of-office, AI access, moving mail in and out. Domains they
+  don't manage, and everything in them, don't exist for them: asking for
+  one answers "not found", the same as for a domain that isn't there.
+  What stays with administrators of the whole server: adding and deleting
+  domains, turning on receiving before the domain's mail points here,
+  raising limits or removing the quota, letting a blocked mailbox send
+  again, restoring from backups, and everything about the server itself
+  (other administrators, settings, server status, spam checks, backups,
+  updates, the activity log). The sidebar shows them only their domains.
+
+Some details for administrators of some domains:
+
+- **Forwarding and aliases** may deliver to an address in another domain
+  on this server, as to any address outside; that gives no access to the
+  other domain.
+- **Organisations** they see are the ones with one of their domains (and
+  ones without domains they made themselves), listing only their domains.
+  They rename or delete an organisation, or put a domain into it, only
+  when all its domains are theirs, since the mailboxes of an organisation
+  share an address book and calendars. Giving access to a shared mailbox
+  or booking a room works only for mailboxes in their domains.
+- **Access tokens** they make act as them: the same domains and nothing
+  more. A change of their domains takes effect at once, also for their
+  tokens and open sessions.
+- The last administrator of the whole server cannot be removed or limited
+  to some domains, and nobody changes what they manage themselves. A session ends after 3 days without use and after 30 days in
 any case. Wrong passwords hold back further tries for 15 minutes: after 5
 for one address from one client, or 50 for one address from all clients
 together; a client with many wrong tries for different addresses is
 answered "too many attempts" for further wrong ones, but a right password
 still signs in. These counts survive a restart. A lost password is reset on the
 server, see the [README](../README.md#lost-the-admin-password).
+
+### Two-factor sign-in
+
+Each administrator can ask for a second step after the password: a code
+from an authenticator app on their phone (Google Authenticator, Microsoft
+Authenticator, Aegis, or a password manager that shows sign-in codes).
+Someone who learns the password still cannot sign in.
+
+- Turn it on under **Two-factor sign-in** in the account menu (or with the
+  button next to your own row in **Administrators**): **Set up** shows a
+  code to scan and the key to type in by hand; enter the 6-digit code the
+  app shows and choose **Turn on**.
+- You then get **ten backup codes**, shown only this once. Each one signs
+  you in one time instead of a code from the app; keep them apart from your
+  phone. **New backup codes** replaces them (the old ones stop working).
+- From then on, signing in asks for the code after the password. Codes
+  from the app change every 30 seconds and each works once; wrong codes are
+  held back after 5 within 15 minutes. The step must be finished within 5
+  minutes of the password.
+- **Turn off** needs a code from the app or a backup code too, so a
+  computer left signed in is not enough. Setting it up, turning it off and
+  new backup codes only work when signed in with a password, never with an
+  access token.
+- **Access tokens are not affected:** programs using one keep working
+  without a code.
+- **Lost the phone and the backup codes?** `ownmail admin reset-password`
+  on the server sets a new password and turns two-factor sign-in off for
+  that administrator.
+
+The app's key is stored encrypted with the server's `secret.key`; without
+that file nobody with two-factor sign-in can sign in until it is reset on
+the command line. Backup codes are stored only as fingerprints.
 
 Administrators can set any mailbox's password, and with it read the
 mailbox and its calendars and contacts; they can also download all of its
@@ -1168,16 +1303,20 @@ forwarded). It never shows passwords or message contents.
 
 Everything in the web interface is also available under `/api/`. Sign in
 with `POST /api/session` and `{"email", "password"}`; the answer sets a
-session cookie. Every changing request with the cookie needs the header
+session cookie. With two-factor sign-in on, it answers `202` with
+`"code": "two_factor_required"` and a short-lived cookie instead; finish
+with `POST /api/session/two-factor` and `{"code"}` (a code from the app or
+a backup code), which sets the session cookie. Every changing request with the cookie needs the header
 `X-Ownmail-Request: 1`. The [README](../README.md#locally) has a short
 example. Errors are `{"error": "…"}`.
 
 | Area | Routes |
 |---|---|
-| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password` |
-| Administrators | `GET`/`POST /api/admins`, `DELETE /api/admins/{id}` |
+| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password`, `POST /api/session/two-factor` |
+| Two-factor sign-in | `GET /api/session/two-factor`, `POST /api/session/two-factor/setup`, `POST …/enable`, `POST …/disable`, `POST …/backup-codes` (with `{"code"}`; signed in with a password only) |
+| Administrators | `GET`/`POST /api/admins` (`{"email", "password", "all_domains", "domains"}`; without either, the whole server), `PUT /api/admins/{id}/access` (`{"all_domains": false, "domains": ["example.com"]}`), `DELETE /api/admins/{id}` |
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
-| Status | `GET /api/mail/status`, `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
+| Status | `GET /api/mail/status`, `GET /api/mail/traffic?range=24h\|7d` (hourly counts: `totals` and `series`), `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
 | Reverse proxy | `GET /api/mail/proxy-certificate?domain=<name>` (no sign-in): 200 when `<name>` is `autoconfig.` or `autodiscover.` of an active domain, else 404; Caddy's `on_demand_tls ask` (see [Docker.md](Docker.md#settings-for-mail-programs)) |
 | Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai`, `PUT …/client-host` (`{"name": "mail.example.com", "record": "cname"}` or `"address"`; `{"name": ""}` removes it) |
 | Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |

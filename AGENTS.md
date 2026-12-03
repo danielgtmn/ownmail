@@ -54,10 +54,13 @@ docs/                 user documentation (usage, architecture, groupware, runnin
 ## Rules that are easy to break
 
 - **Permissions are checked only in `internal/control`.** Every operation
-  takes the acting `Actor`; the API and the MCP tools only translate. There
-  is one role: signed-in admins manage everything; an admin's access token
-  acts as them, narrowed to reading with access "read", and never manages
-  tokens, admins or passwords. Mailbox owners never act through the
+  takes the acting `Actor`; the API and the MCP tools only translate.
+  Admins manage either the whole server or only chosen mail domains; for
+  the latter, other domains and everything in them answer "not found", and
+  everything about the server (admins, settings, backups, updates, adding
+  or deleting domains) is refused. An admin's access token acts as them,
+  narrowed to reading with access "read", and never manages tokens, admins
+  or passwords. Mailbox owners never act through the
   API; they use the mail service's self-service (`/account/api/`).
 - **Schema changes** are changes to the row structs in
   `internal/store/repos.go`; ablage only adds tables, fields and indexes.
@@ -68,6 +71,8 @@ docs/                 user documentation (usage, architecture, groupware, runnin
   `"ownpanel mail app password key"`, `"ownpanel blocklist zone"`) are kept
   from ownpanel so its sealed values can be taken over. The deploy hook's
   token uses `"ownmail update hook token"`. Never change them.
+  Admins' authenticator app keys are sealed by sesam's `twofactor` plugin
+  under its own name (`twofactor:<sesam user id>`).
   The same holds for the backups' purposes (`"ownpanel/backup/target-credentials"`,
   `"ownpanel/backup/recovery-key"`, `"ownpanel/backup-target/recovery-key"`).
 - **The backup format is frozen.** `internal/backup/repo` is ownpanel's

@@ -202,6 +202,30 @@ func (ss *session) ours(d string) bool {
 }
 
 func (ss *session) Rcpt(to string, _ *smtp.RcptOptions) error {
+	err := ss.rcpt(to)
+	ss.countRefusal(err)
+	return err
+}
+
+// countRefusal counts a recipient or message refused for good, and a
+// greylisting answer on its own (most senders try again). Temporary
+// answers (a full mailbox, a local error) are not counted: the sender
+// tries again.
+func (ss *session) countRefusal(err error) {
+	if err == nil {
+		return
+	}
+	if err == errGreylisted {
+		ss.s.opts.Store.CountTraffic(storage.TrafficGreylisted, 1)
+		return
+	}
+	var se *smtp.SMTPError
+	if errors.As(err, &se) && se.Code >= 500 {
+		ss.s.opts.Store.CountTraffic(storage.TrafficRejected, 1)
+	}
+}
+
+func (ss *session) rcpt(to string) error {
 	if ss.dir == nil {
 		return errLocal
 	}
@@ -394,6 +418,12 @@ type verdict struct {
 }
 
 func (ss *session) Data(r io.Reader) error {
+	err := ss.data(r)
+	ss.countRefusal(err)
+	return err
+}
+
+func (ss *session) data(r io.Reader) error {
 	if ss.dir == nil || (len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0) {
 		return errLocal
 	}
@@ -575,6 +605,10 @@ func (ss *session) Data(r io.Reader) error {
 		return errMailboxFull
 	}
 	accepted = true
+	store.CountTraffic(storage.TrafficReceived, 1)
+	if v.junk {
+		store.CountTraffic(storage.TrafficJunk, 1)
+	}
 	for _, e := range ss.notes {
 		if err := store.AddEvent(ctx, e); err != nil {
 			ss.s.log.Error("smtp: record event", "err", err)

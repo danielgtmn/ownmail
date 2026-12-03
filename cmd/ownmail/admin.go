@@ -54,6 +54,6 @@ func runAdmin(args []string, stdout, stderr io.Writer) error {
 		}
 		return err
 	}
-	fmt.Fprintf(stdout, "New password for %s (shown only now; every session of the admin has ended):\n%s\n", store.NormalizeEmail(fs.Arg(0)), pw)
+	fmt.Fprintf(stdout, "New password for %s (shown only now; every session of the admin has ended and two-factor sign-in is off):\n%s\n", store.NormalizeEmail(fs.Arg(0)), pw)
 	return nil
 }

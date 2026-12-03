@@ -162,6 +162,9 @@ func (s *Service) visibleMailbox(ctx context.Context, a Actor, mailboxID string)
 	if err != nil {
 		return store.Mailbox{}, storeError(err)
 	}
+	if !a.seesDomain(m.Domain) {
+		return store.Mailbox{}, errorf(NotFound, "mailbox not found")
+	}
 	return m, nil
 }
 
@@ -204,7 +207,9 @@ func (s *Service) Mailboxes(ctx context.Context, a Actor, domain string) ([]Mail
 	usage := s.mailUsage(ctx)
 	out := []Mailbox{}
 	for _, m := range list {
-		out = append(out, mailboxView(m, usage))
+		if a.seesDomain(m.Domain) {
+			out = append(out, mailboxView(m, usage))
+		}
 	}
 	return s.addSharing(ctx, out)
 }
@@ -291,6 +296,9 @@ func localPart(v string, catchAll bool) (string, error) {
 // password for it (personal mailboxes) is only taken from a person signed
 // in with a password, never from an access token.
 func (s *Service) CreateMailbox(ctx context.Context, a Actor, domain string, in MailboxInput) (view Mailbox, _ error) {
+	if _, err := s.visibleMailDomain(ctx, a, domain); err != nil {
+		return Mailbox{}, err
+	}
 	if in.Password != "" {
 		if err := needPerson(a, "giving a mailbox a password"); err != nil {
 			return Mailbox{}, err
@@ -495,6 +503,9 @@ func (s *Service) visibleAlias(ctx context.Context, a Actor, aliasID string) (st
 	if err != nil {
 		return store.MailAlias{}, storeError(err)
 	}
+	if !a.seesDomain(al.Domain) {
+		return store.MailAlias{}, errorf(NotFound, "alias not found")
+	}
 	return al, nil
 }
 
@@ -542,7 +553,9 @@ func (s *Service) MailAliases(ctx context.Context, a Actor, domain string) ([]Ma
 	}
 	out := []MailAlias{}
 	for _, al := range list {
-		out = append(out, aliasView(al))
+		if a.seesDomain(al.Domain) {
+			out = append(out, aliasView(al))
+		}
 	}
 	return out, nil
 }

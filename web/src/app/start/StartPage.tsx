@@ -17,8 +17,10 @@ import { formatDate, formatDateTime, isoTimestamp } from '../../shared/format/in
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useQuery, type UseQueryResult } from '../../shared/query/index.ts'
 import { hrefFor } from '../../shared/routing/index.ts'
+import { useSession } from '../../shared/session/index.ts'
 import { getMailHealth, mailHealthKey, settingsQuery } from '../../shared/settings/index.ts'
 import { ErrorState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
+import { MailTraffic } from './MailTraffic.tsx'
 import { activityKey, allMailboxesKey, backupsKey, listAllMailboxes } from './api.ts'
 import {
   attention,
@@ -214,7 +216,84 @@ function RecentActivity({ now }: { now: Date }) {
 
 // ---- the page ----
 
+// An administrator of the whole server sees the server; one of some domains sees only their domains.
 export function StartPage() {
+  const { admin } = useSession()
+  return admin.all_domains ? <ServerStartPage /> : <DomainsStartPage />
+}
+
+function DomainsStartPage() {
+  usePageTitle('Overview')
+  const domains = useQuery({ queryKey: mailKeys.domains, queryFn: listMailDomains })
+  const mailboxes = useQuery({ queryKey: allMailboxesKey, queryFn: listAllMailboxes })
+  const [now] = useState(() => new Date())
+  // Letting a blocked mailbox send again is for administrators of the whole server: the item leads to the
+  // mailbox, which says so.
+  const items = attention({ now, domains: domains.data, mailboxes: mailboxes.data, firstSteps: false }).map((item) =>
+    item.action.label === 'Allow sending' ? { ...item, action: { ...item.action, label: 'Show mailbox' } } : item,
+  )
+  const unchecked: Unchecked[] = []
+  if (domains.status === 'error') unchecked.push({ what: 'the domains', retry: () => domains.refetch() })
+  if (mailboxes.status === 'error') unchecked.push({ what: 'the mailboxes', retry: () => mailboxes.refetch() })
+  const counts = domainCounts(domains.data ?? [])
+  const used = mailboxes.data ? storage(mailboxes.data) : null
+  const checking = domains.status === 'pending' || mailboxes.status === 'pending'
+  const overall =
+    items.length > 0 ? (
+      <StatusBadge tone="warning">{items.length === 1 ? '1 thing needs attention' : `${items.length} things need attention`}</StatusBadge>
+    ) : checking ? (
+      <StatusBadge tone="neutral">Checking…</StatusBadge>
+    ) : unchecked.length > 0 ? (
+      <StatusBadge tone="neutral">Not everything could be checked</StatusBadge>
+    ) : (
+      <StatusBadge tone="positive">Everything works</StatusBadge>
+    )
+
+  return (
+    <>
+      <PageHeader title="Overview" description="How the domains you manage are doing." actions={overall} />
+      <NeedsAttention items={items} unchecked={unchecked} />
+      <section className="start-glance" aria-labelledby="start-glance-title">
+        <h2 id="start-glance-title" className="visually-hidden">
+          At a glance
+        </h2>
+        <ul className="start-tiles">
+          <Tile
+            label="Domains"
+            href={hrefFor('domains')}
+            query={domains}
+            value={() => counts.domains.toLocaleString('en')}
+            detail={() => domainsDetail(counts)}
+          />
+          <Tile
+            label="Mailboxes"
+            href={hrefFor('domains')}
+            query={domains}
+            value={() => counts.mailboxes.toLocaleString('en')}
+            detail={() => (used && used.blocked > 0 ? `${used.blocked} may not send` : null)}
+          />
+          <Tile
+            label="Forwarding addresses"
+            href={hrefFor('domains')}
+            query={domains}
+            value={() => counts.aliases.toLocaleString('en')}
+          />
+          <Tile
+            label="Storage used"
+            query={mailboxes}
+            value={() => formatBytes(used?.used ?? 0)}
+            detail={() => (used && used.largest[0] ? `Most: ${used.largest[0].address}` : null)}
+          />
+        </ul>
+      </section>
+      <div className="start-columns">
+        <LargestMailboxes query={mailboxes} />
+      </div>
+    </>
+  )
+}
+
+function ServerStartPage() {
   usePageTitle('Overview')
   const domains = useQuery({ queryKey: mailKeys.domains, queryFn: listMailDomains })
   const mailboxes = useQuery({ queryKey: allMailboxesKey, queryFn: listAllMailboxes })
@@ -341,8 +420,7 @@ export function StartPage() {
         </ul>
       </section>
 
-      {/* Mail traffic (received, sent, turned away, junk over 24 hours and 7 days) slots in here once the
-          server counts it; see the issue "Mail traffic numbers on the start page". */}
+      <MailTraffic />
 
       <div className="start-columns">
         <LargestMailboxes query={mailboxes} />

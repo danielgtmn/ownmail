@@ -1,6 +1,7 @@
 package control
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -10,8 +11,10 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"io"
 	"log/slog"
 	"math/big"
 	"net"
@@ -19,6 +22,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -39,10 +43,12 @@ import (
 // for old clients. Certificates and the ACME account are kept in
 // <data>/tls.
 //
-// autocert tries the TLS-ALPN-01 challenge before HTTP-01; that one cannot
-// succeed here (port 443 is the reverse proxy's), so a first issuance costs
-// one failed validation at the CA. The back-off keeps repeated failures
-// well inside the CA's limits.
+// OwnMail never serves port 443 itself (it is the reverse proxy's), so the
+// TLS-ALPN-01 challenge, which autocert always tries first and has no
+// switch for, cannot succeed. The ACME client's transport (http01Only)
+// removes it from the authorizations the CA sends, so only HTTP-01 is
+// tried and no validation fails for nothing. The back-off keeps repeated
+// failures well inside the CA's limits.
 
 const (
 	// mailCertCheck is how often a certificate in place is looked at again
@@ -253,8 +259,10 @@ func (s *Service) refreshMailHostCert(ctx context.Context, issue bool) bool {
 				},
 				Email: email,
 			}
-			if c.directory != "" {
-				c.mgr.Client = &acme.Client{DirectoryURL: c.directory}
+			// An empty DirectoryURL means Let's Encrypt, as without Client.
+			c.mgr.Client = &acme.Client{
+				DirectoryURL: c.directory,
+				HTTPClient:   &http.Client{Transport: http01Only{http.DefaultTransport}},
 			}
 			// autocert offers HTTP-01 only once HTTPHandler has been called;
 			// MailChallengeHandler calls it only when a challenge comes in,
@@ -354,6 +362,75 @@ func (s *Service) refreshACME(ctx context.Context, c *mailCerts, host, before st
 	}
 	c.certs, c.backoff, c.lastGood, c.nextTry = certs, 0, now, now.Add(mailCertCheck)
 	return fingerprint(certs) != before
+}
+
+// maxACMEResponse bounds a CA response that http01Only reads to look at.
+const maxACMEResponse = 1 << 20
+
+// http01Only drops the tls-alpn-01 challenge from the CA's responses (only
+// authorizations have challenges), so autocert goes straight to HTTP-01.
+type http01Only struct{ next http.RoundTripper }
+
+func (t http01Only) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := t.next.RoundTrip(req)
+	if err != nil || req.Method == http.MethodHead || resp.StatusCode/100 != 2 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") {
+		return resp, err
+	}
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxACMEResponse+1))
+	if err != nil {
+		resp.Body.Close()
+		return nil, err
+	}
+	if len(body) > maxACMEResponse {
+		// Not an authorization; hand it on unchanged.
+		resp.Body = struct {
+			io.Reader
+			io.Closer
+		}{io.MultiReader(bytes.NewReader(body), resp.Body), resp.Body}
+		return resp, nil
+	}
+	resp.Body.Close()
+	body = withoutTLSALPN(body)
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	resp.ContentLength = int64(len(body))
+	resp.Header.Set("Content-Length", strconv.Itoa(len(body)))
+	return resp, nil
+}
+
+// withoutTLSALPN removes the tls-alpn-01 entries from a JSON object's
+// "challenges"; anything else comes back unchanged.
+func withoutTLSALPN(body []byte) []byte {
+	var obj map[string]json.RawMessage
+	if json.Unmarshal(body, &obj) != nil {
+		return body
+	}
+	var chals []json.RawMessage
+	if raw, ok := obj["challenges"]; !ok || json.Unmarshal(raw, &chals) != nil {
+		return body
+	}
+	kept := make([]json.RawMessage, 0, len(chals))
+	for _, raw := range chals {
+		var c struct {
+			Type string `json:"type"`
+		}
+		if json.Unmarshal(raw, &c) == nil && c.Type == "tls-alpn-01" {
+			continue
+		}
+		kept = append(kept, raw)
+	}
+	if len(kept) == len(chals) {
+		return body
+	}
+	raw, err := json.Marshal(kept)
+	if err != nil {
+		return body
+	}
+	obj["challenges"] = raw
+	out, err := json.Marshal(obj)
+	if err != nil {
+		return body
+	}
+	return out
 }
 
 // Client hellos that make autocert pick an ECDSA or an RSA certificate.

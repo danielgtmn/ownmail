@@ -143,7 +143,8 @@ record is in place.
 ownmail admin reset-password -data /var/lib/ownmail you@example.com
 ```
 
-prints a new password and ends every session of that admin.
+prints a new password, ends every session of that admin and turns their
+two-factor sign-in off.
 
 ### Backups
 
@@ -181,7 +182,8 @@ access for AI programs, import and download), forwarding addresses,
 organisations, server status, activity, settings, backups (encrypted, on a
 schedule, to a Storage Box, SFTP, S3-compatible storage or a folder, with
 restoring single mailboxes; [docs/Backups.md](docs/Backups.md)),
-administrators, access tokens for AI programs and scripts
+administrators (of the whole server, or of some domains only; see
+[docs/Usage.md](docs/Usage.md#administrators)), access tokens for AI programs and scripts
 ([docs/MCP.md](docs/MCP.md)) and the own password.
 
 **`https://<mail host>/`** is for the people with a mailbox: they sign in

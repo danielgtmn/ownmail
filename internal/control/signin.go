@@ -24,9 +24,10 @@ import (
 // and keeps its own cookie, CSRF header and same-origin check
 // (internal/api), as ownpanel does: sesam's HTTP handler is not mounted.
 //
-// Two-factor sign-in (sesam's twofactor plugin) and OAuth for the admin
-// MCP (its oauthserver plugin) are added to cfg.Plugins here when they
-// come; signIn already passes sesam's *StepRequiredError through.
+// Two-factor sign-in is sesam's twofactor plugin (twofactor.go): signIn
+// turns its *StepRequiredError into a *TwoFactorRequired. OAuth for the
+// admin MCP (sesam's oauthserver plugin) is added to cfg.Plugins here when
+// it comes.
 
 // noClientLimit puts sesam's own per-client limit out of reach: it would
 // refuse a correct password too, which OwnMail's per-client limit must
@@ -54,6 +55,9 @@ func (s *Service) initSignIn(ctx context.Context) error {
 		AttemptWindow:        loginWindow,
 	})
 	var err error
+	if s.tf, err = s.newTwoFactor(); err != nil {
+		return err
+	}
 	s.auth, err = sesam.New(sesam.Config{
 		Store: s.store.Ablage(),
 		// BaseURL, the cookie and the request header only matter for
@@ -62,7 +66,7 @@ func (s *Service) initSignIn(ctx context.Context) error {
 		BaseURL: "http://localhost",
 		Session: sesam.SessionConfig{IdleTimeout: SessionIdleTimeout, MaxLifetime: SessionLifetime},
 		Now:     func() time.Time { return s.now() },
-		Plugins: []sesam.Plugin{s.pw},
+		Plugins: []sesam.Plugin{s.pw, s.tf},
 	})
 	if err != nil {
 		return err
@@ -114,7 +118,11 @@ func (s *Service) signIn(ctx context.Context, c Credentials) (sesam.User, string
 		}
 		return sesam.User{}, "", errWrongCredentials
 	}
-	if err != nil {
+	// The password was right also when a code is still needed.
+	var step *sesam.StepRequiredError
+	if errors.As(err, &step) {
+		err = &TwoFactorRequired{Pending: step.Token, TTL: step.TTL}
+	} else if err != nil {
 		return sesam.User{}, "", authError(err)
 	}
 	// Only this client's count for the address starts over (sesam starts
@@ -126,7 +134,7 @@ func (s *Service) signIn(ctx context.Context, c Credentials) (sesam.User, string
 	if err := s.auth.UndoLimit(ctx, clientLimitKey); err != nil {
 		slog.Warn("could not reset sign-in attempts", "err", err)
 	}
-	return au, secret, nil
+	return au, secret, err
 }
 
 // moveAdminsToAuth gives every admin from before sesam a sesam user: the

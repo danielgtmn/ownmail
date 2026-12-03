@@ -6,6 +6,7 @@ import {
   getSessionState,
   loadSession,
   signIn,
+  verifySignIn,
   signOutNow,
   SIGNED_OUT_NOTICE,
   toSessionState,
@@ -13,7 +14,7 @@ import {
 import type { Admin } from './types.ts'
 import { request } from '../api/index.ts'
 
-const anna: Admin = { id: '1', email: 'anna@example.com', created_at: '2026-01-01T00:00:00Z' }
+const anna: Admin = { id: '1', email: 'anna@example.com', created_at: '2026-01-01T00:00:00Z', all_domains: true, domains: [], two_factor: false }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -68,6 +69,22 @@ describe('session', () => {
     await signOutNow()
     expect(call(fetch, 1)[1].method).toBe('DELETE')
     expect(getSessionState()).toEqual({ status: 'signedOut', notice: null })
+  })
+
+  it('asks for a code after the password when two-factor sign-in is on', async () => {
+    await signOutNow().catch(() => {})
+    const withCode = { ...anna, two_factor: true }
+    const fetch = mockFetch(
+      json({ error: 'Enter the code from your authenticator app or one of your backup codes', code: 'two_factor_required' }, 202),
+      json(withCode),
+    )
+    expect(await signIn('anna@example.com', 'a long password')).toBe('codeNeeded')
+    expect(getSessionState().status).not.toBe('signedIn')
+    await verifySignIn('123456')
+    const [url, init] = call(fetch, 1)
+    expect(url).toBe('/api/session/two-factor')
+    expect(JSON.parse(String(init.body))).toEqual({ code: '123456' })
+    expect(getSessionState()).toEqual({ status: 'signedIn', admin: withCode })
   })
 
   it('signs out with a notice when a request finds the session gone', async () => {

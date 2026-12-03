@@ -44,8 +44,12 @@ export type MailDomainOrganisation = {
 export type MailOrganisation = {
   id: string
   name: string
+  // The domains this person may see (for an administrator of some domains, only theirs).
   domains: string[]
   created_at: string
+  // This person may rename or delete it and put domains into it: false when it also has domains they don't
+  // manage. Older servers don't send it (true).
+  own?: boolean
 }
 
 export type MailboxUsage = {
@@ -276,6 +280,9 @@ export type MailRecords = {
   // Always false: the records are entered by hand at the DNS provider. apply_note says so.
   can_apply: boolean
   apply_note?: string
+  // The records that are missing or different, ready to copy; empty when nothing needs to be entered.
+  zone_file: string
+  agent_instructions: string
 }
 
 export type LimitsChange = { quota_bytes?: number; send_per_hour?: number; send_per_day?: number }

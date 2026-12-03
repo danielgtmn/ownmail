@@ -3,6 +3,7 @@ import { toast } from '@ui-sdk/react/toast'
 import { useEffect, useState, type ReactNode } from 'react'
 import { errorMessage, holdReload, isSavedButNotApplied } from '../../shared/api/index.ts'
 import { useMutation, useQuery, useQueryClient, wentThrough } from '../../shared/query/index.ts'
+import { useSession } from '../../shared/session/index.ts'
 import {
   createAppPassword,
   deleteMailbox,
@@ -47,6 +48,9 @@ function startDownload(href: string) {
 export type MailboxActions = {
   // The mail server offers rooms and equipment.
   offerResource: boolean
+  // The admin manages the whole server: only they let a blocked mailbox send again, raise limits and
+  // restore from backups.
+  wholeServer: boolean
   setPassword: (mailbox: Mailbox) => void
   limits: (mailbox: Mailbox) => void
   addAppPassword: (mailbox: Mailbox) => void
@@ -66,6 +70,7 @@ export type MailboxActions = {
 // the mailbox's own page. Importing mail and connecting a device have pages of their own (links.ts).
 export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}): MailboxActions {
   const queryClient = useQueryClient()
+  const wholeServer = useSession().admin.all_domains
   const [passwordFor, setPasswordFor] = useState<Mailbox | null>(null)
   const [limitsFor, setLimitsFor] = useState<Mailbox | null>(null)
   const [personalFor, setPersonalFor] = useState<Mailbox | null>(null)
@@ -216,7 +221,7 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     <>
       <MakePersonalDialog mailbox={personalFor} onClose={() => setPersonalFor(null)} onSubmit={makePersonal} />
       <MailboxPasswordDialog mailbox={passwordFor} onClose={() => setPasswordFor(null)} onSubmit={savePassword} />
-      <MailboxLimitsDialog mailbox={limitsFor} isAdmin onClose={() => setLimitsFor(null)} onSubmit={saveLimits} />
+      <MailboxLimitsDialog mailbox={limitsFor} isAdmin={wholeServer} onClose={() => setLimitsFor(null)} onSubmit={saveLimits} />
       <CreateAppPasswordDialog mailbox={appFor} onClose={() => setAppFor(null)} onSubmit={createApp} />
       <NewAppPasswordDialog created={newApp} onClose={() => setNewApp(null)} />
     </>
@@ -230,6 +235,7 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     refreshImports,
     download,
     unblock,
+    wholeServer,
     remove,
     makeShared,
     makePersonal: setPersonalFor,

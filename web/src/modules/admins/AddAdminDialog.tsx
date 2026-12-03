@@ -7,12 +7,18 @@ import { errorMessage } from '../../shared/api/index.ts'
 import { ADD } from '../../shared/areas/index.ts'
 import { PASSWORD_MIN, validateEmail, validatePassword } from '../../shared/session/index.ts'
 import { FormDialog, PasswordField } from '../../shared/ui/index.ts'
+import { AccessChoice } from './AccessChoice.tsx'
+import { accessProblem } from './access.ts'
+import type { AdminAccess } from './api.ts'
 
-type Errors = { email?: string; password?: string; form?: string }
+type Errors = { email?: string; password?: string; access?: string; form?: string }
 
-function AddAdminForm({ onSubmit }: { onSubmit: (email: string, password: string) => Promise<void> }) {
+export type NewAdmin = { email: string; password: string; access: AdminAccess }
+
+function AddAdminForm({ onSubmit }: { onSubmit: (admin: NewAdmin) => Promise<void> }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [access, setAccess] = useState<AdminAccess>({ all_domains: true, domains: [] })
   const [errors, setErrors] = useState<Errors>({})
   const [busy, setBusy] = useState(false)
 
@@ -23,14 +29,16 @@ function AddAdminForm({ onSubmit }: { onSubmit: (email: string, password: string
     if (emailError) found.email = emailError
     const passwordError = validatePassword(password)
     if (passwordError) found.password = passwordError
-    if (found.email || found.password) {
+    const problem = accessProblem(access)
+    if (problem) found.access = problem
+    if (found.email || found.password || found.access) {
       setErrors(found)
       return
     }
     setErrors({})
     setBusy(true)
     try {
-      await onSubmit(email.trim(), password)
+      await onSubmit({ email: email.trim(), password, access })
     } catch (error) {
       setErrors({ form: errorMessage(error) })
       setBusy(false)
@@ -68,6 +76,15 @@ function AddAdminForm({ onSubmit }: { onSubmit: (email: string, password: string
           setErrors((current) => ({ ...current, password: undefined, form: undefined }))
         }}
       />
+      <AccessChoice
+        value={access}
+        error={errors.access}
+        disabled={busy}
+        onChange={(next) => {
+          setAccess(next)
+          setErrors((current) => ({ ...current, access: undefined, form: undefined }))
+        }}
+      />
       {errors.form ? (
         <p className="form-error" role="alert">
           {errors.form}
@@ -90,14 +107,14 @@ export function AddAdminDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (email: string, password: string) => Promise<void>
+  onSubmit: (admin: NewAdmin) => Promise<void>
 }) {
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
       title={ADD.admin}
-      description="Administrators manage every domain, mailbox and setting of this mail server."
+      description="Someone who can sign in here to manage the whole server or only some domains."
     >
       <AddAdminForm onSubmit={onSubmit} />
     </FormDialog>

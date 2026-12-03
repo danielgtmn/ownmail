@@ -77,7 +77,7 @@ func TestTokens(t *testing.T) {
 	wantKind(t, err, Forbidden)
 	_, err = svc.Tokens(ctx, wa)
 	wantKind(t, err, Forbidden)
-	_, err = svc.CreateAdmin(ctx, wa, "x@example.org", newPassword())
+	_, err = svc.CreateAdmin(ctx, wa, "x@example.org", newPassword(), all)
 	wantKind(t, err, Forbidden)
 
 	// The list never holds a secret and records the use.
@@ -101,7 +101,7 @@ func TestTokens(t *testing.T) {
 	}
 
 	// Revoking: it stops at once; another admin's token is not found.
-	bobAdmin, err := svc.CreateAdmin(ctx, root, "bob@example.org", newPassword())
+	bobAdmin, err := svc.CreateAdmin(ctx, root, "bob@example.org", newPassword(), all)
 	if err != nil {
 		t.Fatal(err)
 	}

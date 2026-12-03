@@ -474,7 +474,7 @@ function LimitsForm({
   const [perDay, setPerDay] = useState<number | null>(mailbox.send_per_day)
   const [errors, setErrors] = useState<LimitsErrors & { form?: string }>({})
   const [busy, setBusy] = useState(false)
-  const lowerOnly = isAdmin ? '' : ' You can lower it; an administrator can raise it.'
+  const lowerOnly = isAdmin ? '' : ' You can lower it; an administrator of the whole server can raise it.'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

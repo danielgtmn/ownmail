@@ -9,5 +9,6 @@ export const activityModule: PanelModule = {
   basePath: '/activity',
   icon: ActivityIcon,
   group: 'server',
+  wholeServer: true,
   page: () => import('./ActivityPage.tsx').then((page) => page.ActivityPage),
 }

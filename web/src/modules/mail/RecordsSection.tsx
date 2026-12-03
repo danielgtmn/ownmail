@@ -135,6 +135,26 @@ function Summary({ data, domain }: { data: MailRecords; domain: string }) {
   )
 }
 
+// Every record that needs a change at once, for an AI assistant or a provider that imports a zone file.
+export function CopyAll({ data }: { data: MailRecords }) {
+  if (!data.agent_instructions && !data.zone_file) return null
+  return (
+    <div className="mail-records-copy">
+      <div className="mail-records-copy-actions">
+        {data.agent_instructions ? (
+          <Button onClick={() => copyText(data.agent_instructions)}>Copy for an AI assistant</Button>
+        ) : null}
+        {data.zone_file ? <Button onClick={() => copyText(data.zone_file)}>Copy as zone file</Button> : null}
+      </div>
+      <p className="muted">
+        Both hold only the records that are missing or different. The first is a step-by-step instruction for an AI
+        assistant that can change your domain's records. Careful with the zone file: some DNS providers replace every
+        existing record when one is imported. Import it only where it is added to the records already there.
+      </p>
+    </div>
+  )
+}
+
 export function RecordsSection({ domain }: { domain: string }) {
   // Looked up in DNS: changes don't wait for it.
   const records = useQuery({
@@ -163,6 +183,7 @@ export function RecordsSection({ domain }: { domain: string }) {
         {data ? (
           <div className="mail-records">
             <Summary data={data} domain={domain} />
+            <CopyAll data={data} />
             <ul className="mail-record-list" aria-label={`Records of ${domain} that mail needs`}>
               {data.records
                 .filter((record) => !isSetupRecord(record))

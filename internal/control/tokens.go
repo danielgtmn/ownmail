@@ -167,5 +167,12 @@ func (s *Service) TokenActor(ctx context.Context, token string) (Actor, error) {
 			slog.Warn("could not record the use of an access token", "err", err)
 		}
 	}
-	return Actor{UserID: ad.ID, Name: ad.Email, Admin: true, ReadOnly: t.Access != "write", Via: ViaToken, tokenName: t.Name}, nil
+	// The token acts as its admin: one limited to some domains reaches only
+	// those, as they are now.
+	a, err := s.adminActor(ctx, ad, ViaToken)
+	if err != nil {
+		return Actor{}, err
+	}
+	a.ReadOnly, a.tokenName = t.Access != "write", t.Name
+	return a, nil
 }

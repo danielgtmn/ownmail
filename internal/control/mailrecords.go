@@ -134,6 +134,11 @@ type MailRecords struct {
 	PTR       MailHealthCheck `json:"ptr"`
 	CanApply  bool            `json:"can_apply"`
 	ApplyNote string          `json:"apply_note"`
+	// ZoneFile and AgentInstructions hold the records that are missing or
+	// different, as a zone file and as instructions for an AI agent
+	// (mailrecords_copy.go); both are "" when nothing needs to be entered.
+	ZoneFile          string `json:"zone_file"`
+	AgentInstructions string `json:"agent_instructions"`
 }
 
 const applyNote = "Enter these records at your DNS provider. They are checked again every time this list is opened."
@@ -662,6 +667,8 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 	}
 	out.Records = append(out.Records, ownRecords...)
 	out.Records = append(out.Records, hostRecords...)
+	out.ZoneFile = zoneFileOf(out)
+	out.AgentInstructions = agentInstructionsOf(out)
 	return out, nil
 }
 

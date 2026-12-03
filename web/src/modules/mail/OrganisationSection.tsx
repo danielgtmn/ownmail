@@ -54,7 +54,11 @@ function ChooseForm({ mail, onSubmit }: { mail: MailDomain; onSubmit: (organisat
   const [errors, setErrors] = useState<{ name?: string; form?: string }>({})
   const [busy, setBusy] = useState(false)
   const addOrganisation = useMutation({ mutationFn: createOrganisation })
-  const list = organisations.status === 'success' ? organisations.data : []
+  // Joining shares with every domain of an organisation, so only those the person may change are offered;
+  // the current one stays shown.
+  const list = (organisations.status === 'success' ? organisations.data : []).filter(
+    (organisation) => organisation.own !== false || organisation.id === mail.organisation?.id,
+  )
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -164,7 +168,8 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
   const [open, setOpen] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const organisation = mail.organisation
-  const manages = organisation !== null
+  // An organisation that also has domains of others is changed by an administrator of the whole server.
+  const manages = organisation !== null && organisation.own
   const changeName = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) => renameOrganisation(id, name),
   })

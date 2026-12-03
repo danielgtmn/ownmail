@@ -68,7 +68,7 @@ func (s *Service) SetMailDomainClientHost(ctx context.Context, a Actor, domain, 
 	if err := needMailWrite(a); err != nil {
 		return MailDomain{}, err
 	}
-	n, err := s.clientHostName(ctx, md.Domain, name)
+	n, err := s.clientHostName(ctx, a, md.Domain, name)
 	if err != nil {
 		return MailDomain{}, err
 	}
@@ -101,7 +101,8 @@ func (s *Service) SetMailDomainClientHost(ctx context.Context, a Actor, domain, 
 
 // clientHostName normalizes and checks an own name for domain: a name
 // below the domain, not one OwnMail uses otherwise, not another domain's.
-func (s *Service) clientHostName(ctx context.Context, domain, name string) (string, error) {
+// Another domain is named only to an actor who sees it.
+func (s *Service) clientHostName(ctx context.Context, a Actor, domain, name string) (string, error) {
 	if strings.TrimSpace(name) == "" {
 		return "", nil
 	}
@@ -126,6 +127,9 @@ func (s *Service) clientHostName(ctx context.Context, domain, name string) (stri
 	}
 	for _, d := range all {
 		if d.Domain == n || (d.Domain != domain && d.ClientHost == n) {
+			if !a.seesDomain(d.Domain) {
+				return "", errorf(Conflict, "%s is already used on this server; choose another name", n)
+			}
 			return "", errorf(Conflict, "%s is already used by the domain %s", n, d.Domain)
 		}
 	}

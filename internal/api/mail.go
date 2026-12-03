@@ -8,6 +8,7 @@ import (
 
 func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/mail/status", s.mailStatus)
+	mux.HandleFunc("GET /api/mail/traffic", s.mailTraffic)
 	mux.HandleFunc("POST /api/mail/checks/outbound", s.mailOutbound)
 	mux.HandleFunc("GET /api/mail/health", s.mailHealth)
 	mux.HandleFunc("GET /api/mail/readiness", s.mailReadiness)
@@ -56,6 +57,11 @@ func answer(w http.ResponseWriter, status int, v any, err error) {
 
 func (s *Server) mailStatus(w http.ResponseWriter, r *http.Request) {
 	v, err := s.Control.MailStatus(r.Context(), actorOf(r))
+	answer(w, http.StatusOK, v, err)
+}
+
+func (s *Server) mailTraffic(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.MailTraffic(r.Context(), actorOf(r), r.URL.Query().Get("range"))
 	answer(w, http.StatusOK, v, err)
 }
 

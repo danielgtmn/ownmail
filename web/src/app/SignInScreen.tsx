@@ -1,14 +1,46 @@
 import { Button } from '@ui-sdk/react/button'
-import { Field, FieldError, FieldLabel } from '@ui-sdk/react/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { useState, type FormEvent } from 'react'
+import { ApiError } from '../shared/api/index.ts'
 import { usePageTitle } from '../shared/hooks/index.ts'
 import { useMutation } from '../shared/query/index.ts'
-import { signIn, signInErrorMessage } from '../shared/session/index.ts'
+import { codeErrorMessage, signIn, signInErrorMessage, verifySignIn } from '../shared/session/index.ts'
 import { PasswordField } from '../shared/ui/index.ts'
 import { Brand } from './Brand.tsx'
 
 export function SignInScreen({ notice }: { notice: string | null }) {
+  // Set once the password was right and a code is needed next.
+  const [codeNeeded, setCodeNeeded] = useState(false)
+  const [expired, setExpired] = useState<string | null>(null)
+  if (codeNeeded) {
+    return (
+      <CodeForm
+        onExpired={(message) => {
+          setExpired(message)
+          setCodeNeeded(false)
+        }}
+        onBack={() => setCodeNeeded(false)}
+      />
+    )
+  }
+  return (
+    <PasswordForm
+      notice={expired ?? notice}
+      onCodeNeeded={() => {
+        setExpired(null)
+        setCodeNeeded(true)
+      }}
+    />
+  )
+}
+
+type PasswordFormProps = {
+  notice: string | null
+  onCodeNeeded: () => void
+}
+
+function PasswordForm({ notice, onCodeNeeded }: PasswordFormProps) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +63,7 @@ export function SignInScreen({ notice }: { notice: string | null }) {
     setError(null)
     setBusy(true)
     try {
-      await signInWithPassword.mutateAsync({ email: trimmed, password })
+      if ((await signInWithPassword.mutateAsync({ email: trimmed, password })) === 'codeNeeded') onCodeNeeded()
     } catch (caught) {
       setError(signInErrorMessage(caught))
       setBusy(false)
@@ -94,6 +126,82 @@ export function SignInScreen({ notice }: { notice: string | null }) {
         </p>
         <p className="gate-foot muted">
           Looking for your own mailbox? <a href="/">Sign in to your mailbox</a>
+        </p>
+      </form>
+    </div>
+  )
+}
+
+type CodeFormProps = {
+  onExpired: (message: string) => void
+  onBack: () => void
+}
+
+// The second step: a code from the authenticator app, or one of the backup codes.
+function CodeForm({ onExpired, onBack }: CodeFormProps) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const checkCode = useMutation({ mutationFn: verifySignIn })
+  usePageTitle('Enter your code')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!code.trim()) {
+      setError('Enter the code from your app or one of your backup codes.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      await checkCode.mutateAsync(code.trim())
+    } catch (caught) {
+      if (caught instanceof ApiError && caught.code === 'sign_in_expired') {
+        onExpired(codeErrorMessage(caught))
+        return
+      }
+      setError(codeErrorMessage(caught))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="gate">
+      <form className="gate-card" onSubmit={submit} noValidate>
+        <div className="gate-head">
+          <Brand />
+          <h1>Enter your code</h1>
+          <p className="muted">Open your authenticator app and enter the 6-digit code it shows for OwnMail.</p>
+        </div>
+        <div className="form">
+          <Field name="code" invalid={error ? true : undefined}>
+            <FieldLabel>Code</FieldLabel>
+            <Input
+              value={code}
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              spellCheck={false}
+              autoFocus
+              onValueChange={(value) => {
+                setCode(value)
+                setError(null)
+              }}
+            />
+            <FieldDescription>No phone at hand? Enter one of your backup codes instead.</FieldDescription>
+            {error ? <FieldError match>{error}</FieldError> : null}
+          </Field>
+          <Button type="submit" data-variant="solid" disabled={busy}>
+            {busy ? 'Checking…' : 'Sign in'}
+          </Button>
+        </div>
+        <p className="gate-foot muted">
+          Lost your phone and your backup codes? Someone with access to the server can set a new password with{' '}
+          <code>ownmail admin reset-password</code>; that also turns this step off.
+        </p>
+        <p className="gate-foot">
+          <button type="button" className="link-button" onClick={onBack}>
+            Back to sign in
+          </button>
         </p>
       </form>
     </div>

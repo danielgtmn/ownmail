@@ -30,6 +30,7 @@ const noop = () => {}
 const later = async () => {}
 const actions: MailboxActions = {
   offerResource: false,
+  wholeServer: true,
   setPassword: noop,
   limits: noop,
   addAppPassword: noop,
@@ -81,6 +82,12 @@ describe('a mailbox row', () => {
     const blocked = { ...mailbox, usage: { blocked: true } as Mailbox['usage'] }
     expect(buttonLabels(row(blocked))).toContain('Allow sending')
     expect(buttonLabels(row(mailbox))).not.toContain('Allow sending')
+  })
+
+  it("doesn't offer it to an administrator of some domains", () => {
+    const blocked = { ...mailbox, usage: { blocked: true } as Mailbox['usage'] }
+    const html = renderToStaticMarkup(withQuery(<MailboxRow mailbox={blocked} actions={{ ...actions, wholeServer: false }} />))
+    expect(buttonLabels(html)).not.toContain('Allow sending')
   })
 })
 
