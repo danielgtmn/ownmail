@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const repo = "ghcr.io/danielgtmn/ownmail"
+const repo = "ghcr.io/ownlabs-dev/ownmail"
 
 var digest = "sha256:" + strings.Repeat("ab", 32)
 
@@ -107,7 +107,7 @@ func TestClient(t *testing.T) {
 		t.Fatal(err)
 	}
 	if r.Version != "0.2.0" || r.Image != repo+"@"+digest || !r.PublishedAt.Equal(published) ||
-		r.URL != "https://github.com/danielgtmn/ownmail/releases/tag/v0.2.0" || r.Notes != body {
+		r.URL != "https://github.com/ownlabs-dev/ownmail/releases/tag/v0.2.0" || r.Notes != body {
 		t.Fatalf("latest %+v", r)
 	}
 	// Nothing about the server goes along.

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 func (h *Handler) report(w http.ResponseWriter, r *http.Request, rq *request, res *resource) {

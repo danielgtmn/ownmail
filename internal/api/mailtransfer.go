@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/timeouts"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/timeouts"
 )
 
 // Import and export of a mailbox. Request bodies may hold the password of

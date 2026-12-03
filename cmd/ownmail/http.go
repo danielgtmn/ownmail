@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/api"
-	"github.com/danielgtmn/ownmail/internal/control"
-	"github.com/danielgtmn/ownmail/internal/mail/web"
-	"github.com/danielgtmn/ownmail/internal/mcp"
+	"github.com/ownlabs-dev/ownmail/internal/api"
+	"github.com/ownlabs-dev/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/mcp"
 )
 
 // mailWebPaths are served by the mail service's web handler (package

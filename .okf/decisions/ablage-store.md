@@ -12,11 +12,11 @@ sources:
     resource: https://github.com/danielgtmn/ownpanel/commit/c1ce22d
     title: "ownpanel commit c1ce22d: refactor(mail)!: keep the mail index with ablage"
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, schema rule
     last_modified: 2026-11-30
   - id: issue-1
-    resource: https://github.com/danielgtmn/ownmail/issues/1
+    resource: https://github.com/ownlabs-dev/ownmail/issues/1
     title: "Issue #1: Run on its own (State)"
 ---
 

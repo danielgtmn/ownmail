@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 // Scheduled backups (#9). Admins only; internal/control checks that.

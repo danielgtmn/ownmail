@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/deliver"
+	"github.com/ownlabs-dev/ownmail/internal/mail/deliver"
 )
 
 // Mail between mailboxes runs the recipient's filters: an out-of-office

@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/dns"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/dns"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // E-mail: mail domains with their mailboxes and aliases. The mail service

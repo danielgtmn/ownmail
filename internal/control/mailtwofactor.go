@@ -3,7 +3,7 @@ package control
 import (
 	"context"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // Two-factor sign-in of mailboxes lives in the mail service: the person

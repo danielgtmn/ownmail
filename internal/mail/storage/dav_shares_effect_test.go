@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
 // Shares not in effect neither count towards the receiver's limit nor

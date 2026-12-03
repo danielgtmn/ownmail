@@ -2,9 +2,9 @@
 // versions: reading releases from GitHub's releases API, comparing
 // versions, and the files on the volume only the two share.
 //
-// Only releases of danielgtmn/ownmail count, and only the image
-// ghcr.io/danielgtmn/ownmail pinned by the digest its release names (a
-// line "Image: ghcr.io/danielgtmn/ownmail@sha256:…" in the release notes,
+// Only releases of ownlabs-dev/ownmail count, and only the image
+// ghcr.io/ownlabs-dev/ownmail pinned by the digest its release names (a
+// line "Image: ghcr.io/ownlabs-dev/ownmail@sha256:…" in the release notes,
 // written by .github/workflows/release.yml). Both are constants of the
 // production build (source.go); a binary built with the tag e2etest may
 // take them from the environment for end-to-end tests (source_e2e.go).

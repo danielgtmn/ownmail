@@ -13,7 +13,7 @@ import (
 	"github.com/emersion/go-message/mail"
 	"golang.org/x/net/html"
 
-	"github.com/danielgtmn/ownmail/internal/mail/msgtext"
+	"github.com/ownlabs-dev/ownmail/internal/mail/msgtext"
 )
 
 // Parsing stored messages. Everything here is untrusted input: sizes are

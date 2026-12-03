@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Summary is a message as a list shows it.

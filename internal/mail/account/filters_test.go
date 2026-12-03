@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/deliver"
-	"github.com/danielgtmn/ownmail/internal/mail/rules"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/deliver"
+	"github.com/ownlabs-dev/ownmail/internal/mail/rules"
 )
 
 func (e *env) filters(cookie string) filtersView {

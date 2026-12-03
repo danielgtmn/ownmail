@@ -10,8 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Import and export of mailboxes. The mail service does the work; OwnMail

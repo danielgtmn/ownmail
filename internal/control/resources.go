@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Rooms and equipment (G5b-2 in wiki/Groupware-Architecture.md).

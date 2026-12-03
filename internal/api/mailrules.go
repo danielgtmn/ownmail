@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 // Out-of-office and forwarding of a mailbox for its domain owner

@@ -19,9 +19,9 @@ type releaseSource struct{ api, repo, page string }
 
 var source = sync.OnceValue(func() releaseSource {
 	s := releaseSource{
-		api:  "https://api.github.com/repos/danielgtmn/ownmail/releases",
-		repo: "ghcr.io/danielgtmn/ownmail",
-		page: "https://github.com/danielgtmn/ownmail/releases/tag/",
+		api:  "https://api.github.com/repos/ownlabs-dev/ownmail/releases",
+		repo: "ghcr.io/ownlabs-dev/ownmail",
+		page: "https://github.com/ownlabs-dev/ownmail/releases/tag/",
 	}
 	if v := os.Getenv("OWNMAIL_E2E_RELEASES_API"); v != "" {
 		s.api = v

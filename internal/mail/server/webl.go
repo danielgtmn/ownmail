@@ -10,7 +10,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
 )
 
 // listenUnix opens a Unix socket at path with mode 0660, replacing a stale

@@ -16,10 +16,10 @@ import (
 
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/backup"
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/backup"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 const testStorageID = "0123456789abcdef0123456789abcdef"

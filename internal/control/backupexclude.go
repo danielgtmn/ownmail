@@ -3,7 +3,7 @@ package control
 import (
 	"context"
 
-	"github.com/danielgtmn/ownmail/internal/backup"
+	"github.com/ownlabs-dev/ownmail/internal/backup"
 )
 
 // Mailboxes left out of every backup (#9, as ownpanel's #179). Whoever

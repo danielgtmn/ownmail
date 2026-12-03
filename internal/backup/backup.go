@@ -30,8 +30,8 @@ import (
 	"github.com/danielgtmn/panzerschrank"
 	_ "modernc.org/sqlite" // VACUUM INTO
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Names of the parts in the data directory and in a snapshot.

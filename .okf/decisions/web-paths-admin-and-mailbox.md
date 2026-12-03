@@ -6,19 +6,19 @@ tags: [decision, web]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
 sources:
   - id: pr-6
-    resource: https://github.com/danielgtmn/ownmail/pull/6
+    resource: https://github.com/ownlabs-dev/ownmail/pull/6
     title: "PR #6: mailbox area at /, administration at /admin"
   - id: webui-handler
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/webui/handler.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/webui/handler.go
     title: internal/webui/handler.go
   - id: http-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/cmd/ownmail/http.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/http.go
     title: cmd/ownmail/http.go
   - id: web-agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
     title: web/AGENTS.md, Two apps
   - id: account-screen
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/account/AccountScreen.tsx
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/account/AccountScreen.tsx
     title: web/src/account/AccountScreen.tsx
 ---
 

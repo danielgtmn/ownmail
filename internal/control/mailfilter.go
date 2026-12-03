@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // Spam check settings of the mail service (wiki/E-Mail-Architecture.md,

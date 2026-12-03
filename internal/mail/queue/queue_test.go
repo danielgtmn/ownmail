@@ -15,10 +15,10 @@ import (
 
 	"github.com/emersion/go-smtp"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/mailtest"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 var idAlice = mailtest.ID('a')

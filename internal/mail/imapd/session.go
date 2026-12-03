@@ -12,10 +12,10 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapserver"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/signin"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // session is one IMAP connection. The library calls its methods from one

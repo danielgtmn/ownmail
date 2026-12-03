@@ -4,7 +4,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // Overlay holds the changes a mailbox made to its own account in the mail

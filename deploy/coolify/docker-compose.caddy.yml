@@ -19,7 +19,7 @@ services:
     # latest follows the releases: "Update now" in OwnMail calls Coolify's
     # deploy webhook, which pulls it again (docs/Updates.md). Pin X.Y.Z to
     # stay on one version.
-    image: ${OWNMAIL_IMAGE:-ghcr.io/danielgtmn/ownmail:latest}
+    image: ${OWNMAIL_IMAGE:-ghcr.io/ownlabs-dev/ownmail:latest}
     restart: unless-stopped
     environment:
       # Coolify: route the domain set for this service to port 8080.

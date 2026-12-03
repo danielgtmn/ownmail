@@ -9,10 +9,10 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/danielgtmn/ownmail/internal/mail/client"
-	"github.com/danielgtmn/ownmail/internal/mail/oauth"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
-	"github.com/danielgtmn/ownmail/internal/mail/submission"
+	"github.com/ownlabs-dev/ownmail/internal/mail/client"
+	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/submission"
 )
 
 // Sending (G7b): send_message, reply_message and forward_message go

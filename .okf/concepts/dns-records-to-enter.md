@@ -6,31 +6,31 @@ tags: [dns, mail, records]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:30:00Z }
 sources:
   - id: mailrecords
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrecords.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrecords.go
     title: internal/control/mailrecords.go
   - id: records-section
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/modules/mail/RecordsSection.tsx
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/modules/mail/RecordsSection.tsx
     title: web/src/modules/mail/RecordsSection.tsx
   - id: mailrecords-copy
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrecords_copy.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrecords_copy.go
     title: internal/control/mailrecords_copy.go
   - id: issue-12
-    resource: https://github.com/danielgtmn/ownmail/issues/12
+    resource: https://github.com/ownlabs-dev/ownmail/issues/12
     title: "Issue #12: copy instructions for an AI agent and a zone file"
   - id: usage
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md
     title: docs/Usage.md (which providers import zone files)
   - id: cloudflare
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/dns/cloudflare.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/dns/cloudflare.go
     title: internal/dns/cloudflare.go
   - id: dns-pkg
-    resource: https://github.com/danielgtmn/ownmail/tree/main/internal/dns
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/dns
     title: internal/dns (lookups only)
   - id: issue-1
-    resource: https://github.com/danielgtmn/ownmail/issues/1
+    resource: https://github.com/ownlabs-dev/ownmail/issues/1
     title: "Issue #1: Run on its own"
   - id: pr-2
-    resource: https://github.com/danielgtmn/ownmail/pull/2
+    resource: https://github.com/ownlabs-dev/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
 ---
 

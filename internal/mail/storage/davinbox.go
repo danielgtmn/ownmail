@@ -7,7 +7,7 @@ import (
 
 	"github.com/danielgtmn/ablage"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
 // The scheduling inbox of a mailbox (RFC 6638 section 2.2,

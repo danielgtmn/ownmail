@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 // Restoring a mailbox from a backup (#9); internal/control checks who may.

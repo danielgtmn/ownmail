@@ -9,12 +9,12 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/sched"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
-	"github.com/danielgtmn/ownmail/internal/mail/submission"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/sched"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/submission"
 )
 
 // Implicit scheduling (RFC 6638, G5a and G5b-1a): a PUT or DELETE of a

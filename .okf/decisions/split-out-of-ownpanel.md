@@ -6,19 +6,19 @@ tags: [decision, history, ownpanel]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: issue-1
-    resource: https://github.com/danielgtmn/ownmail/issues/1
+    resource: https://github.com/ownlabs-dev/ownmail/issues/1
     title: "Issue #1: Run on its own: state, sign-in, web interface, DNS records to enter"
   - id: commit-move
-    resource: https://github.com/danielgtmn/ownmail/commit/6bba17a
+    resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
     title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
   - id: pr-2
-    resource: https://github.com/danielgtmn/ownmail/pull/2
+    resource: https://github.com/ownlabs-dev/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
   - id: readme
-    resource: https://github.com/danielgtmn/ownmail/blob/main/README.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/README.md
     title: README.md
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, "What this is"
     last_modified: 2026-11-30
 ---

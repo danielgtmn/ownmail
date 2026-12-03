@@ -13,7 +13,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
 // Notification mail (G5b-1b): when an invitation, a change that

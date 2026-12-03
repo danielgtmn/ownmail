@@ -9,7 +9,7 @@ import (
 
 	"github.com/danielgtmn/ablage"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // BindingConflictError is returned by Bind when a storage id with data was

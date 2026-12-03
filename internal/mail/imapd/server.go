@@ -24,10 +24,10 @@ import (
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapserver"
 
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/signin"
-	"github.com/danielgtmn/ownmail/internal/mail/smtpd"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/smtpd"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // DefaultMaxConnections bounds the connections of all clients together.

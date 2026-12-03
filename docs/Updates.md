@@ -7,7 +7,7 @@ can update itself after one click. Versions and image tags are explained in
 ## Noticing a new version
 
 Every 6 hours `ownmail serve` asks GitHub's list of OwnMail releases for the
-newest one (`GET https://api.github.com/repos/danielgtmn/ownmail/releases/latest`).
+newest one (`GET https://api.github.com/repos/ownlabs-dev/ownmail/releases/latest`).
 Nothing about the server goes with the request: no version, no name, no
 address beyond the connection itself, no cookies; the User-Agent is a fixed
 string. The first question comes a minute after the start; the answer is
@@ -48,11 +48,11 @@ What happens after "Update now":
 1. OwnMail writes `{"version":"X.Y.Z"}` into a volume (`ownmail-updates`)
    that only OwnMail and the update container share.
 2. The update container takes the request and checks it:
-   - the version must be a published release of `danielgtmn/ownmail` (it
+   - the version must be a published release of `ownlabs-dev/ownmail` (it
      asks GitHub itself, not OwnMail);
-   - the image is the one the release names, `ghcr.io/danielgtmn/ownmail`,
+   - the image is the one the release names, `ghcr.io/ownlabs-dev/ownmail`,
      pinned by its digest (the release notes end with
-     `Image: ghcr.io/danielgtmn/ownmail@sha256:…`); the downloaded image must
+     `Image: ghcr.io/ownlabs-dev/ownmail@sha256:…`); the downloaded image must
      carry that digest and say it is that version;
    - it only touches the one container labelled
      `dev.ownmail.updatable=<id>`, where `<id>` is its own

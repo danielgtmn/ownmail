@@ -3,7 +3,7 @@ package smtpd
 import (
 	"testing"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // TestGroupSenderPolicy: a distribution group limited to its members or its

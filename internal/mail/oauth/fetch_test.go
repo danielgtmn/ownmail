@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/oauth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
 )
 
 // fakeResolver answers every name from a table.

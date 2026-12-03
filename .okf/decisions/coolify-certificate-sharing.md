@@ -6,19 +6,19 @@ tags: [decision, tls, coolify, deployment]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T15:00:00Z }
 sources:
   - id: pr-3
-    resource: https://github.com/danielgtmn/ownmail/pull/3
+    resource: https://github.com/ownlabs-dev/ownmail/pull/3
     title: "PR #3: container image and Coolify setup"
   - id: commit-certs-check
-    resource: https://github.com/danielgtmn/ownmail/commit/47e5017
+    resource: https://github.com/ownlabs-dev/ownmail/commit/47e5017
     title: "Commit 47e5017: fix: copy Traefik's certificate only after checking it"
   - id: coolify-dir
-    resource: https://github.com/danielgtmn/ownmail/tree/main/deploy/coolify
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/deploy/coolify
     title: deploy/coolify/ (docker-compose.yml, traefik-certs.sh)
   - id: coolify-proxies
     resource: https://coolify.io/docs/knowledge-base/server/proxies
     title: Coolify docs, server proxies (Traefik or Caddy)
   - id: docs-coolify
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Coolify.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Coolify.md
     title: docs/Coolify.md
 ---
 

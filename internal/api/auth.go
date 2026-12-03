@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/control"
+	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
 func (s *Server) sessionRoutes(mux *http.ServeMux) {

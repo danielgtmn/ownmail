@@ -6,7 +6,7 @@ tags: [decision, mail]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
 sources:
   - id: docs-arch
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Architecture.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Architecture.md
     title: docs/Architecture.md, "Decision in one paragraph"
   - id: op-wiki-arch
     resource: https://github.com/danielgtmn/ownpanel/blob/main/wiki/E-Mail-Architecture.md
@@ -15,7 +15,7 @@ sources:
     resource: https://github.com/danielgtmn/ownpanel/issues/22
     title: "ownpanel issue #22: e-mail"
   - id: readme
-    resource: https://github.com/danielgtmn/ownmail/blob/main/README.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/README.md
     title: README.md
 ---
 
@@ -43,7 +43,7 @@ container.[^op-wiki-arch] [^op-issue-22] [^docs-arch]
 * Limits against hostile input (sizes, counts, time, cost) are ours to
   enforce in every parser.
 * Missing features (virus scanning, MTA-STS, DANE, webmail) are built, not
-  configured; [docs/Usage.md](https://github.com/danielgtmn/ownmail/blob/main/docs/Usage.md)
+  configured; [docs/Usage.md](https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md)
   lists what is not there yet.
 * In ownpanel the mail service was a separate service so the panel stayed
   unprivileged and could not read mail. In OwnMail both parts share one

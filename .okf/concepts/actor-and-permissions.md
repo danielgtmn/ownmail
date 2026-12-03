@@ -6,17 +6,17 @@ tags: [permissions, security, control]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, "Rules that are easy to break"
     last_modified: 2026-11-30
   - id: actor-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
     title: internal/control/actor.go
   - id: control-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/control.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
     title: internal/control/control.go
   - id: tokens-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/tokens.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/tokens.go
     title: internal/control/tokens.go
 ---
 

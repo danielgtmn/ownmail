@@ -12,9 +12,9 @@ import (
 
 	"github.com/emersion/go-msgauth/dkim"
 
-	"github.com/danielgtmn/ownmail/internal/mail/auth"
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/auth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
 )
 
 // The pipeline that senders other than SMTP use runs the same checks and

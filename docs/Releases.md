@@ -5,7 +5,7 @@ development build.
 
 ## Which image to run
 
-The image is `ghcr.io/danielgtmn/ownmail`, for `linux/amd64` and
+The image is `ghcr.io/ownlabs-dev/ownmail`, for `linux/amd64` and
 `linux/arm64`:
 
 | Tag | What it is |
@@ -21,7 +21,7 @@ or follow `X` or `latest`. `edge` is a development build: it may break and
 OwnMail does not offer updates for it.
 
 Every release is on the
-[releases page](https://github.com/danielgtmn/ownmail/releases) with what
+[releases page](https://github.com/ownlabs-dev/ownmail/releases) with what
 changed and the image's exact digest.
 
 ## Which version runs

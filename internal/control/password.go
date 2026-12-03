@@ -1,8 +1,8 @@
 package control
 
 import (
-	"github.com/danielgtmn/ownmail/internal/mail/config"
-	"github.com/danielgtmn/ownmail/internal/passwd"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/passwd"
 )
 
 // Password length of admins and mailboxes, in characters (internal/passwd).

@@ -2,25 +2,25 @@
 type: Subsystem
 title: Store on ablage
 description: internal/store keeps ownmail.db as typed ablage repositories with string ids, no joins and Go-side validation; mail tables keep ownpanel's column names.
-resource: https://github.com/danielgtmn/ownmail/tree/main/internal/store
+resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/store
 tags: [store, ablage, sqlite, schema]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:30:00Z }
 sources:
   - id: store-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/store.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/store.go
     title: internal/store/store.go
   - id: repos-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/repos.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/repos.go
     title: internal/store/repos.go
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, schema rule
     last_modified: 2026-11-30
   - id: pr-2
-    resource: https://github.com/danielgtmn/ownmail/pull/2
+    resource: https://github.com/ownlabs-dev/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
   - id: commit-store
-    resource: https://github.com/danielgtmn/ownmail/commit/67bd518
+    resource: https://github.com/ownlabs-dev/ownmail/commit/67bd518
     title: "Commit 67bd518: feat(store): keep admins, sessions and the mail state in ownmail.db"
 ---
 

@@ -49,11 +49,11 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/danielgtmn/ownmail/internal/mail/client"
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/oauth"
-	"github.com/danielgtmn/ownmail/internal/mail/signin"
-	"github.com/danielgtmn/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/mail/client"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
 )
 
 // Path is where the endpoint is mounted on the web socket.

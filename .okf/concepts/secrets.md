@@ -6,29 +6,29 @@ tags: [secrets, security, storage-format]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
 sources:
   - id: agents
-    resource: https://github.com/danielgtmn/ownmail/blob/main/AGENTS.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
     title: AGENTS.md, purpose strings and secrets rules
     last_modified: 2026-11-30
   - id: purpose-dkim
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mail.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mail.go
     title: internal/control/mail.go (dkimPurpose)
   - id: purpose-apppw
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailaccounts.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailaccounts.go
     title: internal/control/mailaccounts.go (appPasswordKeyPurpose)
   - id: purpose-blocklist
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailfilter.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailfilter.go
     title: internal/control/mailfilter.go (blocklistPurpose)
   - id: purpose-backup
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/backups.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/backups.go
     title: internal/control/backups.go (backupCredentialsPurpose, backupKeyPurpose)
   - id: issue-9
-    resource: https://github.com/danielgtmn/ownmail/issues/9
+    resource: https://github.com/ownlabs-dev/ownmail/issues/9
     title: "Issue #9: Backups: format and contract"
   - id: purpose-hook
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/updates.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/updates.go
     title: internal/control/updates.go (updateHookTokenPurpose)
   - id: pr-2
-    resource: https://github.com/danielgtmn/ownmail/pull/2
+    resource: https://github.com/ownlabs-dev/ownmail/pull/2
     title: "PR #2: run on its own with sign-in, administration and DNS records"
 ---
 

@@ -17,9 +17,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/backup"
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/backup/target"
+	"github.com/ownlabs-dev/ownmail/internal/backup"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/target"
 )
 
 const restoreUsage = `usage: ownmail restore -list [flags]

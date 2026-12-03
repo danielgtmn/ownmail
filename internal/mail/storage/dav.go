@@ -17,7 +17,7 @@ import (
 
 	"github.com/danielgtmn/ablage"
 
-	"github.com/danielgtmn/ownmail/internal/mail/davobj"
+	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
 // Calendars and address books of a mailbox (wiki/Groupware-Architecture.md,

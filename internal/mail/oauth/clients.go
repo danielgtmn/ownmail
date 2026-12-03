@@ -13,8 +13,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
-	"github.com/danielgtmn/ownmail/internal/mail/web"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/web"
 )
 
 // Programs: a client id that is an https address names a Client ID

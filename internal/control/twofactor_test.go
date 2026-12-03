@@ -16,7 +16,7 @@ import (
 	"github.com/danielgtmn/ablage/memstore"
 	"github.com/danielgtmn/panzerschrank"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // twoFactorService is a service with Secrets (so two-factor sign-in can be

@@ -11,9 +11,9 @@ import (
 
 	"github.com/danielgtmn/depot/s3"
 
-	"github.com/danielgtmn/ownmail/internal/backup"
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/backup/target"
+	"github.com/ownlabs-dev/ownmail/internal/backup"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/target"
 )
 
 func TestBackupCode(t *testing.T) {

@@ -12,8 +12,8 @@ import (
 
 	"github.com/emersion/go-message/mail"
 
-	"github.com/danielgtmn/ownmail/internal/mail/directory"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // Composing messages. The server builds every message itself (Date,

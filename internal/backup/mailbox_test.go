@@ -16,8 +16,8 @@ import (
 
 	"github.com/danielgtmn/depot/local"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 const (

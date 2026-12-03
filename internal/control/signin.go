@@ -12,7 +12,7 @@ import (
 	"github.com/danielgtmn/sesam/v2"
 	"github.com/danielgtmn/sesam/v2/plugins/password"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Signing in is done by sesam (github.com/danielgtmn/sesam): its users,

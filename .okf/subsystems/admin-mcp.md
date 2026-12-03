@@ -2,27 +2,27 @@
 type: Subsystem
 title: Administration for AI programs and access tokens
 description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change."
-resource: https://github.com/danielgtmn/ownmail/tree/main/internal/mcp
+resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mcp
 tags: [mcp, tokens, api, permissions, ai]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T18:00:00Z }
 sources:
   - id: mcp-handler
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mcp/handler.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mcp/handler.go
     title: internal/mcp/handler.go
   - id: control-tokens
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/tokens.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/tokens.go
     title: internal/control/tokens.go
   - id: actor-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/actor.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
     title: internal/control/actor.go
   - id: api-tokens
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/api/tokens.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/api/tokens.go
     title: internal/api/tokens.go
   - id: store-tokens
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/store/tokens.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/tokens.go
     title: internal/store/tokens.go
   - id: docs-mcp
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/MCP.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/MCP.md
     title: docs/MCP.md
 ---
 

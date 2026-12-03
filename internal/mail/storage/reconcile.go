@@ -8,7 +8,7 @@ import (
 
 	"github.com/danielgtmn/ablage"
 
-	"github.com/danielgtmn/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
 // ReconcileReport tells what the start-up check found.

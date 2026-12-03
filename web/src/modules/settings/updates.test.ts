@@ -40,7 +40,7 @@ describe('texts', () => {
 
 describe('notesBlocks', () => {
   it('reads headings and lists and stops at the image', () => {
-    const notes = '## New\n\n- feat: a\n- feat: b\n\n## Fixes\n\n- fix: c\n\n## Image\n\n`x`\n\nImage: ghcr.io/danielgtmn/ownmail@sha256:ab\n'
+    const notes = '## New\n\n- feat: a\n- feat: b\n\n## Fixes\n\n- fix: c\n\n## Image\n\n`x`\n\nImage: ghcr.io/ownlabs-dev/ownmail@sha256:ab\n'
     expect(notesBlocks(notes)).toEqual([
       { kind: 'heading', text: 'New' },
       { kind: 'items', items: ['feat: a', 'feat: b'] },

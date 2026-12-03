@@ -9,7 +9,7 @@ import (
 
 	gomessage "github.com/emersion/go-message"
 
-	"github.com/danielgtmn/ownmail/internal/mail/msgtext"
+	"github.com/ownlabs-dev/ownmail/internal/mail/msgtext"
 )
 
 // A conversation lookup reads headers only: large bodies of other messages

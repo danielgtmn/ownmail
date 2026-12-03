@@ -11,7 +11,7 @@ import (
 	"github.com/emersion/go-message"
 	"github.com/emersion/go-message/charset"
 
-	"github.com/danielgtmn/ownmail/internal/mail/header"
+	"github.com/ownlabs-dev/ownmail/internal/mail/header"
 )
 
 // maxBodyBytes bounds what the body test reads of a message (decoded text

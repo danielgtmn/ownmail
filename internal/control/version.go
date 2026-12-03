@@ -3,7 +3,7 @@ package control
 import (
 	"context"
 
-	"github.com/danielgtmn/ownmail/internal/updates"
+	"github.com/ownlabs-dev/ownmail/internal/updates"
 )
 
 // IsRelease tells whether v is the version of a release (X.Y.Z). Anything

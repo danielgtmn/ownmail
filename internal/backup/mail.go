@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/backup/repo"
+	"github.com/ownlabs-dev/ownmail/internal/backup/repo"
 )
 
 // MailSource writes the mail service's data as an uncompressed tar stream

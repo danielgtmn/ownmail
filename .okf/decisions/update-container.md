@@ -6,13 +6,13 @@ tags: [decision, updates, docker, security]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
 sources:
   - id: issue-28
-    resource: https://github.com/danielgtmn/ownmail/issues/28
+    resource: https://github.com/ownlabs-dev/ownmail/issues/28
     title: "Issue #28: Updates from the administration"
   - id: updater-pkg
-    resource: https://github.com/danielgtmn/ownmail/tree/main/internal/updater
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/updater
     title: internal/updater
   - id: docs-updates
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Updates.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Updates.md
     title: docs/Updates.md
 ---
 
@@ -29,7 +29,7 @@ deploy hook instead; systemd stays by hand for now.[^issue-28]
 * **OwnMail never holds the socket.** It faces the internet (mail ports, web
   interface); the socket is root on the host. Whoever takes over OwnMail can
   only ask for a version, and the updater accepts only published releases
-  of `danielgtmn/ownmail`, only the image `ghcr.io/danielgtmn/ownmail`
+  of `ownlabs-dev/ownmail`, only the image `ghcr.io/ownlabs-dev/ownmail`
   pinned by the digest in the release notes, and only replaces the one
   container labelled `dev.ownmail.updatable=<id>` with an older release.
   The worst such a request can do is move to a newer real release.[^updater-pkg]

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/danielgtmn/ownmail/internal/mail/oauth"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // A code from a request that named redirect_uri needs it at the token

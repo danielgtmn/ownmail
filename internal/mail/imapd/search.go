@@ -11,8 +11,8 @@ import (
 	"github.com/emersion/go-message/mail"
 	"github.com/emersion/go-message/textproto"
 
-	"github.com/danielgtmn/ownmail/internal/mail/msgtext"
-	"github.com/danielgtmn/ownmail/internal/mail/storage"
+	"github.com/ownlabs-dev/ownmail/internal/mail/msgtext"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // maxScanBytes bounds how much of one message TEXT and BODY searches read;

@@ -2,27 +2,27 @@
 type: Subsystem
 title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
-resource: https://github.com/danielgtmn/ownmail/tree/main/internal/mail
+resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T15:30:00Z }
 sources:
   - id: config-api
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/config/api.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
     title: internal/mail/config/api.go
   - id: serve-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/cmd/ownmail/serve.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/serve.go
     title: cmd/ownmail/serve.go
   - id: docs-arch
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Architecture.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Architecture.md
     title: docs/Architecture.md
   - id: traffic-go
-    resource: https://github.com/danielgtmn/ownmail/blob/main/internal/mail/storage/traffic.go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/traffic.go
     title: internal/mail/storage/traffic.go
   - id: docs-groupware
-    resource: https://github.com/danielgtmn/ownmail/blob/main/docs/Groupware.md
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Groupware.md
     title: docs/Groupware.md
   - id: commit-move
-    resource: https://github.com/danielgtmn/ownmail/commit/6bba17a
+    resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
     title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
   - id: op-mail-service
     resource: https://github.com/danielgtmn/ownpanel/blob/main/.okf/subsystems/mail-service.md

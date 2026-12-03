@@ -18,7 +18,7 @@ import (
 
 	"github.com/danielgtmn/sesam/v2"
 
-	"github.com/danielgtmn/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
 // Admins sign in with their e-mail address and password and get a session
