@@ -29,6 +29,10 @@ func TestMailTools(t *testing.T) {
 		t.Fatalf("records: %+v", recs)
 	}
 	run[mailStatusOutput](t, cs, "get_mail_status", nil)
+	if tr := run[mailTrafficOutput](t, cs, "get_mail_traffic", map[string]any{"range": "7d"}); tr.Range != "7d" || len(tr.Series) != 168 ||
+		tr.Totals.Received != 5 || tr.Series[167].Received != 5 || tr.Series[167].At == "" {
+		t.Fatalf("traffic: %+v", tr.Totals)
+	}
 	if h := run[mailHealthOutput](t, cs, "get_mail_health", nil); len(h.Checks) == 0 {
 		t.Fatalf("health: %+v", h)
 	}

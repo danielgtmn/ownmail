@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-03
+* **Update**: mail traffic (#47) — hourly counts (received, junk, turned away, greylisted on its own, sent, bounced, submitted) in `mail.db`'s `traffic` table, numbers only, kept 8 days; admin socket `GET /traffic`, `GET /api/mail/traffic?range=24h|7d` (readable with access "read"), MCP tool `get_mail_traffic`, the "Mail traffic" section of the start page — [Mail service](/subsystems/mail-service.md), [Web UI](/subsystems/web-ui.md), [Administration for AI programs](/subsystems/admin-mcp.md).
 * **Update**: names behind Cloudflare's proxy are recognised by its published address ranges; the records and the mail server name's health check say to set them to "DNS only"; a stray A/AAAA record of the mail server name is no longer optional — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: the SRV records for submissions and IMAPS are optional like the other names programs look up to set themselves up; the web interface groups those, closed, with how many are set up — [DNS records to enter](/concepts/dns-records-to-enter.md).
 

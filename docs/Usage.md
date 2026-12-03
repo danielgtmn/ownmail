@@ -65,6 +65,8 @@ OwnMail over HTTPS, and over plain HTTP only on `localhost` or with
   administrator allows it again.
 - **Access for AI programs** per mailbox (see [AI programs](#ai-programs)).
 - **Server status:** what stands between your server and good delivery.
+- **Mail traffic** on the Overview: how much mail came in, went out and
+  was turned away over the last 24 hours or 7 days.
 
 Not there yet: a webmail in the browser, virus scanning, reports from receivers about your mail, and
 outgoing encryption policies (MTA-STS, DANE).
@@ -974,6 +976,30 @@ other mail servers see it:
 - mail programs, calendars and contacts can connect to the mail server
   name securely.
 
+## Mail traffic
+
+The **Overview** shows under **Mail traffic** how much mail flowed in the
+last **24 hours** or **7 days**, with a chart of received and sent mail per
+hour:
+
+- **Received:** messages from other servers that were accepted, counted
+  once per message however many mailboxes got it.
+- **Sent:** recipients on other servers the mail was delivered to. Below
+  it, how many recipients could not be reached in the end (a bounce went
+  back to the sender).
+- **Turned away:** recipients and messages refused for good: unknown
+  addresses, mail the sender's domain asks to refuse, dangerous
+  attachments, a sender that cannot be read, servers on a spam list.
+- **Junk:** received messages that went to the Junk folder.
+
+Only numbers are kept, per hour, for 8 days: no addresses, senders or
+content. Mail held back the first time by **Hold back first mail from
+unknown servers** is not counted as turned away (most senders try again
+and their mail is then counted as received); the API and the AI programs
+report it on its own as `greylisted`, and messages sent from mail programs
+and the web as `submitted`. The numbers are written every minute, so they
+survive a restart.
+
 ## Spam checks
 
 **Settings → Spam checks:**
@@ -1132,7 +1158,7 @@ example. Errors are `{"error": "…"}`.
 | Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password` |
 | Administrators | `GET`/`POST /api/admins`, `DELETE /api/admins/{id}` |
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
-| Status | `GET /api/mail/status`, `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
+| Status | `GET /api/mail/status`, `GET /api/mail/traffic?range=24h\|7d` (hourly counts: `totals` and `series`), `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
 | Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai` |
 | Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
 | Forwarding | `GET`/`POST /api/mail/domains/{domain}/aliases`, `GET /api/mail/aliases`, `GET`/`PUT`/`DELETE /api/mail/aliases/{id}` |
