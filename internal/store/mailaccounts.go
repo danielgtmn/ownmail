@@ -18,6 +18,8 @@ type Organisation struct {
 	Name      string
 	CreatedAt time.Time
 	Domains   []string
+	// CreatedBy is the admin who made it; "" when unknown or removed.
+	CreatedBy string
 }
 
 var errOrgNotFound = notFoundf("organisation not found")
@@ -51,7 +53,7 @@ func organisationsOf(ctx context.Context, r repos, rows []organisationRow) ([]Or
 	out := make([]Organisation, len(rows))
 	idx := map[string]int{}
 	for i, o := range rows {
-		out[i] = Organisation{ID: o.ID, Name: o.Name, CreatedAt: o.CreatedAt, Domains: []string{}}
+		out[i] = Organisation{ID: o.ID, Name: o.Name, CreatedAt: o.CreatedAt, Domains: []string{}, CreatedBy: deref(o.CreatedBy)}
 		idx[o.ID] = i
 	}
 	domains, err := r.mailDomains.Find(ctx, ablage.Query{Where: ablage.In("organisation_id", ids...)})
@@ -104,6 +106,16 @@ func (s *Store) Organisation(ctx context.Context, id string) (Organisation, erro
 // CreateOrganisation stores a new organisation. It refuses more than limit
 // organisations (limit <= 0: no limit).
 func (s *Store) CreateOrganisation(ctx context.Context, id, name string, limit int) (Organisation, error) {
+	return s.CreateOrganisationBy(ctx, id, name, "", limit)
+}
+
+// CreateOrganisationBy is CreateOrganisation recording the admin who made
+// it ("": nobody).
+func (s *Store) CreateOrganisationBy(ctx context.Context, id, name, adminID string, limit int) (Organisation, error) {
+	var by *string
+	if adminID != "" {
+		by = &adminID
+	}
 	err := s.tx(ctx, func(r repos) error {
 		if limit > 0 {
 			n, err := r.orgs.Count(ctx, ablage.All)
@@ -114,7 +126,10 @@ func (s *Store) CreateOrganisation(ctx context.Context, id, name string, limit i
 				return conflictf("at most %d organisations are possible", limit)
 			}
 		}
-		err := r.orgs.Create(ctx, &organisationRow{ID: id, Name: name, CreatedAt: s.now()})
+		err := r.orgs.Create(ctx, &organisationRow{ID: id, Name: name, CreatedAt: s.now(), CreatedBy: by})
+		if errors.Is(err, ablage.ErrReference) {
+			return errAdminNotFound
+		}
 		return dup(err, conflictf("the organisation id is already used; try again"))
 	})
 	if err != nil {

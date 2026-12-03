@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -122,6 +123,65 @@ func TestMoveToAuth(t *testing.T) {
 		ids, err := s.AuthUserIDs(ctx)
 		if err != nil || len(ids) != 2 || !ids[authOld] || !ids[authNew] {
 			t.Fatalf("auth ids %v %v", ids, err)
+		}
+	})
+}
+
+func TestDomainAdmins(t *testing.T) {
+	eachStore(t, func(t *testing.T, s *Store) {
+		for _, d := range []string{"a.example", "b.example"} {
+			if _, err := s.CreateMailDomain(ctx, d, dkim("op202612"), 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		root, err := s.CreateAdmin(ctx, "root@example.com", signInUser(t, s, "root@example.com"), true)
+		if err != nil || root.DomainsOnly {
+			t.Fatalf("%+v %v", root, err)
+		}
+		if _, err := s.CreateDomainAdmin(ctx, "x@example.com", signInUser(t, s, "x@example.com"), []string{"nope.example"}); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("unknown domain: %v", err)
+		}
+		if _, err := s.AdminByEmail(ctx, "x@example.com"); !errors.Is(err, ErrNotFound) {
+			t.Fatalf("half-made admin kept: %v", err)
+		}
+		dom, err := s.CreateDomainAdmin(ctx, "dom@example.com", signInUser(t, s, "dom@example.com"), []string{"b.example", "a.example"})
+		if err != nil || !dom.DomainsOnly {
+			t.Fatalf("%+v %v", dom, err)
+		}
+		got, err := s.AdminDomains(ctx, root.ID, dom.ID)
+		if err != nil || len(got) != 1 || strings.Join(got[dom.ID], ",") != "a.example,b.example" {
+			t.Fatalf("%v %v", got, err)
+		}
+		// The last admin who manages everything stays so.
+		if _, err := s.SetAdminDomains(ctx, root.ID, []string{"a.example"}); !errors.Is(err, ErrConflict) {
+			t.Fatalf("limiting the last full admin: %v", err)
+		}
+		if err := s.DeleteAdmin(ctx, root.ID); !errors.Is(err, ErrConflict) {
+			t.Fatalf("deleting the last full admin: %v", err)
+		}
+		if a, err := s.SetAdminDomains(ctx, dom.ID, nil); err != nil || a.DomainsOnly {
+			t.Fatalf("%+v %v", a, err)
+		}
+		if got, _ := s.AdminDomains(ctx, dom.ID); len(got) != 0 {
+			t.Fatalf("domains kept: %v", got)
+		}
+		if _, err := s.SetAdminDomains(ctx, root.ID, []string{"a.example"}); err != nil {
+			t.Fatalf("limiting with another full admin: %v", err)
+		}
+		if a, _ := s.Admin(ctx, root.ID); !a.DomainsOnly {
+			t.Fatalf("not limited: %+v", a)
+		}
+		// A domain that goes takes its assignments along.
+		if _, err := s.DeleteMailDomain(ctx, "a.example"); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := s.AdminDomains(ctx, root.ID); len(got[root.ID]) != 0 {
+			t.Fatalf("deleted domain kept: %v", got)
+		}
+		// Organisations remember who made them.
+		o, err := s.CreateOrganisationBy(ctx, "org-x", "X", root.ID, 0)
+		if err != nil || o.CreatedBy != root.ID {
+			t.Fatalf("%+v %v", o, err)
 		}
 	})
 }

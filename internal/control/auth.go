@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/mail"
 	"net/netip"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -87,9 +88,77 @@ type Admin struct {
 	ID        string    `json:"id"`
 	Email     string    `json:"email"`
 	CreatedAt time.Time `json:"created_at"`
+	// AllDomains: the admin manages the whole server; otherwise only
+	// Domains, with their mailboxes and aliases.
+	AllDomains bool     `json:"all_domains"`
+	Domains    []string `json:"domains"`
 }
 
-func adminView(a store.Admin) Admin { return Admin{ID: a.ID, Email: a.Email, CreatedAt: a.CreatedAt} }
+// adminView is ad as callers see it, without its domains (addAdminDomains).
+func adminView(ad store.Admin) Admin {
+	return Admin{ID: ad.ID, Email: ad.Email, CreatedAt: ad.CreatedAt, AllDomains: !ad.DomainsOnly, Domains: []string{}}
+}
+
+// adminViews are the admins with their domains.
+func (s *Service) adminViews(ctx context.Context, list ...store.Admin) ([]Admin, error) {
+	var ids []string
+	for _, ad := range list {
+		if ad.DomainsOnly {
+			ids = append(ids, ad.ID)
+		}
+	}
+	domains, err := s.store.AdminDomains(ctx, ids...)
+	if err != nil {
+		return nil, storeError(err)
+	}
+	out := make([]Admin, len(list))
+	for i, ad := range list {
+		out[i] = adminView(ad)
+		if d := domains[ad.ID]; d != nil {
+			out[i].Domains = d
+		}
+	}
+	return out, nil
+}
+
+// AdminAccess is what an admin manages: everything (AllDomains) or only
+// the mail domains in Domains.
+type AdminAccess struct {
+	AllDomains bool
+	Domains    []string
+}
+
+// adminDomains checks the domains of access; nil for the whole server.
+func (s *Service) adminDomains(ctx context.Context, access AdminAccess) ([]string, error) {
+	if access.AllDomains {
+		return nil, nil
+	}
+	out := []string{}
+	for _, v := range access.Domains {
+		d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(v), "."))
+		if d == "" || slices.Contains(out, d) {
+			continue
+		}
+		if _, err := s.store.MailDomain(ctx, d); errors.Is(err, store.ErrNotFound) {
+			return nil, errorf(Invalid, "e-mail is not enabled for %q", d)
+		} else if err != nil {
+			return nil, storeError(err)
+		}
+		out = append(out, d)
+	}
+	if len(out) == 0 {
+		return nil, errorf(Invalid, "choose at least one domain, or let them manage the whole server")
+	}
+	slices.Sort(out)
+	return out, nil
+}
+
+func accessDetail(domains []string) string {
+	if domains == nil {
+		return "manages the whole server"
+	}
+	return "manages " + strings.Join(domains, ", ")
+}
 
 // Credentials are a sign-in attempt. ClientIP keys the attempt limits;
 // UserAgent is kept with the session.
@@ -266,7 +335,12 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, err
 		return Admin{}, "", storeError(err)
 	}
 	s.record(ctx, Actor{Name: a.Email}, "session.create", a.Email, "")
-	return adminView(a), secret, nil
+	v, err := s.adminViews(ctx, a)
+	if err != nil {
+		s.endSession(ctx, secret)
+		return Admin{}, "", err
+	}
+	return v[0], secret, nil
 }
 
 // SessionActor returns the actor of a session cookie value. Using a session
@@ -287,7 +361,12 @@ func (s *Service) SessionActor(ctx context.Context, secret string) (Actor, error
 	if err != nil {
 		return Actor{}, storeError(err)
 	}
-	return Actor{UserID: a.ID, Name: a.Email, Admin: true, Via: ViaSession, sessionID: sess.ID}, nil
+	actor, err := s.adminActor(ctx, a, ViaSession)
+	if err != nil {
+		return Actor{}, err
+	}
+	actor.sessionID = sess.ID
+	return actor, nil
 }
 
 // Me returns the signed-in admin.
@@ -299,7 +378,11 @@ func (s *Service) Me(ctx context.Context, a Actor) (Admin, error) {
 	if err != nil {
 		return Admin{}, storeError(err)
 	}
-	return adminView(ad), nil
+	v, err := s.adminViews(ctx, ad)
+	if err != nil {
+		return Admin{}, err
+	}
+	return v[0], nil
 }
 
 // SignOut ends the session with the cookie value secret.
@@ -366,16 +449,29 @@ func (s *Service) Admins(ctx context.Context, a Actor) ([]Admin, error) {
 	if err != nil {
 		return nil, storeError(err)
 	}
-	out := make([]Admin, len(list))
-	for i, ad := range list {
-		out[i] = adminView(ad)
-	}
-	return out, nil
+	return s.adminViews(ctx, list...)
 }
 
-// CreateAdmin adds an admin with a password the creating admin passes on.
-func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password string) (Admin, error) {
-	if err := needSession(a, "adding admins"); err != nil {
+// needAdminsManager: adding, changing and removing admins, which only an
+// admin of the whole server signed in with a password does.
+func needAdminsManager(a Actor, what string) error {
+	if err := needSession(a, what); err != nil {
+		return err
+	}
+	if !a.Admin {
+		return errWholeServer
+	}
+	return nil
+}
+
+// CreateAdmin adds an admin with a password the creating admin passes on,
+// who manages what access says.
+func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password string, access AdminAccess) (Admin, error) {
+	if err := needAdminsManager(a, "adding admins"); err != nil {
+		return Admin{}, err
+	}
+	domains, err := s.adminDomains(ctx, access)
+	if err != nil {
 		return Admin{}, err
 	}
 	e, err := validAdminEmail(email)
@@ -401,18 +497,58 @@ func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password stri
 	if err != nil {
 		return Admin{}, authError(err)
 	}
-	ad, err := s.store.CreateAdmin(ctx, e, au.ID, false)
+	var ad store.Admin
+	if domains == nil {
+		ad, err = s.store.CreateAdmin(ctx, e, au.ID, false)
+	} else {
+		ad, err = s.store.CreateDomainAdmin(ctx, e, au.ID, domains)
+	}
 	if err != nil {
 		s.dropAuthUser(ctx, au.ID)
 		return Admin{}, storeError(err)
 	}
-	s.record(ctx, a, "admin.create", ad.Email, "")
-	return adminView(ad), nil
+	s.record(ctx, a, "admin.create", ad.Email, accessDetail(domains))
+	v, err := s.adminViews(ctx, ad)
+	if err != nil {
+		return Admin{}, err
+	}
+	return v[0], nil
 }
 
-// DeleteAdmin removes an admin; the last one stays.
+// SetAdminAccess changes what another admin manages: the whole server or
+// only some domains. It takes effect with their next request, also for
+// their access tokens. The last admin of the whole server stays one.
+func (s *Service) SetAdminAccess(ctx context.Context, a Actor, id string, access AdminAccess) (Admin, error) {
+	if err := needAdminsManager(a, "changing what admins manage"); err != nil {
+		return Admin{}, err
+	}
+	if id == a.UserID {
+		return Admin{}, errorf(Conflict, "you cannot change what you manage yourself; ask another administrator")
+	}
+	cur, err := s.store.Admin(ctx, id)
+	if err != nil {
+		return Admin{}, storeError(err)
+	}
+	domains, err := s.adminDomains(ctx, access)
+	if err != nil {
+		return Admin{}, err
+	}
+	ad, err := s.store.SetAdminDomains(ctx, cur.ID, domains)
+	if err != nil {
+		return Admin{}, storeError(err)
+	}
+	s.record(ctx, a, "admin.access", ad.Email, accessDetail(domains))
+	v, err := s.adminViews(ctx, ad)
+	if err != nil {
+		return Admin{}, err
+	}
+	return v[0], nil
+}
+
+// DeleteAdmin removes an admin; the last one who manages the whole server
+// stays.
 func (s *Service) DeleteAdmin(ctx context.Context, a Actor, id string) error {
-	if err := needSession(a, "removing admins"); err != nil {
+	if err := needAdminsManager(a, "removing admins"); err != nil {
 		return err
 	}
 	ad, err := s.store.Admin(ctx, id)

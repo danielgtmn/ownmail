@@ -25,7 +25,10 @@ import (
 //     afterwards only its name, creation and last use are shown.
 //   - organisations: admins create organisations and put domains into
 //     them; the mailboxes of an organisation share an address book and
-//     calendars.
+//     calendars. An admin of some domains sees an organisation with one of
+//     their domains (and one without domains they made), showing only
+//     their domains, and changes it, or puts a domain into it, only when
+//     all its domains are theirs.
 //
 // The mailbox itself (self-service in the mail service, built later) can
 // change its password, display name, "only app passwords" and app
@@ -75,6 +78,10 @@ type Organisation struct {
 	Name      string    `json:"name"`
 	Domains   []string  `json:"domains"`
 	CreatedAt time.Time `json:"created_at"`
+	// Own: the person looking may rename or delete it and put domains into
+	// it (always for admins of the whole server; for an admin of some
+	// domains when all its domains are theirs). Domains then lists all.
+	Own bool `json:"own"`
 }
 
 // MailDomainOrganisation is the organisation of a mail domain as the
@@ -82,16 +89,56 @@ type Organisation struct {
 type MailDomainOrganisation struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
-	// Own: the person looking may manage the organisation (always true
-	// for admins; kept so the answer has the same shape as ownpanel's).
+	// Own: the person looking may manage the organisation (always for
+	// admins of the whole server; for an admin of some domains when all
+	// its domains are theirs).
 	Own bool `json:"own"`
-	// Domains are the organisation's other domains.
+	// Domains are the organisation's other domains the person looking
+	// manages.
 	Domains []string `json:"domains"`
 }
 
-// organisationView is an organisation as callers see it.
-func organisationView(_ Actor, o store.Organisation) Organisation {
-	return Organisation{ID: o.ID, Name: o.Name, Domains: o.Domains, CreatedAt: o.CreatedAt}
+// organisationView is an organisation as callers see it: only the domains
+// the actor manages.
+func organisationView(a Actor, o store.Organisation) Organisation {
+	return Organisation{ID: o.ID, Name: o.Name, Domains: domainsSeen(a, o.Domains), CreatedAt: o.CreatedAt, Own: ownsOrganisation(a, o)}
+}
+
+func domainsSeen(a Actor, domains []string) []string {
+	out := []string{}
+	for _, d := range domains {
+		if a.seesDomain(d) {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// seesOrganisation: an organisation with one of the actor's domains, or
+// one without domains the actor made.
+func seesOrganisation(a Actor, o store.Organisation) bool {
+	if a.Admin {
+		return a.authenticated()
+	}
+	if len(o.Domains) == 0 {
+		return a.UserID != "" && o.CreatedBy == a.UserID
+	}
+	return len(domainsSeen(a, o.Domains)) > 0
+}
+
+// ownsOrganisation: the actor may change the organisation, which changes
+// what all its domains share; all of them must be the actor's.
+func ownsOrganisation(a Actor, o store.Organisation) bool {
+	return seesOrganisation(a, o) && len(domainsSeen(a, o.Domains)) == len(o.Domains)
+}
+
+// needOwnOrganisation refuses changes to an organisation the actor sees
+// but that also has domains of others.
+func needOwnOrganisation(a Actor, o store.Organisation) error {
+	if !ownsOrganisation(a, o) {
+		return errorf(Forbidden, "the organisation also has domains you don't manage; ask an administrator of the whole server")
+	}
+	return nil
 }
 
 // visibleOrganisation returns an organisation the actor may see; others
@@ -101,7 +148,7 @@ func (s *Service) visibleOrganisation(ctx context.Context, a Actor, id string) (
 		return store.Organisation{}, err
 	}
 	o, err := s.store.Organisation(ctx, strings.TrimSpace(id))
-	if errors.Is(err, store.ErrNotFound) {
+	if errors.Is(err, store.ErrNotFound) || err == nil && !seesOrganisation(a, o) {
 		return store.Organisation{}, errorf(NotFound, "organisation not found")
 	}
 	if err != nil {
@@ -121,7 +168,9 @@ func (s *Service) Organisations(ctx context.Context, a Actor) ([]Organisation, e
 	}
 	out := []Organisation{}
 	for _, o := range all {
-		out = append(out, organisationView(a, o))
+		if seesOrganisation(a, o) {
+			out = append(out, organisationView(a, o))
+		}
 	}
 	return out, nil
 }
@@ -136,7 +185,13 @@ func (s *Service) CreateOrganisation(ctx context.Context, a Actor, name string) 
 	if err != nil {
 		return Organisation{}, err
 	}
-	o, err := s.store.CreateOrganisation(ctx, "org-"+newStorageID()[:16], n, 0)
+	// Who made it only matters to an admin of some domains: they see it
+	// while it has no domains.
+	by := ""
+	if !a.Admin {
+		by = a.UserID
+	}
+	o, err := s.store.CreateOrganisationBy(ctx, "org-"+newStorageID()[:16], n, by, 0)
 	if err != nil {
 		return Organisation{}, storeError(err)
 	}
@@ -151,6 +206,9 @@ func (s *Service) RenameOrganisation(ctx context.Context, a Actor, id, name stri
 		return Organisation{}, err
 	}
 	if err := needMailWrite(a); err != nil {
+		return Organisation{}, err
+	}
+	if err := needOwnOrganisation(a, o); err != nil {
 		return Organisation{}, err
 	}
 	n, err := shortName(name, "organisation")
@@ -175,6 +233,9 @@ func (s *Service) DeleteOrganisation(ctx context.Context, a Actor, id string) er
 		return err
 	}
 	if err := needMailWrite(a); err != nil {
+		return err
+	}
+	if err := needOwnOrganisation(a, o); err != nil {
 		return err
 	}
 	if err := s.store.DeleteOrganisation(ctx, o.ID); err != nil {
@@ -206,7 +267,13 @@ func (s *Service) SetMailDomainOrganisation(ctx context.Context, a Actor, domain
 		return s.mailDomainViewFor(ctx, a, md)
 	}
 	if orgID != "" {
-		if _, err := s.visibleOrganisation(ctx, a, orgID); err != nil {
+		o, err := s.visibleOrganisation(ctx, a, orgID)
+		if err != nil {
+			return MailDomain{}, err
+		}
+		// Joining shares the address book and calendars with every domain
+		// of the organisation.
+		if err := needOwnOrganisation(a, o); err != nil {
 			return MailDomain{}, err
 		}
 	}
@@ -246,8 +313,8 @@ func (s *Service) mailDomainViewFor(ctx context.Context, a Actor, d store.MailDo
 	if err != nil {
 		return MailDomain{}, storeError(err)
 	}
-	org := &MailDomainOrganisation{ID: o.ID, Name: o.Name, Own: a.authenticated(), Domains: []string{}}
-	for _, other := range o.Domains {
+	org := &MailDomainOrganisation{ID: o.ID, Name: o.Name, Own: ownsOrganisation(a, o), Domains: []string{}}
+	for _, other := range domainsSeen(a, o.Domains) {
 		if other != d.Domain {
 			org.Domains = append(org.Domains, other)
 		}

@@ -205,9 +205,10 @@ func (s *Service) needResourceKind(ctx context.Context) error {
 }
 
 // bookerFor finds the personal or shared mailbox address in the
-// organisation of resource m. Anything else answers the same, so nothing
-// outside the organisation shows.
-func (s *Service) bookerFor(ctx context.Context, m store.Mailbox, address string, orgs map[string]string) (store.Mailbox, error) {
+// organisation of resource m, in a domain the actor manages. Anything else
+// answers the same, so nothing outside the organisation or the actor's
+// domains shows.
+func (s *Service) bookerFor(ctx context.Context, a Actor, m store.Mailbox, address string, orgs map[string]string) (store.Mailbox, error) {
 	addr := strings.ToLower(strings.TrimSpace(address))
 	notHere := errorf(Invalid, "there is no mailbox %s in this organisation that could book", strings.TrimSpace(address))
 	local, domain, ok := config.SplitAddress(addr)
@@ -221,7 +222,7 @@ func (s *Service) bookerFor(ctx context.Context, m store.Mailbox, address string
 	if err != nil {
 		return store.Mailbox{}, storeError(err)
 	}
-	if orgs[b.Domain] == "" || orgs[b.Domain] != orgs[m.Domain] || b.Kind == config.KindResource {
+	if orgs[b.Domain] == "" || orgs[b.Domain] != orgs[m.Domain] || b.Kind == config.KindResource || !a.seesDomain(b.Domain) {
 		return store.Mailbox{}, notHere
 	}
 	return b, nil
@@ -276,7 +277,7 @@ func (s *Service) SetResourceBooking(ctx context.Context, a Actor, id string, in
 			if strings.TrimSpace(addr) == "" {
 				continue
 			}
-			b, err := s.bookerFor(ctx, m, addr, orgs)
+			b, err := s.bookerFor(ctx, a, m, addr, orgs)
 			if err != nil {
 				return Mailbox{}, err
 			}
