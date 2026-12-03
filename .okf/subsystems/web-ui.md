@@ -43,7 +43,7 @@ sources:
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/account/router.ts
     title: web/src/account/router.ts
   - id: brand
-    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/app/Brand.tsx
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/app/Brand.tsx
     title: web/src/app/Brand.tsx
 ---
 
