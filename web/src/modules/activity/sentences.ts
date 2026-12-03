@@ -322,6 +322,8 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} deleted the mailbox ${t}`, `${who} deleted a mailbox`)
     case 'mail.mailbox.unblock':
       return about(target, (t) => `${who} let ${t} send again`, `${who} let a mailbox send again`)
+    case 'mail.mailbox.two-factor-reset':
+      return about(target, (t) => `${who} turned off two-factor sign-in for ${t}`, `${who} turned off two-factor sign-in for a mailbox`)
     case 'mail.mailbox.import-started':
       return about(target, (t) => `${who} started importing mail into ${t}`, `${who} started importing mail`)
     case 'mail.mailbox.import-cancelled':
@@ -396,6 +398,12 @@ export function describeActivity({ actor, action, target }: Entry): string {
     case 'mail.mailbox.display-name-changed':
       if (bySelf(actor, target)) return `${target} changed its display name`
       return about(target, (t) => `The display name of ${t} was changed`, 'The display name of a mailbox was changed')
+    case 'mail.mailbox.two-factor-on':
+      return about(target, (t) => `${t} turned on two-factor sign-in`, 'A mailbox turned on two-factor sign-in')
+    case 'mail.mailbox.two-factor-off':
+      return about(target, (t) => `${t} turned off two-factor sign-in`, 'A mailbox turned off two-factor sign-in')
+    case 'mail.mailbox.backup-codes':
+      return about(target, (t) => `${t} made new backup codes for two-factor sign-in`, 'A mailbox made new backup codes for two-factor sign-in')
     case 'mail.mailbox.mcp-granted':
       return about(target, (t) => `A program was connected to ${t}`, 'A program was connected to a mailbox')
     case 'mail.mailbox.mcp-revoked':

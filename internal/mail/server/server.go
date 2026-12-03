@@ -638,10 +638,17 @@ func (s *Server) Status(ctx context.Context) (config.Status, error) {
 			return st, err
 		}
 		b := blocks[m.StorageID]
+		// Two-factor sign-in turned on before an admin turned it off is
+		// off, also while the reset waits for the mailbox's next sign-in.
+		on, err := s.store.TwoFactorOnAt(ctx, m.StorageID)
+		if err != nil {
+			return st, err
+		}
 		st.Mailboxes = append(st.Mailboxes, config.MailboxStatus{
 			StorageID: m.StorageID, UsedBytes: u.Bytes, Messages: u.Messages,
 			Blocked: b.Blocked, BlockedReason: b.Reason, BlockedAt: b.At,
 			OutOfOffice: s.outOfOfficeOn(ctx, m.StorageID),
+			TwoFactor:   !on.IsZero() && on.Unix() > m.TwoFactorOffAt,
 		})
 	}
 	ids, err := s.store.StorageIDs(ctx)

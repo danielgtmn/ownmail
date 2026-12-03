@@ -158,8 +158,15 @@ func runServe(args []string) error {
 	if err != nil {
 		return fmt.Errorf("mail service: %w", err)
 	}
+	// The mail service's own key, next to mail.db: it seals the secrets of
+	// two-factor sign-in to the mailbox area. The mail service never sees
+	// secret.key, which is the control plane's.
+	mailBox, err := panzerschrank.OpenKeyFile(filepath.Join(data, mailDir, panzerschrank.KeyFile))
+	if err != nil {
+		return fmt.Errorf("mail service secret key: %w", err)
+	}
 	oa = oauth.New(oauth.Options{Backend: srv, Logger: slog.Default()})
-	acct = account.New(account.Options{Backend: srv, Logger: slog.Default(), OAuth: oa})
+	acct = account.New(account.Options{Backend: srv, Logger: slog.Default(), OAuth: oa, TwoFactorKey: mailBox})
 	davH = dav.New(dav.Options{Backend: srv, Logger: slog.Default()})
 	mcpH = mcpd.Handler(mcpd.Options{Backend: srv, Logger: slog.Default(), Version: version, OAuth: oa})
 	go acct.Run(ctx)

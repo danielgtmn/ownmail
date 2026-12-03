@@ -179,6 +179,11 @@ export const setMailboxMayForward = (id: string, allowed: boolean) =>
 export const setMailboxBackupExcluded = async (id: string, excluded: boolean) =>
   withMailboxLists(await request<Mailbox>(`${mailboxIdPath(id)}/backup`, { method: 'PUT', body: { excluded } }))
 export const unblockMailbox = (id: string) => request<void>(`/mail/mailboxes/${encodeSegment(id)}/unblock`, { method: 'POST' })
+
+// For someone who lost their phone and their backup codes: they sign in to their mailbox's page with the
+// password alone again.
+export const turnOffMailboxTwoFactor = (id: string) =>
+  request<Mailbox>(`/mail/mailboxes/${encodeSegment(id)}/two-factor/off`, { method: 'POST' })
 export const deleteMailbox = (id: string) => request<void>(`/mail/mailboxes/${encodeSegment(id)}`, { method: 'DELETE' })
 // A file download, opened as a link (the session cookie goes along).
 export const appleProfileHref = (id: string) => `/api/mail/mailboxes/${encodeSegment(id)}/apple-profile`

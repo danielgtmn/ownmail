@@ -30,7 +30,9 @@ import (
 
 	"github.com/danielgtmn/ablage"
 	"github.com/danielgtmn/ablage/sqlstore"
+	"github.com/danielgtmn/panzerschrank"
 	"github.com/danielgtmn/sesam/v2"
+	"github.com/danielgtmn/sesam/v2/plugins/twofactor"
 
 	"github.com/danielgtmn/ownmail/internal/mail/config"
 
@@ -141,8 +143,15 @@ func Open(dir string, opts Options) (*Store, error) {
 		return fail(err)
 	}
 	// sesam's tables (auth_*) for the sessions of the self-service area
-	// (package account), created with the others.
-	if _, err := sesam.New(sesam.Config{Store: s.ws, BaseURL: "https://localhost"}); err != nil {
+	// (package account), created with the others, and those of its
+	// two-factor sign-in. The key only declares the tables: package
+	// account seals with the mail service's own (its Options.TwoFactorKey).
+	declareBox, err := panzerschrank.New(panzerschrank.GenerateKey())
+	if err != nil {
+		return fail(err)
+	}
+	if _, err := sesam.New(sesam.Config{Store: s.ws, BaseURL: "https://localhost",
+		Plugins: []sesam.Plugin{twofactor.New(twofactor.Options{Box: declareBox})}}); err != nil {
 		return fail(err)
 	}
 	if err := s.migrate(context.Background(), file); err != nil {

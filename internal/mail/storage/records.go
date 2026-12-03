@@ -297,11 +297,15 @@ type sieveDuplicateRec struct {
 // busy (G5a). ScheduleDefault: the id of the own calendar new invitations
 // go to ("" for the usual one); InvitationMailOff: no notification mail
 // for invitations inside the organisation (on by default, G5b-1b).
+// TwoFactorOnAt: when the person last turned on two-factor sign-in to the
+// mailbox area (zero: not on); the secret itself is sesam's
+// (auth_twofactor_*).
 type accountPrefRec struct {
-	ID                string `db:"id,id"`
-	FreeBusyHidden    bool   `db:"free_busy_hidden"`
-	ScheduleDefault   string `db:"schedule_default"`
-	InvitationMailOff bool   `db:"invitation_mail_off"`
+	ID                string    `db:"id,id"`
+	FreeBusyHidden    bool      `db:"free_busy_hidden"`
+	ScheduleDefault   string    `db:"schedule_default"`
+	InvitationMailOff bool      `db:"invitation_mail_off"`
+	TwoFactorOnAt     time.Time `db:"two_factor_on_at"`
 }
 
 // schedJobRec is a scheduling job between mailboxes (G5b): written in the

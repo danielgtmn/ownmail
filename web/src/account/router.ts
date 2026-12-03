@@ -2,19 +2,24 @@ import { useMemo, useSyncExternalStore } from 'react'
 
 // The mailbox area's own pages live in the path (the server answers every page path with this app):
 // "/" is the account page, its groups are anchors on it ("/#account-rules"), and a filter rule has a page of
-// its own at "/rules/new" or "/rules/<position>", with "?mailbox=" for a mailbox the person manages.
+// its own at "/rules/new" or "/rules/<position>", with "?mailbox=" for a mailbox the person manages. Two-factor
+// sign-in is set up at "/two-factor".
 
 export type AccountRoute =
   | { view: 'account' }
   // index is the rule's place in the list (0-based), null for a new rule.
   | { view: 'rule'; index: number | null; mailbox?: string }
+  | { view: 'two-factor' }
 
 export const RULES_GROUP = 'account-rules'
+export const SIGN_IN_GROUP = 'account-sign-in'
+export const TWO_FACTOR_PATH = '/two-factor'
 // The list of filter rules inside that group.
 export const FILTERS_SECTION = 'account-filters'
 
 export function parseAccountRoute(pathname: string, search: string): AccountRoute {
   const parts = pathname.split('/').filter(Boolean)
+  if (parts.length === 1 && parts[0] === 'two-factor') return { view: 'two-factor' }
   if (parts.length === 2 && parts[0] === 'rules') {
     const mailbox = new URLSearchParams(search).get('mailbox')?.trim() || undefined
     if (parts[1] === 'new') return { view: 'rule', index: null, mailbox }

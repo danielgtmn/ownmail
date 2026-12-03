@@ -81,6 +81,7 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
   const share = usageShare(mailbox)
   const blocked = mailbox.usage?.blocked ?? false
   const personal = mailbox.kind === 'personal'
+  const twoFactor = mailbox.usage?.two_factor ?? false
   const more: MoreAction[] = [
     { id: 'limits', label: 'Limits', onSelect: () => actions.limits(mailbox) },
     ...(personal ? [] : [{ id: 'kind-personal', label: 'Make personal', onSelect: () => actions.makePersonal(mailbox) }]),
@@ -93,6 +94,7 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
   const facts = [
     sendLimitsText(mailbox),
     ...(personal && mailbox.app_passwords_only ? ['Mail programs sign in with app passwords only'] : []),
+    ...(personal && twoFactor ? ['Its mailbox page asks for a code from an app after the password'] : []),
     ...bookingFacts(mailbox),
     ...accessFacts(mailbox),
   ]
@@ -104,6 +106,11 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
           {blocked && actions.wholeServer ? (
             <Button pendingAnnouncement="Allowing" onClick={() => actions.unblock(mailbox)}>
               Allow sending
+            </Button>
+          ) : null}
+          {personal && twoFactor ? (
+            <Button pendingAnnouncement="Turning off" onClick={() => actions.turnOffTwoFactor(mailbox)}>
+              Turn off two-factor sign-in
             </Button>
           ) : null}
           {personal ? <Button onClick={() => actions.setPassword(mailbox)}>Set password</Button> : null}

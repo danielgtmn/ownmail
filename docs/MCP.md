@@ -53,6 +53,10 @@ What a token never does, whatever its access:
   with the password, also on the API (`403` with a token). A personal mailbox made with `create_mailbox` gets
   a random password nobody knows (the answer says `needs_password`); set
   its password in the web interface before the person signs in;
+- turn off a mailbox's two-factor sign-in: it takes away a protection of
+  the mailbox, so it needs an administrator signed in with the password
+  (`403` with a token); `get_mailbox` shows whether it is on
+  (`usage.two_factor`);
 - read mail, import or export mailboxes, or restore one from a backup
   (also refused on the API);
 - add, change or remove a backup target (also its parts, schedule and
@@ -145,7 +149,7 @@ if the person wrote their filters in a mail program, the call fails until
 
 | Tool | What |
 |------|------|
-| `list_mailboxes`, `get_mailbox` | mailboxes with kind, limits, usage, blocks and sharing |
+| `list_mailboxes`, `get_mailbox` | mailboxes with kind, limits, usage, blocks, sharing and whether two-factor sign-in is on |
 | `create_mailbox` | personal, shared, or a room or equipment |
 | `set_mailbox_limits` | quota and send limits |
 | `set_mailbox_display_name` | the name shown as sender |

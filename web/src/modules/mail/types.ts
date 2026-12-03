@@ -60,6 +60,8 @@ export type MailboxUsage = {
   blocked_at: string | null
   // An out-of-office reply answers mail now (never its text).
   out_of_office?: boolean
+  // The person signs in to their mailbox's page with a code from an app as well. Older servers don't send it.
+  two_factor?: boolean
 }
 
 export type Mailbox = {

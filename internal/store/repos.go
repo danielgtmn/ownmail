@@ -158,6 +158,9 @@ type mailboxRow struct {
 	// Booking is the booking policy of a room or equipment as JSON; empty
 	// for other kinds.
 	Booking string
+	// AdminTwoFactorOffAt is when an admin last turned off the mailbox's
+	// two-factor sign-in to the mailbox area (zero: never).
+	AdminTwoFactorOffAt time.Time
 }
 
 type mailAliasRow struct {

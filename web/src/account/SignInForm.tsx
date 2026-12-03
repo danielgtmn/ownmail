@@ -1,26 +1,60 @@
 import { Button } from '@ui-sdk/react/button'
-import { Field, FieldError, FieldLabel } from '@ui-sdk/react/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useMutation } from '../shared/query/index.ts'
 import { PasswordField } from '../shared/ui/index.ts'
-import { accountErrorMessage, signIn, type Me } from './api.ts'
+import { AccountError, accountErrorMessage, CODE_NEEDED, signIn, verifySignIn, type Me } from './api.ts'
 import { signInErrors, type SignInErrors } from './rules.ts'
 
-export function SignInForm({
-  host,
-  notice,
-  onSignedIn,
-  title = 'Sign in to your mailbox',
-  lead,
-}: {
+type SignInProps = {
   host: string
   notice: string | null
   onSignedIn: (me: Me) => void
   // Another heading and introduction, e.g. when a program asks to be connected.
   title?: string
   lead?: ReactNode
-}) {
+}
+
+// Signing in to the mailbox area: the password, and with two-factor sign-in on a code next. A program asking
+// to be connected signs in here too, so it gets the same second step.
+export function SignInForm(props: SignInProps) {
+  // Set once the password was right and a code is needed next.
+  const [codeNeeded, setCodeNeeded] = useState(false)
+  const [expired, setExpired] = useState<string | null>(null)
+  if (codeNeeded) {
+    return (
+      <CodeForm
+        host={props.host}
+        onSignedIn={props.onSignedIn}
+        onExpired={(message) => {
+          setExpired(message)
+          setCodeNeeded(false)
+        }}
+        onBack={() => setCodeNeeded(false)}
+      />
+    )
+  }
+  return (
+    <PasswordForm
+      {...props}
+      notice={expired ?? props.notice}
+      onCodeNeeded={() => {
+        setExpired(null)
+        setCodeNeeded(true)
+      }}
+    />
+  )
+}
+
+function PasswordForm({
+  host,
+  notice,
+  onSignedIn,
+  title = 'Sign in to your mailbox',
+  lead,
+  onCodeNeeded,
+}: SignInProps & { onCodeNeeded: () => void }) {
   const [address, setAddress] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<SignInErrors>({})
@@ -41,7 +75,9 @@ export function SignInForm({
     setErrors({})
     setBusy(true)
     try {
-      onSignedIn(await startSession.mutateAsync({ address: address.trim(), password }))
+      const answer = await startSession.mutateAsync({ address: address.trim(), password })
+      if (answer === CODE_NEEDED) onCodeNeeded()
+      else onSignedIn(answer)
     } catch (error) {
       setErrors({ form: accountErrorMessage(error) })
       setBusy(false)
@@ -110,6 +146,81 @@ export function SignInForm({
             Manage this mail server? <a href="/admin/">Sign in to the administration</a>
           </p>
         ) : null}
+      </form>
+    </div>
+  )
+}
+
+type CodeFormProps = {
+  host: string
+  onSignedIn: (me: Me) => void
+  onExpired: (message: string) => void
+  onBack: () => void
+}
+
+// The second step: a code from the authenticator app, or one of the backup codes.
+function CodeForm({ host, onSignedIn, onExpired, onBack }: CodeFormProps) {
+  const [code, setCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const checkCode = useMutation({ mutationFn: verifySignIn, gcTime: 0 })
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!code.trim()) {
+      setError('Enter the code from your app or one of your backup codes.')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      onSignedIn(await checkCode.mutateAsync(code.trim()))
+    } catch (caught) {
+      if (caught instanceof AccountError && caught.code === 'sign_in_expired') {
+        onExpired(accountErrorMessage(caught))
+        return
+      }
+      setError(accountErrorMessage(caught))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="gate">
+      <form className="gate-card" onSubmit={submit} noValidate>
+        <div className="gate-head">
+          <span className="brand">{host}</span>
+          <h1>Enter your code</h1>
+          <p className="muted">Open your authenticator app and enter the 6-digit code it shows for OwnMail.</p>
+        </div>
+        <Field name="code" invalid={error ? true : undefined}>
+          <FieldLabel>Code</FieldLabel>
+          <Input
+            value={code}
+            autoComplete="one-time-code"
+            autoCapitalize="none"
+            spellCheck={false}
+            autoFocus
+            onValueChange={(value) => {
+              setCode(value)
+              setError(null)
+            }}
+          />
+          <FieldDescription>No phone at hand? Enter one of your backup codes instead.</FieldDescription>
+          {error ? <FieldError match>{error}</FieldError> : null}
+        </Field>
+        <Button type="submit" data-variant="solid" disabled={busy}>
+          {busy ? 'Checking…' : 'Sign in'}
+        </Button>
+        <p className="muted account-gate-note">
+          Lost your phone and your backup codes? The people who manage this server can turn this step off for your
+          mailbox.
+        </p>
+        <p className="gate-foot">
+          <button type="button" className="link-button" onClick={onBack}>
+            Back to sign in
+          </button>
+        </p>
       </form>
     </div>
   )

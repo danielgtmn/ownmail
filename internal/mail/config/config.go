@@ -217,6 +217,11 @@ type Mailbox struct {
 	// endpoint, G7); the domain owner decides, allowed by default. Domain.NoMCP
 	// turns it off for every mailbox of the domain.
 	NoMCP bool `json:"no_mcp,omitempty"`
+	// TwoFactorOffAt is when an admin last turned off the mailbox's
+	// two-factor sign-in to the mailbox area (Unix seconds, 0: never). Like
+	// PasswordSetAt: two-factor sign-in the mailbox turned on at or before
+	// that time is turned off; turned on later, it stays.
+	TwoFactorOffAt int64 `json:"two_factor_off_at,omitempty"`
 }
 
 // Alias delivers mail for Address to Targets.
@@ -530,7 +535,7 @@ func validateMailbox(m Mailbox) error {
 		}
 	}
 	if m.QuotaBytes < 0 || m.SendPerHour < 0 || m.SendPerDay < 0 || m.Revision < 0 ||
-		m.PasswordSetAt < 0 || m.DisplayNameSetAt < 0 || m.AppPasswordsOnlySetAt < 0 || m.GrantsSetAt < 0 {
+		m.PasswordSetAt < 0 || m.DisplayNameSetAt < 0 || m.AppPasswordsOnlySetAt < 0 || m.GrantsSetAt < 0 || m.TwoFactorOffAt < 0 {
 		return fmt.Errorf("mailbox %s: negative limit", m.Address)
 	}
 	if !ValidDisplayName(m.DisplayName) {

@@ -188,7 +188,7 @@ administrators (of the whole server, or of some domains only; see
 
 **`https://<mail host>/`** is for the people with a mailbox: they sign in
 with their address and password and manage their own settings (password,
-app passwords, devices, calendars and contacts, sharing, out-of-office,
+two-factor sign-in, app passwords, devices, calendars and contacts, sharing, out-of-office,
 forwarding where allowed, filters, connected AI programs).
 
 ## Development
