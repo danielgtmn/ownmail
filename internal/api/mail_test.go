@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/danielgtmn/ownmail/internal/control"
 	"github.com/danielgtmn/ownmail/internal/mail/config"
@@ -45,6 +46,15 @@ func (f *fakeMailService) Unblock(_ context.Context, id string) error {
 }
 
 func (f *fakeMailService) DeleteMailbox(context.Context, string) error { return nil }
+
+func (f *fakeMailService) Traffic(context.Context) ([]config.TrafficHour, error) {
+	now := time.Now().UTC().Truncate(time.Hour)
+	return []config.TrafficHour{
+		{At: now.Add(-48 * time.Hour), Received: 100, Sent: 100},
+		{At: now.Add(-2 * time.Hour), Received: 3, Junk: 1, Rejected: 2, Greylisted: 4},
+		{At: now, Received: 1, Sent: 2, Bounced: 1, Submitted: 2},
+	}, nil
+}
 
 func (f *fakeMailService) CheckOutbound(context.Context) (config.OutboundCheck, error) {
 	return config.OutboundCheck{OK: true}, nil
@@ -275,4 +285,42 @@ func TestMailRecordsAndHealthRoutes(t *testing.T) {
 	}
 	wantStatus(t, e.as("GET", "/api/mail/readiness?host=203.0.113.5", ""), 400, "not an IP address")
 	wantStatus(t, e.do(req{method: "GET", path: "/api/mail/readiness"}), 401, "")
+}
+
+func TestMailTraffic(t *testing.T) {
+	e, _ := newMailEnv(t)
+	rec := e.as("GET", "/api/mail/traffic", "")
+	wantStatus(t, rec, 200, "")
+	wantKeys(t, rec.Body.Bytes(), "range", "step", "totals", "series")
+	tr := decode[control.MailTraffic](t, rec)
+	if tr.Range != "24h" || tr.Step != "1h" || len(tr.Series) != 24 {
+		t.Fatalf("24h: %s", rec.Body)
+	}
+	want := control.MailTrafficCounts{Received: 4, Sent: 2, Rejected: 2, Junk: 1, Bounced: 1, Greylisted: 4, Submitted: 2}
+	if tr.Totals != want || tr.Series[23].Received != 1 || tr.Series[21].Rejected != 2 {
+		t.Fatalf("24h totals: %s", rec.Body)
+	}
+	if !strings.Contains(rec.Body.String(), `"series":[{"at":`) || !strings.Contains(rec.Body.String(), `"received":`) {
+		t.Fatalf("points are flat objects: %s", rec.Body)
+	}
+	rec = e.as("GET", "/api/mail/traffic?range=7d", "")
+	tr = decode[control.MailTraffic](t, rec)
+	if rec.Code != 200 || len(tr.Series) != 168 || tr.Totals.Received != 104 {
+		t.Fatalf("7d: %s", rec.Body)
+	}
+	wantStatus(t, e.as("GET", "/api/mail/traffic?range=1y", ""), 400, "24h or 7d")
+	wantStatus(t, e.do(req{method: "GET", path: "/api/mail/traffic"}), 401, "")
+
+	// Readable with an access token with access "read".
+	ctx := context.Background()
+	admin, err := e.svc.SessionActor(ctx, e.cookie)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := e.svc.CreateToken(ctx, admin, "reader", "read", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec = e.do(req{method: "GET", path: "/api/mail/traffic?range=7d", headers: map[string]string{"Authorization": "Bearer " + r.Secret}})
+	wantStatus(t, rec, 200, "")
 }

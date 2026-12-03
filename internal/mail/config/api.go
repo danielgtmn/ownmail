@@ -28,6 +28,7 @@ import (
 //	DELETE /mailboxes/{storage_id}          204 (also when there was no data), 409 while configured
 //	POST   /checks/outbound                 OutboundCheck
 //	POST   /send                            body OutgoingMail; 204 once the message is stored or queued, 400 with an error text
+//	GET    /traffic                         []TrafficHour of the last 8 days with any counts, oldest first
 //
 // Import and export of a mailbox (the mailbox must be configured, else
 // 404; see "Import and export" in wiki/E-Mail-Architecture.md):
@@ -63,6 +64,7 @@ const (
 	PathMailbox  = "/mailboxes/"
 	PathOutbound = "/checks/outbound"
 	PathSend     = "/send"
+	PathTraffic  = "/traffic"
 
 	// Below PathMailbox + storage id.
 	PathImports      = "/imports"
@@ -353,6 +355,27 @@ type Status struct {
 	Kinds []string `json:"kinds,omitempty"`
 }
 
+// TrafficHour are the mail counts of one hour (UTC), starting at At. Only
+// numbers: no addresses, senders or content.
+type TrafficHour struct {
+	At time.Time `json:"at"`
+	// Received: messages from other servers accepted, once per message.
+	Received int64 `json:"received"`
+	// Junk: received messages judged as junk (part of Received).
+	Junk int64 `json:"junk"`
+	// Rejected: recipients and messages refused for good.
+	Rejected int64 `json:"rejected"`
+	// Greylisted: first attempts asked to come back later; not part of
+	// Rejected, since most senders retry.
+	Greylisted int64 `json:"greylisted"`
+	// Sent: recipients delivered to other servers.
+	Sent int64 `json:"sent"`
+	// Bounced: recipients given up on.
+	Bounced int64 `json:"bounced"`
+	// Submitted: messages accepted from mail programs and the web.
+	Submitted int64 `json:"submitted"`
+}
+
 // Listener is the state of one port.
 type Listener struct {
 	Name      string `json:"name"`
@@ -574,6 +597,13 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 	var s Status
 	err := c.do(ctx, http.MethodGet, PathStatus, nil, &s)
 	return s, err
+}
+
+// Traffic returns the hourly mail counts the service keeps (8 days).
+func (c *Client) Traffic(ctx context.Context) ([]TrafficHour, error) {
+	var t []TrafficHour
+	err := c.do(ctx, http.MethodGet, PathTraffic, nil, &t)
+	return t, err
 }
 
 // Events returns events with an id greater than after.

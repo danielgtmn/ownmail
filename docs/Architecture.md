@@ -114,6 +114,7 @@ controls the mail service. Endpoints:
 |---|---|
 | `POST /load` | Replace the configuration. Refused if invalid, or if a `storage_id` is already bound to another address. |
 | `GET /status` | Configuration hash, listeners, certificate expiry, queue size, per-mailbox usage and block state, the mailbox kinds it knows. |
+| `GET /traffic` | Hourly mail counts of the last 8 days (received, junk, turned away, greylisted, sent, bounced, submitted), kept in `mail.db` as numbers only. |
 | `GET /events?after=<id>` | Events since a cursor: mailbox blocked, sign-in failures from many addresses, delivery problems, changes a mailbox made itself, imports. |
 | `POST /mailboxes/{storage_id}/unblock` | Lift a sending block. |
 | `DELETE /mailboxes/{storage_id}` | Delete a mailbox's data. |
