@@ -15,7 +15,7 @@
 //   - Sessions are sesam's (github.com/ownlabs-dev/sesam), in its auth_*
 //     tables of mail.db: the mailbox signs in as the sesam user whose
 //     username is its storage id. Only a hash of the 256-bit token is
-//     stored; the token is only in the cookie __Host-ownpanel_mailbox
+//     stored; the token is only in the cookie __Host-ownmail_mailbox
 //     (Secure, HttpOnly, SameSite=Strict), which this package sets itself.
 //     Sessions end after IdleTimeout without a request, after MaxAge in any
 //     case, on sign-out, and as soon as the mailbox is gone or its address
@@ -25,7 +25,7 @@
 //     the mail service keeps its own data in mail.db and gets mailboxes
 //     only through the pushed configuration.
 //   - Every request that changes something needs the header
-//     X-Ownpanel-Request: 1, and is refused when the browser says it comes
+//     X-Ownmail-Request: 1, and is refused when the browser says it comes
 //     from another site (Origin, Sec-Fetch-Site).
 //   - Changes go through server.ApplyAccountChange, which reports them to
 //     the panel with hashes and MACs only. A new app password is returned
@@ -69,10 +69,10 @@ import (
 
 // Names and limits.
 const (
-	CookieName = "__Host-ownpanel_mailbox"
-	// CSRFHeader must be "1" on every request that changes something (as
-	// in the panel's API).
-	CSRFHeader = "X-Ownpanel-Request"
+	CookieName = "__Host-ownmail_mailbox"
+	// CSRFHeader must be "1" on every request that changes something; the
+	// administration API uses the same header (internal/api.CSRFHeader).
+	CSRFHeader = "X-Ownmail-Request"
 
 	IdleTimeout = 30 * time.Minute
 	MaxAge      = 12 * time.Hour
@@ -344,6 +344,7 @@ type session struct {
 // fingerprint ties the sessions of a mailbox to the password hash they
 // were opened with.
 func fingerprint(passwordHash string) string {
+	// The label is stored data (in every session): never change it.
 	s := sha256.Sum256([]byte("ownpanel self-service session\x00" + passwordHash))
 	return hex.EncodeToString(s[:])
 }
