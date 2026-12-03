@@ -221,7 +221,7 @@ func TestMailRecordsAndHealthRoutes(t *testing.T) {
 
 	rec := e.as("GET", "/api/mail/domains/example.com/records", "")
 	wantStatus(t, rec, 200, "")
-	wantKeys(t, rec.Body.Bytes(), "domain", "mail_host", "records", "ptr", "can_apply", "apply_note")
+	wantKeys(t, rec.Body.Bytes(), "domain", "mail_host", "records", "ptr", "can_apply", "apply_note", "zone_file", "agent_instructions")
 	r := decode[control.MailRecords](t, rec)
 	if r.Domain != "example.com" || r.MailHost != "mail.example.net" || r.CanApply || r.ApplyNote == "" {
 		t.Fatalf("records %s", rec.Body)
