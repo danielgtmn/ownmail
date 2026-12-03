@@ -300,6 +300,30 @@ export function recordsNeedWork(records: Pick<MailRecord, 'status' | 'optional'>
   return records.filter((record) => !record.optional && record.status !== 'ok').length
 }
 
+// The records that only let mail, calendar and contacts programs set
+// themselves up: mail is delivered and accepted without them.
+const SETUP_KINDS = new Set([
+  'srv-submissions',
+  'srv-imaps',
+  'autoconfig',
+  'autodiscover',
+  'srv-caldav',
+  'txt-caldav',
+  'srv-carddav',
+  'txt-carddav',
+])
+
+export function isSetupRecord(record: Pick<MailRecord, 'kind'>): boolean {
+  return SETUP_KINDS.has(record.kind)
+}
+
+// How far the records for setting up programs are: shown on their group while it is closed.
+export function setupProgress(records: Pick<MailRecord, 'status'>[]): { tone: Tone; label: string } {
+  const done = records.filter((record) => record.status === 'ok').length
+  if (done === records.length) return { tone: 'positive', label: 'All set up' }
+  return { tone: 'neutral', label: done === 0 ? 'Recommended' : `${done} of ${records.length} set up` }
+}
+
 export function recommendedOpen(records: Pick<MailRecord, 'status' | 'optional'>[]): number {
   return records.filter((record) => record.optional && record.status !== 'ok').length
 }

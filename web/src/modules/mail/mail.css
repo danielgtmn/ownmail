@@ -555,9 +555,75 @@
   background: light-dark(oklch(0.96 0.04 85), oklch(0.3 0.05 80));
 }
 
-.mail-record[data-status='missing'],
-.mail-record[data-status='different'] {
+.mail-record[data-status='missing']:not([data-optional]),
+.mail-record[data-status='different']:not([data-optional]) {
   box-shadow: inset 2px 0 0 light-dark(oklch(0.75 0.15 75), oklch(0.75 0.14 80));
+}
+
+/* The optional records for setting up programs, closed by default. */
+.mail-setup-records [data-slot='collapsible-trigger'] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--ui-border);
+  border-radius: calc(var(--ui-radius) * 1.5);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mail-setup-records [data-slot='collapsible-trigger']:hover {
+  background: var(--ui-muted);
+}
+
+.mail-setup-records [data-slot='collapsible-trigger']:focus-visible {
+  outline: 2px solid var(--ui-ring-border);
+  outline-offset: 2px;
+}
+
+.mail-setup-records [data-slot='collapsible-trigger'] > svg {
+  flex: none;
+  transition: rotate 150ms ease;
+}
+
+.mail-setup-records [data-slot='collapsible-trigger'][data-panel-open] > svg,
+.mail-setup-records [data-slot='collapsible-trigger'][aria-expanded='true'] > svg {
+  rotate: 180deg;
+}
+
+.mail-setup-records [data-slot='collapsible-trigger'] .status-badge {
+  flex: none;
+}
+
+.mail-setup-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.mail-setup-title {
+  font-weight: 550;
+}
+
+.mail-setup-records [data-slot='collapsible-panel'] {
+  padding-top: 0.5rem;
+}
+
+@media (max-width: 40rem) {
+  .mail-setup-records [data-slot='collapsible-trigger'] {
+    flex-wrap: wrap;
+  }
+
+  .mail-setup-text {
+    flex-basis: 100%;
+  }
 }
 
 .mail-ptr {

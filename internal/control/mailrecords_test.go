@@ -251,10 +251,10 @@ func TestMailRecordStatuses(t *testing.T) {
 	if dmarc.Status != RecordOK || dmarc.Want != "v=DMARC1; p=reject" || !strings.Contains(dmarc.Note, "keep them as they are") || dmarc.FQDN != "_dmarc.bobzone.org" {
 		t.Fatalf("dmarc %+v", dmarc)
 	}
-	if sub := recordOf(t, r, MailRecordSRVSubmissions); sub.Status != RecordUnknown || sub.Want != "0 1 465 mail.host.test." || len(sub.Found) != 0 {
+	if sub := recordOf(t, r, MailRecordSRVSubmissions); sub.Status != RecordUnknown || sub.Want != "0 1 465 mail.host.test." || len(sub.Found) != 0 || !sub.Optional {
 		t.Fatalf("submissions %+v", sub)
 	}
-	if imaps := recordOf(t, r, MailRecordSRVIMAPS); imaps.Status != RecordOK || imaps.Name != "_imaps._tcp" {
+	if imaps := recordOf(t, r, MailRecordSRVIMAPS); imaps.Status != RecordOK || imaps.Name != "_imaps._tcp" || !imaps.Optional {
 		t.Fatalf("imaps %+v", imaps)
 	}
 	// The mail host's own records.
@@ -362,8 +362,12 @@ func TestMailSetupNames(t *testing.T) {
 	if ad.Status != RecordDifferent || !slices.Equal(ad.Found, []string{"198.51.100.7"}) || !ad.Optional {
 		t.Fatalf("autodiscover %+v", ad)
 	}
-	if mx := recordOf(t, r, MailRecordMX); mx.Optional {
-		t.Fatal("mx is not optional")
+	// Mail is delivered and accepted without the names programs look up;
+	// it is not without these.
+	for _, kind := range []string{MailRecordMX, MailRecordSPF, MailRecordDKIM, MailRecordDMARC, MailRecordHostSPF} {
+		if x := recordOf(t, r, kind); x.Optional {
+			t.Fatalf("%s is not optional", kind)
+		}
 	}
 
 	// Without the server's addresses: a CNAME to the mail host is fine.

@@ -3,11 +3,14 @@ type: Core Concept
 title: DNS records to enter
 description: OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
 tags: [dns, mail, records]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T12:00:00Z }
 sources:
   - id: mailrecords
     resource: https://github.com/danielgtmn/ownmail/blob/main/internal/control/mailrecords.go
     title: internal/control/mailrecords.go
+  - id: records-section
+    resource: https://github.com/danielgtmn/ownmail/blob/main/web/src/modules/mail/RecordsSection.tsx
+    title: web/src/modules/mail/RecordsSection.tsx
   - id: dns-pkg
     resource: https://github.com/danielgtmn/ownmail/tree/main/internal/dns
     title: internal/dns (lookups only)
@@ -30,11 +33,23 @@ part of ownpanel's package.[^mailrecords] [^issue-1] [^pr-2]
 
 `GET /api/mail/domains/{domain}/records` lists, per domain: MX, SPF (`mx`
 inserted into an existing SPF record), DKIM, DMARC (an existing policy is
-fine), SRV for submissions and IMAPS, and optionally autoconfig and
+fine), and optionally SRV for submissions and IMAPS, autoconfig and
 autodiscover CNAMEs and CalDAV/CardDAV SRV with TXT `path=/dav/`. With every
 domain it also lists the mail host's own A/AAAA and SPF records, plus a hint
 for the reverse name (PTR) of the server's addresses, which only the
 hoster can set.[^mailrecords]
+
+# Needed or optional
+
+A record is needed when mail is not delivered, accepted or trusted without
+it. The names programs look up to set themselves up (the SRV records of
+RFC 6186 and RFC 6764, autoconfig, autodiscover) are `optional`: they do
+not count as work left, and the web interface groups them, closed, under
+"For setting up mail programs" with how many are set up; their rows say
+"Recommended" until they are.[^mailrecords] [^records-section] This is why
+hosted mail such as Google's asks for only MX, SPF, DKIM and DMARC: the
+records of its servers live in its own DNS, and its programs know the
+servers, so nothing has to be looked up at the person's domain.
 
 Each record has name, type, value, a TTL suggestion (3600) and a live state
 `ok`, `missing`, `different` (with what was found) or `unknown` when a
@@ -55,3 +70,4 @@ just entered is seen at once, and fall back to the system resolver.[^dns-pkg]
 [^issue-1]: "Issue #1: Run on its own"
 [^pr-2]: "PR #2: run on its own with sign-in, administration and DNS records"
 [^dns-pkg]: internal/dns (lookups only)
+[^records-section]: web/src/modules/mail/RecordsSection.tsx

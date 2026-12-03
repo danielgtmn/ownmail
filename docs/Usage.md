@@ -142,7 +142,10 @@ the rest) are listed in the [README](../README.md#flags).
 5. **Enter the DNS records:** the domain's **DNS records** page lists every
    record mail needs, each with copy buttons for name and value and whether
    it is in place, missing or different at the domain's nameservers. Enter
-   them at your DNS provider:
+   them at your DNS provider. Mail needs only the first four and the records
+   of the mail server name below; the others are recommended and grouped
+   under **For setting up mail programs**, closed, with how many of them
+   are set up:
 
    | Record | Name | Value |
    |---|---|---|
@@ -150,8 +153,8 @@ the rest) are listed in the [README](../README.md#flags).
    | TXT | `@` | `v=spf1 mx -all` (or your existing one with `mx` added) |
    | TXT | `<selector>._domainkey` | shown on the page |
    | TXT | `_dmarc` | `v=DMARC1; p=none; adkim=r; aspf=r` (only if you have none) |
-   | SRV | `_submissions._tcp` | `0 1 465 mail.example.com.` |
-   | SRV | `_imaps._tcp` | `0 1 993 mail.example.com.` |
+   | SRV | `_submissions._tcp` | `0 1 465 mail.example.com.` (recommended) |
+   | SRV | `_imaps._tcp` | `0 1 993 mail.example.com.` (recommended) |
    | CNAME | `autoconfig` | `mail.example.com.` (recommended) |
    | CNAME | `autodiscover` | `mail.example.com.` (recommended) |
    | SRV | `_caldavs._tcp`, `_carddavs._tcp` | `0 1 443 mail.example.com.` (recommended) |

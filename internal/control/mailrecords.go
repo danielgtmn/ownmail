@@ -23,14 +23,17 @@ import (
 //	TXT   @ (SPF)                v=spf1 mx -all         mx inserted into an existing SPF record
 //	TXT   <selector>._domainkey  v=DKIM1; k=rsa; p=…
 //	TXT   _dmarc                 v=DMARC1; p=none; …    an existing policy is fine
-//	SRV   _submissions._tcp      0 1 465 <mail_host>.
-//	SRV   _imaps._tcp            0 1 993 <mail_host>.
+//	SRV   _submissions._tcp      0 1 465 <mail_host>.   optional
+//	SRV   _imaps._tcp            0 1 993 <mail_host>.   optional
 //	CNAME autoconfig             <mail_host>.           optional
 //	CNAME autodiscover           <mail_host>.           optional
 //	SRV   _caldavs._tcp          0 1 443 <mail_host>.   optional (calendars)
 //	TXT   _caldavs._tcp          path=/dav/             optional
 //	SRV   _carddavs._tcp         0 1 443 <mail_host>.   optional (contacts)
 //	TXT   _carddavs._tcp         path=/dav/             optional
+//
+// The optional records only let programs set themselves up with the address
+// and password; mail is delivered and accepted without them.
 //
 // The mail host itself needs records too, listed with every domain:
 //
@@ -131,8 +134,8 @@ type mailRecordSpec struct {
 	typ  string
 	sub  string // name relative to the mail domain
 	want string // the value to publish (for SPF: when there is none yet)
-	// optional records are recommended only (the names for setting up
-	// mail programs).
+	// optional records are recommended only (the names mail, calendar
+	// and contacts programs look up to set themselves up).
 	optional bool
 }
 
@@ -153,8 +156,8 @@ func (s *Service) mailRecordSpecs(ctx context.Context, domain, host string) ([]m
 	}
 	specs = append(specs,
 		mailRecordSpec{kind: MailRecordDMARC, typ: "TXT", sub: "_dmarc", want: defaultDMARC},
-		mailRecordSpec{kind: MailRecordSRVSubmissions, typ: "SRV", sub: "_submissions._tcp", want: "0 1 465 " + host + "."},
-		mailRecordSpec{kind: MailRecordSRVIMAPS, typ: "SRV", sub: "_imaps._tcp", want: "0 1 993 " + host + "."},
+		mailRecordSpec{kind: MailRecordSRVSubmissions, typ: "SRV", sub: "_submissions._tcp", want: "0 1 465 " + host + ".", optional: true},
+		mailRecordSpec{kind: MailRecordSRVIMAPS, typ: "SRV", sub: "_imaps._tcp", want: "0 1 993 " + host + ".", optional: true},
 		mailRecordSpec{kind: MailRecordAutoconfig, typ: "CNAME", sub: "autoconfig", want: host + ".", optional: true},
 		mailRecordSpec{kind: MailRecordAutodiscover, typ: "CNAME", sub: "autodiscover", want: host + ".", optional: true},
 	)

@@ -1,17 +1,20 @@
 import { Button } from '@ui-sdk/react/button'
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from '@ui-sdk/react/collapsible'
 import { errorMessage } from '../../shared/api/index.ts'
 import { useQuery } from '../../shared/query/index.ts'
 import { healthLine } from '../../shared/settings/index.ts'
-import { copyText, ErrorState, LoadingState, Section, StatusBadge } from '../../shared/ui/index.ts'
+import { ChevronDownIcon, copyText, ErrorState, LoadingState, Section, StatusBadge } from '../../shared/ui/index.ts'
 import { getMailRecords } from './api.ts'
 import { mailKeys } from './queries.ts'
 import {
   cacheTimeText,
+  isSetupRecord,
   recommendedOpen,
   recordName,
   recordPurpose,
   recordStatus,
   recordsNeedWork,
+  setupProgress,
 } from './rules.ts'
 import type { MailRecord, MailRecords } from './types.ts'
 
@@ -28,7 +31,7 @@ function RecordRow({ record }: { record: MailRecord }) {
   const name = recordName(record)
   const showFound = record.status !== 'ok' && record.found.length > 0
   return (
-    <li className="mail-record" data-status={record.status}>
+    <li className="mail-record" data-status={record.status} data-optional={record.optional || undefined}>
       <div className="mail-record-head">
         <span className="mail-record-purpose">
           <span className="mail-record-type">{record.type}</span>
@@ -80,6 +83,38 @@ function RecordRow({ record }: { record: MailRecord }) {
   )
 }
 
+function recordKey(record: MailRecord): string {
+  return `${record.kind}:${record.type}:${record.name}`
+}
+
+// The names programs look up to set themselves up: closed, since mail works without them.
+function SetupRecords({ records, domain }: { records: MailRecord[]; domain: string }) {
+  if (records.length === 0) return null
+  const progress = setupProgress(records)
+  return (
+    <Collapsible className="mail-setup-records">
+      <CollapsibleTrigger>
+        <span className="mail-setup-text">
+          <span className="mail-setup-title">For setting up mail programs</span>
+          <span className="muted">
+            Optional. Mail works without these; with them, mail, calendar and contacts programs set themselves up with
+            just the address and password.
+          </span>
+        </span>
+        <StatusBadge tone={progress.tone}>{progress.label}</StatusBadge>
+        <ChevronDownIcon />
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <ul className="mail-record-list" aria-label={`Records of ${domain} for setting up mail programs`}>
+          {records.map((record) => (
+            <RecordRow key={recordKey(record)} record={record} />
+          ))}
+        </ul>
+      </CollapsiblePanel>
+    </Collapsible>
+  )
+}
+
 function Summary({ data, domain }: { data: MailRecords; domain: string }) {
   const open = recordsNeedWork(data.records)
   const recommended = recommendedOpen(data.records)
@@ -87,9 +122,8 @@ function Summary({ data, domain }: { data: MailRecords; domain: string }) {
   if (open === 0) {
     return (
       <p>
-        Mail works. {recommended === 1 ? 'One recommended record is' : `${recommended} recommended records are`} still
-        missing: with {recommended === 1 ? 'it' : 'them'}, mail programs set themselves up with just the address and
-        password.
+        Mail works. {recommended === 1 ? 'One optional record' : `${recommended} optional records`} for setting up mail
+        programs {recommended === 1 ? 'is' : 'are'} not in place yet.
       </p>
     )
   }
@@ -129,11 +163,14 @@ export function RecordsSection({ domain }: { domain: string }) {
         {data ? (
           <div className="mail-records">
             <Summary data={data} domain={domain} />
-            <ul className="mail-record-list" aria-label={`Records of ${domain}`}>
-              {data.records.map((record) => (
-                <RecordRow key={`${record.kind}:${record.type}:${record.name}`} record={record} />
-              ))}
+            <ul className="mail-record-list" aria-label={`Records of ${domain} that mail needs`}>
+              {data.records
+                .filter((record) => !isSetupRecord(record))
+                .map((record) => (
+                  <RecordRow key={recordKey(record)} record={record} />
+                ))}
             </ul>
+            <SetupRecords records={data.records.filter(isSetupRecord)} domain={domain} />
           </div>
         ) : null}
       </Section>
