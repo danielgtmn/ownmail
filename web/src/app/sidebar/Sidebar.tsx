@@ -49,6 +49,7 @@ import {
   RecordsIcon,
   SignOutIcon,
 } from '../../shared/ui/index.ts'
+import { BrandMark } from '../Brand.tsx'
 import { updatePrefs, useRailPrefs, withExpanded } from './railPrefs.ts'
 import { accountInitials, ALL, familyHref, hueOf, initialsOf, type RailEntry } from './selection.ts'
 
@@ -196,6 +197,17 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
 
   return (
     <div className="rail" id={railId} data-expanded={expanded ? '' : undefined}>
+      {/* The phone shows the brand in its top bar, above the drawer. */}
+      {inDrawer ? null : (
+        <a className="rail-brand" href={allHref} aria-label="OwnMail, start page">
+          <span className="rail-brand-face">
+            <BrandMark />
+          </span>
+          <span className="brand-name rail-brand-name" aria-hidden="true">
+            OwnMail
+          </span>
+        </a>
+      )}
       <div className="rail-top">
         <NavigationMenu aria-label="Overview" orientation="vertical" className="rail-nav">
           <NavigationMenuList>

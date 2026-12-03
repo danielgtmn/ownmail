@@ -56,9 +56,54 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rail,
-  .tile-label {
+  .tile-label,
+  .rail-brand-name {
     transition: none;
   }
+}
+
+/* OwnMail's mark at the top of the rail, one tile wide; the wordmark beside it shows with the names. */
+.rail-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 2.5rem;
+  margin-bottom: 0.25rem;
+  border-radius: 0.75rem;
+  color: var(--side-text);
+  text-decoration: none;
+}
+
+.rail-brand-face {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.rail-brand .brand-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.rail-brand-name {
+  min-width: 0;
+  overflow: hidden;
+  padding-inline: 0.625rem 0.5rem;
+  opacity: 0;
+  white-space: nowrap;
+  transition: opacity 120ms ease-out;
+}
+
+.rail[data-expanded] .rail-brand-name {
+  opacity: 1;
+}
+
+.rail-brand:focus-visible {
+  outline: 2px solid var(--side-focus);
+  outline-offset: 2px;
 }
 
 .rail-nav [data-slot='navigation-menu-list'] {
