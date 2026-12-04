@@ -12,7 +12,7 @@ export function MailHealthList({ version }: { version: string }) {
   const health = useQuery({ queryKey: [...mailHealthKey, version], queryFn: getMailHealth, meta: { slow: true } })
   if (health.status === 'pending') return <p className="muted">{t({ defaultMessage: 'Checking the mail server…' })}</p>
   if (health.status === 'error') {
-    return <p className="muted">Couldn't check the mail server. {errorMessage(health.error)}</p>
+    return <p className="muted">{t({ defaultMessage: "Couldn't check the mail server. {reason}" }, { reason: errorMessage(health.error) })}</p>
   }
   const host = health.data.mail_host
 

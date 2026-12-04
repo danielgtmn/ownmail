@@ -4,7 +4,7 @@ title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T01:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T09:00:00Z }
 sources:
   - id: config-api
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
@@ -48,6 +48,9 @@ sources:
   - id: dkim-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/auth/dkim.go
     title: internal/mail/auth/dkim.go
+  - id: quotawarn-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/server/quotawarn.go
+    title: internal/mail/server/quotawarn.go
 ---
 
 # Boundary
@@ -140,6 +143,11 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   `domain:` of the mailbox's own sending, so it can neither refuse that
   nor count towards a block.[^forward-go]
 
+* A mailbox at 90 % of its quota gets one mail from the mail service
+  itself, straight into its inbox, remembered in `quota_warnings` until it
+  has room again (below 85 %); checked once a minute and after every push
+  (see [Nearly full mailboxes](/concepts/nearly-full-mailboxes.md)).[^quotawarn-go]
+
 # History
 
 Built in the program it came from (groupware phases G0–G5b and G7) and
@@ -157,3 +165,4 @@ moved here unchanged. Webmail (G6) is next; in OwnMail it will live at
 [^mcpauth-go]: internal/mail/storage/mcpauth.go
 [^smtpd-session]: internal/mail/smtpd/session.go
 [^dkim-go]: internal/mail/auth/dkim.go
+[^quotawarn-go]: internal/mail/server/quotawarn.go

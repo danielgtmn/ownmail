@@ -135,9 +135,10 @@ go test -race ./...            # what CI runs
 cd web && npm ci && npm run lint && npm test -- --run && npm run build
 make build                     # web build, then bin/ownmail with -tags webui
 uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict  # the .okf bundle (Python 3.11+, uv)
-scripts/commit-type_test.sh && scripts/next-version_test.sh && scripts/wiki_test.sh  # the release and wiki scripts
+scripts/ci-changes_test.sh && scripts/commit-type_test.sh && scripts/next-version_test.sh && scripts/wiki_test.sh  # the CI, release and wiki scripts
 scripts/next-version.sh notes.md   # the next version and its notes (what a release would publish)
 docker build -t ownmail:test . && scripts/upgrade-test.sh ghcr.io/ownlabs-dev/ownmail:<previous> ownmail:test  # the update from the previous release
+scripts/update-e2e-test.sh     # "Update now" end to end: update container, local registry, rollback (Docker, curl, jq)
 ```
 
 Node comes from nvm on the maintainer's machine: load it first

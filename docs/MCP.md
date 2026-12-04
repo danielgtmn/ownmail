@@ -205,7 +205,7 @@ if the person wrote their filters in a mail program, the call fails until
 
 | Tool | What |
 |------|------|
-| `list_mailboxes`, `get_mailbox` | mailboxes with kind, limits, usage, blocks, sharing and whether two-factor sign-in is on |
+| `list_mailboxes`, `get_mailbox` | mailboxes with kind, limits, usage (`nearly_full` from 90 % of the storage limit), blocks, sharing and whether two-factor sign-in is on |
 | `create_mailbox` | personal, shared, or a room or equipment |
 | `set_mailbox_limits` | quota and send limits |
 | `set_mailbox_display_name` | the name shown as sender |

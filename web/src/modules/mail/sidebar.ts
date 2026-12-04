@@ -5,7 +5,7 @@ import type { NavRow } from '../types.ts'
 import { listAliases, listMailboxes, listMailDomains, listOrganisations } from './api.ts'
 import { forwardingHref, mailboxHref } from './links.ts'
 import { mailKeys } from './queries.ts'
-import { sortAliases } from './rules.ts'
+import { fullness, fullnessText, sortAliases } from './rules.ts'
 import type { MailAlias, MailDomain, Mailbox } from './types.ts'
 import { t } from '../../shared/i18n/index.ts'
 
@@ -60,7 +60,7 @@ const within = (route: Route, ...segments: string[]) =>
 // section out.
 export function familyRows(
   family: Pick<Family, 'domain' | 'active' | 'mailboxes' | 'aliases'>,
-  mailboxes: Pick<Mailbox, 'id' | 'domain' | 'local_part' | 'display_name' | 'kind' | 'usage'>[] | null,
+  mailboxes: Pick<Mailbox, 'id' | 'domain' | 'local_part' | 'display_name' | 'kind' | 'quota_bytes' | 'usage'>[] | null,
   aliases: Pick<MailAlias, 'id' | 'address' | 'domain' | 'local_part' | 'catch_all' | 'targets'>[] | null,
 ): NavRow[] {
   const { domain } = family
@@ -96,6 +96,7 @@ export function familyRows(
     .sort((a, b) => a.local_part.localeCompare(b.local_part))
     .map((mailbox) => {
       const blocked = mailbox.usage?.blocked === true
+      const full = fullness(mailbox)
       const kind =
         mailbox.kind === 'shared'
           ? t({ defaultMessage: 'Shared' })
@@ -109,7 +110,11 @@ export function familyRows(
         icon: MailIcon,
         hint: mailbox.display_name || kind || undefined,
         section: t({ defaultMessage: 'Mailboxes' }),
-        ...(blocked ? { status: 'attention' as const, statusText: t({ defaultMessage: "Can't send" }) } : {}),
+        ...(blocked
+          ? { status: 'attention' as const, statusText: t({ defaultMessage: "Can't send" }) }
+          : full
+            ? { status: 'attention' as const, statusText: fullnessText(full) }
+            : {}),
         isCurrent: (route) => within(route, 'domains', domain, 'mailboxes', mailbox.local_part),
       }
     })

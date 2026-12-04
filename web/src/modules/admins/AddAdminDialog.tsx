@@ -5,10 +5,10 @@ import { Input } from '@ui-sdk/react/input'
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
 import { ADD } from '../../shared/areas/index.ts'
-import { PASSWORD_MIN, validateEmail, validatePassword } from '../../shared/session/index.ts'
+import { PASSWORD_MIN } from '../../shared/session/index.ts'
 import { FormDialog, PasswordField } from '../../shared/ui/index.ts'
 import { AccessChoice } from './AccessChoice.tsx'
-import { accessProblem } from './access.ts'
+import { newAdminErrors } from './access.ts'
 import type { AdminAccess } from './api.ts'
 import { t } from '../../shared/i18n/index.ts'
 
@@ -25,13 +25,7 @@ function AddAdminForm({ onSubmit }: { onSubmit: (admin: NewAdmin) => Promise<voi
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const found: Errors = {}
-    const emailError = validateEmail(email)
-    if (emailError) found.email = emailError
-    const passwordError = validatePassword(password)
-    if (passwordError) found.password = passwordError
-    const problem = accessProblem(access)
-    if (problem) found.access = problem
+    const found = newAdminErrors(email, password, access)
     if (found.email || found.password || found.access) {
       setErrors(found)
       return

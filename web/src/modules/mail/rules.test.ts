@@ -30,6 +30,8 @@ import {
   setupProgress,
   sortAliases,
   usageText,
+  fullness,
+  fullnessText,
   validateLocalPart,
   validateMailDomain,
   tlsReportSummary,
@@ -72,6 +74,18 @@ describe('sizes', () => {
     expect(usageText({ quota_bytes: 5 * GB, usage })).toBe('512 MB of 5 GB used')
     expect(usageText({ quota_bytes: 0, usage })).toBe('512 MB used, no storage limit')
     expect(usageText({ quota_bytes: 5 * GB, usage: null })).toBe('Room for 5 GB')
+  })
+
+  it('tells full and nearly full mailboxes apart, never without a quota', () => {
+    const usage = { messages: 1, blocked: false, blocked_reason: '', blocked_at: null }
+    expect(fullness({ quota_bytes: 1000, usage: { ...usage, used_bytes: 950, nearly_full: true } })).toBe('nearly')
+    expect(fullness({ quota_bytes: 1000, usage: { ...usage, used_bytes: 1000, nearly_full: true } })).toBe('full')
+    expect(fullness({ quota_bytes: 1000, usage: { ...usage, used_bytes: 1200 } })).toBe('full')
+    expect(fullness({ quota_bytes: 1000, usage: { ...usage, used_bytes: 800, nearly_full: false } })).toBeNull()
+    expect(fullness({ quota_bytes: 0, usage: { ...usage, used_bytes: 5000, nearly_full: false } })).toBeNull()
+    expect(fullness({ quota_bytes: 1000, usage: null })).toBeNull()
+    expect(fullnessText('nearly')).toBe('Nearly full')
+    expect(fullnessText('full')).toBe('Full')
   })
 })
 

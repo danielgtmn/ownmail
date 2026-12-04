@@ -583,6 +583,7 @@ type meView struct {
 	UsedBytes        int64             `json:"used_bytes"`
 	Messages         int               `json:"messages"`
 	QuotaBytes       int64             `json:"quota_bytes"`
+	NearlyFull       bool              `json:"nearly_full"` // config.NearlyFull: from 90 % of the quota
 	AppPasswords     []appPasswordView `json:"app_passwords"`
 	AppPasswordsOnly bool              `json:"app_passwords_only"`
 	// AppPasswordsAvailable is false while the panel has not set up app
@@ -649,6 +650,7 @@ func (h *Handler) view(ctx context.Context, m *config.Mailbox) (meView, error) {
 	}
 	v := meView{
 		Address: m.Address, DisplayName: m.DisplayName, UsedBytes: u.Bytes, Messages: u.Messages, QuotaBytes: m.QuotaBytes,
+		NearlyFull:   config.NearlyFull(u.Bytes, m.QuotaBytes),
 		AppPasswords: []appPasswordView{}, AppPasswordsOnly: m.AppPasswordsOnly,
 		AppPasswordsAvailable: dir.Config().AppPasswordKey != "",
 		UsesKnownDays:         int(storage.EventRetention / (24 * time.Hour)),

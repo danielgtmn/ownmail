@@ -39,6 +39,8 @@ import {
   DISPLAY_NAME_MAX,
   sendLimitsText,
   showsBackupSwitch,
+  fullness,
+  fullnessText,
   usageShare,
   usageText,
   validateDisplayName,
@@ -80,6 +82,7 @@ function DisplayName({ mailbox }: { mailbox: Mailbox }) {
 
 function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActions }) {
   const share = usageShare(mailbox)
+  const full = fullness(mailbox)
   const blocked = mailbox.usage?.blocked ?? false
   const personal = mailbox.kind === 'personal'
   const twoFactor = mailbox.usage?.two_factor ?? false
@@ -119,6 +122,13 @@ function Overview({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActi
       }
     >
       <div className="mailbox-overview">
+        {full ? (
+          <p className="notice mail-blocked">
+            {full === 'full'
+              ? t({ defaultMessage: 'This mailbox is full: new mail to it is refused and goes back to the sender until mail is deleted or it gets more storage.' })
+              : t({ defaultMessage: 'This mailbox is nearly full: once it is full, new mail to it is refused and goes back to the sender. It gets one mail telling it so.' })}
+          </p>
+        ) : null}
         {blocked ? (
           <p className="notice mail-blocked">
             {mailbox.usage?.blocked_reason ||
@@ -320,6 +330,7 @@ export function MailboxPage({ domain, localPart }: { domain: string; localPart: 
       />
     )
   }
+  const full = fullness(mailbox)
   const badge =
     mailbox.kind === 'resource'
       ? mailbox.booking?.type === 'equipment'
@@ -338,6 +349,7 @@ export function MailboxPage({ domain, localPart }: { domain: string; localPart: 
           <>
             <StatusBadge tone="neutral">{badge}</StatusBadge>
             {mailbox.usage?.blocked ? <StatusBadge tone="warning">{t({ defaultMessage: "Can't send" })}</StatusBadge> : null}
+            {full ? <StatusBadge tone="warning">{fullnessText(full)}</StatusBadge> : null}
             {mailbox.usage?.out_of_office ? <StatusBadge tone="neutral">{t({ defaultMessage: 'Out of office' })}</StatusBadge> : null}
             {resource.data.active ? null : <StatusBadge tone="warning">{t({ defaultMessage: 'Domain waits for its mail records' })}</StatusBadge>}
           </>
