@@ -4,7 +4,7 @@ title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T15:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T01:00:00Z }
 sources:
   - id: config-api
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
@@ -73,7 +73,7 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
 | Area | Summary |
 |------|---------|
 | Receiving | SMTP 25; SPF/DKIM/DMARC with `Authentication-Results`, DNS blocklists, content score → Junk, dangerous attachments refused, optional greylisting |
-| Sending | submission 587/465; sender must be an own address or alias; DKIM; on-disk queue with retries and bounces; per-mailbox limits; IPv4 only unless `-ipv6-outbound` |
+| Sending | submission 587/465; sender must be an own address or alias; DKIM; on-disk queue with retries and bounces; per-mailbox limits; IPv4 only unless `-ipv6-outbound`; optionally all mail to other servers through one relay (`config.Relay`, #19: TLS with a checked certificate, port 465 from the start or STARTTLS required, PLAIN sign-in; its failures are temporary) |
 | Reading | IMAP 993 with shared folders at `Shared/<address>` and per-reader read state |
 | Filters | own Sieve interpreter and ManageSieve (4190), out-of-office, forwarding with SRS; see [Own Sieve interpreter](/decisions/own-sieve-interpreter.md) |
 | Sharing | personal, shared and resource mailboxes; rights read, write, manage, send-as, send-on-behalf; distribution groups |

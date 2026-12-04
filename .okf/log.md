@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Update**: sending through a relay (#19) — one relay for the whole server, TLS with a checked certificate, sign-in, password sealed under the new purpose `ownmail relay password`, set and tested only with a password session — [Mail service](/subsystems/mail-service.md), [Sealed secrets](/concepts/secrets.md).
 * **Update**: MTA-STS (first part of #17) — the policy served at `mta-sts.<domain>`, two recommended records, mode testing or enforce per domain — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: DKIM keys can be changed (#18) — a new key waits for its record, signs once it is visible, the old record is kept 7 days — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: write tokens may point forwarding and aliases outside this server's domains only when made with that allowed (#22); tokens from before keep it — [Administration for AI programs](/subsystems/admin-mcp.md).

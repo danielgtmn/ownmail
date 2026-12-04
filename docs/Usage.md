@@ -97,7 +97,8 @@ the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
 1. **Port 25 must be open in both directions.** Many hosting providers
    block outgoing port 25 on new servers (Hetzner, AWS, Google Cloud,
    Azure, many others) and unblock it on request. Ask before you rely on
-   sending. Incoming 25, 465, 587, 993 and 4190 must be reachable, and the
+   sending; if it stays blocked, send through a relay (see
+   [Sending through a relay](#sending-through-a-relay)). Incoming 25, 465, 587, 993 and 4190 must be reachable, and the
    web interface needs HTTPS (port 443) through the web server in front of
    OwnMail. [Docker.md](Docker.md#port-25-outgoing) has a test command.
 2. **A mail server name.** Pick a name such as `mail.example.com` and point
@@ -1209,6 +1210,34 @@ report it on its own as `greylisted`, and messages sent from mail programs
 and the web as `submitted`. The numbers are written every minute, so they
 survive a restart.
 
+## Sending through a relay
+
+When the hosting provider blocks outgoing port 25 and does not unblock
+it, mail can go through another mail provider's server instead (a relay or
+smarthost, for example a transactional mail service). Under **Settings** →
+**Sending** → **Relay for outgoing mail** → **Change**, enter its server,
+port, user name and password. **Test connection** connects and signs in
+without sending anything; **Save** sends all mail to other servers through
+it from then on, **Send directly** goes back to port 25.
+
+- The connection is always encrypted and the relay's certificate is
+  checked: port 465 starts encrypted, any other port (usually 587) must
+  offer encryption, or nothing is sent.
+- Mail stays signed with each domain's own key. Add the relay provider's
+  servers to the **SPF record** of each domain, as the provider describes
+  (usually an `include:`), or receivers may treat the mail as spam.
+- When the relay cannot be reached or refuses the sign-in, mail waits in
+  the queue and is tried again, as with any server that is down, for up to
+  5 days.
+- The password is stored sealed and never shown again; it is kept when
+  you change the port, but enter it again for another server or user name.
+- Only an administrator of the whole server signed in with a password can
+  set or test the relay, never an access token: a relay sees every
+  message sent out. With the API: `mail_relay` in `PUT /api/settings`
+  (`{"host": "", …}` removes it) and `POST /api/settings/relay/test`.
+
+Server status then shows the relay instead of the port 25 check.
+
 ## Spam checks
 
 **Settings → Spam checks:**
@@ -1464,7 +1493,8 @@ up the whole data directory.
   The page shows what was found.
 - **Mail to Gmail or Outlook lands in spam or is refused:** check Server
   status (reverse name, blocklists), that all records show as in place, and
-  that outgoing port 25 is unblocked.
+  that outgoing port 25 is unblocked (or a relay is set up, with its
+  servers in each domain's SPF record).
 - **Mail programs cannot connect:** check that 993, 465 and 587 (and 4190
   for filters) are open in the firewall and that the certificate check in
   Server status is ok.

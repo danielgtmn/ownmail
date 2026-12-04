@@ -59,6 +59,8 @@ type fakeMail struct {
 	sent      []config.OutgoingMail
 	sendErr   error
 	kinds     []string
+	// relayChecks are the relays CheckRelay was asked about (relay_test.go).
+	relayChecks []config.Relay
 	// certExpires and diskFree are reported by Status.
 	certExpires time.Time
 	diskFree    *int64

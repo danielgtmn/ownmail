@@ -41,6 +41,8 @@ type settingsState struct {
 	blocklists  []blocklistEntry
 	junkScore   float64
 	greylisting bool
+	// relay (relay.go): nil sends mail directly.
+	relay *relaySettings
 }
 
 // nonPublic are ranges that IsGlobalUnicast accepts but that are never
@@ -155,6 +157,9 @@ type Settings struct {
 	MailBlocklistsDefault bool     `json:"mail_blocklists_default"`
 	MailJunkScore         float64  `json:"mail_junk_score"`
 	MailGreylisting       bool     `json:"mail_greylisting"`
+	// MailRelay is the relay all mail to other servers goes through; null
+	// sends it directly.
+	MailRelay *MailRelay `json:"mail_relay"`
 }
 
 // SettingsUpdate changes settings; nil fields stay as they are.
@@ -170,6 +175,8 @@ type SettingsUpdate struct {
 	MailBlocklists        *[]string
 	MailJunkScore         *float64
 	MailGreylisting       *bool
+	// MailRelay sets the relay (Host "" removes it).
+	MailRelay *RelayInput
 }
 
 func (s *Service) loadSettings(ctx context.Context) error {
@@ -183,6 +190,7 @@ func (s *Service) loadSettings(ctx context.Context) error {
 		postmasterAddress: m[keyPostmaster],
 	}
 	loadFilterSettings(&st, m)
+	loadRelaySettings(&st, m)
 	if v := m[keyServerIPs]; v != "" {
 		ips, err := ParseServerIPs([]string{v}, true)
 		if err != nil {
@@ -278,6 +286,7 @@ func (s *Service) settingsView() Settings {
 		TLSMode:           s.opts.TLSMode,
 		MailJunkScore:     effectiveJunkScore(st.junkScore),
 		MailGreylisting:   st.greylisting,
+		MailRelay:         relayView(st.relay),
 	}
 	if len(s.serverIPs) > 0 {
 		v.ServerIPs = ipStrings(s.serverIPs)
@@ -403,6 +412,9 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, u SettingsUpdate)
 		}
 	}
 	if err := s.updateFilterSettings(u, cur, &next, values, &changed); err != nil {
+		return Settings{}, err
+	}
+	if err := s.updateRelaySettings(a, u, cur, &next, values, &changed); err != nil {
 		return Settings{}, err
 	}
 	if len(values) == 0 {

@@ -40,7 +40,13 @@ func (q *Queue) tryAddr(ctx context.Context, host string, ip net.IP, m storage.Q
 		return nil, err
 	}
 	defer c.Close()
+	return q.transact(c, m, rcpts)
+}
 
+// transact sends m to rcpts over the session c: MAIL, RCPT, DATA. An error
+// is a failure before the transaction (the next host may do better);
+// everything after it is in the results.
+func (q *Queue) transact(c *smtp.Client, m storage.QueuedMessage, rcpts []storage.QueuedRcpt) ([]result, error) {
 	results := make([]result, len(rcpts))
 	if err := c.Mail(m.Sender, &smtp.MailOptions{Size: m.Size}); err != nil {
 		var se *smtp.SMTPError

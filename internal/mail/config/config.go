@@ -55,6 +55,43 @@ type Config struct {
 	// keeps it sealed. Empty: no app passwords (then no mailbox may have
 	// any). It is a secret like the rest of the configuration.
 	AppPasswordKey string `json:"app_password_key,omitempty"`
+	// Relay, when set, is where all mail to other servers goes instead of
+	// their MX hosts (for hosts whose outgoing port 25 is blocked). It
+	// holds a password: a secret like the rest of the configuration.
+	Relay *Relay `json:"relay,omitempty"`
+}
+
+// Relay is a server that sends mail on for this one (a smarthost). The
+// connection is always encrypted and its certificate checked: port 465
+// starts with TLS, any other port must offer STARTTLS. With Username, the
+// service signs in with PLAIN.
+type Relay struct {
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	Username string `json:"username,omitempty"`
+	Password string `json:"password,omitempty"`
+}
+
+// RelayImplicitTLSPort is the port where a relay connection starts with
+// TLS (RFC 8314); on others STARTTLS is required.
+const RelayImplicitTLSPort = 465
+
+// CheckRelay validates a relay's settings.
+func CheckRelay(r *Relay) error {
+	r.Host = strings.ToLower(strings.TrimSuffix(strings.TrimSpace(r.Host), "."))
+	switch {
+	case !ValidDomain(r.Host):
+		return fmt.Errorf("the relay %q is not a valid host name", r.Host)
+	case r.Port < 1 || r.Port > 65535:
+		return errors.New("the relay's port must be between 1 and 65535")
+	case len(r.Username) > 256 || len(r.Password) > 1024:
+		return errors.New("the relay's user name or password is too long")
+	case r.Password != "" && r.Username == "":
+		return errors.New("a relay password needs a user name")
+	case strings.ContainsAny(r.Username+r.Password, "\x00\r\n"):
+		return errors.New("the relay's user name or password has a line break or a NUL character")
+	}
+	return nil
 }
 
 // Filter configures the checks of incoming mail on port 25.
@@ -353,6 +390,11 @@ func (c *Config) Validate() error {
 			return fmt.Errorf("domain %q is listed twice", d.Name)
 		}
 		domains[d.Name] = true
+	}
+	if c.Relay != nil {
+		if err := CheckRelay(c.Relay); err != nil {
+			return err
+		}
 	}
 	if c.AppPasswordKey != "" {
 		if k, err := hex.DecodeString(c.AppPasswordKey); err != nil || len(k) != AppPasswordKeyBytes || strings.ToLower(c.AppPasswordKey) != c.AppPasswordKey {

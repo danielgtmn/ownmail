@@ -1,6 +1,16 @@
 import './settings.css'
 
-export { getSettings, updateSettings, type DetectedAddress, type ServerSettings, type SettingsChange } from './api.ts'
+export {
+  getSettings,
+  testRelay,
+  updateSettings,
+  type DetectedAddress,
+  type MailRelay,
+  type RelayCheck,
+  type RelayInput,
+  type ServerSettings,
+  type SettingsChange,
+} from './api.ts'
 export {
   isIPv6,
   LOCKED_NOTE,

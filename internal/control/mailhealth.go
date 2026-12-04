@@ -445,6 +445,12 @@ func (s *Service) healthOutbound(ctx context.Context) MailHealthCheck {
 	if s.mail == nil {
 		return check("", HealthUnknown, noService)
 	}
+	if r := s.state().relay; r != nil {
+		// Port 25 is not used: mail goes through the relay.
+		c := check("", HealthOK, fmt.Sprintf("Mail to other servers goes through the relay %s:%d, so outgoing port 25 is not needed. Settings can test the connection to it; add the relay's servers to the SPF record of each domain as its provider describes.", r.Host, r.Port))
+		c.Found = []string{fmt.Sprintf("%s:%d", r.Host, r.Port)}
+		return c
+	}
 	r, err, ok := s.outbound(ctx)
 	switch {
 	case !ok:

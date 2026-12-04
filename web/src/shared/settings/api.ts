@@ -19,7 +19,16 @@ export type ServerSettings = {
   mail_blocklists_default: boolean
   mail_junk_score: number
   mail_greylisting: boolean
+  // The server all mail to other servers goes through; null sends it directly.
+  mail_relay: MailRelay | null
 }
+
+export type MailRelay = { host: string; port: number; username: string; password_set: boolean }
+
+// A relay to save or test; a password left out keeps the saved one for the same relay and user. host "" removes it.
+export type RelayInput = { host: string; port: number; username: string; password?: string }
+
+export type RelayCheck = { ok: boolean; error?: string }
 
 export type SettingsChange = {
   mail_host?: string
@@ -30,6 +39,7 @@ export type SettingsChange = {
   mail_blocklists_default?: boolean
   mail_junk_score?: number
   mail_greylisting?: boolean
+  mail_relay?: RelayInput
 }
 
 function normalize(settings: ServerSettings): ServerSettings {
@@ -48,6 +58,7 @@ function normalize(settings: ServerSettings): ServerSettings {
     mail_blocklists_default: settings.mail_blocklists_default ?? true,
     mail_junk_score: settings.mail_junk_score ?? 5,
     mail_greylisting: settings.mail_greylisting ?? false,
+    mail_relay: settings.mail_relay ?? null,
   }
 }
 
@@ -57,4 +68,9 @@ export async function getSettings(): Promise<ServerSettings> {
 
 export async function updateSettings(change: SettingsChange): Promise<ServerSettings> {
   return normalize(await request<ServerSettings>('/settings', { method: 'PUT', body: change }))
+}
+
+// Connects to the relay and signs in, as sending would; nothing is sent or saved.
+export async function testRelay(relay: RelayInput): Promise<RelayCheck> {
+  return request<RelayCheck>('/settings/relay/test', { method: 'POST', body: relay })
 }

@@ -118,6 +118,7 @@ controls the mail service. Endpoints:
 | `POST /mailboxes/{storage_id}/unblock` | Lift a sending block. |
 | `DELETE /mailboxes/{storage_id}` | Delete a mailbox's data. |
 | `POST /checks/outbound` | Try a connection to an outside port 25 (deliverability check). |
+| `POST /checks/relay` | Connect and sign in to a relay as sending would (the settings' test); sends nothing. |
 | `POST /send` | Send a message the control plane wrote itself (the mails to administrators), from an address in a mail domain or at the mail host's name; the service signs it for a mail domain and delivers or queues it. |
 | `…/imports`, `…/uploads`, `…/export` | Import and export (see [Import and export](#import-and-export)). |
 
