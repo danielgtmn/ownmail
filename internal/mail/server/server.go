@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -621,6 +622,15 @@ func (s *Server) Status(ctx context.Context) (config.Status, error) {
 	st := config.Status{ConfigHash: rt.hash, Listeners: s.listeners(), Web: s.webStatus(), Mailboxes: []config.MailboxStatus{}, Orphans: []string{}, Kinds: config.Kinds}
 	if len(rt.certs.certs) > 0 {
 		st.CertificateExpires = rt.certs.certs[0].Leaf.NotAfter.UTC()
+	}
+	free := s.opts.FreeBytes
+	if free == nil {
+		free = s.store.FreeBytes
+	}
+	if n, err := free(); err != nil {
+		s.log.Warn("mail: measuring free disk space failed", "err", err)
+	} else if n != math.MaxInt64 { // math.MaxInt64: not measured (storage/free_other.go)
+		st.DiskFreeBytes, st.DiskMinFreeBytes = &n, smtpd.DefaultMinFreeBytes
 	}
 	var err error
 	if st.QueueLength, err = s.queue.Len(ctx); err != nil {

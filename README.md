@@ -48,7 +48,8 @@ with a mailbox.
   have its own server name for mail programs (`mail.your-domain.com`).
 - **You see what happens.** The start page shows what stands between
   your server and good delivery and how much mail came in, went out and
-  was turned away.
+  was turned away. Administrators get a mail when the certificate is about
+  to expire, the disk is nearly full or a backup fails.
 
 ## What it does not do (yet)
 

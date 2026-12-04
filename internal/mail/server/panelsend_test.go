@@ -17,6 +17,7 @@ import (
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
+	"github.com/ownlabs-dev/ownmail/internal/mail/smtpd"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
@@ -199,5 +200,64 @@ func TestPanelSendRefused(t *testing.T) {
 	}
 	if n := len(readInbox(t, in.srv.Store(), idAlice)); n != 0 {
 		t.Fatalf("%d messages stored", n)
+	}
+}
+
+// TestPanelSendFromMailHost: the panel may send as an address at the mail
+// host's name (notices to admins before any domain is active). It is not
+// signed: the mail host has no DKIM key; its SPF record covers it.
+func TestPanelSendFromMailHost(t *testing.T) {
+	ctx := context.Background()
+	sink := mailtest.NewSink(t, mailtest.SinkStartTLS)
+	in := run(t, t.TempDir(), socketDir(t), func(o *Options) {
+		o.QueueResolver = &mailtest.Resolver{
+			MX: map[string][]*net.MX{"remote.test": {{Host: "mx.remote.test", Pref: 10}}},
+			IP: map[string][]net.IPAddr{"mx.remote.test": mailtest.Localhost},
+		}
+		o.QueuePort = sink.Port
+		o.AllowPrivateMX = true
+	})
+	defer in.stop(t)
+	if err := in.client.Load(ctx, testConfig(t)); err != nil {
+		t.Fatal(err)
+	}
+	if err := in.client.Send(ctx, config.OutgoingMail{From: "no-reply@Mail.Example.net", FromName: "OwnMail", To: "admin@remote.test",
+		Subject: "The backup failed", Text: "Look at it."}); err != nil {
+		t.Fatal(err)
+	}
+	got := sink.Wait(1, 10*time.Second)
+	if len(got) != 1 || got[0].From != "no-reply@mail.example.net" || strings.Contains(string(got[0].Data), "DKIM-Signature: ") ||
+		!strings.Contains(string(got[0].Data), "Auto-Submitted: auto-generated\r\n") {
+		t.Fatalf("sink %+v", got)
+	}
+	// Into a local mailbox, too.
+	if err := in.client.Send(ctx, config.OutgoingMail{From: "no-reply@mail.example.net", To: "alice@example.org", Subject: "S", Text: "T"}); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(readInbox(t, in.srv.Store(), idAlice)); n != 1 {
+		t.Fatalf("%d messages stored", n)
+	}
+	// A name below the mail host is no mail domain.
+	err := in.client.Send(ctx, config.OutgoingMail{From: "x@sub.mail.example.net", To: "alice@example.org", Subject: "S", Text: "T"})
+	var e *config.Error
+	if !errors.As(err, &e) || e.Msg != "the sender's domain is not a mail domain of this server" {
+		t.Fatalf("sub-domain sender: %v", err)
+	}
+}
+
+// TestStatusDiskSpace: the status reports the free disk space and the
+// limit below which mail is refused.
+func TestStatusDiskSpace(t *testing.T) {
+	ctx := context.Background()
+	in := run(t, t.TempDir(), socketDir(t), func(o *Options) {
+		o.FreeBytes = func() (int64, error) { return 5 << 20, nil }
+	})
+	defer in.stop(t)
+	st, err := in.client.Status(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.DiskFreeBytes == nil || *st.DiskFreeBytes != 5<<20 || st.DiskMinFreeBytes != smtpd.DefaultMinFreeBytes {
+		t.Fatalf("disk %v %d", st.DiskFreeBytes, st.DiskMinFreeBytes)
 	}
 }

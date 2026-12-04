@@ -301,6 +301,8 @@ func (s *Service) runBackup(ctx context.Context, id, trigger string, slot time.T
 	}
 	if added {
 		s.record(wctx, System, "backup.run", t.Name, backupRunDetail(run))
+		// A failed backup is mailed to the admins at once (notify.go).
+		s.notices.poke()
 	}
 	return true
 }

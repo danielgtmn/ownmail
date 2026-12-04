@@ -4,7 +4,7 @@ title: Backups and restore
 description: Encrypted, incremental backups of the whole server to a Storage Box, SFTP, S3-compatible storage or a folder, run inside ownmail serve on a schedule, with mailboxes left out, one mailbox restored into a new folder (also from another server's backups) and the whole server restored from the command line.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/backup
 tags: [backup, restore, encryption, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T15:00:00Z }
 sources:
   - id: issue-9
     resource: https://github.com/ownlabs-dev/ownmail/issues/9
@@ -79,6 +79,9 @@ same place (`sameS3Destination`: endpoint, region, bucket, access key id;
 `sameSFTPDestination`: address, user, host keys, root); otherwise the
 change is refused until the secret is entered again. A target with **another server's**
 backups (`restore_only`) has its own sealed key and is only read.[^control-backups]
+A failed run (not one cut off by a stop) and a target overdue by its alert
+days are mailed to the admins of the whole server
+([Mails to administrators](/concepts/notifications.md)).
 
 # Permissions
 

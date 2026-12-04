@@ -65,6 +65,9 @@ OwnMail over HTTPS, and over plain HTTP only on `localhost` or with
   administrator allows it again.
 - **Access for AI programs** per mailbox (see [AI programs](#ai-programs)).
 - **Server status:** what stands between your server and good delivery.
+- **Mails to administrators** when the certificate is about to expire,
+  the disk is nearly full or backups fail (see
+  [Mails to administrators](#mails-to-administrators)).
 - **Mail traffic** on the Overview: how much mail came in, went out and
   was turned away over the last 24 hours or 7 days.
 
@@ -1106,6 +1109,29 @@ other mail servers see it:
 - no blocklist refused to answer this server in the last 7 days,
 - mail programs, calendars and contacts can connect to the mail server
   name securely.
+
+### Mails to administrators
+
+When something needs an administrator, OwnMail sends them a mail instead
+of waiting until someone opens the administration. The administrators of
+the whole server get one when:
+
+- the mail server's certificate expires in less than 14 days (it is
+  renewed well before, so renewing failed) or has expired,
+- the server's disk is nearly full: below twice the free space the mail
+  service needs to accept mail (1 GB), and again once it refuses new mail,
+- a backup failed (one cut off because OwnMail stopped is not: it runs
+  again after the start),
+- a place for backups had no backup that worked for longer than its set
+  number of days.
+
+The mail comes from `no-reply@<mail server name>` to each administrator's
+e-mail address, with a link to the page that shows more. What is found at
+the same time comes in one mail. While a problem lasts, the mail is sent
+again once a week; when it is over, no mail is sent, and if it comes back,
+a new one is. OwnMail looks every hour, and right after each backup. Each
+mail sent is listed under **Activity**. No mail goes out while the mail
+server name is not set.
 
 ## Mail traffic
 
