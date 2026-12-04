@@ -170,6 +170,8 @@ type Service struct {
 	// backups are the backup targets' runs and the restores of mailboxes
 	// (backups.go, backuprun.go, mailrestore.go).
 	backups *backups
+	// dkimChecks paces the lookups for DKIM key changes (dkim.go).
+	dkimChecks dkimChecks
 	// notices wakes RunNotifications (notify.go).
 	notices *notifier
 	// unhealthyRetry is how soon Run retries while the mail service is out

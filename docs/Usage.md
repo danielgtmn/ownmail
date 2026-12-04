@@ -173,6 +173,21 @@ the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
    **reverse name of the server** fits; only your hosting provider can set
    that. The records are checked again every time the page is opened.
 
+   **Changing the signature key.** Below the records, **Signature key** shows
+   the key that signs the domain's mail. **Change the key** makes a new
+   one; nothing changes yet. A new record "New signature key for sent mail"
+   appears in the list: enter it at your DNS provider. As soon as it is
+   visible at the domain's nameservers (OwnMail looks every few minutes,
+   and every time the page opens), the new key signs the mail and the old
+   one is replaced. The old key's record is then listed as "Previous
+   signature key": keep it for 7 more days, so mail signed with it before
+   the change still checks out; after that the list says it can be removed,
+   and the row disappears once it is gone. **Drop the new key** stops a
+   change that waits. Administrators get a mail when the new record is
+   still missing after two checks of the DNS records (see
+   [Mails to administrators](#mails-to-administrators)). With the API:
+   `POST` and `DELETE /api/mail/domains/{domain}/dkim-change`.
+
    **At Cloudflare**, create every record as **DNS only** (grey cloud), in
    particular the A and AAAA records of the mail server name. Cloudflare's
    proxy (orange cloud) passes only web pages, not mail; OwnMail recognises

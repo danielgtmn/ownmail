@@ -52,9 +52,13 @@ import (
 
 // Kinds of mail records.
 const (
-	MailRecordMX             = "mx"
-	MailRecordSPF            = "spf"
-	MailRecordDKIM           = "dkim"
+	MailRecordMX   = "mx"
+	MailRecordSPF  = "spf"
+	MailRecordDKIM = "dkim"
+	// MailRecordDKIMNext is the record of a new key that waits for it to
+	// sign; MailRecordDKIMOld the record of a key that was replaced.
+	MailRecordDKIMNext       = "dkim-next"
+	MailRecordDKIMOld        = "dkim-old"
 	MailRecordDMARC          = "dmarc"
 	MailRecordSRVSubmissions = "srv-submissions"
 	MailRecordSRVIMAPS       = "srv-imaps"
@@ -155,6 +159,12 @@ type mailRecordSpec struct {
 	// target of an SRV record when it is not the mail host (the domain's
 	// own name for mail programs); one to the mail host is fine too.
 	target string
+	// note replaces the note of the judgement when set (for the old and
+	// the new DKIM key).
+	note string
+	// onlyIfFound: the row is left out when the record is not there (the
+	// record of a replaced key, once it may go).
+	onlyIfFound bool
 }
 
 func (s *Service) mailRecordSpecs(ctx context.Context, md store.MailDomain, host string) ([]mailRecordSpec, error) {
@@ -175,8 +185,27 @@ func (s *Service) mailRecordSpecs(ctx context.Context, md store.MailDomain, host
 	}
 	for _, k := range keys {
 		if k.State == store.DKIMActive {
-			specs = append(specs, mailRecordSpec{kind: MailRecordDKIM, typ: "TXT", sub: k.Selector + "._domainkey", want: "v=DKIM1; k=rsa; p=" + k.PublicKey})
+			specs = append(specs, mailRecordSpec{kind: MailRecordDKIM, typ: "TXT", sub: k.Selector + "._domainkey", want: dkimRecord(k)})
 			break
+		}
+	}
+	// A key change: the new key's record is needed before it signs; the
+	// replaced key's record should stay dkimKeepOld, then it may go.
+	now := s.now()
+	for _, k := range keys {
+		switch {
+		case k.State == store.DKIMPending:
+			specs = append(specs, mailRecordSpec{kind: MailRecordDKIMNext, typ: "TXT", sub: k.Selector + "._domainkey", want: dkimRecord(k),
+				note: "The new signature key. Once this record is visible, it signs the domain's mail instead of the current one; nothing else needs to be done."})
+		case k.State == store.DKIMRetired && k.RetiredAt != nil:
+			until := k.RetiredAt.Add(dkimKeepOld)
+			if now.Before(until) {
+				specs = append(specs, mailRecordSpec{kind: MailRecordDKIMOld, typ: "TXT", sub: k.Selector + "._domainkey", want: dkimRecord(k), optional: true,
+					note: "The previous signature key. Keep this record until " + until.UTC().Format("2 January 2006") + ", so mail signed with it before the change still checks out."})
+			} else {
+				specs = append(specs, mailRecordSpec{kind: MailRecordDKIMOld, typ: "TXT", sub: k.Selector + "._domainkey", want: dkimRecord(k), optional: true, onlyIfFound: true,
+					note: "No longer used since " + k.RetiredAt.UTC().Format("2 January 2006") + ". You can remove this record."})
+			}
 		}
 	}
 	specs = append(specs,
@@ -412,7 +441,7 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 			j.want = ""
 			j.status, j.note = RecordConflict, "There are several entries that list who may send for this name, so receivers ignore them all. At your DNS provider, merge them into one and include "+mech+"."
 		}
-	case MailRecordDKIM:
+	case MailRecordDKIM, MailRecordDKIMNext, MailRecordDKIMOld:
 		switch {
 		case len(found) == 1 && dkimEqual(found[0], spec.want):
 			j.status = RecordOK
@@ -560,6 +589,13 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 	if err != nil {
 		return MailRecords{}, err
 	}
+	if a.administers() && md.Active {
+		// A new key whose record is visible now signs before the list is
+		// made, so it shows the state after the change.
+		if _, err := s.finishDKIMKeyChange(ctx, md.Domain, true); err != nil {
+			return MailRecords{}, storeError(err)
+		}
+	}
 	specs, err := s.mailRecordSpecs(ctx, md, host)
 	if err != nil {
 		return MailRecords{}, err
@@ -658,6 +694,12 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 			// like) do not concern this row.
 			r.Found = keptValues(spec, res[i].found)
 			r.Status, r.Want, r.Note = j.status, j.want, j.note
+		}
+		if spec.onlyIfFound && r.Status == RecordMissing {
+			continue
+		}
+		if spec.note != "" {
+			r.Note = spec.note
 		}
 		r.Status = answeredStatus(r.Status)
 		if spec.typ == "TXT" && len(r.Want) > maxTXTString && r.Status != RecordOK {

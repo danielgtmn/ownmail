@@ -131,6 +131,9 @@ type dkimKeyRow struct {
 	State        string
 	CreatedAt    time.Time
 	ActiveDomain *string `db:",unique"`
+	// RetiredAt is when a key stopped signing because a newer one took
+	// over (nil: still in use, or retired before this was recorded).
+	RetiredAt *time.Time
 }
 
 type mailboxRow struct {

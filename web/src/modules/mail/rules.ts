@@ -251,6 +251,8 @@ const KIND_LABEL: Record<string, string> = {
   mx: 'Where mail for the domain goes',
   spf: 'Which servers may send for the domain',
   dkim: 'Signature of sent mail',
+  'dkim-next': 'New signature key for sent mail',
+  'dkim-old': 'Previous signature key for sent mail',
   dmarc: 'What receivers do with forged mail',
   'srv-submissions': 'Lets mail programs find the server for sending',
   'srv-imaps': 'Lets mail programs find the server for receiving',

@@ -44,6 +44,8 @@ type DKIMKey struct {
 	PublicKey  string // base64 DER, for the DNS record
 	State      string // DKIMActive, DKIMPending or DKIMRetired
 	CreatedAt  time.Time
+	// RetiredAt: see dkimKeyRow.
+	RetiredAt *time.Time
 }
 
 // DKIM key states.
@@ -310,9 +312,83 @@ func (s *Store) DKIMKeys(ctx context.Context, domain string) ([]DKIMKey, error) 
 	out := make([]DKIMKey, len(rows))
 	for i, k := range rows {
 		out[i] = DKIMKey{Domain: k.Domain, Selector: k.Selector, PrivateKey: k.PrivateKey, PublicKey: k.PublicKey, State: k.State,
-			CreatedAt: seconds(k.CreatedAt)}
+			CreatedAt: seconds(k.CreatedAt), RetiredAt: secondsPtr(k.RetiredAt)}
 	}
 	return out, nil
+}
+
+// AddPendingDKIMKey stores a new key of a domain that waits for its DNS
+// record (DKIMPending). There is at most one such key per domain.
+func (s *Store) AddPendingDKIMKey(ctx context.Context, domain string, key DKIMKey) (DKIMKey, error) {
+	key.Domain, key.State = domain, DKIMPending
+	row, err := dkimKeyRowOf(key)
+	if err != nil {
+		return DKIMKey{}, err
+	}
+	err = s.tx(ctx, func(r repos) error {
+		if _, err := r.mailDomains.Get(ctx, domain); err != nil {
+			return missing(err, notFoundf("e-mail is not enabled for %q", domain))
+		}
+		n, err := r.dkimKeys.Count(ctx, ablage.And(ablage.Eq("domain", domain), ablage.Eq("state", DKIMPending)))
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			return conflictf("a new key of %s waits for its DNS record already", domain)
+		}
+		row.CreatedAt = s.now()
+		return dup(r.dkimKeys.Create(ctx, &row), conflictf("the selector %s of %s is taken", key.Selector, domain))
+	})
+	if err != nil {
+		return DKIMKey{}, err
+	}
+	key.CreatedAt = row.CreatedAt
+	return key, nil
+}
+
+// ActivateDKIMKey makes the domain's pending key the one that signs, and
+// retires the key that signed so far (at), in one transaction.
+func (s *Store) ActivateDKIMKey(ctx context.Context, domain, selector string, at time.Time) error {
+	return s.tx(ctx, func(r repos) error {
+		rows, err := r.dkimKeys.Find(ctx, ablage.Query{Where: ablage.Eq("domain", domain)})
+		if err != nil {
+			return err
+		}
+		var next *dkimKeyRow
+		for i := range rows {
+			if rows[i].Selector == selector && rows[i].State == DKIMPending {
+				next = &rows[i]
+			}
+		}
+		if next == nil {
+			return notFoundf("no new key %s of %s waits", selector, domain)
+		}
+		retired := seconds(at)
+		for _, k := range rows {
+			if k.State != DKIMActive {
+				continue
+			}
+			if _, err := r.dkimKeys.Update(ctx, k.ID, func(row *dkimKeyRow) error {
+				row.State, row.ActiveDomain, row.RetiredAt = DKIMRetired, nil, &retired
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		_, err = r.dkimKeys.Update(ctx, next.ID, func(row *dkimKeyRow) error {
+			d := row.Domain
+			row.State, row.ActiveDomain = DKIMActive, &d
+			return nil
+		})
+		return err
+	})
+}
+
+// DeletePendingDKIMKey removes the domain's key that waits for its DNS
+// record; it reports whether there was one.
+func (s *Store) DeletePendingDKIMKey(ctx context.Context, domain string) (bool, error) {
+	n, err := s.r.dkimKeys.DeleteWhere(ctx, ablage.And(ablage.Eq("domain", domain), ablage.Eq("state", DKIMPending)))
+	return n > 0, err
 }
 
 // ---- mailboxes ----

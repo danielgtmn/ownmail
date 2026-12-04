@@ -10,6 +10,8 @@ export type MailDomain = {
   aliases: number
   dkim_selector: string
   dkim_record: string
+  // A new signature key that waits for its DNS record; null (or missing from an older server): none.
+  dkim_change?: MailDomainKeyChange | null
   created_at: string
   // The group of domains whose mailboxes may share with each other; null: the domain stands alone.
   organisation: MailDomainOrganisation | null
@@ -20,6 +22,8 @@ export type MailDomain = {
   // server's name.
   client_host?: MailDomainClientHost | null
 }
+
+export type MailDomainKeyChange = { selector: string; record: string; started_at: string }
 
 // How the domain's own name points to the server: "cname" to the mail server's name, "address" with the
 // server's addresses.
@@ -242,6 +246,8 @@ export type MailRecordKind =
   | 'mx'
   | 'spf'
   | 'dkim'
+  | 'dkim-next'
+  | 'dkim-old'
   | 'dmarc'
   | 'srv-submissions'
   | 'srv-imaps'
