@@ -314,7 +314,7 @@ func TestSieveVacation(t *testing.T) {
 		t.Fatalf("reply after the period: %d", len(got))
 	}
 	// Replies count against the mailbox's sending limit.
-	n, _ := e.store.CountMarks(context.Background(), storage.KeySends+idAlice, e.clock.Now().Add(-30*24*time.Hour))
+	n, _ := e.store.CountMarks(context.Background(), storage.KeyAutoSends+idAlice, e.clock.Now().Add(-30*24*time.Hour))
 	if n != 2 {
 		t.Fatalf("counted %d", n)
 	}

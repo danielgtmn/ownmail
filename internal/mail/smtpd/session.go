@@ -881,7 +881,8 @@ func (ss *session) reserveReports(ctx context.Context) *reservation {
 }
 
 // reserveDomains counts one message against the hourly sending limit of
-// every domain in doms, all or nothing, and returns the reservation (nil
+// every domain in doms for mail that outside mail triggers
+// (storage.KeyAutoDomainSends), all or nothing, and returns the reservation (nil
 // when counting failed and the message goes anyway). When a limit is
 // reached it returns false, that domain and its limit.
 func (ss *session) reserveDomains(ctx context.Context, doms []string) (*reservation, bool, string, int) {
@@ -892,7 +893,9 @@ func (ss *session) reserveDomains(ctx context.Context, doms []string) (*reservat
 		if d, ok := ss.dir.Domain(dom); ok && d.SendPerHour > 0 {
 			max = d.SendPerHour
 		}
-		limits = append(limits, storage.SendLimit{Key: storage.KeyDomainSends + dom, Since: now.Add(-time.Hour), Max: max})
+		// Counted apart from what the domain's mailboxes send themselves:
+		// outside mail must not use that up.
+		limits = append(limits, storage.SendLimit{Key: storage.KeyAutoDomainSends + dom, Since: now.Add(-time.Hour), Max: max})
 	}
 	i, err := ss.s.opts.Store.ReserveSend(ctx, limits, now)
 	if err != nil {

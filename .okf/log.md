@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 * **Update**: connection slots of the mail ports are counted per IPv4 address or IPv6 /64, and reads no longer extend how long a connection holds one: SMTP and submission 5 minutes to start each message and an hour per connection, IMAP 30 s for the TLS handshake and 2 minutes to sign in — [Mail service](/subsystems/mail-service.md).
+* **Update**: shared limits no longer fail closed for everyone — a full sign-in pairs table only stops recording pairs (the per-IP limit still counts); the greylist bounds each network's triplets in all and makes room by dropping the oldest passed ones; sends that outside mail triggers (redirects, out-of-office, alias forwards, delivery reports) count on keys of their own (`autosend:`, `autodomain:`), never against the mailbox's own sending or towards a block; a full OAuth program table evicts programs without grants, and pending authorization requests protect at most 2 programs per network and 250 in all — [Mail service](/subsystems/mail-service.md).
 
 ## 2026-12-03
 * **Update**: the libraries ablage, depot, panzerschrank and sesam moved to the `ownlabs-dev` organisation; OwnMail requires them from their new paths (ablage v0.5.0, depot v0.3.0, panzerschrank v0.2.0, sesam/v2 v2.5.0) and the links follow — [Sealed secrets](/concepts/secrets.md), [Store](/subsystems/store-ablage.md), [Backups](/subsystems/backups.md), [Sign-in with sesam](/decisions/sesam-sign-in.md).

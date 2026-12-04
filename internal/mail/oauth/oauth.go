@@ -63,8 +63,15 @@ const (
 	RefreshGrace = 30 * time.Second
 
 	// MaxClients bounds the programs known (registered or fetched); when
-	// full, programs never authorised make room first.
+	// full, programs without a connection to any mailbox make room, those
+	// never authorised first (storage.Store.PutMCPClient).
 	MaxClients = 1000
+	// maxProtected bounds the programs an authorization request in
+	// progress keeps from making room, maxProtectedPerNetwork those of one
+	// network (config.Network): anyone can start a request without
+	// signing in, so requests alone must not keep the table full.
+	maxProtected           = MaxClients / 4
+	maxProtectedPerNetwork = 2
 	// ClientUnused: programs neither used nor new for this long are
 	// removed.
 	ClientUnused = 30 * 24 * time.Hour

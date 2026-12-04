@@ -300,9 +300,11 @@ Built in [ownpanel#24](https://github.com/danielgtmn/ownpanel/issues/24).
   PLAIN and LOGIN.
 - Sign-in: the IP throttle runs before any hashing; failures are limited
   per (IP, address) and per IP, never per address alone (that would let
-  anyone lock a person out); IPv6 counts per /48. When the throttle's
-  tables are full, sign-ins from new IPs are refused until old entries
-  expire (never let through uncounted). A successful sign-in is cached in
+  anyone lock a person out); IPv6 counts per /48. When the table of IPs is
+  full, sign-ins from new IPs are refused until old entries expire (never
+  let through uncounted). When only the table of (IP, address) pairs is
+  full, a new pair is not recorded and the per-IP limit alone counts, so
+  filling it cannot lock every mailbox out. A successful sign-in is cached in
   memory for 15 minutes under an HMAC of address, password and hash, so
   mail programs that open many connections do not cost an argon2id hash
   each. Unknown addresses take as long as wrong passwords.
@@ -335,7 +337,10 @@ duplicates.
   local copies go to Junk and an event `delivery.not-forwarded` names the
   address and targets.
 - **Limits:** forwarded mail counts once per message against the
-  **forwarding domain's** hourly limit. When it is reached, the forward is
+  **forwarding domain's** hourly limit, on a counter of its own for mail
+  that outside mail makes the server send (forwards, delivery reports
+  passed on, redirects, out-of-office replies), so it never uses up what
+  the domain's mailboxes may send themselves. When it is reached, the forward is
   dropped with an event if the message also reached a local mailbox, and
   refused with `451 4.7.1` if it had nowhere else to go.
 - **Bounces of forwards:** when the outside server refuses a forwarded
@@ -491,8 +496,11 @@ Details:
   pass. Triplet: network (/24, /64), envelope sender, recipient. The first
   attempt and retries within 5 minutes get `451 4.7.1`; a retry after 5
   minutes (within 24 hours) passes, and the triplet then passes for 30 days
-  after its last message. At most 1000 waiting triplets per network and
-  200 000 in total.
+  after its last message. At most 1000 waiting triplets per network, 5000
+  triplets per network in all and 200 000 in total. Beyond the last two,
+  the oldest triplets that passed make room (that sender is greylisted
+  once more); only a table of nothing but waiting triplets refuses new
+  ones until they expire after 24 hours.
 - **Blocklist refusals** record the event `blocklist.refused` at most once
   a day per zone.
 
@@ -524,7 +532,10 @@ Built in [ownpanel#31](https://github.com/danielgtmn/ownpanel/issues/31).
   10 000 and 100 000). One accepted message counts once, whatever the
   number of recipients; recipients per message are capped separately. The
   windows slide and are stored, so a restart does not reset them. Per
-  domain: 300 messages per hour.
+  domain: 300 messages per hour. Mail that outside mail makes a mailbox
+  send (redirects, out-of-office replies) has the same limits on counters
+  of its own: it never refuses the mailbox's own mail and never counts
+  towards a block.
 - The service blocks sending for a mailbox that hits its hourly limit three
   times within a day or signs in successfully from more than 10 networks in
   an hour (IPv6 counted per /64, so phones are not mistaken for attackers);

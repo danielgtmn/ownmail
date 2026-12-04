@@ -320,6 +320,14 @@ const (
 	KeySends = "send:"
 	// KeyDomainSends + domain: one entry per accepted message.
 	KeyDomainSends = "domain:"
+	// KeyAutoSends + storage id: one entry per message a mailbox sends
+	// because outside mail arrived (a redirect, an out-of-office reply).
+	// Counted apart from KeySends against the same limits, so outside mail
+	// can neither use up the mailbox's own sending nor get it blocked.
+	KeyAutoSends = "autosend:"
+	// KeyAutoDomainSends + domain: the same for the domain, also for alias
+	// forwards and delivery reports passed on.
+	KeyAutoDomainSends = "autodomain:"
 	// KeyHourlyHits + storage id: one entry per hour in which the mailbox
 	// hit its hourly limit.
 	KeyHourlyHits = "hit:"
@@ -493,5 +501,5 @@ func (s *Store) Blocked(ctx context.Context, id string) (Block, error) {
 
 // mailboxSendKeys are the send log keys that belong to a mailbox.
 func mailboxSendKeys(id string) []string {
-	return []string{KeySends + id, KeyHourlyHits + id, KeyNetworks + id, KeyNotices + id}
+	return []string{KeySends + id, KeyAutoSends + id, KeyHourlyHits + id, KeyNetworks + id, KeyNotices + id}
 }

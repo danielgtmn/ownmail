@@ -117,7 +117,10 @@ func forwardPrefix(dir *directory.Directory, box *config.Mailbox) []byte {
 }
 
 // sendLimits are the mailbox's hourly and daily limits and its domain's
-// hourly limit, as for mail it sends.
+// hourly limit, as for mail it sends, but counted under keys of their own
+// (storage.KeyAutoSends, storage.KeyAutoDomainSends): sends that outside
+// mail triggers never use up what the mailbox and its domain may send
+// themselves.
 func sendLimits(dir *directory.Directory, box *config.Mailbox, now time.Time) []storage.SendLimit {
 	perHour, perDay := box.SendPerHour, box.SendPerDay
 	if perHour <= 0 {
@@ -132,16 +135,18 @@ func sendLimits(dir *directory.Directory, box *config.Mailbox, now time.Time) []
 		domHour = dd.SendPerHour
 	}
 	return []storage.SendLimit{
-		{Key: storage.KeySends + box.StorageID, Since: now.Add(-time.Hour), Max: perHour},
-		{Key: storage.KeySends + box.StorageID, Since: now.Add(-24 * time.Hour), Max: perDay},
-		{Key: storage.KeyDomainSends + dom, Since: now.Add(-time.Hour), Max: domHour},
+		{Key: storage.KeyAutoSends + box.StorageID, Since: now.Add(-time.Hour), Max: perHour},
+		{Key: storage.KeyAutoSends + box.StorageID, Since: now.Add(-24 * time.Hour), Max: perDay},
+		{Key: storage.KeyAutoDomainSends + dom, Since: now.Add(-time.Hour), Max: domHour},
 	}
 }
 
-// reserve counts one message against the mailbox's sending limits. ok is
-// false (and limit names the limit) when one is reached; reaching it never
-// counts towards blocking the mailbox, so outside mail cannot get a
-// mailbox blocked.
+// reserve counts one message against the mailbox's sending limits for
+// mail that outside mail triggers (sendLimits). ok is false (and limit
+// names the limit) when one is reached; reaching it never counts towards
+// blocking the mailbox, and the counters are not those of the mailbox's
+// own sending, so outside mail can neither keep the mailbox from sending
+// nor get it blocked.
 func (d *Deliverer) reserve(ctx context.Context, dir *directory.Directory, box *config.Mailbox) (res *reservation, ok bool, limit string) {
 	now := d.opts.Now()
 	limits := sendLimits(dir, box, now)

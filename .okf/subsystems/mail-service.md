@@ -30,6 +30,18 @@ sources:
   - id: commit-move
     resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
     title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
+  - id: signin-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/signin/signin.go
+    title: internal/mail/signin/signin.go
+  - id: greylist-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/greylist.go
+    title: internal/mail/storage/greylist.go
+  - id: forward-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/deliver/forward.go
+    title: internal/mail/deliver/forward.go
+  - id: mcpauth-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/mcpauth.go
+    title: internal/mail/storage/mcpauth.go
   - id: op-mail-service
     resource: https://github.com/danielgtmn/ownpanel/blob/main/.okf/subsystems/mail-service.md
     title: ownpanel .okf/subsystems/mail-service.md
@@ -117,6 +129,19 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   the organisation at run time.[^op-pr-225]
 * `Mailbox.NoSignIn()` (shared mailboxes and resources), not `Shared()`, is
   the question for sign-in, grants and per-reader read state.[^op-pr-230]
+* Bounded shared tables must not fail closed for everyone because of
+  entries that no longer matter: a full table of sign-in (IP, address)
+  pairs stops recording new pairs but the per-IP limit still
+  counts;[^signin-go] a full greylist drops the oldest triplets that passed,
+  and each network holds at most 5000;[^greylist-go] a full program table
+  of the OAuth server evicts programs without any grant, and only the
+  newest pending authorization requests (2 per network, 250 in all)
+  protect theirs.[^mcpauth-go]
+* Mail that outside mail makes the server send (redirects, out-of-office
+  replies, alias forwards, delivery reports passed on) is limited on the
+  send log keys `autosend:` and `autodomain:`, apart from `send:` and
+  `domain:` of the mailbox's own sending, so it can neither refuse that
+  nor count towards a block.[^forward-go]
 
 # History
 
@@ -136,3 +161,7 @@ as of ownpanel `d1ecc10c`. Webmail (G6) is next; in OwnMail it will live at
 [^op-pr-230]: "ownpanel PR #230: rooms and equipment (G5b-2)"
 [^op-issue-84]: "ownpanel issue #84: groupware"
 [^op-mail-service]: ownpanel .okf/subsystems/mail-service.md
+[^signin-go]: internal/mail/signin/signin.go
+[^greylist-go]: internal/mail/storage/greylist.go
+[^forward-go]: internal/mail/deliver/forward.go
+[^mcpauth-go]: internal/mail/storage/mcpauth.go

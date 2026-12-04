@@ -26,8 +26,9 @@ const (
 
 // Errors of the connection store.
 var (
-	// ErrMCPClientsFull: the table of programs is full and none of them
-	// was never authorised.
+	// ErrMCPClientsFull: the table of programs is full and every one of
+	// them has a connection to a mailbox or an authorization request in
+	// progress.
 	ErrMCPClientsFull = errors.New("too many programs registered")
 	// ErrMCPGrantsFull: the mailbox has as many connections as it may.
 	ErrMCPGrantsFull = errors.New("too many programs connected")
@@ -162,10 +163,13 @@ func (s *Store) MCPClient(ctx context.Context, id string) (MCPClient, bool, erro
 
 // PutMCPClient stores a new program, or replaces the one with the same id
 // (a metadata document fetched again) keeping when it was created,
-// authorised and used. When a new one would make more than max, the oldest
-// program never authorised is removed first, except those protect names
-// (programs with an authorization request in progress); without one it
-// fails with ErrMCPClientsFull.
+// authorised and used. When a new one would make more than max, programs
+// that no mailbox has a connection to (no grant, pending or active) are
+// removed first, those never authorised before those authorised once, the
+// oldest first, except those protect names (programs with an
+// authorization request in progress); without one it fails with
+// ErrMCPClientsFull. A program whose connections all ended (revoked,
+// removed) is no longer in use, whether or not it was authorised once.
 func (s *Store) PutMCPClient(ctx context.Context, c MCPClient, max int, protect ...string) error {
 	return s.write(ctx, func(tx *repos, _ *changes) error {
 		old, err := tx.mcpClients.Get(ctx, c.ID)
@@ -181,24 +185,13 @@ func (s *Store) PutMCPClient(ctx context.Context, c MCPClient, max int, protect 
 			return err
 		}
 		if int(n) >= max {
-			where := ablage.Eq("authorised", time.Time{})
-			if len(protect) > 0 {
-				where = ablage.And(where, ablage.Not(ablage.In("id", protect...)))
-			}
-			victims, err := tx.mcpClients.Find(ctx, ablage.Query{
-				Where:   where,
-				OrderBy: []ablage.Order{ablage.Asc("created")},
-				Limit:   int(n) - max + 1,
-			})
+			need := int(n) - max + 1
+			ids, err := mcpUnusedClients(ctx, tx, need, protect)
 			if err != nil {
 				return err
 			}
-			if int(n)-len(victims) >= max {
+			if len(ids) < need {
 				return ErrMCPClientsFull
-			}
-			ids := make([]string, len(victims))
-			for i, v := range victims {
-				ids[i] = v.ID
 			}
 			if _, err := tx.mcpClients.DeleteWhere(ctx, ablage.In("id", ids...)); err != nil {
 				return err
@@ -207,6 +200,52 @@ func (s *Store) PutMCPClient(ctx context.Context, c MCPClient, max int, protect 
 		return tx.mcpClients.Create(ctx, &mcpClientRec{ID: c.ID, Kind: c.Kind, Name: c.Name, RedirectURIs: c.RedirectURIs,
 			Created: sec(c.Created), Fetched: secOrZero(c.Fetched)})
 	})
+}
+
+// mcpUnusedClients returns up to need programs without any grant and not
+// in protect: never authorised first, then the oldest.
+func mcpUnusedClients(ctx context.Context, tx *repos, need int, protect []string) ([]string, error) {
+	const page = 200
+	var where ablage.Cond = ablage.All
+	if len(protect) > 0 {
+		where = ablage.Not(ablage.In("id", protect...))
+	}
+	var out []string
+	for off := 0; len(out) < need; off += page {
+		list, err := tx.mcpClients.Find(ctx, ablage.Query{
+			Where:   where,
+			OrderBy: []ablage.Order{ablage.Asc("authorised"), ablage.Asc("created")},
+			Limit:   page,
+			Offset:  off,
+		})
+		if err != nil {
+			return nil, err
+		}
+		if len(list) == 0 {
+			break
+		}
+		ids := make([]string, len(list))
+		for i, c := range list {
+			ids[i] = c.ID
+		}
+		grants, err := tx.mcpGrants.Find(ctx, ablage.Query{Where: ablage.In("client_id", ids...)})
+		if err != nil {
+			return nil, err
+		}
+		connected := make(map[string]bool, len(grants))
+		for _, g := range grants {
+			connected[g.ClientID] = true
+		}
+		for _, id := range ids {
+			if !connected[id] && len(out) < need {
+				out = append(out, id)
+			}
+		}
+		if len(list) < page {
+			break
+		}
+	}
+	return out, nil
 }
 
 // CreateMCPGrant stores a pending grant with its code (the code's hash and

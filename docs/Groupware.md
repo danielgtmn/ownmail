@@ -199,13 +199,14 @@ sender's domain, or a passing DKIM signature of the same organisational
 domain; mail between mailboxes counts as confirmed), so forged senders get
 no backscatter. Once per (sender, handle) and period (1 to 90 days,
 default 7), with the null sender, `Auto-Submitted: auto-replied`,
-`In-Reply-To`, `References`, DKIM-signed, counted against the mailbox's
-and the domain's limits. Reaching a limit skips the reply silently and
-does not count as a limit hit, so outside mail cannot get a mailbox
-blocked.
+`In-Reply-To`, `References`, DKIM-signed, limited by the mailbox's and
+the domain's limits on counters of their own (apart from the mail the
+mailbox sends itself). Reaching a limit skips the reply silently and does
+not count as a limit hit, so outside mail can neither keep a mailbox from
+sending nor get it blocked.
 
 **Redirect** is forwarding with SRS and the domain's limit, plus the
-mailbox's own limits; never for Junk or DMARC failures; only while the
+mailbox's own limits, counted like out-of-office replies; never for Junk or DMARC failures; only while the
 mailbox may forward (an administrator setting, on by default); at most 5
 addresses per message; never to the mailbox's own addresses. Loops: the
 copy gets `Delivered-To` and `X-Ownpanel-Loop` (an opaque mark, not the
@@ -579,8 +580,11 @@ later webmail can use the same package.
    - Client ID Metadata Documents first (fetched as untrusted input: https
      only, public addresses only, 5 KB, 5 seconds, no redirects,
      `client_id` must equal the address), dynamic registration as the
-     fallback (at most 1000 programs; never-authorised ones evicted first,
-     unused ones pruned after 30 days). Authorisation code with PKCE S256
+     fallback (at most 1000 programs; when full, programs without a
+     connection to any mailbox make room, never-authorised ones first;
+     unused ones pruned after 30 days). An authorisation request in
+     progress keeps its program, but only for the newest requests, at most
+     2 per network and 250 in all, since requests need no sign-in. Authorisation code with PKCE S256
      only; redirect addresses exactly as registered (https, or loopback
      with any port).
    - The authorisation request waits (10 minutes) and the browser is sent
