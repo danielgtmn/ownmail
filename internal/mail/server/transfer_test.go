@@ -175,3 +175,56 @@ func TestImportUploadAndExport(t *testing.T) {
 }
 
 const mailtestUnknownID = "cccccccccccccccccccccccccccccccc"
+
+// TestUploadRefusesLargePart sends parts the service refuses that are far
+// bigger than the socket buffers. The service reads such a part to its
+// end before it answers, so the client gets the answer and not a broken
+// pipe from writing into a closed connection (#97).
+func TestUploadRefusesLargePart(t *testing.T) {
+	ctx := context.Background()
+	in := run(t, t.TempDir(), socketDir(t))
+	defer in.stop(t)
+	cfg := testConfig(t)
+	cfg.Mailboxes = append(cfg.Mailboxes, config.Mailbox{StorageID: idBob, Address: "bob@example.org", PasswordHash: cfg.Mailboxes[0].PasswordHash})
+	if err := in.client.Load(ctx, cfg); err != nil {
+		t.Fatal(err)
+	}
+	c := in.client
+	const part = 8 << 20
+	big, err := c.CreateUpload(ctx, idAlice, config.UploadRequest{Name: "big.mbox", Size: 2 * part})
+	if err != nil {
+		t.Fatal(err)
+	}
+	small, err := c.CreateUpload(ctx, idBob, config.UploadRequest{Name: "small.mbox", Size: 1 << 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name     string
+		sid, id  string
+		offset   int64
+		wantCode int
+	}{
+		{"wrong offset", idAlice, big.ID, 1, http.StatusConflict},
+		{"beyond the declared size", idBob, small.ID, 0, http.StatusBadRequest},
+		{"unknown upload", idBob, big.ID, 0, http.StatusNotFound},
+	} {
+		_, err := c.UploadPart(ctx, tc.sid, tc.id, tc.offset, zeros{}, part)
+		if statusOf(err) != tc.wantCode {
+			t.Errorf("%s: want %d, got %v", tc.name, tc.wantCode, err)
+		}
+	}
+	// Nothing was written; the upload goes on from byte 0.
+	if got, err := c.UploadPart(ctx, idAlice, big.ID, 0, zeros{}, part); err != nil || got != part {
+		t.Fatalf("first part after refusals: %d %v", got, err)
+	}
+}
+
+// zeros is an endless stream of zero bytes that net/http does not know
+// as in-memory, so it sends it after the headers like a file.
+type zeros struct{}
+
+func (zeros) Read(b []byte) (int, error) {
+	clear(b)
+	return len(b), nil
+}
