@@ -51,7 +51,10 @@ desktop and 375 px. Say explicitly what could not be tested end to end.[^agents]
 
 # CI
 
-Jobs `go`, `web` and `okf` in `ci.yml`; the image workflow also runs the
+Jobs `go`, `web` and `okf` in `ci.yml`, and `backup-targets` for changes to
+`internal/backup` or the dependencies: the S3 and SFTP backup targets
+against MinIO and OpenSSH, started by depot's `scripts/test-services.sh`
+from the depot version in `go.mod` (it fails if a test skipped); the image workflow also runs the
 Coolify certificate helper's test against broken and good stores.[^ci-yml] [^certs-test]
 The workflow `upgrade` proves the update from the previous release with
 Docker (#81): the previous release's image by digest gets data through
