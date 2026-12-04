@@ -4,7 +4,7 @@ title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T15:00:00Z }
 sources:
   - id: config-api
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
@@ -57,7 +57,11 @@ message files in `<data>/mail` and gets **all** its configuration from the
 control plane over the admin socket `<data>/run/admin.sock` (directory
 0700), whose contract is `internal/mail/config`: `/load`, `/status`,
 `/events`, `/mailboxes/{id}/unblock`, `DELETE /mailboxes/{id}`,
-`/checks/outbound`, `/send`, `/traffic`.[^config-api]
+`/checks/outbound`, `/send`, `/traffic`.[^config-api] `/status` also
+reports the free disk space and the minimum below which mail is refused;
+`/send` takes a sender in a mail domain or at the mail host's name (the
+[mails to administrators](/concepts/notifications.md) come from
+`no-reply@<mail host>`).
 
 Before the move it ran as its own process and user; in OwnMail it runs inside
 `ownmail serve`, and its web handler (account API, DAV, MCP, OAuth) is

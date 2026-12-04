@@ -59,6 +59,9 @@ type fakeMail struct {
 	sent      []config.OutgoingMail
 	sendErr   error
 	kinds     []string
+	// certExpires and diskFree are reported by Status.
+	certExpires time.Time
+	diskFree    *int64
 	// rulesByID is the mail service's state of filters, per storage id.
 	rulesByID map[string]*config.MailRules
 }
@@ -93,7 +96,12 @@ func (f *fakeMail) Status(context.Context) (config.Status, error) {
 	if f.statusErr != nil {
 		return config.Status{}, f.statusErr
 	}
-	return config.Status{ConfigHash: f.hash, Mailboxes: f.usage, Listeners: []config.Listener{{Name: "smtp", Address: ":25", Listening: true}}, Web: f.web, Kinds: f.kinds}, nil
+	st := config.Status{ConfigHash: f.hash, Mailboxes: f.usage, Listeners: []config.Listener{{Name: "smtp", Address: ":25", Listening: true}}, Web: f.web, Kinds: f.kinds,
+		CertificateExpires: f.certExpires, DiskFreeBytes: f.diskFree}
+	if f.diskFree != nil {
+		st.DiskMinFreeBytes = 1 << 30
+	}
+	return st, nil
 }
 
 func (f *fakeMail) Events(_ context.Context, after int64) ([]config.Event, error) {

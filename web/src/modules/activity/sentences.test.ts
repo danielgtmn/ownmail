@@ -18,6 +18,7 @@ describe('describeActivity', () => {
     ['settings.update', '', 'anna changed the settings'],
     ['backup.target_add', 'Storage Box', 'anna added Storage Box as a place for backups'],
     ['backup.run', 'Storage Box', 'A backup to Storage Box ended'],
+    ['notice.sent', 'ops@example.com', 'ops@example.com was told by mail about problems on the server'],
     ['backup.recovery_key_shown', '', 'anna looked at the recovery key of the backups'],
     ['mailbox.backup_excluded', 'info@example.com', 'anna changed whether info@example.com is backed up'],
     ['mail.mailbox.restored', 'info@example.com', 'Mail of info@example.com was brought back from a backup'],

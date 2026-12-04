@@ -167,6 +167,8 @@ type Service struct {
 	// backups are the backup targets' runs and the restores of mailboxes
 	// (backups.go, backuprun.go, mailrestore.go).
 	backups *backups
+	// notices wakes RunNotifications (notify.go).
+	notices *notifier
 	// unhealthyRetry is how soon Run retries while the mail service is out
 	// of sync. A field so tests can lower it.
 	unhealthyRetry time.Duration
@@ -208,6 +210,7 @@ func New(ctx context.Context, cfg Config) (*Service, error) {
 		certs:          newMailCerts(cfg.TLSDir, cfg.TLSMode, cfg.TLSCertFile, cfg.TLSKeyFile),
 		unhealthyRetry: 2 * time.Second,
 		backups:        newBackups(cfg.DataDir, cfg.BackupCacheDir),
+		notices:        newNotifier(),
 		version:        cfg.Version,
 		releases:       cfg.Releases,
 		hookClient:     newHookClient(),

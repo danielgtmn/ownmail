@@ -142,7 +142,7 @@ func checkOutgoing(dir *directory.Directory, m *config.OutgoingMail) (from, to s
 		return "", "", sendError("the sender is not a valid address")
 	}
 	_, fromDomain, _ := config.SplitAddress(from)
-	if _, ok := dir.Domain(fromDomain); !ok {
+	if _, ok := dir.Domain(fromDomain); !ok && !strings.EqualFold(fromDomain, dir.Hostname()) {
 		return "", "", sendError("the sender's domain is not a mail domain of this server")
 	}
 	to = directory.Normalize(m.To)

@@ -428,6 +428,8 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return about(target, (t) => `${who} started a backup to ${t}`, `${who} started a backup`)
     case 'backup.run':
       return about(target, (t) => `A backup to ${t} ended`, 'A backup ended')
+    case 'notice.sent':
+      return about(target, (t) => `${t} was told by mail about problems on the server`, 'An admin was told by mail about problems on the server')
     case 'backup.recovery_key_shown':
       return `${who} looked at the recovery key of the backups`
     case 'backup.recovery_key_confirmed':

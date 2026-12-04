@@ -112,13 +112,13 @@ controls the mail service. Endpoints:
 | Endpoint | Purpose |
 |---|---|
 | `POST /load` | Replace the configuration. Refused if invalid, or if a `storage_id` is already bound to another address. |
-| `GET /status` | Configuration hash, listeners, certificate expiry, queue size, per-mailbox usage and block state, the mailbox kinds it knows. |
+| `GET /status` | Configuration hash, listeners, certificate expiry, queue size, free disk space and the minimum it needs to accept mail, per-mailbox usage and block state, the mailbox kinds it knows. |
 | `GET /traffic` | Hourly mail counts of the last 8 days (received, junk, turned away, greylisted, sent, bounced, submitted), kept in `mail.db` as numbers only. |
 | `GET /events?after=<id>` | Events since a cursor: mailbox blocked, sign-in failures from many addresses, delivery problems, changes a mailbox made itself, imports. |
 | `POST /mailboxes/{storage_id}/unblock` | Lift a sending block. |
 | `DELETE /mailboxes/{storage_id}` | Delete a mailbox's data. |
 | `POST /checks/outbound` | Try a connection to an outside port 25 (deliverability check). |
-| `POST /send` | Send a message the control plane wrote itself; the service signs and delivers or queues it. |
+| `POST /send` | Send a message the control plane wrote itself (the mails to administrators), from an address in a mail domain or at the mail host's name; the service signs it for a mail domain and delivers or queues it. |
 | `…/imports`, `…/uploads`, `…/export` | Import and export (see [Import and export](#import-and-export)). |
 
 Unix socket paths are limited to about 100 characters, so keep `-data`
