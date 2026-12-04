@@ -36,12 +36,21 @@ cd web && npm ci && npm run lint && npm test -- --run && npm run build
 make build                     # web build, then bin/ownmail with the web interface built in
 uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict  # the .okf bundle (Python 3.11+, uv)
 scripts/ci-changes_test.sh && scripts/commit-type_test.sh && scripts/next-version_test.sh && scripts/wiki_test.sh  # the CI, release and wiki scripts
+scripts/update-e2e-test.sh     # "Update now" end to end with Docker (needs curl and jq)
 ```
 
 `make build` builds the web interface into `internal/webui/dist` and then
 `bin/ownmail` with the `webui` build tag, which embeds it. A plain
 `go build ./cmd/ownmail` leaves the web interface out and answers a short
 note instead. Working on the web interface itself: [web/README.md](web/README.md).
+
+`scripts/update-e2e-test.sh` builds two images from your checkout with the
+build tag `e2etest` (Dockerfile build argument `GO_TAGS`), starts the older
+one from `docker-compose.yml` with the update container, and has an admin
+update it over the API from a local registry and a fake release list:
+once to a release that never becomes healthy (it goes back), once to a
+good one. It removes everything it started; the workflow `update-e2e` runs
+it on pull requests that touch updating.
 
 ## Run it locally
 
