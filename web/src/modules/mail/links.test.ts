@@ -22,5 +22,9 @@ describe('the pages of their own', () => {
     // An address that looks like a path or a query stays one segment.
     const odd = forwardingHref({ domain: 'example.com', address: 'a?b/c@example.com' })
     expect(parseRoute(odd).segments).toEqual(['domains', 'example.com', 'forwarding', 'a?b/c@example.com'])
+    // Every @ stays readable, also in a quoted local part.
+    const quoted = forwardingHref({ domain: 'example.com', address: '"a@b"@example.com' })
+    expect(quoted).not.toContain('%40')
+    expect(parseRoute(quoted).segments).toEqual(['domains', 'example.com', 'forwarding', '"a@b"@example.com'])
   })
 })

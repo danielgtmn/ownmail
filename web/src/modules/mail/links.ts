@@ -21,7 +21,7 @@ export const connectHref = (mailbox: MailboxRef, created = false) =>
 // A forwarding's page is named by its whole address (the catch-all is *@domain), so no address can be
 // mistaken for "new". The @ stays readable in the address bar.
 export const forwardingHref = (alias: Pick<MailAlias, 'domain' | 'address'>) =>
-  `${hrefFor('domains', alias.domain, 'forwarding')}/${encodeURIComponent(alias.address).replace('%40', '@')}`
+  `${hrefFor('domains', alias.domain, 'forwarding')}/${encodeURIComponent(alias.address).replaceAll('%40', '@')}`
 
 export const newForwardingHref = (domain: string) => hrefFor('domains', domain, 'forwarding', 'new')
 

@@ -195,7 +195,7 @@ export function validateDraft(draft: Draft, stored: string[] | null): DraftError
   else if (!keys.every((line) => /\b(ssh-[a-z0-9-]+|ecdsa-[a-z0-9-]+|sk-[a-z0-9@.-]+)\s+[A-Za-z0-9+/=]{20,}/.test(line))) {
     errors.hostKeys = 'Each line must hold a key type and the key, like "ssh-ed25519 AAAAC3Nza…".'
   }
-  if (draft.folder.trim() && !/^[^\s\\]+(\/[^\s\\]+)*\/?$/.test(draft.folder.trim())) {
+  if (draft.folder.trim() && !/^[^\s\\]+$/.test(draft.folder.trim())) {
     errors.folder = 'Enter a folder name without spaces, like ownmail.'
   }
   return errors
