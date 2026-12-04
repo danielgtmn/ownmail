@@ -61,6 +61,7 @@ func (e *env) reload() {
 }
 
 func TestShareReadWrite(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ctx := context.Background()
 	expect(t, e.as("PUT", calPath+"a.ics", nil, event("a", "")), http.StatusCreated)
@@ -191,6 +192,7 @@ func TestShareReadWrite(t *testing.T) {
 }
 
 func TestShareReadOnly(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	expect(t, e.as("PUT", calPath+"a.ics", nil, event("a", "")), http.StatusCreated)
 	e.share(map[byte]string{'b': storage.ShareRead})
@@ -212,6 +214,7 @@ func TestShareReadOnly(t *testing.T) {
 }
 
 func TestShareRevokedAtOnce(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	expect(t, e.as("PUT", calPath+"a.ics", nil, event("a", "")), http.StatusCreated)
 	c := e.share(map[byte]string{'b': storage.ShareReadWrite})
@@ -236,6 +239,7 @@ func TestShareRevokedAtOnce(t *testing.T) {
 }
 
 func TestShareOtherOrganisation(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ctx := context.Background()
 	// Carol is in the same organisation through another domain.
@@ -270,6 +274,7 @@ func TestShareOtherOrganisation(t *testing.T) {
 }
 
 func TestShareDelete(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ctx := context.Background()
 	expect(t, e.as("PUT", calPath+"a.ics", nil, event("a", "")), http.StatusCreated)
@@ -290,6 +295,7 @@ func TestShareDelete(t *testing.T) {
 }
 
 func TestShareQuotaOfOwner(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.cfg.Mailboxes[0].QuotaBytes = 2000
 	e.reload()
@@ -304,6 +310,7 @@ func TestShareQuotaOfOwner(t *testing.T) {
 }
 
 func TestTeamCollections(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ctx := context.Background()
 	const team = "office@example.org"
@@ -370,6 +377,7 @@ func TestTeamCollections(t *testing.T) {
 // A read-write receiver may not set more on an address book than its
 // owner may: Apple's calendar properties are refused there for both.
 func TestShareAddressBookProperties(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ctx := context.Background()
 	st := e.srv.Store()

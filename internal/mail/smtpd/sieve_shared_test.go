@@ -14,6 +14,7 @@ import (
 // flags stay, and the out-of-office reply comes from the shared address or
 // one of its own forwarding addresses.
 func TestSieveSharedMailbox(t *testing.T) {
+	t.Parallel()
 	const idInfo = "dddddddddddddddddddddddddddddddd"
 	cfg := fwdConfig(t)
 	cfg.Mailboxes = append(cfg.Mailboxes, config.Mailbox{StorageID: idInfo, Address: "info@example.org", DisplayName: "Info",

@@ -153,6 +153,7 @@ func listNames(t *testing.T, c *imapClient, options *imap.ListOptions) map[strin
 }
 
 func TestSharedListAndNamespace(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	c, _ := se.as(alice)
 	names := listNames(t, c, nil)
@@ -214,6 +215,7 @@ func TestSharedListAndNamespace(t *testing.T) {
 }
 
 func TestSharedReadOnly(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	se.put(idTeam, "INBOX", simple("one"))
 	se.put(idBob, "INBOX", simple("own"))
@@ -307,6 +309,7 @@ func unseen(t *testing.T, c *imapClient) uint32 {
 }
 
 func TestSharedSeenPerReader(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	se.put(idTeam, "INBOX", simple("one"))
 	se.put(idTeam, "INBOX", simple("two"))
@@ -404,6 +407,7 @@ func waitUpdate(t *testing.T, u *updates, what string) {
 }
 
 func TestSharedRevoke(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	se.put(idTeam, "INBOX", simple("one"))
 	a, _ := se.as(alice)
@@ -467,6 +471,7 @@ func TestSharedRevoke(t *testing.T) {
 }
 
 func TestSharedCopyMoveQuota(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	se.put(idAlice, "INBOX", simple("mine"), storage.FlagSeen)
 	se.put(idTeam, "INBOX", simple("team"))
@@ -536,6 +541,7 @@ func TestSharedCopyMoveQuota(t *testing.T) {
 }
 
 func TestSharedDelegatedPersonal(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	se.put(idBoss, "INBOX", simple("for the boss"))
 	a, _ := se.as(alice)
@@ -564,6 +570,7 @@ func flagsOfID(t *testing.T, se *sharedEnv, id, folder string, uid uint32) []str
 }
 
 func TestSharedSentCopyOnce(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	a, _ := se.as(alice)
 	msg := "From: team@example.org\r\nMessage-ID: <sent-1@example.org>\r\nSubject: hi\r\n\r\nbody\r\n"

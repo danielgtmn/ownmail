@@ -11,6 +11,7 @@ import (
 // order they were made, even when applying one takes a while: the last
 // one wins.
 func TestReconfigureInOrder(t *testing.T) {
+	// Not parallel: it overwrites reconfigureDelay.
 	se := startShared(t)
 	se.as(alice)
 	without := sharedConfig(t)

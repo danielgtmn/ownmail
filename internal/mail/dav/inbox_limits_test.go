@@ -19,6 +19,7 @@ import (
 // organiser to one person an hour; beyond, only the notice. The last mail
 // says so.
 func TestNoticeMailCap(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	n := sched.MaxNoticeMailsPerHour + 2
 	for i := range n {
@@ -43,6 +44,7 @@ func TestNoticeMailCap(t *testing.T) {
 // TestNoticeMailOrganiserCap: an organiser's mails per hour are bounded
 // however many people and events they spread them over.
 func TestNoticeMailOrganiserCap(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	ctx := context.Background()
 	now := time.Now()
@@ -60,6 +62,7 @@ func TestNoticeMailOrganiserCap(t *testing.T) {
 // TestNoticeMailOfDelegate: a change a holder made in a team calendar
 // names them in Sender.
 func TestNoticeMailOfDelegate(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	team := bobCalHome + TeamName(mailtest.ID('9'), "calendar") + "/"
 	ev := strings.ReplaceAll(invite("dg-1", "Team day", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:"+carol+"\r\n"), "alice@example.org", office)
@@ -75,6 +78,7 @@ func TestNoticeMailOfDelegate(t *testing.T) {
 // TestNoNoticeForIgnoredReply: an answer the organiser's event does not
 // take (an occurrence that does not exist) leaves no notice.
 func TestNoNoticeForIgnoredReply(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "ig.ics"
 	expect(t, e.as("PUT", path, putHdr, weekly("ig-1")), http.StatusCreated)
@@ -95,6 +99,7 @@ func TestNoNoticeForIgnoredReply(t *testing.T) {
 // TestReplyPartlyApplied: an answer applied in part reports 2.0; one of
 // which nothing could be applied (the event would grow too large) 5.1.
 func TestReplyPartlyApplied(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "pa.ics"
 	expect(t, e.as("PUT", path, putHdr, weekly("pa-1")), http.StatusCreated)

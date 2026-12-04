@@ -7,6 +7,7 @@ import (
 )
 
 func TestSchedClaimFor(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	now := time.Now()
@@ -37,6 +38,7 @@ func TestSchedClaimFor(t *testing.T) {
 // A book job held back for the request that wrote it: the worker leaves it
 // until not_before, the request claims it at once.
 func TestSchedBookJobHeldForTheRequest(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	now := time.Now()

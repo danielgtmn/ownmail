@@ -206,6 +206,7 @@ func wantStatus(t *testing.T, rec *httptest.ResponseRecorder, status int, msg st
 }
 
 func TestSetupAndSession(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	rec := e.do(req{method: "GET", path: "/api/setup"})
 	wantStatus(t, rec, 200, "")
@@ -338,6 +339,7 @@ func TestSetupAndSession(t *testing.T) {
 }
 
 func TestSignInThrottled(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	e.setUp()
 	for range 5 {
@@ -347,6 +349,7 @@ func TestSignInThrottled(t *testing.T) {
 }
 
 func TestTrustedProxies(t *testing.T) {
+	t.Parallel()
 	trusted, err := ParseTrustedProxies("10.0.0.0/8, 192.168.1.5")
 	if err != nil || len(trusted) != 2 {
 		t.Fatalf("%v %v", trusted, err)
@@ -384,6 +387,7 @@ func TestTrustedProxies(t *testing.T) {
 }
 
 func TestSettingsRoutes(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, &fakeMailService{})
 	e.setUp()
 	rec := e.as("GET", "/api/settings", "")
@@ -419,6 +423,7 @@ var _ = config.Config{}
 // terminates HTTPS in front, trusted or not: the cookie is secure anyway.
 // Only localhost, loopback addresses or -insecure-http get a plain one.
 func TestCookieBehindProxy(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	pw := newPassword()
 	body := jsonOf("code", e.svc.SetupCode(), "email", "a@example.org", "password", pw)

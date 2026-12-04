@@ -10,6 +10,7 @@ import (
 // TestExpandPropertyNames: property names from expand-property attributes
 // are never written into the answer unless they are XML names.
 func TestExpandPropertyNames(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	bad := `<d:expand-property xmlns:d="DAV:"><d:property name="x&quot;/&gt;&lt;d:href&gt;injected&lt;/d:href&gt;&lt;d:y"/></d:expand-property>`
 	r := e.as("REPORT", "/dav/principals/alice@example.org/", map[string]string{"Depth": "0"}, bad)
