@@ -10,6 +10,7 @@ import (
 // organisation refuses others at RCPT; the sender must then also pass an
 // aligned SPF or DKIM check like all mail of our domains.
 func TestGroupSenderPolicy(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig(t)
 	cfg.Aliases = append(cfg.Aliases,
 		config.Alias{Address: "staff@example.org", Targets: []string{"alice@example.org"}, SenderPolicy: config.SenderMembers},

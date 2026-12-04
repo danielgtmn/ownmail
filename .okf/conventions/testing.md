@@ -33,6 +33,9 @@ sources:
   - id: fuzz-tests
     resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
     title: internal/mail/*/fuzz_test.go (fuzz tests of the parsers of network input and uploads)
+  - id: mailtest
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/mailtest/mailtest.go
+    title: internal/mail/mailtest/mailtest.go (shared DKIM key)
 ---
 
 # Commands
@@ -108,6 +111,15 @@ switch for them.[^update-e2e]
   not `t.TempDir()`: macOS allows unix socket paths of about 104 bytes.
   Waiting loops take `Now` and short intervals from their struct, so tests
   move a fake clock instead of sleeping.[^engine-test]
+* Top-level tests call `t.Parallel()` first: the mail and API tests
+  mostly wait on SQLite and the network, so they run side by side, each
+  with its own `t.TempDir()` and `127.0.0.1:0` listeners. A test that
+  overwrites a package variable (a limit such as `maxChangeKeys`, a hook
+  such as `legacyCopied`, `slog.SetDefault`) or uses `t.Setenv` stays
+  serial; Go finishes all serial tests before the parallel ones resume,
+  so they never overlap. Expensive read-only fixtures are made once per
+  test binary: `mailtest.DKIMKey` is the same RSA key on every call,
+  `mailtest.NewDKIMKey` a different one.[^mailtest]
 
 # Fuzzed parsers
 
@@ -139,3 +151,4 @@ those libraries but fuzz OwnMail's own code around them.
 [^upgrade-yml]: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)
 [^engine-test]: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
 [^update-e2e]: .github/workflows/update-e2e.yml and scripts/update-e2e-test.sh ("Update now" end to end)
+[^mailtest]: internal/mail/mailtest/mailtest.go (shared DKIM key)

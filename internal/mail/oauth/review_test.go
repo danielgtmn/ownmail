@@ -15,6 +15,7 @@ import (
 // A code from a request that named redirect_uri needs it at the token
 // endpoint too (RFC 6749 4.1.3).
 func TestTokenNeedsRedirectWhenGiven(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.signIn()
 	id := e.registerClient("Claude")
@@ -29,6 +30,7 @@ func TestTokenNeedsRedirectWhenGiven(t *testing.T) {
 // Requests from one network are bounded; the oldest makes room instead of
 // refusing (others are not locked out by a flood).
 func TestPendingPerNetwork(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.registerClient("Claude")
 	p := newPKCE("abc")
@@ -47,6 +49,7 @@ func TestPendingPerNetwork(t *testing.T) {
 
 // Two answers at once create one grant.
 func TestDecideOnce(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.signIn()
 	id := e.registerClient("Claude")
@@ -77,6 +80,7 @@ func TestDecideOnce(t *testing.T) {
 // When the program table is full, a program with an authorization request
 // in progress is not evicted by new registrations.
 func TestRegistrationKeepsPendingPrograms(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	st := e.srv.Store()
 	ctx := context.Background()
@@ -107,6 +111,7 @@ func itoa(i int) string {
 }
 
 func TestIPv4CompatibleRefused(t *testing.T) {
+	t.Parallel()
 	if oauth.PublicAddress(netip.MustParseAddr("::a00:1")) || oauth.PublicAddress(netip.MustParseAddr("::7f00:1")) {
 		t.Fatal("IPv4-compatible addresses must be refused")
 	}

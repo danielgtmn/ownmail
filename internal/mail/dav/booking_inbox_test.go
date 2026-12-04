@@ -18,6 +18,7 @@ const carolInbox = "/dav/calendars/carol@example.de/~inbox/"
 // The reason a room declined reaches the organiser: the answer in their
 // scheduling inbox carries it as COMMENT.
 func TestBookingDeclineReasonInOrganiserInbox(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	expect(t, e.as("PUT", calPath+"a.ics", putHdr, roomEvent("ib-a", alice, "20261210T090000Z", "20261210T100000Z", "")), http.StatusCreated)
 	expect(t, e.carol("PUT", carolCal+"c.ics", putHdr, roomEvent("ib-c", carol, "20261210T093000Z", "20261210T103000Z", "")), http.StatusCreated)
@@ -42,6 +43,7 @@ func TestBookingDeclineReasonInOrganiserInbox(t *testing.T) {
 
 // Approvers who turned off mail about invitations get no notice either.
 func TestBookingApprovalNoticeRespectsOptOut(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, &config.BookingPolicy{Type: config.ResourceRoom, Auto: config.BookManual}, nil)
 	if err := e.srv.Store().SetInvitationMail(context.Background(), mailtest.ID('b'), false); err != nil {
 		t.Fatal(err)

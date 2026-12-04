@@ -51,6 +51,7 @@ func read(t *testing.T, s *Store, m Message) string {
 }
 
 func TestDefaultFoldersAndAppend(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	folders, err := s.ListFolders(ctx, idA)
@@ -117,6 +118,7 @@ func TestDefaultFoldersAndAppend(t *testing.T) {
 }
 
 func TestFlags(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	appendMsg(t, s, idA, "INBOX", "a")
@@ -153,6 +155,7 @@ func TestFlags(t *testing.T) {
 }
 
 func TestCopyMoveExpunge(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	s := open(t, dir, 0)
@@ -219,6 +222,7 @@ func TestCopyMoveExpunge(t *testing.T) {
 }
 
 func TestFolderOperations(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	if err := s.CreateFolder(ctx, idA, "Work"); err != nil {
@@ -271,6 +275,7 @@ func TestFolderOperations(t *testing.T) {
 }
 
 func TestQuota(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 10)
 	appendMsg(t, s, idA, "INBOX", "12345678")
@@ -294,6 +299,7 @@ func TestQuota(t *testing.T) {
 }
 
 func TestReconcile(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	s := open(t, dir, 0)
@@ -364,6 +370,7 @@ func TestReconcile(t *testing.T) {
 }
 
 func TestUIDValidityMonotonic(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := time.Unix(1_800_000_000, 0)
 	s, err := Open(t.TempDir(), Options{Now: func() time.Time { return now }})
@@ -391,6 +398,7 @@ func TestUIDValidityMonotonic(t *testing.T) {
 // TestRollbackKeepsFiles: a failing write after files were moved must put
 // them back.
 func TestRollbackKeepsFiles(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	s := open(t, dir, 0)
@@ -422,6 +430,7 @@ func mustFolder(t *testing.T, s *Store, id, name string) string {
 }
 
 func TestDeleteMailbox(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	s := open(t, dir, 0)
@@ -457,6 +466,7 @@ func TestDeleteMailbox(t *testing.T) {
 }
 
 func TestBindings(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	if err := s.Bind(ctx, map[string]string{idA: "a@example.com", idB: "b@example.com"}); err != nil {
@@ -477,6 +487,7 @@ func TestBindings(t *testing.T) {
 }
 
 func TestBlocksAndEvents(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := time.Unix(1_800_000_000, 0)
 	s, err := Open(t.TempDir(), Options{Now: func() time.Time { return now }})
@@ -518,6 +529,7 @@ func TestBlocksAndEvents(t *testing.T) {
 }
 
 func TestConcurrentAppends(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	var wg sync.WaitGroup
@@ -538,6 +550,7 @@ func TestConcurrentAppends(t *testing.T) {
 }
 
 func TestGreylist(t *testing.T) {
+	t.Parallel()
 	s := open(t, t.TempDir(), 0)
 	ctx := context.Background()
 	t0 := time.Unix(1_800_000_000, 0)

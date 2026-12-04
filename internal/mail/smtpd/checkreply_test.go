@@ -14,6 +14,7 @@ func checkAnswer(to string) string {
 }
 
 func TestCheckReplyReceived(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	ctx := context.Background()
 	to := "ownmail-check-" + checkToken + "@example.org"

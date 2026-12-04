@@ -34,6 +34,7 @@ func (f fakeResolver) LookupNetIP(_ context.Context, _, host string) ([]netip.Ad
 }
 
 func TestPublicAddress(t *testing.T) {
+	t.Parallel()
 	for s, want := range map[string]bool{
 		"93.184.216.34": true, "2606:2800:220:1::1": true,
 		"127.0.0.1": false, "10.1.2.3": false, "172.16.0.1": false, "192.168.1.1": false, "169.254.169.254": false,
@@ -50,6 +51,7 @@ func TestPublicAddress(t *testing.T) {
 // The fetch client refuses names that resolve to anything not public,
 // before connecting.
 func TestFetchRefusesPrivateAddresses(t *testing.T) {
+	t.Parallel()
 	res := fakeResolver{
 		"loopback.test": {"127.0.0.1"}, "private.test": {"10.0.0.5"}, "metadata.test": {"169.254.169.254"},
 		"v6loop.test": {"::1"}, "v6local.test": {"fe80::1"}, "ula.test": {"fd12::1"}, "cgnat.test": {"100.64.1.1"},
@@ -118,6 +120,7 @@ func goodDoc(name string) func(string) (int, string) {
 }
 
 func TestMetadataDocuments(t *testing.T) {
+	t.Parallel()
 	d := newDocServer(t)
 	d.docs["/good.json"] = goodDoc("Claude")
 	d.docs["/other-id.json"] = func(string) (int, string) {
@@ -180,6 +183,7 @@ func TestMetadataDocuments(t *testing.T) {
 // Without the test's allowance, a document on a loopback address is never
 // fetched.
 func TestMetadataDocumentOnLoopbackRefused(t *testing.T) {
+	t.Parallel()
 	d := newDocServer(t)
 	d.docs["/good.json"] = goodDoc("Claude")
 	e := newEnv(t, func(o *oauth.Options) {

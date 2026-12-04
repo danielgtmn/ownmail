@@ -51,6 +51,7 @@ func nearlyFullMails(t *testing.T, st *storage.Store, id string) int {
 // gets nearly full again, it gets another. Mailboxes without a quota and
 // below the mark get none.
 func TestNearlyFullOnce(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	data := t.TempDir()
 	srv := newQuiet(t, data)
@@ -130,6 +131,7 @@ func TestNearlyFullOnce(t *testing.T) {
 // TestNearlyFullNoRoom: a mailbox full to the last byte cannot take the
 // mail; it is not marked as told, so it gets the mail once it has room.
 func TestNearlyFullNoRoom(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	srv := newQuiet(t, t.TempDir())
 	defer srv.shutdown()
@@ -161,6 +163,7 @@ func TestNearlyFullNoRoom(t *testing.T) {
 }
 
 func TestFormatSize(t *testing.T) {
+	t.Parallel()
 	for n, want := range map[int64]string{500: "1 KB", 9200: "9 KB", 5 << 20: "5 MB", 1536 << 10: "1.5 MB", 2 << 30: "2 GB", 2560 << 20: "2.5 GB"} {
 		if got := formatSize(n); got != want {
 			t.Errorf("formatSize(%d) = %q, want %q", n, got, want)

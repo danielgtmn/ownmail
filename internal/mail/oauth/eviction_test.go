@@ -17,6 +17,7 @@ import (
 // removed by the person) makes room in a full table like one never
 // authorised; programs still connected are kept.
 func TestStoreRevokedClientsMakeRoom(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	st := e.srv.Store()
 	ctx := context.Background()
@@ -73,6 +74,7 @@ func TestStoreRevokedClientsMakeRoom(t *testing.T) {
 // A table full of programs that were connected once and whose
 // connections ended (here: revoked) still takes new programs.
 func TestRevokedClientsDoNotFillTable(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	st := e.srv.Store()
 	ctx := context.Background()
@@ -117,6 +119,7 @@ func TestRevokedClientsDoNotFillTable(t *testing.T) {
 // Authorization requests need no sign-in: started for every program in a
 // full table from many networks, they must not keep the table full.
 func TestPendingRequestsDoNotProtectAll(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	st := e.srv.Store()
 	ctx := context.Background()

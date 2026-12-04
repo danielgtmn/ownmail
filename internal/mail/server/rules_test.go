@@ -15,6 +15,7 @@ import (
 // The panel sets out-of-office and forwarding through the admin socket;
 // the status tells whether a reply is on, and delivery runs the filters.
 func TestRulesOverAdminSocket(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)
@@ -91,6 +92,7 @@ func TestRulesOverAdminSocket(t *testing.T) {
 // settings "# ownpanel:settings": the mail service renames such scripts
 // when it starts, and the simple settings find them again.
 func TestRulesScriptRenamedOnStart(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	data := t.TempDir()
 	st := rules.Settings{OutOfOffice: config.OutOfOffice{Enabled: true, Subject: "Away", Text: "Back on Monday."}}

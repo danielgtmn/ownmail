@@ -21,6 +21,7 @@ import (
 // stops cleanly: no data race (go test -race, #202), Serve neither hangs
 // nor fails, and the port is released.
 func TestShutdownRightAfterServe(t *testing.T) {
+	t.Parallel()
 	st, err := storage.Open(t.TempDir(), storage.Options{Quota: func(string) int64 { return 0 }})
 	if err != nil {
 		t.Fatal(err)

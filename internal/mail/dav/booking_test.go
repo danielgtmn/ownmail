@@ -69,6 +69,7 @@ func (e *env) carol(method, path string, hdr map[string]string, body string) res
 }
 
 func TestBookingAccepted(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	path := calPath + "b1.ics"
 	r := e.as("PUT", path, putHdr, roomEvent("bk-1", alice, "20261210T090000Z", "20261210T100000Z", ""))
@@ -106,6 +107,7 @@ func TestBookingAccepted(t *testing.T) {
 }
 
 func TestBookingConflictDeclines(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	expect(t, e.as("PUT", calPath+"a.ics", putHdr, roomEvent("cf-a", alice, "20261210T090000Z", "20261210T100000Z", "")), http.StatusCreated)
 	r := e.carol("PUT", carolCal+"c.ics", putHdr, roomEvent("cf-c", carol, "20261210T093000Z", "20261210T103000Z", ""))
@@ -140,6 +142,7 @@ func TestBookingConflictDeclines(t *testing.T) {
 }
 
 func TestBookingRecurrenceConflicts(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	// Alice's weekly series: the 17th taken out, the 24th moved to 14:00.
 	series := strings.Replace(roomEvent("rec-a", alice, "20261210T090000Z", "20261210T100000Z",
@@ -177,6 +180,7 @@ func TestBookingRecurrenceConflicts(t *testing.T) {
 }
 
 func TestBookingSimultaneous(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	var wg sync.WaitGroup
 	for i, who := range []struct{ user, pw, path string }{{alice, alicePW, calPath}, {carol, carolPW, carolCal}} {
@@ -200,6 +204,7 @@ func TestBookingSimultaneous(t *testing.T) {
 }
 
 func TestBookingBookers(t *testing.T) {
+	t.Parallel()
 	// Only the office (a shared mailbox) may book.
 	e := roomEnv(t, &config.BookingPolicy{Type: config.ResourceRoom, Bookers: []string{mailtest.ID('9')}}, nil)
 	expect(t, e.as("PUT", calPath+"no.ics", putHdr, roomEvent("bb-a", alice, "20261210T090000Z", "20261210T100000Z", "")), http.StatusCreated)
@@ -229,6 +234,7 @@ func TestBookingBookers(t *testing.T) {
 }
 
 func TestBookingWindowAndLimits(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, &config.BookingPolicy{Type: config.ResourceEquipment, WindowDays: 30, MaxBookedMinutes: 150}, nil)
 	for _, c := range []struct {
 		uid, start, end, extra, want string
@@ -262,6 +268,7 @@ func TestBookingWindowAndLimits(t *testing.T) {
 }
 
 func TestBookingManualApproval(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, &config.BookingPolicy{Type: config.ResourceRoom, Auto: config.BookManual}, nil)
 	path := calPath + "m.ics"
 	expect(t, e.as("PUT", path, putHdr, roomEvent("man-1", alice, "20261210T090000Z", "20261210T100000Z", "")), http.StatusCreated)
@@ -338,6 +345,7 @@ func TestBookingManualApproval(t *testing.T) {
 }
 
 func TestBookingHolderCannotCreateBooking(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	r := e.bob("PUT", roomCal+"x.ics", putHdr, roomEvent("hold-1", bob, "20261210T090000Z", "20261210T100000Z", ""))
 	expect(t, r, http.StatusForbidden)
@@ -356,6 +364,7 @@ func TestBookingHolderCannotCreateBooking(t *testing.T) {
 }
 
 func TestBookingFromOutsideNotAnswered(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	// Dave, of another organisation on this server, invites the room.
 	davePath := "/dav/calendars/dave@other.test/calendar/d.ics"
@@ -379,6 +388,7 @@ func TestBookingFromOutsideNotAnswered(t *testing.T) {
 }
 
 func TestBookingFreeBusyForOrganisation(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	expect(t, e.as("PUT", calPath+"a.ics", putHdr, roomEvent("fb-a", alice, "20261210T090000Z", "20261210T100000Z", "")), http.StatusCreated)
 	// Bob was given no rights to see details but sees busy times... any

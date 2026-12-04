@@ -48,6 +48,7 @@ func goodSender(t *testing.T, e *env) (send1 func(rcpt []string, msg string) err
 }
 
 func TestSieveFileinto(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	ctx := context.Background()
 	e.store.EnsureMailbox(ctx, idAlice)
@@ -98,6 +99,7 @@ func junkMsg() string {
 }
 
 func TestSieveJunk(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "")
 	e.from("198.51.100.7") // no PTR, SPF fail; without Date: junk
@@ -136,6 +138,7 @@ func TestSieveJunk(t *testing.T) {
 }
 
 func TestSieveDMARCFailNotForwarded(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "v=DMARC1; p=none")
 	e.from("198.51.100.7") // SPF fail, no DKIM: DMARC fails (policy none: not junk)
@@ -157,6 +160,7 @@ func TestSieveDMARCFailNotForwarded(t *testing.T) {
 }
 
 func TestSieveRedirect(t *testing.T) {
+	t.Parallel()
 	cfg := fwdConfig(t)
 	cfg.Aliases = append(cfg.Aliases, config.Alias{Address: "a2@example.org", Targets: []string{"alice@example.org"}})
 	e := start(t, cfg)
@@ -219,6 +223,7 @@ redirect :copy "t4@elsewhere.test"; redirect :copy "t5@elsewhere.test"; redirect
 }
 
 func TestSieveRedirectLimitAndLoops(t *testing.T) {
+	t.Parallel()
 	cfg := fwdConfig(t)
 	cfg.Mailboxes = append(cfg.Mailboxes, config.Mailbox{StorageID: "cccccccccccccccccccccccccccccccc", Address: "lim@limited.test", PasswordHash: cfg.Mailboxes[0].PasswordHash})
 	e := start(t, cfg)
@@ -284,6 +289,7 @@ func TestSieveRedirectLimitAndLoops(t *testing.T) {
 const vacationScript = `require ["vacation"]; vacation :days 7 :subject "Away" "I am away until Monday.";`
 
 func TestSieveVacation(t *testing.T) {
+	t.Parallel()
 	cfg := fwdConfig(t)
 	cfg.Mailboxes[0].DisplayName = "Alice Ä"
 	e := start(t, cfg)
@@ -335,6 +341,7 @@ func TestSieveVacation(t *testing.T) {
 }
 
 func TestSieveVacationExclusions(t *testing.T) {
+	t.Parallel()
 	base := "From: A <a@sender.test>\r\nTo: alice@example.org\r\nSubject: hi\r\nDate: Mon, 23 Nov 2026 10:00:00 +0000\r\nMessage-ID: <1@sender.test>\r\n\r\nHello.\r\n"
 	cases := []struct {
 		name, from, msg string
@@ -412,6 +419,7 @@ func TestSieveVacationExclusions(t *testing.T) {
 }
 
 func TestSieveVacationJunkAndSPF(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "")
 	e.from("198.51.100.7") // SPF fail
@@ -433,6 +441,7 @@ func TestSieveVacationJunkAndSPF(t *testing.T) {
 // that includes the generated script by its old name ("ownpanel") still
 // runs it after the rename to "ownmail".
 func TestSieveIncludeOldScriptName(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	ctx := context.Background()
 	e.store.EnsureMailbox(ctx, idAlice)

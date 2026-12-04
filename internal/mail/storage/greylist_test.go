@@ -11,6 +11,7 @@ import (
 // cannot hold more than PerNetworkAll triplets, and a table full of passed
 // triplets makes room by dropping the oldest. Only waiting triplets refuse.
 func TestGreylistPassedMakeRoom(t *testing.T) {
+	t.Parallel()
 	s := open(t, t.TempDir(), 0)
 	ctx := context.Background()
 	t0 := time.Unix(1_800_000_000, 0)

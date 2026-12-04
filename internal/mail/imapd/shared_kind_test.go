@@ -12,6 +12,7 @@ import (
 // becomes shared while one of its folders is open, the read state changes
 // meaning (the mailbox's own → each reader's), so the selection ends.
 func TestSharedKindChangeWhileSelected(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	se.put(idBoss, "INBOX", simple("for the boss"))
 	a, _ := se.as(alice)

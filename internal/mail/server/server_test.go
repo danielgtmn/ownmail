@@ -127,6 +127,7 @@ func listener(st config.Status, name string) config.Listener {
 }
 
 func TestLoadStatusResume(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	data, sock := t.TempDir(), socketDir(t)
 	in := run(t, data, sock)
@@ -252,6 +253,7 @@ func TestLoadStatusResume(t *testing.T) {
 }
 
 func TestBindingRefused(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)
@@ -277,6 +279,7 @@ func TestBindingRefused(t *testing.T) {
 }
 
 func TestOrphansUnblockDelete(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)
@@ -354,6 +357,7 @@ func TestOrphansUnblockDelete(t *testing.T) {
 }
 
 func TestListenerStates(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	// Occupy a port to see the bind error.
 	busy, err := net.Listen("tcp", "127.0.0.1:0")
@@ -405,6 +409,7 @@ func TestListenerStates(t *testing.T) {
 }
 
 func TestStaleSocket(t *testing.T) {
+	t.Parallel()
 	sock := socketDir(t)
 	path := filepath.Join(sock, "admin.sock")
 	// A socket file left by a crashed process.

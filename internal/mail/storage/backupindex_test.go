@@ -13,6 +13,7 @@ import (
 )
 
 func TestReadBackupIndex(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	s := open(t, dir, 0)
@@ -127,6 +128,7 @@ func backupDB(t *testing.T, stmts ...string) string {
 // An index of an older version, with only the columns that are read, still
 // reads; flags that are no longer valid are dropped.
 func TestReadBackupIndexOlderSchema(t *testing.T) {
+	t.Parallel()
 	date := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
 	file := backupDB(t,
 		`CREATE TABLE folders (id TEXT PRIMARY KEY, storage_id TEXT, name TEXT, special_use TEXT, subscribed INTEGER)`,
@@ -152,6 +154,7 @@ func TestReadBackupIndexOlderSchema(t *testing.T) {
 
 // Views, virtual tables and triggers are not read.
 func TestReadBackupIndexRefusesCraftedSchemas(t *testing.T) {
+	t.Parallel()
 	msgs := `CREATE TABLE messages (id TEXT PRIMARY KEY, folder_id TEXT, storage_id TEXT, file TEXT, internal_date INTEGER,
 		seen INTEGER, answered INTEGER, flagged INTEGER, deleted INTEGER, draft INTEGER, keywords TEXT)`
 	folders := `CREATE TABLE folders (id TEXT PRIMARY KEY, storage_id TEXT, name TEXT, special_use TEXT, subscribed INTEGER)`
@@ -178,6 +181,7 @@ func TestReadBackupIndexRefusesCraftedSchemas(t *testing.T) {
 // Many messages with the same flags share one flag list, and an over-long
 // keyword list is not read.
 func TestReadBackupIndexFlagLists(t *testing.T) {
+	t.Parallel()
 	stmts := []string{
 		`CREATE TABLE folders (id TEXT PRIMARY KEY, storage_id TEXT, name TEXT, special_use TEXT, subscribed INTEGER)`,
 		`CREATE TABLE messages (id TEXT PRIMARY KEY, folder_id TEXT, storage_id TEXT, file TEXT, internal_date INTEGER,

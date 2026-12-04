@@ -66,6 +66,7 @@ func statusOf(err error) int {
 }
 
 func TestImportUploadAndExport(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	data, sock := t.TempDir(), socketDir(t)
 	in := run(t, data, sock)
@@ -181,6 +182,7 @@ const mailtestUnknownID = "cccccccccccccccccccccccccccccccc"
 // end before it answers, so the client gets the answer and not a broken
 // pipe from writing into a closed connection (#97).
 func TestUploadRefusesLargePart(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)

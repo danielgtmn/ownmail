@@ -39,6 +39,7 @@ func signPlain(t *testing.T, domain, keyPEM, msg string) string {
 // bottom field and passes DMARC, while mail clients show the top one. It
 // must be refused, also when the signature does not oversign.
 func TestPrependedFromRefused(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "")
 	keyPEM, record := mailtest.DKIMKey(t)

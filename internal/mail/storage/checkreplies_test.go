@@ -10,6 +10,7 @@ import (
 )
 
 func TestCheckReplies(t *testing.T) {
+	t.Parallel()
 	s := open(t, t.TempDir(), 0)
 	ctx := context.Background()
 	now := time.Now().UTC()

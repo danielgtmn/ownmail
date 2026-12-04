@@ -11,6 +11,7 @@ import (
 // TestUpdatesAPI: the routes answer, and access tokens can read but
 // neither update nor change how updates work.
 func TestUpdatesAPI(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	e.setUp()
 	rec := e.as("GET", "/api/updates", "")
