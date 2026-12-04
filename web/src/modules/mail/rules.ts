@@ -63,7 +63,7 @@ export function usageShare(mailbox: Pick<Mailbox, 'quota_bytes' | 'usage'>): num
 }
 
 export function sendLimitsText(mailbox: Pick<Mailbox, 'send_per_hour' | 'send_per_day'>): string {
-  return `Sends up to ${mailbox.send_per_hour.toLocaleString('en')} messages an hour, ${mailbox.send_per_day.toLocaleString('en')} a day`
+  return `Sends up to ${mailbox.send_per_hour.toLocaleString('en')} messages an hour, ${mailbox.send_per_day.toLocaleString('en')} a day to other servers`
 }
 
 export function bytesToGb(bytes: number): string {

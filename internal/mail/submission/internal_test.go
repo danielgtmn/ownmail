@@ -14,8 +14,9 @@ import (
 )
 
 // ReserveInternal (G5b): changes that deliver into calendars of the
-// organisation count against the limits of the actor and the owner, not
-// the domain, and are refused for a blocked mailbox.
+// organisation count against the in-server limits of the actor and the
+// owner, not those for mail leaving the server, and are refused for a
+// blocked mailbox.
 func TestReserveInternal(t *testing.T) {
 	ctx := context.Background()
 	cl := &clock{}
@@ -29,7 +30,7 @@ func TestReserveInternal(t *testing.T) {
 	d := directory.New(testConfig(t))
 	actor := config.Mailbox{StorageID: idBob, Address: bob, SendPerHour: 5}
 	owner := config.Mailbox{StorageID: idAlice, Address: alice, SendPerHour: 2}
-	for i := 0; i < 2; i++ {
+	for i := 0; i < 2*InServerFactor; i++ {
 		if err := l.ReserveInternal(ctx, d, actor, owner); err != nil {
 			t.Fatal(i, err)
 		}
@@ -40,7 +41,8 @@ func TestReserveInternal(t *testing.T) {
 	for _, c := range []struct {
 		key  string
 		want int
-	}{{storage.KeySends + idBob, 2}, {storage.KeySends + idAlice, 2}, {storage.KeyDomainSends + "example.org", 0}} {
+	}{{storage.KeyAllSends + idBob, 2 * InServerFactor}, {storage.KeyAllSends + idAlice, 2 * InServerFactor},
+		{storage.KeySends + idAlice, 0}, {storage.KeyDomainSends + "example.org", 0}} {
 		n, err := st.CountMarks(ctx, c.key, cl.Now().Add(-time.Hour))
 		if err != nil || n != c.want {
 			t.Errorf("%s: %d, want %d (%v)", c.key, n, c.want, err)

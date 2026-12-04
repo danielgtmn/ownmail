@@ -1130,21 +1130,33 @@ the catch-all.
 | | Default |
 |---|---|
 | Storage per mailbox | 5 GB |
-| Messages per mailbox | 100 per hour, 500 per day (at most 10 000 and 100 000) |
-| Messages per domain | 300 per hour |
+| Messages per mailbox to other servers | 100 per hour, 500 per day (at most 10 000 and 100 000) |
+| Messages per mailbox in all | 10 times the above: 1 000 per hour, 5 000 per day |
+| Messages per domain to other servers | 300 per hour |
 | Size of a message | 50 MB |
 | Recipients of a message | 100 |
 | Mailboxes with access to one mailbox | 100 |
 
 Administrators change the limits of a mailbox with **Limits** on it. One
-message counts once, whatever the number of recipients.
+message counts once, whatever the number of recipients. A message with at
+least one recipient on another server counts against both limits; a message
+that only goes to mailboxes on this server counts only against the limit
+for all messages. When that one is reached, mail programs are asked to try
+again later; it never stops the mailbox from sending.
+
+**Chat programs that work over e-mail** (such as Delta Chat) send a
+message for every chat message, reaction, read receipt and sync between
+the person's devices. Most of it stays on this server when the people
+chatting have mailboxes here. For people who chat a lot with others
+outside, raise the mailbox's limits with **Limits**, for example to 500
+per hour and 3 000 per day.
 
 A message nested more than 20 levels deep (attachments inside attachments)
 or with more than 500 parts is delivered whole, but mail programs see
 everything below that as one attachment, and searching on the server does
 not look into it.
 
-When a mailbox hits its hourly limit three times in a day, or signs in from
+When a mailbox hits its hourly limit for other servers three times in a day, or signs in from
 more than ten different networks in an hour, the mail server stops it from
 sending (receiving goes on) and the activity log says so. Only an
 administrator can allow it to send again, with **Allow sending** on the

@@ -518,7 +518,7 @@ function LimitsForm({
         name="send_per_hour"
         value={perHour}
         error={errors.perHour}
-        description={`How many messages the mailbox may send in an hour.${lowerOnly}`}
+        description={`How many messages the mailbox may send to other servers in an hour. Mail within this server may be ten times as much, and reaching that never stops the mailbox from sending.${lowerOnly}`}
         onValueChange={(value) => {
           setPerHour(value)
           setErrors((current) => ({ ...current, perHour: undefined, form: undefined }))
@@ -529,7 +529,7 @@ function LimitsForm({
         name="send_per_day"
         value={perDay}
         error={errors.perDay}
-        description={`How many messages the mailbox may send in a day.${lowerOnly}`}
+        description={`How many messages the mailbox may send to other servers in a day; ten times as much within this server.${lowerOnly}`}
         onValueChange={(value) => {
           setPerDay(value)
           setErrors((current) => ({ ...current, perDay: undefined, form: undefined }))
