@@ -4,7 +4,7 @@ title: Administration for AI programs and access tokens
 description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change."
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mcp
 tags: [mcp, tokens, api, permissions, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T23:00:00Z }
 sources:
   - id: mcp-handler
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mcp/handler.go
@@ -59,6 +59,12 @@ server.[^mcp-handler] [^docs-mcp]
   change, import and export. `CreateMailboxWithRandomPassword` is the
   token's way to make a personal mailbox: a random password that is never
   shown.
+* A write token may point forwarding or aliases at addresses outside
+  this server's mail domains only when made with that allowed
+  (`TokenOptions.MayForwardOutside`, API `may_forward_outside`; stored as
+  `NoOutsideForwarding`, so tokens from before keep it allowed). `needInside`
+  checks new targets of aliases (`CreateMailAlias`, `UpdateMailAlias`) and
+  a mailbox's forwarding; targets set before may stay (#22).[^control-tokens]
 * A read-only token's `CheckMailDomain` only reads (no activation). The activity log names the token ("… via token NAME").[^actor-go]
 
 # Permission checks

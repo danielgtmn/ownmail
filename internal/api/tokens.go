@@ -59,15 +59,18 @@ func (s *Server) createToken(w http.ResponseWriter, r *http.Request) {
 		Access string `json:"access"`
 		// ExpiresInDays: null or 0 means never.
 		ExpiresInDays *int `json:"expires_in_days"`
+		// MayForwardOutside: forwarding and aliases may lead outside this
+		// server's domains (write access only; false when left out).
+		MayForwardOutside bool `json:"may_forward_outside"`
 	}
-	if !decodeJSON(w, r, &body, `{"name": "…", "access": "write", "expires_in_days": 90}`) {
+	if !decodeJSON(w, r, &body, `{"name": "…", "access": "write", "expires_in_days": 90, "may_forward_outside": false}`) {
 		return
 	}
 	days := 0
 	if body.ExpiresInDays != nil {
 		days = *body.ExpiresInDays
 	}
-	v, err := s.Control.CreateToken(r.Context(), actorOf(r), body.Name, body.Access, days)
+	v, err := s.Control.CreateToken(r.Context(), actorOf(r), body.Name, body.Access, days, control.TokenOptions{MayForwardOutside: body.MayForwardOutside})
 	answer(w, http.StatusCreated, v, err)
 }
 

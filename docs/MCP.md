@@ -29,6 +29,15 @@ administration under **Access tokens** → **Add access token**:
 - **What it may do:** **Read only** (look at domains, mailboxes, records,
   settings, health, backups and the activity log) or **Read and change** (everything
   an administrator can do through the tools below).
+- **May forward mail to outside addresses** (only with **Read and
+  change**, off unless you tick it): whether the token may make a
+  mailbox forward, or a forwarding address deliver, to an address outside
+  this server's domains. Without it, such a change answers that the token
+  may not send mail on to outside addresses; targets that were set before
+  may stay (renaming a forwarding address, keeping a forwarding that is on
+  already). Someone who gets hold of a token could otherwise quietly send
+  a mailbox's future mail to themselves. Tokens made before this choice
+  existed keep it allowed; the list of tokens shows what each may do.
 - **Stops working after** 30 days, 90 days, 1 year or never.
 
 The token (`oma_…`) is shown **once**, right after it is made. OwnMail
@@ -74,7 +83,7 @@ API for tokens (signed in with the password, not with a token):
 | Method | Path | What |
 |--------|------|------|
 | `GET` | `/api/tokens` | your tokens: name, access, created, last used, expiry; never the token |
-| `POST` | `/api/tokens` | `{"name", "access": "read"\|"write", "expires_in_days": 1–3650 or null}`; the answer has the token in `token`, once |
+| `POST` | `/api/tokens` | `{"name", "access": "read"\|"write", "expires_in_days": 1–3650 or null, "may_forward_outside": false}`; the answer has the token in `token`, once |
 | `DELETE` | `/api/tokens/{id}` | delete (revoke) one of your tokens |
 
 ## Connecting an AI program
