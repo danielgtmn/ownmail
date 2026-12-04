@@ -97,6 +97,10 @@ type changes struct {
 	// jobs tells that scheduling jobs were added (G5b): the worker is woken
 	// after commit.
 	jobs bool
+	// stamps are the messages and folders the write changed, per storage
+	// id, stamped with the mailbox's next ModSeq before commit
+	// (mailstate.go).
+	stamps map[string]*stamps
 }
 
 type rename struct{ from, to string }
