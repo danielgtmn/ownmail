@@ -435,6 +435,23 @@ export type MailTLSFailure = {
   orgs: string[]
 }
 
+// The domain's last deliverability check: a test message to a checking service and its answer.
+export type MailDeliverabilityState = 'none' | 'waiting' | 'answered' | 'no_answer'
+
+export type MailCheckResult = { name: string; result: string; state: 'ok' | 'warning' | 'error' | 'unknown' | string }
+
+export type MailDeliverability = {
+  domain: string
+  service: string
+  state: MailDeliverabilityState | string
+  sender?: string
+  sent_to?: string
+  started?: string
+  answered?: string
+  results: MailCheckResult[]
+  text?: string
+}
+
 export type MailTLSReports = {
   days: number
   reports: number

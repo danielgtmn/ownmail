@@ -21,6 +21,8 @@ export function settingsFixture(overrides: Partial<ServerSettings> = {}): Server
     mail_junk_score: 5,
     mail_greylisting: false,
     mail_relay: null,
+    mail_check_service: 'check-auth@verifier.port25.com',
+    mail_check_service_default: true,
     ...overrides,
   }
 }

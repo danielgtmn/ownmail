@@ -161,6 +161,9 @@ type Service struct {
 	mailLeftOut   string
 	// mailHealth caches the outbound port check of MailHealth.
 	mailHealth mailHealthState
+	// Deliverability check (deliverability.go).
+	checks      deliverabilityState
+	listedCache listedCache
 	// importRate limits imports per admin (mailtransfer.go).
 	importRate importRate
 	// appKeyMu guards appKey, the app password key once read or made

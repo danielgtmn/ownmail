@@ -11,6 +11,15 @@ const check = (id: string, state: string, more: Partial<HealthCheck> = {}): Heal
 })
 
 describe('healthLine', () => {
+  it("says whether the server's addresses are on lists of spam senders", () => {
+    expect(healthLine(check('listed', 'ok'), 'mail.example.com').title).toBe(
+      "The server's addresses aren't on lists of known spam senders.",
+    )
+    expect(healthLine(check('listed', 'ok', { found: ['192.0.2.1: listed in bl.example (127.0.0.2)'] }), '').title).toMatch(/through the relay/)
+    expect(healthLine(check('listed', 'error'), '')).toMatchObject({ tone: 'warning', badge: 'Needs fixing' })
+    expect(healthLine(check('listed', 'unknown'), '').title).toBe("Couldn't check whether the server's addresses are on lists of spam senders.")
+  })
+
   it('says where mailbox users sign in, or that they cannot yet', () => {
     expect(healthLine(check('self_service', 'ok'), 'mail.example.com').title).toBe(
       'Mail programs, calendars and contacts connect to mail.example.com.',

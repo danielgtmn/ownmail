@@ -33,6 +33,7 @@ const (
 	HealthListeners    = "listeners"
 	HealthPostmaster   = "postmaster"
 	HealthBlocklists   = "blocklists"
+	HealthListed       = "listed"
 	HealthSelfService  = "self_service"
 )
 
@@ -119,7 +120,7 @@ func (s *Service) MailHealth(ctx context.Context, a Actor) (MailHealth, error) {
 	ctx, cancel := context.WithTimeout(ctx, healthTimeout)
 	defer cancel()
 	host := s.MailHost()
-	ids := []string{HealthService, HealthMailHostDNS, HealthMailHostSPF, HealthPTR, HealthOutboundPort, HealthCertificate, HealthListeners, HealthPostmaster, HealthBlocklists, HealthSelfService}
+	ids := []string{HealthService, HealthMailHostDNS, HealthMailHostSPF, HealthPTR, HealthOutboundPort, HealthCertificate, HealthListeners, HealthPostmaster, HealthBlocklists, HealthListed, HealthSelfService}
 	out := MailHealth{MailHost: host, Checks: make([]MailHealthCheck, len(ids))}
 
 	// The status of the mail service feeds three checks; ask once.
@@ -160,7 +161,8 @@ func (s *Service) MailHealth(ctx context.Context, a Actor) (MailHealth, error) {
 	run(6, func() MailHealthCheck { return s.healthListeners(st) })
 	run(7, func() MailHealthCheck { return s.healthPostmaster(ctx) })
 	run(8, func() MailHealthCheck { return s.healthBlocklists(s.store.Settings(ctx)) })
-	run(9, func() MailHealthCheck { return s.healthSelfService(host, st) })
+	run(9, func() MailHealthCheck { return s.healthListed(ctx) })
+	run(10, func() MailHealthCheck { return s.healthSelfService(host, st) })
 	wg.Wait()
 	return out, nil
 }

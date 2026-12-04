@@ -1158,6 +1158,9 @@ other mail servers see it:
 - every port is listening (another mail program may hold one),
 - postmaster mail has somewhere to go,
 - no blocklist refused to answer this server in the last 7 days,
+- the server's public addresses are not on the blocklists receivers
+  commonly use (Spamhaus, SpamCop, PSBL, Mailspike; see
+  [Checking delivery](#checking-delivery)),
 - mail programs, calendars and contacts can connect to the mail server
   name securely.
 
@@ -1174,7 +1177,9 @@ the whole server get one when:
 - a backup failed (one cut off because OwnMail stopped is not: it runs
   again after the start),
 - a place for backups had no backup that worked for longer than its set
-  number of days.
+  number of days,
+- a public address of the server is on a blocklist (not while mail goes
+  through a relay, see [Checking delivery](#checking-delivery)).
 
 About a domain, its administrators get one too (and those of the whole
 server) when:
@@ -1230,6 +1235,41 @@ and their mail is then counted as received); the API and the AI programs
 report it on its own as `greylisted`, and messages sent from mail programs
 and the web as `submitted`. The numbers are written every minute, so they
 survive a restart.
+
+## Checking delivery
+
+Whether mail from a domain lands in the inbox elsewhere depends on how
+other servers see it. Two checks look at it from outside:
+
+- **A test message.** A domain's **Settings** → **Delivery check** →
+  **Send a test message** sends a short message from
+  `ownmail-check-<random>@<domain>` to a checking service that answers
+  automatically, by default `check-auth@verifier.port25.com`. The message
+  goes out like any mail of the domain: signed with its key, from this
+  server or through the relay. The answer comes back to that address
+  within a few minutes (the mail server takes it in itself, no mailbox
+  needed, ahead of a catch-all) and the section shows what it says:
+  whether the message came from a server the domain allows (SPF), whether
+  its signature was valid (DKIM), whether it followed the domain's rules
+  against forged mail (DMARC), the name of the sending server and the
+  spam filter's verdict, with the whole answer to open below. An answer
+  only counts for the test message sent last, so nobody can make one up;
+  answers are kept for 30 days, at most 20 per domain. Without an answer
+  after 15 minutes the section says so. Administrators of a domain can
+  check it; an access token needs access "write". Another service that
+  answers the same way can be set under **Settings** → **Sending** →
+  **Checking service for test messages**. With the API: `POST` and `GET
+  /api/mail/domains/{domain}/deliverability`; for AI programs the tools
+  `check_deliverability` and `get_deliverability_check`.
+- **Blocklists.** [Server status](#server-status) looks the server's
+  public addresses up in Spamhaus (the list set under
+  [Spam checks](#spam-checks), so a Data Query Service key is used here
+  too), SpamCop, PSBL and Mailspike (IPv6 addresses only in Spamhaus),
+  at most every 30 minutes. A listed address is shown there and mailed
+  to the administrators of the whole server; each list's website tells
+  why an address is listed and how to have it removed. While mail goes
+  through a relay, receivers do not see these addresses, so a listing is
+  only shown.
 
 ## Sending through a relay
 
@@ -1377,7 +1417,8 @@ the account API.
 
 Large providers judge new addresses by their history. For the first weeks,
 send moderate amounts of mail that people expect and answer, check the
-blocklists Server status mentions, and keep the DMARC record at `p=none`
+blocklists Server status mentions, send a test message from each domain
+(see [Checking delivery](#checking-delivery)), and keep the DMARC record at `p=none`
 until everything is signed correctly. Raise it to `p=quarantine` later.
 
 ## Administrators
@@ -1486,10 +1527,10 @@ example. Errors are `{"error": "…"}`.
 | Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password`, `POST /api/session/two-factor`, `PUT /api/session/notices` (`{"on": false}` turns the mails about problems off; signed in with a password only) |
 | Two-factor sign-in | `GET /api/session/two-factor`, `POST /api/session/two-factor/setup`, `POST …/enable`, `POST …/disable`, `POST …/backup-codes` (with `{"code"}`; signed in with a password only) |
 | Administrators | `GET`/`POST /api/admins` (`{"email", "password", "all_domains", "domains"}`; without either, the whole server), `PUT /api/admins/{id}/access` (`{"all_domains": false, "domains": ["example.com"]}`), `DELETE /api/admins/{id}` |
-| Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
+| Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`, `mail_check_service` (`""` for the default); values set by flag are locked) |
 | Status | `GET /api/mail/status`, `GET /api/mail/traffic?range=24h\|7d` (hourly counts: `totals` and `series`), `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
 | Reverse proxy | `GET /api/mail/proxy-certificate?domain=<name>` (no sign-in): 200 when `<name>` is `autoconfig.` or `autodiscover.` of an active domain, else 404; Caddy's `on_demand_tls ask` (see [Docker.md](Docker.md#settings-for-mail-programs)) |
-| Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/mta-sts` (`{"mode": "enforce"}`), `GET …/tls-reports`, `PUT …/organisation`, `PUT …/may-use-ai`, `PUT …/client-host` (`{"name": "mail.example.com", "record": "cname"}` or `"address"`; `{"name": ""}` removes it) |
+| Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/mta-sts` (`{"mode": "enforce"}`), `GET …/tls-reports`, `GET`/`POST …/deliverability`, `PUT …/organisation`, `PUT …/may-use-ai`, `PUT …/client-host` (`{"name": "mail.example.com", "record": "cname"}` or `"address"`; `{"name": ""}` removes it) |
 | Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `POST …/two-factor/off`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
 | Forwarding | `GET`/`POST /api/mail/domains/{domain}/aliases`, `GET /api/mail/aliases`, `GET`/`PUT`/`DELETE /api/mail/aliases/{id}` |
 | Organisations | `GET`/`POST /api/mail/organisations`, `PATCH`/`DELETE /api/mail/organisations/{id}` |

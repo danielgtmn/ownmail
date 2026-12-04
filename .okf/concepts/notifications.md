@@ -1,9 +1,9 @@
 ---
 type: Core Concept
 title: Mails to administrators
-description: OwnMail mails admins when something needs them (certificate, disk, backups, blocked mailboxes, DNS records, own names' certificates, failed encrypted deliveries); a problem is mailed when it starts and weekly while it lasts, kept in the notices table, sent from no-reply at the mail host to the admins it concerns unless they turned it off.
+description: OwnMail mails admins when something needs them (certificate, disk, backups, blocked mailboxes, DNS records, own names' certificates, failed encrypted deliveries, server addresses on blocklists); a problem is mailed when it starts and weekly while it lasts, kept in the notices table, sent from no-reply at the mail host to the admins it concerns unless they turned it off.
 tags: [notifications, mail, backups, dns, operations]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T04:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T05:00:00Z }
 sources:
   - id: notify-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/notify.go
@@ -32,7 +32,10 @@ expires within `certWarnBefore` (14 days) or has expired; the mail
 service's disk has less than twice the free space it needs to accept mail
 (`Status.DiskFreeBytes`, `DiskMinFreeBytes`); a backup target's newest run
 failed (not one cut off by a stop); a target had no good backup for longer
-than its alert days. For a domain: a mailbox the mail service stopped from
+than its alert days; a public address of the server is listed in a
+sender blocklist, unless mail goes through a relay (`listedProblem`, see
+[Checking delivery from outside](/concepts/deliverability-check.md); a
+round where no list answered keeps the notice). For a domain: a mailbox the mail service stopped from
 sending (`Status.Mailboxes[].Blocked`); DNS records the domain needs
 (`MailRecords`, without optional ones and the mail host's own) missing or
 different in `noticeDNSBadChecks` (2) checks in a row, each active domain
@@ -51,7 +54,7 @@ does not mail it again.[^notify-go]
 
 Each problem has an id (`certificate`, `disk`, `backup-failed:<target>`,
 `backup-overdue:<target>`, `blocked:<storage id>`, `dns:<domain>`,
-`own-certificate:<domain>`, `tls:<domain>`), kept in the table `notices` with when it was
+`own-certificate:<domain>`, `tls:<domain>`, `listed:<address>`), kept in the table `notices` with when it was
 first and last mailed.[^store-notices] A new problem is mailed at once; one
 that lasts again after 7 days (with "since"); one that is over is deleted
 without a mail, so it is mailed again if it comes back. A kind that could

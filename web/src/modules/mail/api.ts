@@ -21,6 +21,7 @@ import type {
   MailOrganisation,
   MailRecords,
   MailTLSReports,
+  MailDeliverability,
   MailStatus,
   NewAppPassword,
 } from './types.ts'
@@ -52,6 +53,11 @@ export async function getMailTLSReports(domain: string): Promise<MailTLSReports>
     failures: (data.failures ?? []).map((failure) => ({ ...failure, orgs: failure.orgs ?? [] })),
   }
 }
+const withResults = (data: MailDeliverability): MailDeliverability => ({ ...data, results: data.results ?? [] })
+export const getMailDeliverability = async (domain: string) =>
+  withResults(await request<MailDeliverability>(`${domainPath(domain)}/deliverability`))
+export const startDeliverabilityCheck = async (domain: string) =>
+  withResults(await request<MailDeliverability>(`${domainPath(domain)}/deliverability`, { method: 'POST' }))
 export const startDKIMKeyChange = async (domain: string) =>
   withDomainLists(await request<MailDomain>(`${domainPath(domain)}/dkim-change`, { method: 'POST' }))
 export const cancelDKIMKeyChange = async (domain: string) =>

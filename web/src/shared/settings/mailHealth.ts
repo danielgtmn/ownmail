@@ -83,6 +83,7 @@ const TOPIC: Record<string, string> = {
   listeners: 'whether the mail server accepts connections',
   postmaster: 'where reports about mail problems go',
   blocklists: 'the lists of known spam senders',
+  listed: "whether the server's addresses are on lists of spam senders",
   self_service: 'whether mail programs can connect securely',
 }
 
@@ -193,6 +194,14 @@ function sentence(check: HealthCheck, host: string): { title: string; hint?: str
         ownDetail: true,
       }
     }
+    case 'listed':
+      // The server's detail names the lists and what to do.
+      if (ok) {
+        return check.found.length > 0
+          ? { title: "The server's address is on a list of spam senders, but mail goes out through the relay." }
+          : { title: "The server's addresses aren't on lists of known spam senders." }
+      }
+      return { title: "The server's address is on a list of known spam senders, so its mail may be refused." }
     case 'self_service':
       // The server's detail says what is missing (a name of its own, an update or the certificate).
       if (ok) return { title: `Mail programs, calendars and contacts connect to ${name}.` }

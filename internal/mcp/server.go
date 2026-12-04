@@ -31,13 +31,15 @@ type settingsOutput struct {
 	MailBlocklistsDefault bool             `json:"mail_blocklists_default" jsonschema:"whether the default list is used"`
 	MailJunkScore         float64          `json:"mail_junk_score" jsonschema:"score from which incoming mail goes to the Junk folder"`
 	MailGreylisting       bool             `json:"mail_greylisting" jsonschema:"whether unknown senders are asked to try again later"`
+	MailCheckService      string           `json:"mail_check_service" jsonschema:"the checking service that answers test messages of the deliverability check"`
 }
 
 func settingsOf(v control.Settings) settingsOutput {
 	out := settingsOutput{MailHost: v.MailHost, MailHostLocked: v.MailHostLocked, PostmasterAddress: v.PostmasterAddress,
 		ServerIPs: nonNil(v.ServerIPs), ServerIPsLocked: v.ServerIPsLocked, DetectedIPs: []detectedIPInfo{}, ACMEEmail: v.ACMEEmail,
 		ACMEEmailLocked: v.ACMEEmailLocked, TLSMode: v.TLSMode, MailBlocklists: nonNil(v.MailBlocklists),
-		MailBlocklistsDefault: v.MailBlocklistsDefault, MailJunkScore: v.MailJunkScore, MailGreylisting: v.MailGreylisting}
+		MailBlocklistsDefault: v.MailBlocklistsDefault, MailJunkScore: v.MailJunkScore, MailGreylisting: v.MailGreylisting,
+		MailCheckService: v.MailCheckService}
 	for _, d := range v.DetectedIPs {
 		out.DetectedIPs = append(out.DetectedIPs, detectedIPInfo{IP: d.IP, Public: d.Public})
 	}
@@ -53,6 +55,7 @@ type updateSettingsInput struct {
 	MailBlocklists        *[]string `json:"mail_blocklists,omitempty" jsonschema:"an own list of blocklists; an empty list turns blocklists off"`
 	MailJunkScore         *float64  `json:"mail_junk_score,omitempty" jsonschema:"score from which incoming mail goes to the Junk folder"`
 	MailGreylisting       *bool     `json:"mail_greylisting,omitempty" jsonschema:"true asks unknown senders to try again later"`
+	MailCheckService      *string   `json:"mail_check_service,omitempty" jsonschema:"address of a checking service that answers test messages automatically; empty returns to the default"`
 }
 
 type activityInput struct {
@@ -101,7 +104,7 @@ func addServerTools(s *sdk.Server, svc *control.Service) {
 	}, func(ctx context.Context, c call, in updateSettingsInput) (settingsOutput, error) {
 		v, err := svc.UpdateSettings(ctx, c.actor, control.SettingsUpdate{MailHost: in.MailHost, PostmasterAddress: in.PostmasterAddress,
 			ServerIPs: in.ServerIPs, ACMEEmail: in.ACMEEmail, MailBlocklistsDefault: in.MailBlocklistsDefault, MailBlocklists: in.MailBlocklists,
-			MailJunkScore: in.MailJunkScore, MailGreylisting: in.MailGreylisting})
+			MailJunkScore: in.MailJunkScore, MailGreylisting: in.MailGreylisting, MailCheckService: in.MailCheckService})
 		return settingsOf(v), err
 	})
 

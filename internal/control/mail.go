@@ -358,6 +358,7 @@ func (s *Service) DeleteMailDomain(ctx context.Context, a Actor, domain, confirm
 	if _, err := s.store.DeleteMailDomain(ctx, md.Domain); err != nil {
 		return storeError(err)
 	}
+	s.forgetDeliverability(ctx, md.Domain)
 	s.record(ctx, a, "mail.domain.delete", md.Domain, fmt.Sprintf("%d mailboxes, %d aliases", md.Mailboxes, md.Aliases))
 	return s.mailSaved(ctx)
 }

@@ -10,6 +10,8 @@ import type {
   MailDomainClientHost,
   MailRecord,
   MailTLSReports,
+  MailCheckResult,
+  MailDeliverability,
   SenderPolicy,
 } from './types.ts'
 
@@ -557,5 +559,71 @@ export function tlsReportSummary(r: Pick<MailTLSReports, 'days' | 'reports' | 's
     tone: 'warning',
     label: 'Problems',
     text: `${r.failure.toLocaleString()} of ${total.toLocaleString()} connections could not be encrypted (${reports} in the last ${r.days} days).`,
+  }
+}
+
+// ---- the deliverability check ----
+
+const CHECK_LABEL: Record<string, string> = {
+  spf: 'Sent from a server the domain allows',
+  dkim: 'Signature of the message',
+  dmarc: "Follows the domain's rules against forged mail",
+  iprev: 'Name of the sending server',
+  helo: 'Name the sending server introduced itself with',
+  rdns: 'Name of the sending server',
+  spamassassin: 'Spam filter',
+}
+
+// checkLabel says what a check of the checking service's answer looks at; unknown ones keep their name.
+export function checkLabel(name: string): string {
+  return CHECK_LABEL[name] ?? name
+}
+
+// checkOutcome is the badge of one result.
+export function checkOutcome(result: MailCheckResult): { tone: Tone; label: string } {
+  if (result.name === 'spamassassin') {
+    if (result.state === 'ok') return { tone: 'positive', label: 'Not spam' }
+    if (result.state === 'error') return { tone: 'warning', label: 'Looks like spam' }
+  }
+  switch (result.state) {
+    case 'ok':
+      return { tone: 'positive', label: 'Passed' }
+    case 'warning':
+      return { tone: 'warning', label: 'Check this' }
+    case 'error':
+      return { tone: 'warning', label: 'Failed' }
+  }
+  return { tone: 'neutral', label: result.result }
+}
+
+// deliverabilitySummary sums up the last check of a domain.
+export function deliverabilitySummary(d: Pick<MailDeliverability, 'domain' | 'state' | 'results'>): {
+  tone: Tone
+  label: string
+  text: string
+} {
+  switch (d.state) {
+    case 'none':
+      return { tone: 'neutral', label: 'Not checked', text: 'No test message has been sent yet.' }
+    case 'waiting':
+      return { tone: 'neutral', label: 'Waiting', text: 'Waiting for the answer. It usually comes within a few minutes.' }
+    case 'no_answer':
+      return {
+        tone: 'warning',
+        label: 'No answer',
+        text: 'No answer came within 15 minutes. The checking service may be slow, or the test message did not reach it. Send another.',
+      }
+  }
+  const failed = d.results.filter((r) => r.state === 'error' || r.state === 'warning')
+  if (d.results.length === 0) {
+    return { tone: 'neutral', label: 'Answered', text: 'The answer lists no results; its text is below.' }
+  }
+  if (failed.length === 0) {
+    return { tone: 'positive', label: 'Passed', text: `Receivers can tell that mail from ${d.domain} is genuine.` }
+  }
+  return {
+    tone: 'warning',
+    label: 'Problems',
+    text: `${failed.length === 1 ? 'One check' : `${failed.length} checks`} did not pass: receivers may put mail from ${d.domain} in spam or refuse it.`,
   }
 }

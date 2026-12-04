@@ -43,6 +43,9 @@ type settingsState struct {
 	greylisting bool
 	// relay (relay.go): nil sends mail directly.
 	relay *relaySettings
+	// checkService (deliverability.go) answers test messages; "" means
+	// defaultCheckService.
+	checkService string
 }
 
 // nonPublic are ranges that IsGlobalUnicast accepts but that are never
@@ -160,6 +163,11 @@ type Settings struct {
 	// MailRelay is the relay all mail to other servers goes through; null
 	// sends it directly.
 	MailRelay *MailRelay `json:"mail_relay"`
+	// MailCheckService is the address of the checking service that answers
+	// test messages of the deliverability check; MailCheckServiceDefault
+	// when it is the default one.
+	MailCheckService        string `json:"mail_check_service"`
+	MailCheckServiceDefault bool   `json:"mail_check_service_default"`
 }
 
 // SettingsUpdate changes settings; nil fields stay as they are.
@@ -177,6 +185,8 @@ type SettingsUpdate struct {
 	MailGreylisting       *bool
 	// MailRelay sets the relay (Host "" removes it).
 	MailRelay *RelayInput
+	// MailCheckService sets the checking service ("" returns to the default).
+	MailCheckService *string
 }
 
 func (s *Service) loadSettings(ctx context.Context) error {
@@ -188,6 +198,7 @@ func (s *Service) loadSettings(ctx context.Context) error {
 		acmeEmail:         m[keyACMEEmail],
 		mailHost:          m[keyMailHost],
 		postmasterAddress: m[keyPostmaster],
+		checkService:      m[keyCheckService],
 	}
 	loadFilterSettings(&st, m)
 	loadRelaySettings(&st, m)
@@ -275,18 +286,20 @@ func ipStrings(ips []netip.Addr) []string {
 func (s *Service) settingsView() Settings {
 	st := s.state()
 	v := Settings{
-		MailHost:          s.MailHost(),
-		MailHostLocked:    s.mailHostFlag != "",
-		PostmasterAddress: st.postmasterAddress,
-		ServerIPs:         ipStrings(st.serverIPs),
-		ServerIPsLocked:   len(s.serverIPs) > 0,
-		DetectedIPs:       []DetectedIP{},
-		ACMEEmail:         s.acmeEmail(),
-		ACMEEmailLocked:   s.opts.ACMEEmail != "",
-		TLSMode:           s.opts.TLSMode,
-		MailJunkScore:     effectiveJunkScore(st.junkScore),
-		MailGreylisting:   st.greylisting,
-		MailRelay:         relayView(st.relay),
+		MailHost:                s.MailHost(),
+		MailHostLocked:          s.mailHostFlag != "",
+		PostmasterAddress:       st.postmasterAddress,
+		ServerIPs:               ipStrings(st.serverIPs),
+		ServerIPsLocked:         len(s.serverIPs) > 0,
+		DetectedIPs:             []DetectedIP{},
+		ACMEEmail:               s.acmeEmail(),
+		ACMEEmailLocked:         s.opts.ACMEEmail != "",
+		TLSMode:                 s.opts.TLSMode,
+		MailJunkScore:           effectiveJunkScore(st.junkScore),
+		MailGreylisting:         st.greylisting,
+		MailRelay:               relayView(st.relay),
+		MailCheckService:        checkService(st),
+		MailCheckServiceDefault: st.checkService == "",
 	}
 	if len(s.serverIPs) > 0 {
 		v.ServerIPs = ipStrings(s.serverIPs)
@@ -415,6 +428,9 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, u SettingsUpdate)
 		return Settings{}, err
 	}
 	if err := s.updateRelaySettings(a, u, cur, &next, values, &changed); err != nil {
+		return Settings{}, err
+	}
+	if err := updateCheckService(u, cur, &next, values, &changed); err != nil {
 		return Settings{}, err
 	}
 	if len(values) == 0 {

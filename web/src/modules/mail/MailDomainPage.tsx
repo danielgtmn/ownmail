@@ -26,6 +26,7 @@ import {
   type MoreAction,
 } from '../../shared/ui/index.ts'
 import { AIAccessSection } from './AIAccessSection.tsx'
+import { DeliverabilitySection } from './DeliverabilitySection.tsx'
 import { EncryptedDeliverySection } from './EncryptedDeliverySection.tsx'
 import { ClientHostSection } from './ClientHostSection.tsx'
 import { ClientSettingsList } from './ConnectPage.tsx'
@@ -69,8 +70,8 @@ const tabDescription = (domain: string, tab: Exclude<DomainTab, 'addresses'>, wh
   tab === 'dns'
     ? `Records to enter at the DNS provider of ${domain}.`
     : wholeServer
-      ? `The name for mail programs, encrypted delivery, connected programs, the organisation and deleting ${domain}.`
-      : `The name for mail programs, encrypted delivery, connected programs and the organisation of ${domain}.`
+      ? `The name for mail programs, encrypted delivery, the delivery check, connected programs, the organisation and deleting ${domain}.`
+      : `The name for mail programs, encrypted delivery, the delivery check, connected programs and the organisation of ${domain}.`
 
 // ---- status ----
 
@@ -552,6 +553,7 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
         <>
           <ClientHostSection mail={mail} mailHost={status.status === 'success' ? status.data.mail_host : ''} />
           <EncryptedDeliverySection mail={mail} />
+          <DeliverabilitySection mail={mail} />
           <AIAccessSection mail={mail} />
           <OrganisationSection mail={mail} />
           {wholeServer ? <DangerSection mail={mail} /> : null}

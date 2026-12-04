@@ -21,6 +21,8 @@ func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/mail/domains/{domain}/records", s.mailRecords)
 	mux.HandleFunc("PUT /api/mail/domains/{domain}/mta-sts", s.setMailDomainMTASTS)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/tls-reports", s.mailTLSReports)
+	mux.HandleFunc("GET /api/mail/domains/{domain}/deliverability", s.mailDeliverability)
+	mux.HandleFunc("POST /api/mail/domains/{domain}/deliverability", s.startDeliverabilityCheck)
 	mux.HandleFunc("POST /api/mail/domains/{domain}/dkim-change", s.startDKIMKeyChange)
 	mux.HandleFunc("DELETE /api/mail/domains/{domain}/dkim-change", s.cancelDKIMKeyChange)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/mailboxes", s.listMailboxes)
@@ -414,6 +416,19 @@ func (s *Server) turnOffMailboxTwoFactor(w http.ResponseWriter, r *http.Request)
 // encrypted to the domain in the last 30 days.
 func (s *Server) mailTLSReports(w http.ResponseWriter, r *http.Request) {
 	v, err := s.Control.MailTLSReports(r.Context(), actorOf(r), r.PathValue("domain"))
+	answer(w, http.StatusOK, v, err)
+}
+
+// mailDeliverability is the domain's last deliverability check.
+func (s *Server) mailDeliverability(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.MailDeliverability(r.Context(), actorOf(r), r.PathValue("domain"))
+	answer(w, http.StatusOK, v, err)
+}
+
+// startDeliverabilityCheck sends a test message from the domain to the
+// checking service; the answer is read with GET.
+func (s *Server) startDeliverabilityCheck(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.StartDeliverabilityCheck(r.Context(), actorOf(r), r.PathValue("domain"))
 	answer(w, http.StatusOK, v, err)
 }
 

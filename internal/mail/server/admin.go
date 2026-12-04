@@ -3,11 +3,14 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"time"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
+	"github.com/ownlabs-dev/ownmail/internal/mail/filter"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
@@ -26,6 +29,8 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("POST "+config.PathSend, s.handleSend)
 	mux.HandleFunc("GET "+config.PathTraffic, s.handleTraffic)
 	mux.HandleFunc("GET "+config.PathTLSReports, s.handleTLSReports)
+	mux.HandleFunc("POST "+config.PathListed, s.handleListed)
+	mux.HandleFunc("GET "+config.PathReplies, s.handleCheckReplies)
 	s.transferRoutes(mux)
 	s.rulesRoutes(mux)
 	return mux
@@ -93,6 +98,46 @@ func (s *Server) handleTLSReports(w http.ResponseWriter, r *http.Request) {
 	list, err := s.store.TLSReports(r.Context(), since)
 	if err != nil {
 		s.internalError(w, "tls reports", err)
+		return
+	}
+	writeJSON(w, list)
+}
+
+func (s *Server) handleListed(w http.ResponseWriter, r *http.Request) {
+	var req config.ListedRequest
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10)).Decode(&req); err != nil {
+		http.Error(w, "invalid request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	if len(req.Addresses) == 0 || len(req.Addresses) > config.MaxListedAddresses {
+		http.Error(w, fmt.Sprintf("give 1 to %d addresses", config.MaxListedAddresses), http.StatusBadRequest)
+		return
+	}
+	var ips []netip.Addr
+	for _, a := range req.Addresses {
+		ip, err := netip.ParseAddr(a)
+		if err != nil || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+			http.Error(w, fmt.Sprintf("%q is not a public address", a), http.StatusBadRequest)
+			return
+		}
+		ips = append(ips, ip.Unmap())
+	}
+	var configured []string
+	if d := s.Directory(); d != nil && d.Config() != nil {
+		configured = d.Config().Filter.WithDefaults().Blocklists
+	}
+	writeJSON(w, s.filter.Listed(r.Context(), ips, filter.SenderZones(configured)))
+}
+
+func (s *Server) handleCheckReplies(w http.ResponseWriter, r *http.Request) {
+	domain := r.URL.Query().Get("domain")
+	if domain == "" {
+		http.Error(w, "domain is missing", http.StatusBadRequest)
+		return
+	}
+	list, err := s.store.CheckReplies(r.Context(), domain)
+	if err != nil {
+		s.internalError(w, "check replies", err)
 		return
 	}
 	writeJSON(w, list)
