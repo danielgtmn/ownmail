@@ -176,6 +176,9 @@ func TestNoticesOfBackups(t *testing.T) {
 	}
 	run := func(status, msg string) {
 		t.Helper()
+		// Runs end one after the other: the newest is the one with the
+		// latest end (ties go by the random id).
+		w.now = w.now.Add(time.Minute)
 		if _, err := w.svc.store.AddBackupRun(ctx, store.BackupRun{ID: newRunID(), TargetID: tg.ID, Trigger: triggerSchedule,
 			Status: status, StartedAt: w.now, FinishedAt: w.now, Error: msg}, backupKeepRuns); err != nil {
 			t.Fatal(err)
