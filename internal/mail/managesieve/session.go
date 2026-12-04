@@ -106,7 +106,7 @@ var errEnd = errors.New("end of session")
 
 func (s *session) serve() {
 	defer s.conn().Close()
-	if s.writeCaps("OK", "", "ownpanel ManageSieve ready") != nil {
+	if s.writeCaps("OK", "", "OwnMail ManageSieve ready") != nil {
 		return
 	}
 	for {
@@ -527,7 +527,7 @@ func (s *session) authFailed(msg string) error {
 
 func (s *session) capabilities() string {
 	var b strings.Builder
-	b.WriteString(`"IMPLEMENTATION" "ownpanel"` + "\r\n")
+	b.WriteString(`"IMPLEMENTATION" "OwnMail"` + "\r\n")
 	if s.tls {
 		b.WriteString(`"SASL" "PLAIN"` + "\r\n")
 	} else {

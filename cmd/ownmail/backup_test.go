@@ -371,12 +371,12 @@ func TestRestoreRefusesWhileServeRuns(t *testing.T) {
 	}
 }
 
-// A snapshot ownpanel made is refused with a hint.
-func TestRestoreRefusesOwnpanelSnapshot(t *testing.T) {
+// A snapshot made by a different program is refused with a hint.
+func TestRestoreRefusesOtherServerSnapshot(t *testing.T) {
 	clearBackupEnv(t)
-	ownpanel := t.TempDir()
-	os.WriteFile(filepath.Join(ownpanel, backup.OwnpanelDBFile), []byte("panel"), 0o600)
-	// Back up an ownpanel-like data directory with the parts it has.
+	other := t.TempDir()
+	os.WriteFile(filepath.Join(other, backup.OtherServerDBFile), []byte("panel"), 0o600)
+	// Back up another server's data directory with the parts it has.
 	tf := testTarget(t)
 	data := testDataDir(t)
 	out, _, err := runTarget(t, "init", "-data", data, "-target", tf)
@@ -384,13 +384,13 @@ func TestRestoreRefusesOwnpanelSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := shownKey(t, out)
-	if err := backupOwnpanelLike(t, tf, key, ownpanel); err != nil {
+	if err := backupOtherServer(t, tf, key, other); err != nil {
 		t.Fatal(err)
 	}
 	var o, e bytes.Buffer
 	dest := filepath.Join(t.TempDir(), "d")
 	err = runRestore([]string{"-data", dest, "-target", tf, "-snapshot", "latest"}, strings.NewReader(key+"\n"), &o, &e)
-	if err == nil || !strings.Contains(err.Error(), "made by ownpanel") || !strings.Contains(err.Error(), "one by one") {
+	if err == nil || !strings.Contains(err.Error(), "made by a different program") || !strings.Contains(err.Error(), "one by one") {
 		t.Fatalf("err = %v", err)
 	}
 	if _, err := os.Stat(dest); err == nil {
@@ -398,9 +398,10 @@ func TestRestoreRefusesOwnpanelSnapshot(t *testing.T) {
 	}
 }
 
-// backupOwnpanelLike writes a snapshot with the parts ownpanel's backups
-// have (ownpanel.db, secret.key, mail) to the target.
-func backupOwnpanelLike(t *testing.T, targetFile, key, dir string) error {
+// backupOtherServer writes a snapshot with the parts another server's
+// backups in the same format have (its database, secret.key, mail) to the
+// target.
+func backupOtherServer(t *testing.T, targetFile, key, dir string) error {
 	ctx := context.Background()
 	cfg, err := loadTarget(targetFile)
 	if err != nil {
@@ -434,7 +435,7 @@ func backupOwnpanelLike(t *testing.T, targetFile, key, dir string) error {
 	os.MkdirAll(filepath.Join(dir, backup.MailDir), 0o700)
 	os.WriteFile(filepath.Join(dir, backup.MailDir, "mail.db"), []byte("x"), 0o600)
 	_, err = r.Backup(ctx, []repo.Part{
-		{Name: backup.OwnpanelDBFile, File: file(backup.OwnpanelDBFile)},
+		{Name: backup.OtherServerDBFile, File: file(backup.OtherServerDBFile)},
 		{Name: panzerschrank.KeyFile, File: file(panzerschrank.KeyFile)},
 		{Name: backup.MailDir, Tar: func(w io.Writer) error {
 			return backup.WriteTree(w, filepath.Join(dir, backup.MailDir), backup.MailDir)

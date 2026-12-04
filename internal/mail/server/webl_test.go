@@ -112,14 +112,14 @@ func TestWebSocketGroup(t *testing.T) {
 
 	// An unknown group: mail runs on, without the web socket.
 	in = run(t, t.TempDir(), sock, func(o *Options) {
-		o.WebSocket, o.WebGroup = filepath.Join(webDir, "web.sock"), "no-such-group-ownpanel"
+		o.WebSocket, o.WebGroup = filepath.Join(webDir, "web.sock"), "no-such-group-ownmail"
 	})
 	defer in.stop(t)
 	st, err := in.client.Status(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Web == nil || st.Web.Listening || !strings.Contains(st.Web.Error, "no-such-group-ownpanel") {
+	if st.Web == nil || st.Web.Listening || !strings.Contains(st.Web.Error, "no-such-group-ownmail") {
 		t.Fatalf("unknown group: %+v", st.Web)
 	}
 	if _, err := os.Lstat(filepath.Join(webDir, "web.sock")); !os.IsNotExist(err) {

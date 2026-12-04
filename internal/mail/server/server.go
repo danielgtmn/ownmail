@@ -1,5 +1,5 @@
-// Package server is the mail service process (ownpaneld mail): the admin
-// socket the panel drives it through, the configuration it keeps across
+// Package server is the mail service process: the admin socket the
+// control plane drives it through, the configuration it keeps across
 // restarts, and the network listeners.
 package server
 

@@ -126,7 +126,7 @@ type MailRecord struct {
 // provider, with how they stand now. PTR says whether the reverse name of
 // the server's addresses is the mail host (only the hosting provider can
 // set it). CanApply is always false and ApplyNote says why: OwnMail never
-// changes DNS (kept so the answer has the same shape as ownpanel's).
+// changes DNS (kept so the answer keeps its shape).
 type MailRecords struct {
 	Domain    string          `json:"domain"`
 	MailHost  string          `json:"mail_host"`

@@ -3,7 +3,7 @@ type: Decision
 title: "Web paths: /admin for admins, / for mailbox users"
 description: "The administration is served at /admin/ and everything else is the area for mailbox users; /api stays."
 tags: [decision, web]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T14:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: pr-6
     resource: https://github.com/ownlabs-dev/ownmail/pull/6
@@ -48,8 +48,7 @@ page its natural place.
 
 # Consequences
 
-* The mailbox area (`web/src/account/`, ported from ownpanel's self-service
-  page) talks only to `/account/api/` with its own client and never to
+* The mailbox area (`web/src/account/`) talks only to `/account/api/` with its own client and never to
   `/api/` or the admin session; the two apps never import from each other.[^web-agents]
 * The setup code in the log points to `/admin/`.
 

@@ -13,23 +13,20 @@ It all works with standard programs: Thunderbird, Apple
 Mail/Calendar/Contacts, iOS, Android with DAVx5, and Outlook with limits.
 Exchange's own protocols are not in scope (see [Not doing](#not-doing)).
 
-All of this was designed and built in
-[ownpanel](https://github.com/danielgtmn/ownpanel)
-([ownpanel#84](https://github.com/danielgtmn/ownpanel/issues/84)) and moved
-here with the mail service. The phases are named as there (G1 to G7) so the
-history can be followed.
+All of this was designed and built in an earlier program and moved here
+with the mail service, in phases G1 to G7:
 
-| Phase | Content | Built in |
+| Phase | Content | Status |
 |---|---|---|
-| G1 | Mailbox accounts: display name, account API, app passwords, organisations | [ownpanel#86](https://github.com/danielgtmn/ownpanel/issues/86) |
-| G2 | Filters and out-of-office (Sieve, ManageSieve) | [ownpanel#87](https://github.com/danielgtmn/ownpanel/issues/87) |
-| G3 | Shared mailboxes, send as / on behalf, distribution groups | [ownpanel#88](https://github.com/danielgtmn/ownpanel/issues/88) |
-| G4a | Calendars and contacts, discovery, sync, directory | [ownpanel#89](https://github.com/danielgtmn/ownpanel/issues/89) |
-| G4b | Sharing calendars and address books | [ownpanel#90](https://github.com/danielgtmn/ownpanel/issues/90) |
-| G5a | Free/busy, invitations to and from outside | [ownpanel#91](https://github.com/danielgtmn/ownpanel/issues/91) |
-| G5b | Scheduling between mailboxes, rooms and equipment | [ownpanel#92](https://github.com/danielgtmn/ownpanel/issues/92) |
-| G7 | AI programs per mailbox (MCP, OAuth) | [ownpanel#205](https://github.com/danielgtmn/ownpanel/issues/205) |
-| G6 | Webmail, web calendar and contacts | not built ([ownpanel#30](https://github.com/danielgtmn/ownpanel/issues/30)) |
+| G1 | Mailbox accounts: display name, account API, app passwords, organisations | built |
+| G2 | Filters and out-of-office (Sieve, ManageSieve) | built |
+| G3 | Shared mailboxes, send as / on behalf, distribution groups | built |
+| G4a | Calendars and contacts, discovery, sync, directory | built |
+| G4b | Sharing calendars and address books | built |
+| G5a | Free/busy, invitations to and from outside | built |
+| G5b | Scheduling between mailboxes, rooms and equipment | built |
+| G7 | AI programs per mailbox (MCP, OAuth) | built |
+| G6 | Webmail, web calendar and contacts | not built |
 
 ## Decisions
 
@@ -90,7 +87,7 @@ revoke app passwords, download the Apple setup, see the settings for mail
 programs, and reach everything below (filters, delegation, calendars,
 sharing, connected programs). The routes are listed in
 [Usage.md](Usage.md#the-mailboxs-own-account). The page for mailbox
-users at `/` (`web/src/account/`, ported from ownpanel) sits on top of it
+users at `/` (`web/src/account/`) sits on top of it
 and talks only to this API, never to the administration's `/api/`.
 
 - **Sign-in:** only the main password, also when "only app passwords" is
@@ -107,12 +104,12 @@ and talks only to this API, never to the administration's `/api/`.
   user named by its storage id, and `account_signins` holds the address
   and a fingerprint of the password hash the sessions were opened with;
   at most 20 per mailbox. The password itself is checked by the mail
-  service against the configuration, as for mail programs. The cookie `__Host-ownpanel_mailbox` is `Secure`,
+  service against the configuration, as for mail programs. The cookie `__Host-ownmail_mailbox` is `Secure`,
   `HttpOnly`, `SameSite=Strict`. Every request checks the session against
   the current configuration, so a password reset, a change on another
   device, a deleted mailbox or one made shared ends it at once. Idle 30
   minutes, at most 12 hours.
-- **CSRF:** changing requests need `X-Ownpanel-Request: 1`; a
+- **CSRF:** changing requests need `X-Ownmail-Request: 1`; a
   `Sec-Fetch-Site` other than `same-origin`, or an `Origin` that is not
   `https://` + the request's host, is refused; requests for another host
   than the mail server name answer 404. 30 changes per session in 15
@@ -216,7 +213,8 @@ steps:** every recipient mailbox stores first; forwards outside, replies
 and `duplicate` ids follow only once the message is accepted.
 
 **Simple settings** (`internal/mail/rules`): out-of-office, forwarding and
-filter rules generate the script `ownpanel`, which carries its settings as
+filter rules generate the script `ownpanel` (a name kept from an earlier
+version), which carries its settings as
 JSON on one comment line; it can be edited as long as it is exactly what
 its settings generate. Any other active script makes the simple settings
 read-only and offers to replace it; a hand-written script stays stored
@@ -670,7 +668,7 @@ Not in G7: calendar and contact tools, filters beyond the simple settings.
 
 ## Webmail, web calendar and contacts
 
-G6, not built ([ownpanel#30](https://github.com/danielgtmn/ownpanel/issues/30)).
+G6, not built.
 It would run under the mail server name for the mailbox's own session and
 use the account API and `internal/mail/client`. A page for mailbox owners
 (account settings, sharing, the AI consent step) belongs with it.

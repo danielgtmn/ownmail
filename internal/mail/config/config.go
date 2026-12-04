@@ -1,9 +1,8 @@
-// Package config is the contract between the panel (ownpaneld) and the mail
-// service (ownpaneld mail): the complete configuration the panel pushes over
+// Package config is the contract between the control plane
+// (internal/control) and the mail service (internal/mail/server): the
+// complete configuration the control plane pushes over
 // the admin socket, what the service reports back, and a client for the
 // socket. Both sides validate the configuration with Validate.
-//
-// See wiki/E-Mail-Architecture.md.
 package config
 
 import (

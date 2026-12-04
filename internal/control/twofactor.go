@@ -13,8 +13,8 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
-// Two-factor sign-in of admins is sesam's twofactor plugin, as in
-// ownpanel: after the password, a code from an authenticator app or one of
+// Two-factor sign-in of admins is sesam's twofactor plugin: after
+// the password, a code from an authenticator app or one of
 // ten backup codes. The app secrets are sealed with secret.key
 // (Config.Secrets, which seals the other secrets too), under the plugin's
 // own purpose ("twofactor:" + sesam user id); backup codes are stored as

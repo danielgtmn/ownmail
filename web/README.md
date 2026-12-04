@@ -8,9 +8,6 @@ and the files below `/assets/`:
 - **the mailbox area** at `/` (`index.html`, `src/account/`), where mailbox users sign in with their address and
   password and manage their own mailbox, through the mail service's own API `/account/api/`.
 
-Both started as ports of [ownpanel](https://github.com/danielgtmn/ownpanel)'s web app (its e-mail part and its
-mailbox area).
-
 ## Run
 
 ```sh
@@ -62,5 +59,5 @@ password, devices and app passwords (with the settings to type into mail program
 out-of-office, forwarding (where the administration allows it) and filters, sharing the mailbox and mailboxes the
 person may use, calendars and address books (sharing, import, download), AI programs, sign out. `/?connect=<request>`
 is where an AI program sent by address asks to be connected. Every request that changes something carries the
-`X-Ownpanel-Request` header the mail service expects (`src/account/api.ts`). The sign-in links to the
+`X-Ownmail-Request` header (the same as the administration's) the mail service expects (`src/account/api.ts`). The sign-in links to the
 administration.

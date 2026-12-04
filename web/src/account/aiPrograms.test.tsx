@@ -223,7 +223,7 @@ describe('connecting a program', () => {
     const [path, init] = fetch.mock.calls[0]
     expect(path).toBe('/account/api/connect/r1')
     expect(init?.method).toBe('POST')
-    expect(new Headers(init?.headers).get('X-Ownpanel-Request')).toBe('1')
+    expect(new Headers(init?.headers).get('X-Ownmail-Request')).toBe('1')
     expect(JSON.parse(String(init?.body))).toEqual({ accept: true, rights: ['read', 'organise'] })
     expect(go).toHaveBeenCalledWith('https://claude.ai/callback?code=x&state=y')
   })

@@ -9,6 +9,7 @@ import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
 import { formatDate, formatDateTime } from '../../shared/format/index.ts'
 import { useMutation, useQuery, useQueryClient, wentThrough } from '../../shared/query/index.ts'
+import { guideHref } from '../../shared/routing/index.ts'
 import {
   checkForUpdates,
   METHOD_LABEL,
@@ -32,7 +33,7 @@ import {
   type MethodDraft,
 } from './updates.ts'
 
-const DOCS = 'https://github.com/ownlabs-dev/ownmail/blob/main/docs/Updates.md'
+const DOCS = guideHref('Updates')
 
 function ManualSteps() {
   return (

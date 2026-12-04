@@ -219,15 +219,15 @@ func TestRestoreDataDirNoMail(t *testing.T) {
 	}
 }
 
-func TestRestoreDataDirRefusesOwnpanelSnapshot(t *testing.T) {
+func TestRestoreDataDirRefusesOtherServerSnapshot(t *testing.T) {
 	r, id := backupTo(t, []repo.Part{
-		{Name: OwnpanelDBFile, File: filePart("panel database")},
+		{Name: OtherServerDBFile, File: filePart("panel database")},
 		{Name: SecretKeyFile, File: filePart("key")},
 		{Name: MailDir, Tar: tarPart(tfile{name: "mail", dir: true}, tfile{name: "mail/mail.db", body: "x"})},
 	})
 	data := filepath.Join(t.TempDir(), "data")
 	_, err := RestoreDataDir(context.Background(), r, id, data, RestoreDataOptions{})
-	if !errors.Is(err, ErrOwnpanelSnapshot) || !strings.Contains(err.Error(), "one by one") {
+	if !errors.Is(err, ErrOtherServerSnapshot) || !strings.Contains(err.Error(), "one by one") {
 		t.Fatalf("err = %v", err)
 	}
 	if _, err := os.Lstat(data); !errors.Is(err, os.ErrNotExist) {

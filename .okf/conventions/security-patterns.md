@@ -30,9 +30,6 @@ sources:
   - id: sched-reply-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sched/reply.go
     title: internal/mail/sched/reply.go (occurrence lookups per reply)
-  - id: op-commit-field-wins
-    resource: https://github.com/danielgtmn/ownpanel/commit/dc65d8c
-    title: "ownpanel commit dc65d8c: fix(email): admin changes win only over the same field"
 ---
 
 # Untrusted input
@@ -87,7 +84,7 @@ trusted.[^http-go] [^api-go] [^commit-sessions]
 # Don't trust the event
 
 An event says something changed; the control plane keeps per-field
-timestamps and ignores anything older than what it already knows.[^op-commit-field-wins]
+timestamps and ignores anything older than what it already knows.
 
 # Answers that leak nothing
 
@@ -102,5 +99,4 @@ setup that is done answers "sign in instead".[^auth-go]
 [^msgtext-go]: internal/mail/msgtext/msgtext.go (MaxDepth, MaxParts)
 [^imapd-structure-go]: internal/mail/imapd/structure.go (bounded BODYSTRUCTURE)
 [^sched-reply-go]: internal/mail/sched/reply.go (occurrence lookups per reply)
-[^op-commit-field-wins]: "ownpanel commit dc65d8c: fix(email): admin changes win only over the same field"
 [^auth-go]: internal/control/auth.go

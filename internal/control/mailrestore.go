@@ -21,7 +21,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
-// Restoring one mailbox from a backup (#9, ported from ownpanel's #164).
+// Restoring one mailbox from a backup (#9).
 //
 // Who may: admins of the whole server (backups are the server's, so an
 // admin of some domains does not restore from them). A mailbox the actor

@@ -976,7 +976,7 @@ func (ss *session) received() []byte {
 	}
 	id := make([]byte, 8)
 	rand.Read(id)
-	fmt.Fprintf(&b, "Received: from %s ([%s])\r\n\tby %s (ownpanel) with %s%s id %s;\r\n\t%s\r\n",
+	fmt.Fprintf(&b, "Received: from %s ([%s])\r\n\tby %s (OwnMail) with %s%s id %s;\r\n\t%s\r\n",
 		helo, ss.remote, ss.dir.Hostname(), with, tlsNote, hex.EncodeToString(id),
 		ss.s.opts.Now().Format(time.RFC1123Z))
 	return []byte(b.String())

@@ -29,7 +29,7 @@ describe('account API', () => {
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('/account/api/password')
     expect(init.method).toBe('PUT')
-    expect((init.headers as Record<string, string>)['X-Ownpanel-Request']).toBe('1')
+    expect((init.headers as Record<string, string>)['X-Ownmail-Request']).toBe('1')
     expect(JSON.parse(init.body as string)).toEqual({
       current_password: 'old-password',
       new_password: 'new-password-1',
@@ -37,7 +37,7 @@ describe('account API', () => {
     })
     await loadMe()
     const [, get] = fetch.mock.calls[1] as [string, RequestInit]
-    expect((get.headers as Record<string, string>)['X-Ownpanel-Request']).toBeUndefined()
+    expect((get.headers as Record<string, string>)['X-Ownmail-Request']).toBeUndefined()
   })
 
   it('reports an ended session, but not a wrong password at sign-in', async () => {
@@ -58,7 +58,7 @@ describe('account API', () => {
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
     expect(url).toBe('/account/api/delegations')
     expect(init.method).toBe('PUT')
-    expect((init.headers as Record<string, string>)['X-Ownpanel-Request']).toBe('1')
+    expect((init.headers as Record<string, string>)['X-Ownmail-Request']).toBe('1')
     expect(JSON.parse(init.body as string)).toEqual({
       grants: [{ address: 'ben@example.com', rights: ['read', 'send-on-behalf'] }],
     })

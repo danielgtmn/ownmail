@@ -22,11 +22,11 @@ import (
 // Part is one part of a backup, such as the database, the sites or the mail
 // data. Its Name is the top folder (or the single file) it has in a
 // snapshot, as in the archive of `ownmail backup`: "ownmail.db",
-// "secret.key", "mail", "tls" (ownpanel's snapshots hold "ownpanel.db",
-// "sites", "caddy", "mail-tls" and "mail"). Exactly one of Tar and File is
-// set.
+// "secret.key", "mail", "tls" (other servers' snapshots in this format may
+// hold "ownpanel.db", "sites", "caddy", "mail-tls" and "mail"). Exactly one
+// of Tar and File is set.
 //
-// The streams are checked like untrusted input (in ownpanel they come from
+// The streams are checked like untrusted input (they may come from
 // children running as the owner of the data): a name outside Name
 // (absolute, "..", another part), a duplicate or anything below a file or
 // a link fails the part. Entries the format cannot hold (special files,

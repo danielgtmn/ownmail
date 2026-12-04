@@ -40,7 +40,8 @@ const (
 	// keyAppPasswordKey is the setting with the sealed app password key.
 	keyAppPasswordKey = "mail_app_password_key"
 	// appPasswordKeyPurpose binds the sealed key to its use. Part of the
-	// stored format, kept from ownpanel: never change it.
+	// stored format, a name kept from an earlier version: never change
+	// it.
 	appPasswordKeyPurpose = "ownpanel mail app password key"
 )
 

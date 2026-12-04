@@ -73,8 +73,7 @@ cookie and refuses browsers' cross-site requests.[^api-tokens] [^mcp-handler]
 
 # Tools
 
-Ported from ownpanel's panel MCP (its mail tools), translated onto
-`internal/control`. Left out on purpose:
+The tools sit on `internal/control`. Left out on purpose:
 
 * tools that wrote DNS (`set_up_mail_records`, `set_up_mail_host_spf`,
   `point_mail_host_at_server`): see [OwnMail never writes DNS](/decisions/never-write-dns.md);
@@ -88,8 +87,8 @@ last 24 hours or 7 days, never addresses or content; #47). The counts are
 the whole server's, so only admins of the whole server read them
 (`needAdminRead`); an admin of some domains is refused.[^docs-mcp]
 
-There is no OAuth sign-in for the administration (ownpanel's used its
-sesam dependency); programs that need it can use tokens with a header.[^docs-mcp]
+There is no OAuth sign-in for the administration; programs that need it
+can use tokens with a header.[^docs-mcp]
 
 The SDK's DNS rebinding protection is off: behind a reverse proxy on the
 same machine every request would look like rebinding, and a rebinding page

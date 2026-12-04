@@ -371,15 +371,14 @@ export type MailImport = {
 
 export type ImportSource = { host: string; port: number; username: string; password: string }
 
-// ---- restore from a backup (internal/control, the same shapes as ownpanel's) ----
+// ---- restore from a backup (internal/control) ----
 
 export interface MailboxBackup {
   target: string
   target_name: string
   snapshot: string
   time: string
-  // The backup was made by another server (a place with backups from another server, like an
-  // earlier ownpanel server): its mailbox of the same address is restored.
+  // The backup was made by another server (a place with backups from another server): its mailbox of the same address is restored.
   other_server?: boolean
 }
 

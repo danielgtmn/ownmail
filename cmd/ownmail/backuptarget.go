@@ -38,8 +38,8 @@ const (
 	// recoveryKeyFile holds the recovery key in the data directory, sealed
 	// with secret.key, so later runs can open the target.
 	recoveryKeyFile = "backup-target.key"
-	// recoveryKeyPurpose seals that file; part of the stored format (as in
-	// ownpanel), never change it.
+	// recoveryKeyPurpose seals that file; part of the stored format (a name
+	// kept from an earlier version), never change it.
 	recoveryKeyPurpose = "ownpanel/backup-target/recovery-key"
 	// recoveryKeyEnv, if set, gives the recovery key instead of the file.
 	recoveryKeyEnv = "OWNMAIL_BACKUP_RECOVERY_KEY"

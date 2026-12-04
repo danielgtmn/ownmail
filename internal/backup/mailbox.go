@@ -26,7 +26,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/transfer"
 )
 
-// Restoring one mailbox from a snapshot (#9, as ownpanel's #164):
+// Restoring one mailbox from a snapshot (#9):
 // RestoreMailbox fetches the mail of one mailbox and writes it as a zip in
 // the form of the mail service's own export, every folder below one new
 // folder ("Restored 2026-11-28/INBOX", …), with the flags and received

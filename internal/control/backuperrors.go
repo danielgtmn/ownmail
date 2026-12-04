@@ -21,7 +21,6 @@ import (
 // (backupCode) and told to people in plain words (targetProblem). The
 // error text itself is technical (addresses, library messages) and only
 // goes to the server log, without the target's secrets (scrubBackupError).
-// Ported from ownpanel's internal/backup/worker/errors.go.
 
 // Codes of problems with a target and of failed runs.
 const (

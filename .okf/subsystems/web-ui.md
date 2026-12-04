@@ -1,10 +1,10 @@
 ---
 type: Subsystem
 title: Web UI
-description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
+description: Two React apps (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -45,12 +45,18 @@ sources:
   - id: brand
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/app/Brand.tsx
     title: web/src/app/Brand.tsx
+  - id: format
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/shared/format/index.ts
+    title: web/src/shared/format/index.ts
+  - id: guide
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/src/shared/routing/guide.ts
+    title: web/src/shared/routing/guide.ts
 ---
 
 # Stack and layout
 
-React 19, TypeScript, Vite, ui-sdk and TanStack Query, the same stack and
-conventions as ownpanel's web app, which it was ported from. One Vite build
+React 19, TypeScript, Vite, ui-sdk and TanStack Query, one stack and
+one set of conventions. One Vite build
 has two entries:[^web-agents] [^pr-4] [^pr-6]
 
 | Entry | Served at | Code | Talks to |
@@ -63,14 +69,13 @@ imports from `src/modules/` and the reverse. Admin pages load on demand.[^web-ag
 
 # Navigation and start page
 
-The administration's sidebar is ownpanel's, with the mail domains as its
-families: a rail of tiles ("All domains", "Add", one tile per domain with a
+The administration's sidebar has the mail domains as its families: a rail of tiles ("All domains", "Add", one tile per domain with a
 dot for whether it receives mail yet, then the server's own areas, the
 account and a toggle for names, remembered per browser) and a column with
 the rows of the selected tile. For "All" these are the start page and the
 areas of the `main` group with their counts; for a domain its pages, its
-mailboxes and its forwarding. ownpanel's grouping of subdomains under their
-registrable domain, site icons and its separate family page are left out: a
+mailboxes and its forwarding. Grouping subdomains under their registrable domain, site icons and a
+separate family page are left out: a
 mail domain stands on its own and its page already is its overview.[^sidebar] [^web-agents]
 The start page at `#/` (`src/app/start/`) shows what needs attention, the
 server at a glance, the mail traffic of the last 24 hours or 7 days
@@ -175,7 +180,10 @@ so deep links survive a reload; reserved prefixes (`/api`, `/account`,
 
 The mark is a rounded square with a round cut-out holding two bars (server
 slots). `Brand.tsx` draws it inline with `fill="currentColor"`, so it
-follows light and dark; `BrandMark` alone stands next to the server's name
+follows light and dark. In the administration it stands at the top of the
+desktop sidebar's rail (the mark one tile wide, the wordmark beside it while
+the names show, a link to the start page) and in the phone's top bar; the
+phone's drawer has none of its own. `BrandMark` alone stands next to the server's name
 in the mailbox area. The wordmark "OwnMail" next to it is Manrope
 ExtraBold (800, `letter-spacing: -0.03em`), the only text in that font:
 one WOFF2 file with Latin letters only, served by OwnMail itself
@@ -186,6 +194,23 @@ between the dark and the light mark with the browser's colour scheme;
 `favicon.ico` and `apple-touch-icon.png` sit next to it. The brand colours
 are anthracite `#141820` and warm white `#F7F7F2`; the README shows the
 mark from `docs/images/ownmail-icon-{dark,light}.svg`.[^brand]
+
+# Dates and times
+
+Dates and times follow the browser's locale everywhere (a German browser
+gets `02.12.2028` and `18:00`, an American one `Dec 2, 2028` and
+`6:00 PM`): only the helpers in `src/shared/format/` format them, never a
+fixed locale. A time next to a weekday takes the locale's own hour cycle,
+so it reads the same as a time alone. The words around them stay English,
+like the rest of the interface; numbers still use English grouping. Tests
+pass a locale and a time zone.[^format]
+
+# Links to the documentation
+
+The project has no wiki: links for what can't be done in the interface
+(restoring a whole server, updating by hand, scripts with access tokens)
+go to the user documentation in `docs/` on GitHub, built by
+`guideHref()`.[^guide]
 
 # Reload after an update
 
@@ -198,6 +223,8 @@ See [Web paths](/decisions/web-paths-admin-and-mailbox.md).
 UI text rules: [UI text](/conventions/ui-text.md).
 
 [^web-agents]: web/AGENTS.md
+[^format]: web/src/shared/format/index.ts
+[^guide]: web/src/shared/routing/guide.ts
 [^pr-4]: "PR #4: administration in the browser"
 [^makefile]: Makefile
 [^webui-handler]: internal/webui/handler.go

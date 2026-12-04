@@ -262,7 +262,7 @@ func TestWriteMailTreeOrder(t *testing.T) {
 	}
 }
 
-// The archive of `ownpaneld backup` does not unpack reports as files.
+// The archive of a backup does not unpack reports as files.
 func TestArchiveDropsReports(t *testing.T) {
 	var tw bytes.Buffer
 	w := tar.NewWriter(&tw)

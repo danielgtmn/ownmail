@@ -41,7 +41,7 @@ func roundTrip(t *testing.T, cfg Config) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	content := bytes.Repeat([]byte("ownpanel "), 300_000) // > 2 MiB
+	content := bytes.Repeat([]byte("ownmail "), 300_000) // > 2 MiB
 	part := []repo.Part{{Name: "sites", Tar: func(w io.Writer) error {
 		tw := tar.NewWriter(w)
 		tw.WriteHeader(&tar.Header{Name: "sites/", Typeflag: tar.TypeDir, Mode: 0o755})
@@ -87,7 +87,7 @@ func roundTrip(t *testing.T, cfg Config) {
 func randomName() string {
 	b := make([]byte, 6)
 	rand.Read(b)
-	return "ownpanel-test-" + hex.EncodeToString(b)
+	return "ownmail-test-" + hex.EncodeToString(b)
 }
 
 func hostKeys(s string) []string {

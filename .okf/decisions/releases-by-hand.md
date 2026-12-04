@@ -3,7 +3,7 @@ type: Decision
 title: Releases by hand from main, versions from Conventional Commits
 description: A release is a manual workflow run on main (dry run first); the version is computed from the Conventional Commits since the last tag, the image is pushed before the release is published and the release notes carry its digest.
 tags: [decision, releases, ci, versions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: issue-23
     resource: https://github.com/ownlabs-dev/ownmail/issues/23
@@ -44,8 +44,8 @@ coming from every push to `main`. The binary knows its version
 
 # Why
 
-* **By hand, not a release branch.** ownpanel releases by merging `main`
-  into a `release` branch, because it builds archives for an installer and
+* **By hand, not a release branch.** Release branches (merging `main`
+  into a `release` branch) suit projects that build archives for an installer and
   has a nightly channel. OwnMail ships one image and already has `edge` as
   its rolling build; a second long-lived branch would add a pull request
   per release and nothing else. A button with a dry run keeps the decision

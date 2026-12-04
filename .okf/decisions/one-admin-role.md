@@ -4,7 +4,7 @@ title: One admin role
 description: "Superseded: every signed-in admin managed everything; now an admin manages the whole server or only some domains."
 status: deprecated
 tags: [decision, auth, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: issue-1
     resource: https://github.com/ownlabs-dev/ownmail/issues/1
@@ -27,13 +27,13 @@ admins of the whole server. What follows is the decision as it was.
 # Decision
 
 OwnMail has one role: admins, and every admin manages every domain, mailbox
-and setting. There are no users owning domains as in ownpanel. Mailbox
+and setting. There are no users owning domains. Mailbox
 owners sign in to their own mailbox through the mail service's
-self-service, which is unchanged from ownpanel.[^issue-1] [^actor-go]
+self-service, which is unchanged.[^issue-1] [^actor-go]
 
 # Why
 
-Issue #1 states it as the ownership change against ownpanel: there are no
+Issue #1 states it as the ownership change against the panel the mail service came from: there are no
 panel users owning domains, so admins manage everything, and mailbox owners
 keep the self-service they had. The mailbox already is the identity of the
 person who reads mail (IMAP, DAV, the account API, AI access) and is

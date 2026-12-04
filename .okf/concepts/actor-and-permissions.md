@@ -52,10 +52,10 @@ else, and lists leave the rest out. See
 [Admins of the whole server and admins of some domains](/decisions/domain-admins.md). Tokens are
 described in [Administration for AI programs](/subsystems/admin-mcp.md).[^tokens-go]
 
-# Why the checks kept ownpanel's shape
+# Why the checks kept their shape
 
 While there was one role the checks cost little and kept the shape of
-ownpanel's code the operations came from; access tokens and then admins of
+the code the operations came from; access tokens and then admins of
 some domains only needed the helpers and the `visible…` functions changed,
 not every operation ([One admin role](/decisions/one-admin-role.md), now
 deprecated).[^actor-go]

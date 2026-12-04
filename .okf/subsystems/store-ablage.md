@@ -1,10 +1,10 @@
 ---
 type: Subsystem
 title: Store on ablage
-description: internal/store keeps ownmail.db as typed ablage repositories with string ids, no joins and Go-side validation; mail tables keep ownpanel's column names.
+description: internal/store keeps ownmail.db as typed ablage repositories with string ids, no joins and Go-side validation; mail tables keep the column names of an earlier version.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/store
 tags: [store, ablage, sqlite, schema]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: store-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/store.go
@@ -45,8 +45,8 @@ sesam's `auth_users`, `auth_sessions`, `auth_accounts`,
 plugin's `auth_twofactor_secrets` and `auth_twofactor_backup_codes`, which
 sesam's `Migrate` adds at start.[^repos-go]
 
-The mail tables were ported from ownpanel's `store/mail*.go` without panel
-users owning domains, and keep their column names so an ownpanel
+The mail tables were taken over without panel users owning domains, and
+keep their column names so an existing
 installation can be imported row by row later. `BackupExcluded` on
 mailboxes is kept for backups later.[^pr-2] [^commit-store] [^repos-go]
 

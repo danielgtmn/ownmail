@@ -17,8 +17,7 @@ const (
 // Actor is who performs an operation. Front doors get one from
 // SessionActor or TokenActor; the zero Actor may do nothing. There are two
 // roles: admins who manage everything (Admin) and admins who manage only
-// some domains (Admin false, the domains in domains), like ownpanel's
-// owners of domains. An access token acts as its admin, narrowed to
+// some domains (Admin false, the domains in domains). An access token acts as its admin, narrowed to
 // reading with access "read". Mailbox owners never act here; they sign in
 // to their own mailbox through the mail service's self-service
 // (/account/...).

@@ -22,7 +22,7 @@ import (
 // auth_user_id; everything else (access tokens, the activity log) keeps
 // using the admin's id. OwnMail calls sesam's Go API from its own handlers
 // and keeps its own cookie, CSRF header and same-origin check
-// (internal/api), as ownpanel does: sesam's HTTP handler is not mounted.
+// (internal/api): sesam's HTTP handler is not mounted.
 //
 // Two-factor sign-in is sesam's twofactor plugin (twofactor.go): signIn
 // turns its *StepRequiredError into a *TwoFactorRequired. OAuth for the
