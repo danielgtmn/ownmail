@@ -133,6 +133,12 @@ claude mcp add --transport http mail https://mail.example.com/mcp \
 Details: [docs/MCP.md](docs/MCP.md) for the administration,
 [docs/Usage.md](docs/Usage.md#ai-programs) for mailboxes.
 
+OwnMail is in the official
+[MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.ownlabs-dev/ownmail)
+(`io.github.ownlabs-dev/ownmail` for a mailbox, `io.github.ownlabs-dev/ownmail-admin`
+for the administration), so programs that read it can set OwnMail up with
+just your mail server's name.
+
 OwnMail is also listed on [Glama](https://glama.ai/mcp/servers/ownlabs-dev/ownmail),
 a directory of MCP servers: there you can browse its tools and see its
 quality score before installing it.

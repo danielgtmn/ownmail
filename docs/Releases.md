@@ -63,6 +63,28 @@ Actions → **release** → Run workflow.
 - `release` builds and pushes the image (`X.Y.Z`, `X.Y`, `X`, `latest`),
   then pushes the tag `vX.Y.Z` and publishes the GitHub release with the
   notes and the image digest. The release is published last, so a server
-  never sees a release whose image is missing.
+  never sees a release whose image is missing. Then the release is listed
+  in the [MCP Registry](https://registry.modelcontextprotocol.io) (the
+  workflow **mcp-registry**), see below.
 
 A failed run can simply be re-run.
+
+## The MCP Registry
+
+OwnMail is listed in the official MCP Registry as two entries:
+`io.github.ownlabs-dev/ownmail` for a mailbox (`https://<mail server>/mcp`,
+[`server.json`](../server.json)) and `io.github.ownlabs-dev/ownmail-admin`
+for the administration (`https://<mail server>/api/mcp`,
+[`server-admin.json`](../server-admin.json)). Programs that read the
+registry ask for the mail server's name and the app password or access
+token.
+
+The `release` run publishes both for the new version after the release
+(the workflow sets `version` in the files from the release; the version
+committed in them may be older). It signs in with the run's GitHub identity;
+there is no secret to keep. A version that is already listed is skipped,
+and a listed version cannot be changed. If that step failed, or for a
+release from before it existed: Actions → **mcp-registry** → Run workflow
+on `main`, with the version (empty means the latest release). Changes to
+the description or the fields in the files are listed with the next
+release.

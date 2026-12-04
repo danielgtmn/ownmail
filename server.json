@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ownlabs-dev/ownmail",
+  "title": "OwnMail",
+  "description": "One mailbox on your own OwnMail mail server: search, read, organise, send and reply to mail.",
+  "version": "0.5.1",
+  "repository": {
+    "url": "https://github.com/ownlabs-dev/ownmail",
+    "source": "github",
+    "id": "1477612900"
+  },
+  "websiteUrl": "https://github.com/ownlabs-dev/ownmail/blob/main/docs/Usage.md#ai-programs",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{host}/mcp",
+      "variables": {
+        "host": {
+          "description": "Your OwnMail server's name, e.g. mail.example.com",
+          "isRequired": true,
+          "placeholder": "mail.example.com"
+        }
+      },
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "An app password of the mailbox, as \"Bearer <app password>\". Leave it out to sign in in the browser instead.",
+          "isRequired": false,
+          "isSecret": true,
+          "value": "Bearer {app_password}",
+          "variables": {
+            "app_password": {
+              "description": "An app password of the mailbox",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

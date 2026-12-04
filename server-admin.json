@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ownlabs-dev/ownmail-admin",
+  "title": "OwnMail administration",
+  "description": "Run your own OwnMail mail server: domains, DNS records, mailboxes, forwarding, settings, backups.",
+  "version": "0.5.1",
+  "repository": {
+    "url": "https://github.com/ownlabs-dev/ownmail",
+    "source": "github",
+    "id": "1477612900"
+  },
+  "websiteUrl": "https://github.com/ownlabs-dev/ownmail/blob/main/docs/MCP.md",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://{host}/api/mcp",
+      "variables": {
+        "host": {
+          "description": "Your OwnMail server's name, e.g. mail.example.com",
+          "isRequired": true,
+          "placeholder": "mail.example.com"
+        }
+      },
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "An access token from the administration (Access tokens), as \"Bearer <access token>\".",
+          "isRequired": true,
+          "isSecret": true,
+          "value": "Bearer {access_token}",
+          "variables": {
+            "access_token": {
+              "description": "An access token (oma_…) from the administration",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
