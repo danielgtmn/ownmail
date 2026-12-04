@@ -96,6 +96,7 @@ var routeGroups = []func(*Server, *http.ServeMux){
 	(*Server).mailAccountRoutes,
 	(*Server).mailRulesRoutes,
 	(*Server).tokenRoutes,
+	(*Server).oauthRoutes,
 	(*Server).backupRoutes,
 	(*Server).mailRestoreRoutes,
 	(*Server).updateRoutes,
@@ -319,6 +320,19 @@ func (s *Server) sessionSecret(w http.ResponseWriter, r *http.Request) string {
 		return ""
 	}
 	return c.Value
+}
+
+// OAuthHandler serves the authorization server for programs connecting
+// to /api/mcp (control.OAuthHandler) with this server's session cookie
+// and client addresses.
+func (s *Server) OAuthHandler() http.Handler {
+	return s.Control.OAuthHandler(func(r *http.Request) string {
+		c, err := r.Cookie(s.sessionCookieName(r))
+		if err != nil {
+			return ""
+		}
+		return c.Value
+	}, s.ClientIP)
 }
 
 func writeSessionCookie(w http.ResponseWriter, name, value string, maxAge int, secure bool) {

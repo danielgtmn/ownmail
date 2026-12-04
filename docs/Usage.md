@@ -526,7 +526,8 @@ time, which ends the person's sessions.
 ### AI programs
 
 To manage the **server** from an AI program (domains, mailboxes, records,
-settings) use an access token and `/api/mcp`, see [MCP.md](MCP.md). This
+settings) use `/api/mcp` with an access token or by signing in, see
+[MCP.md](MCP.md). This
 section is about the mail of one mailbox.
 
 Every mailbox can be used from AI programs (Claude Code, Cursor and other
@@ -1458,9 +1459,10 @@ Some details for administrators of some domains:
   when all its domains are theirs, since the mailboxes of an organisation
   share an address book and calendars. Giving access to a shared mailbox
   or booking a room works only for mailboxes in their domains.
-- **Access tokens** they make act as them: the same domains and nothing
-  more. A change of their domains takes effect at once, also for their
-  tokens and open sessions.
+- **Access tokens** they make, and programs they connect by signing in,
+  act as them: the same domains and nothing more. A change of their
+  domains takes effect at once, also for their tokens, programs and open
+  sessions.
 - The last administrator of the whole server cannot be removed or limited
   to some domains, and nobody changes what they manage themselves. A session ends after 3 days without use and after 30 days in
 any case. Wrong passwords hold back further tries for 15 minutes: after 5
@@ -1493,7 +1495,8 @@ Someone who learns the password still cannot sign in.
   new backup codes only work when signed in with a password, never with an
   access token.
 - **Access tokens are not affected:** programs using one keep working
-  without a code.
+  without a code. Programs connected by signing in ask for the code when
+  they are connected, not afterwards.
 - **Lost the phone and the backup codes?** `ownmail admin reset-password`
   on the server sets a new password and turns two-factor sign-in off for
   that administrator.

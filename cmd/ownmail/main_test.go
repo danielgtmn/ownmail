@@ -104,7 +104,8 @@ func TestRouting(t *testing.T) {
 	answer := func(name string) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(name)) })
 	}
-	h := handler(&api.Server{}, &control.Service{}, answer("mailweb"), answer("ui"))
+	svc := &control.Service{}
+	h := handler(&api.Server{Control: svc}, svc, answer("mailweb"), answer("ui"))
 	for path, want := range map[string]string{
 		"/account/api/me":      "mailweb",
 		"/account/api/session": "mailweb",
@@ -124,6 +125,16 @@ func TestRouting(t *testing.T) {
 		h.ServeHTTP(rec, httptest.NewRequest("GET", "https://mail.example.com"+path, nil))
 		if rec.Body.String() != want {
 			t.Errorf("%s: %q, want %q", path, rec.Body, want)
+		}
+	}
+	// The administration's authorization server has its own paths, also
+	// below the well-known ones of the mailboxes' (here without a mail
+	// server name, so it answers that it needs one).
+	for _, path := range []string{"/api/oauth/oauth2/token", "/.well-known/oauth-authorization-server/api/oauth", "/.well-known/oauth-protected-resource/api/mcp"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("GET", "https://mail.example.com"+path, nil))
+		if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "mail server's name") {
+			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
 		}
 	}
 	// The administration's endpoint for AI programs is its own, next to

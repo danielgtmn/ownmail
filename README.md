@@ -33,7 +33,8 @@ with a mailbox.
   instructions for an AI assistant. OwnMail never changes your DNS itself.
 - **Built for AI agents.** Each mailbox has its own MCP endpoint: an agent
   can search, read, sort and send mail within the person's rights. A
-  second MCP endpoint manages the whole server with access tokens.
+  second MCP endpoint manages the whole server with access tokens or
+  by signing in from claude.ai or ChatGPT.
 - **Safe to run.** Two-factor sign-in for administrators and mailboxes,
   administrators for single domains, encrypted incremental backups to a
   Storage Box, SFTP, S3-compatible storage or a folder, with restoring of
@@ -124,7 +125,8 @@ OwnMail speaks the Model Context Protocol in two places:
   or by signing in and choosing what it may do (read, organise, send).
 - **`https://<mail server>/api/mcp`**, for administrators: manage domains,
   DNS records, mailboxes, forwarding, settings and backups with an access
-  token that can be limited to reading. It never reads mail.
+  token that can be limited to reading, or by signing in from programs
+  that connect by address only. It never reads mail.
 
 ```sh
 claude mcp add --transport http mail https://mail.example.com/mcp \

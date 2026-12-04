@@ -17,6 +17,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -56,9 +57,10 @@ func callFrom(ctx context.Context) (call, bool) {
 	return c, ok
 }
 
-// Handler serves MCP at Path. Only access tokens of admins are accepted
-// (Authorization: Bearer oma_...), never the session cookie, so a browser
-// that is signed in to the administration cannot be made to use it.
+// Handler serves MCP at Path. Only access tokens of admins
+// (Authorization: Bearer oma_...) and tokens of programs connected with
+// OAuth are accepted, never the session cookie, so a browser that is
+// signed in to the administration cannot be made to use it.
 func Handler(svc *control.Service, version string) http.Handler {
 	srv := newServer(version)
 	addMailTools(srv, svc)
@@ -104,19 +106,32 @@ func headers(next http.Handler) http.Handler {
 }
 
 // authenticate resolves the bearer token to an actor and puts it in the
-// request context, where the SDK passes it on to the tool handlers.
+// request context, where the SDK passes it on to the tool handlers: an
+// access token (oma_…) or a token of a program connected with OAuth.
 func authenticate(svc *control.Service, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		challenge := `Bearer realm="ownmail"`
+		if m := svc.OAuthResourceMetadata(); m != "" {
+			// Programs that sign in with OAuth find the authorization
+			// server through the resource's metadata (RFC 9728).
+			challenge += fmt.Sprintf(`, resource_metadata=%q`, m)
+		}
 		scheme, token, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 		token = strings.TrimSpace(token)
 		if !strings.EqualFold(scheme, "Bearer") || token == "" {
-			unauthorized(w, `Bearer realm="ownmail"`, `send an access token as "Authorization: Bearer `+control.TokenPrefix+`..."; make one in the administration under Access tokens`)
+			unauthorized(w, challenge, `send an access token as "Authorization: Bearer `+control.TokenPrefix+`..."; make one in the administration under Access tokens`)
 			return
 		}
-		actor, err := svc.TokenActor(r.Context(), token)
+		var actor control.Actor
+		var err error
+		if strings.HasPrefix(token, control.TokenPrefix) {
+			actor, err = svc.TokenActor(r.Context(), token)
+		} else {
+			actor, err = svc.OAuthActor(r.Context(), token)
+		}
 		if err != nil {
 			if control.KindOf(err) == control.Unauthenticated {
-				unauthorized(w, `Bearer realm="ownmail", error="invalid_token"`, "the access token is not valid")
+				unauthorized(w, challenge+`, error="invalid_token"`, "the access token is not valid")
 				return
 			}
 			slog.Error("mcp: access token lookup failed", "err", err)

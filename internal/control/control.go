@@ -164,6 +164,8 @@ type Service struct {
 	// Deliverability check (deliverability.go).
 	checks      deliverabilityState
 	listedCache listedCache
+	// The authorization server for programs (oauth.go).
+	oauthSt oauthState
 	// importRate limits imports per admin (mailtransfer.go).
 	importRate importRate
 	// appKeyMu guards appKey, the app password key once read or made
@@ -275,6 +277,7 @@ func (s *Service) Run(ctx context.Context, interval time.Duration) {
 	// first push, without asking a certificate authority.
 	s.refreshMailCerts(ctx, false)
 	go s.runSessionCleanup(ctx)
+	go s.runOAuthCleanup(ctx)
 	go s.runUpdateChecks(ctx)
 	s.runMail(ctx, interval)
 }

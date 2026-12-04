@@ -61,8 +61,10 @@ CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: report
   everything about the server (admins, settings, backups, updates, adding
   or deleting domains) is refused. An admin's access token acts as them,
   narrowed to reading with access "read", and never manages tokens, admins
-  or passwords. Mailbox owners never act through the
-  API; they use the mail service's self-service (`/account/api/`).
+  or passwords; a program connected to `/api/mcp` with OAuth
+  (`control/oauth.go`, `Via` `oauth`) is treated the same way. Mailbox
+  owners never act through the API; they use the mail service's
+  self-service (`/account/api/`).
 - **Schema changes** are changes to the row structs in
   `internal/store/repos.go`; ablage only adds tables, fields and indexes.
   No joins: batch-load related rows.

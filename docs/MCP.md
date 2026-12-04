@@ -2,7 +2,9 @@
 
 OwnMail's administration can be used from AI programs (Claude Code,
 Cursor, Claude Desktop and other programs that speak the Model Context
-Protocol) and from your own scripts, with an **access token**:
+Protocol) and from your own scripts, with an **access token**, or by
+signing in from programs that connect by address only (claude.ai,
+ChatGPT; see [Connecting by signing in](#connecting-by-signing-in-claudeai-chatgpt)):
 
 | Address | What |
 |---------|------|
@@ -103,10 +105,52 @@ Most other programs take a setting like this:
   "headers": {"Authorization": "Bearer oma_…"}}}}
 ```
 
-Programs that can only connect by address and sign in with OAuth
-(claude.ai, ChatGPT connectors) are not supported for the administration:
-use a program that can send a header. (Connecting by address exists for
-the mail of a mailbox, `/mcp`.)
+### Connecting by signing in (claude.ai, ChatGPT)
+
+Programs that connect by address only, such as connectors in claude.ai or
+ChatGPT, sign in instead of using a token (OAuth):
+
+1. In the program, add `https://<mail server name>/api/mcp` as a
+   connector (in claude.ai under **Settings → Connectors → Add custom
+   connector**, in ChatGPT as a connector in developer mode).
+2. The program sends you to OwnMail. Sign in as an administrator (with
+   your second step, if it is on).
+3. OwnMail asks whether to connect the program, with the name the program
+   gives itself and where you go back to. Choose **Read only** or **Read
+   and change**, and with the latter whether it **May forward mail to
+   outside addresses** (off unless you tick it), as for a token. **Connect**
+   sends you back to the program; **Don't connect** refuses.
+
+The program then acts as you, like a token with what you chose: it can't
+do what a token can't (see above), and the activity log names it
+("admin@example.com via program Claude added …"). Its access lasts an
+hour and is renewed by the program for up to 30 days of not being used;
+connecting the same program again doesn't ask again. **Access tokens →
+Connected programs** lists the programs you connected; **Disconnect**
+cuts one off at once. Each administrator sees only their own. Programs
+that registered themselves but were never connected are removed after a
+day.
+
+The program finds OwnMail's sign-in on its own: `/api/mcp` answers `401`
+with the address of its description
+(`/.well-known/oauth-protected-resource/api/mcp`), which names the
+authorization server `https://<mail server name>/api/oauth` (description
+at `/.well-known/oauth-authorization-server/api/oauth`, endpoints below
+`/api/oauth/oauth2/`). Programs may register themselves (at most 20 per
+address and hour) or identify themselves by the address of their own
+description. Only sign-in with PKCE is offered, and tokens are only valid
+for `/api/mcp` of this server name: after changing the mail server's
+name, connect the programs again. The administration API (`/api/...`)
+takes only access tokens.
+
+API for connected programs (signed in with the password, not with a
+token):
+
+| Method | Path | What |
+|--------|------|------|
+| `GET` | `/api/connect/programs` | the programs you connected: name, access, whether they may forward outside, when |
+| `POST` | `/api/connect/programs/disconnect` | `{"id": "…"}`: disconnect one |
+| `GET`/`POST` | `/api/connect/requests/{id}` | the consent page: the program asking, and `{"accept", "access", "may_forward_outside"}` → `{"redirect_to"}` |
 
 ## Scripts
 
