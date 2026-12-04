@@ -734,3 +734,46 @@
 .mail-booking-form {
   max-width: 40rem;
 }
+
+.mail-tls-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.mail-tls-reports h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.mail-tls-reports p {
+  margin: 0;
+}
+
+.mail-tls-reports-hint {
+  color: var(--ui-muted-foreground);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.mail-tls-failures {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mail-tls-failures li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+
+.mail-tls-failures span {
+  color: var(--ui-muted-foreground);
+  font-size: 0.875rem;
+}

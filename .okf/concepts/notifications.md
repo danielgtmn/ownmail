@@ -1,9 +1,9 @@
 ---
 type: Core Concept
 title: Mails to administrators
-description: OwnMail mails admins when something needs them (certificate, disk, backups, blocked mailboxes, DNS records, own names' certificates); a problem is mailed when it starts and weekly while it lasts, kept in the notices table, sent from no-reply at the mail host to the admins it concerns unless they turned it off.
+description: OwnMail mails admins when something needs them (certificate, disk, backups, blocked mailboxes, DNS records, own names' certificates, failed encrypted deliveries); a problem is mailed when it starts and weekly while it lasts, kept in the notices table, sent from no-reply at the mail host to the admins it concerns unless they turned it off.
 tags: [notifications, mail, backups, dns, operations]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T04:00:00Z }
 sources:
   - id: notify-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/notify.go
@@ -38,7 +38,9 @@ sending (`Status.Mailboxes[].Blocked`); DNS records the domain needs
 different in `noticeDNSBadChecks` (2) checks in a row, each active domain
 checked every 6 hours; the certificate of the domain's
 [own name](/concepts/own-name-for-mail-programs.md) ending within 14
-days.[^notify-go]
+days; the TLS reports received in the last 3 days count at least 3 failed
+connections and at least one in 20 (`tlsProblems`, see
+[DNS records to enter](/concepts/dns-records-to-enter.md)).[^notify-go]
 
 The DNS checks are kept in memory only. A check whose lookups failed and
 found nothing wrong changes nothing; a domain reported before stays
@@ -49,7 +51,7 @@ does not mail it again.[^notify-go]
 
 Each problem has an id (`certificate`, `disk`, `backup-failed:<target>`,
 `backup-overdue:<target>`, `blocked:<storage id>`, `dns:<domain>`,
-`own-certificate:<domain>`), kept in the table `notices` with when it was
+`own-certificate:<domain>`, `tls:<domain>`), kept in the table `notices` with when it was
 first and last mailed.[^store-notices] A new problem is mailed at once; one
 that lasts again after 7 days (with "since"); one that is over is deleted
 without a mail, so it is mailed again if it comes back. A kind that could

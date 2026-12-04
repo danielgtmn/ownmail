@@ -59,6 +59,9 @@ const (
 	// host) and the TXT record with the policy's id.
 	MailRecordMTASTS    = "mta-sts"
 	MailRecordMTASTSTXT = "mta-sts-txt"
+	// TLS reports: where sending servers report how encrypted delivery
+	// went (_smtp._tls).
+	MailRecordTLSRPT = "tls-rpt"
 	// MailRecordDKIMNext is the record of a new key that waits for it to
 	// sign; MailRecordDKIMOld the record of a key that was replaced.
 	MailRecordDKIMNext       = "dkim-next"
@@ -223,6 +226,7 @@ func (s *Service) mailRecordSpecs(ctx context.Context, md store.MailDomain, host
 		specs = append(specs,
 			mailRecordSpec{kind: MailRecordMTASTS, typ: "CNAME", sub: mtaSTSLabel, want: host + ".", optional: true},
 			mailRecordSpec{kind: MailRecordMTASTSTXT, typ: "TXT", sub: "_mta-sts", want: mtaSTSRecord(md, host), optional: true},
+			mailRecordSpec{kind: MailRecordTLSRPT, typ: "TXT", sub: tlsRecordSub, want: tlsRPTRecord(host), optional: true},
 		)
 	}
 	if md.ClientHost != "" && md.ClientHostRecord == ClientHostCNAME {
@@ -480,6 +484,28 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 			j.status, j.note = RecordMissing, "Tells sending servers that the domain's mail must arrive encrypted. Add this record, together with the name for the policy, at your DNS provider."
 		default:
 			j.status, j.note = RecordDifferent, "The policy changed, so its id did too: replace the value at your DNS provider, so senders fetch the new policy."
+		}
+		if j.status != RecordOK {
+			j.values = []string{spec.want}
+		}
+	case MailRecordTLSRPT:
+		var rpt []string
+		for _, v := range found {
+			if strings.HasPrefix(strings.ToLower(strings.TrimSpace(v)), "v=tlsrptv1") {
+				rpt = append(rpt, v)
+			}
+		}
+		j.keepOthers = true
+		ours := strings.ToLower(strings.TrimPrefix(spec.want, "v=TLSRPTv1; rua="))
+		switch {
+		case len(rpt) == 1 && strings.Contains(strings.ToLower(rpt[0]), ours):
+			j.status = RecordOK
+		case len(rpt) == 0:
+			j.status, j.note = RecordMissing, "Recommended: sending servers report to this server when they cannot deliver encrypted, so you hear about it. Add this record at your DNS provider."
+		case len(rpt) > 1:
+			j.status, j.note = RecordDifferent, "There are several report records at this name; senders ignore them all. At your DNS provider, keep only the value shown here."
+		default:
+			j.status, j.note = RecordDifferent, "Reports go somewhere else, so this server does not see them. Replace the value at your DNS provider, or add "+ours+" to its list of addresses."
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}

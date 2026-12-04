@@ -261,6 +261,8 @@ func recordPurposeText(kind string) string {
 		return "MTA-STS: where sending servers fetch the domain's encryption policy"
 	case MailRecordMTASTSTXT:
 		return "MTA-STS: the id of the domain's encryption policy"
+	case MailRecordTLSRPT:
+		return "TLS-RPT: where sending servers report problems with encrypted delivery"
 	case MailRecordSRVSubmissions:
 		return "where mail programs send mail"
 	case MailRecordSRVIMAPS:

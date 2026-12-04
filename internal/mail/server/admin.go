@@ -25,6 +25,7 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("POST "+config.PathRelay, s.handleRelayCheck)
 	mux.HandleFunc("POST "+config.PathSend, s.handleSend)
 	mux.HandleFunc("GET "+config.PathTraffic, s.handleTraffic)
+	mux.HandleFunc("GET "+config.PathTLSReports, s.handleTLSReports)
 	s.transferRoutes(mux)
 	s.rulesRoutes(mux)
 	return mux
@@ -77,6 +78,24 @@ func (s *Server) handleTraffic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, t)
+}
+
+func (s *Server) handleTLSReports(w http.ResponseWriter, r *http.Request) {
+	since := time.Now().Add(-config.TLSReportKeep)
+	if v := r.URL.Query().Get("since"); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			http.Error(w, "since must be a time (RFC 3339)", http.StatusBadRequest)
+			return
+		}
+		since = t
+	}
+	list, err := s.store.TLSReports(r.Context(), since)
+	if err != nil {
+		s.internalError(w, "tls reports", err)
+		return
+	}
+	writeJSON(w, list)
 }
 
 func (s *Server) handleEvents(w http.ResponseWriter, r *http.Request) {

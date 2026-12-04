@@ -9,6 +9,7 @@ import type {
   Mailbox,
   MailDomainClientHost,
   MailRecord,
+  MailTLSReports,
   SenderPolicy,
 } from './types.ts'
 
@@ -253,6 +254,7 @@ const KIND_LABEL: Record<string, string> = {
   dkim: 'Signature of sent mail',
   'mta-sts': 'Where senders fetch the encryption policy',
   'mta-sts-txt': 'Tells senders the domain wants encrypted delivery',
+  'tls-rpt': 'Lets senders report problems with encrypted delivery',
   'dkim-next': 'New signature key for sent mail',
   'dkim-old': 'Previous signature key for sent mail',
   dmarc: 'What receivers do with forged mail',
@@ -510,4 +512,50 @@ export function clientHostSentence(host: MailDomainClientHost | null | undefined
   }
   if (host.in_use) return `Mail programs of this domain connect to ${host.name}.`
   return `Mail programs keep connecting to ${server} until ${host.name} points to this server and is ready for secure connections, usually a few minutes after its record is in place. The record is listed under DNS records.`
+}
+
+// ---- reports about encrypted delivery ----
+
+const TLS_RESULT_TEXT: Record<string, string> = {
+  'starttls-not-supported': 'The server did not offer encryption',
+  'certificate-host-mismatch': 'The certificate was for another name',
+  'certificate-expired': 'The certificate had expired',
+  'certificate-not-trusted': 'The certificate was not trusted',
+  'validation-failure': 'The certificate could not be checked',
+  'sts-policy-fetch-error': 'The policy for encrypted delivery could not be fetched',
+  'sts-policy-invalid': 'The policy for encrypted delivery was not valid',
+  'sts-webpki-invalid': 'The policy for encrypted delivery was served with a certificate that is not trusted',
+  'tlsa-invalid': 'The server’s DANE records did not fit',
+  'dnssec-invalid': 'The server’s DANE records did not fit',
+  'dane-required': 'The server’s DANE records did not fit',
+}
+
+// What a reported failure means, in words; unknown kinds are shown as the sender named them.
+export function tlsResultText(result: string): string {
+  return TLS_RESULT_TEXT[result] ?? `Reported as “${result}”`
+}
+
+// One line on how deliveries went: nothing reported yet, all encrypted, or how many failed.
+export function tlsReportSummary(r: Pick<MailTLSReports, 'days' | 'reports' | 'success' | 'failure'>): {
+  tone: Tone
+  label: string
+  text: string
+} {
+  if (r.reports === 0) {
+    return { tone: 'neutral', label: 'No reports', text: `No reports from other servers in the last ${r.days} days.` }
+  }
+  const total = r.success + r.failure
+  const reports = r.reports === 1 ? '1 report' : `${r.reports} reports`
+  if (r.failure === 0) {
+    return {
+      tone: 'positive',
+      label: 'Encrypted',
+      text: `All ${total.toLocaleString()} connections were encrypted (${reports} in the last ${r.days} days).`,
+    }
+  }
+  return {
+    tone: 'warning',
+    label: 'Problems',
+    text: `${r.failure.toLocaleString()} of ${total.toLocaleString()} connections could not be encrypted (${reports} in the last ${r.days} days).`,
+  }
 }

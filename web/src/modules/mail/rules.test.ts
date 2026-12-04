@@ -32,6 +32,8 @@ import {
   usageText,
   validateLocalPart,
   validateMailDomain,
+  tlsReportSummary,
+  tlsResultText,
 } from './rules.ts'
 
 const GB = 1024 ** 3
@@ -314,5 +316,26 @@ describe('own name for mail programs', () => {
       /keep connecting to mx.host.net until mail.example.com points to this server/,
     )
     expect(recordPurpose('client-host-a')).toMatch(/own name/)
+  })
+})
+
+describe('reports about encrypted delivery', () => {
+  it('sums up how deliveries went', () => {
+    expect(tlsReportSummary({ days: 30, reports: 0, success: 0, failure: 0 })).toEqual({
+      tone: 'neutral',
+      label: 'No reports',
+      text: 'No reports from other servers in the last 30 days.',
+    })
+    expect(tlsReportSummary({ days: 30, reports: 1, success: 120, failure: 0 }).text).toBe(
+      'All 120 connections were encrypted (1 report in the last 30 days).',
+    )
+    const bad = tlsReportSummary({ days: 30, reports: 3, success: 90, failure: 10 })
+    expect(bad.tone).toBe('warning')
+    expect(bad.text).toBe('10 of 100 connections could not be encrypted (3 reports in the last 30 days).')
+  })
+
+  it('says what a failure means', () => {
+    expect(tlsResultText('certificate-expired')).toBe('The certificate had expired')
+    expect(tlsResultText('something-new')).toBe('Reported as “something-new”')
   })
 })

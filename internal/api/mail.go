@@ -20,6 +20,7 @@ func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/mail/domains/{domain}/activate", s.activateMailDomain)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/records", s.mailRecords)
 	mux.HandleFunc("PUT /api/mail/domains/{domain}/mta-sts", s.setMailDomainMTASTS)
+	mux.HandleFunc("GET /api/mail/domains/{domain}/tls-reports", s.mailTLSReports)
 	mux.HandleFunc("POST /api/mail/domains/{domain}/dkim-change", s.startDKIMKeyChange)
 	mux.HandleFunc("DELETE /api/mail/domains/{domain}/dkim-change", s.cancelDKIMKeyChange)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/mailboxes", s.listMailboxes)
@@ -406,6 +407,13 @@ func (s *Server) setMailboxBackup(w http.ResponseWriter, r *http.Request) {
 // mailbox area (lost phone and backup codes).
 func (s *Server) turnOffMailboxTwoFactor(w http.ResponseWriter, r *http.Request) {
 	v, err := s.Control.TurnOffMailboxTwoFactor(r.Context(), actorOf(r), r.PathValue("id"))
+	answer(w, http.StatusOK, v, err)
+}
+
+// mailTLSReports sums up what other servers reported about delivering
+// encrypted to the domain in the last 30 days.
+func (s *Server) mailTLSReports(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.MailTLSReports(r.Context(), actorOf(r), r.PathValue("domain"))
 	answer(w, http.StatusOK, v, err)
 }
 

@@ -20,6 +20,7 @@ import type {
   MailboxRules,
   MailOrganisation,
   MailRecords,
+  MailTLSReports,
   MailStatus,
   NewAppPassword,
 } from './types.ts'
@@ -43,6 +44,14 @@ export const activateMailDomain = (domain: string) =>
   request<MailDomain>(`${domainPath(domain)}/activate`, { method: 'POST' })
 export const setMailDomainMTASTS = async (domain: string, mode: 'testing' | 'enforce') =>
   withDomainLists(await request<MailDomain>(`${domainPath(domain)}/mta-sts`, { method: 'PUT', body: { mode } }))
+export async function getMailTLSReports(domain: string): Promise<MailTLSReports> {
+  const data = await request<MailTLSReports>(`${domainPath(domain)}/tls-reports`)
+  return {
+    ...data,
+    orgs: data.orgs ?? [],
+    failures: (data.failures ?? []).map((failure) => ({ ...failure, orgs: failure.orgs ?? [] })),
+  }
+}
 export const startDKIMKeyChange = async (domain: string) =>
   withDomainLists(await request<MailDomain>(`${domainPath(domain)}/dkim-change`, { method: 'POST' }))
 export const cancelDKIMKeyChange = async (domain: string) =>

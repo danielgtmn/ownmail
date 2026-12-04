@@ -56,6 +56,11 @@ func (f *fakeMailService) Traffic(context.Context) ([]config.TrafficHour, error)
 	}, nil
 }
 
+func (f *fakeMailService) TLSReports(_ context.Context, since time.Time) ([]config.TLSReport, error) {
+	return []config.TLSReport{{ID: "1", Received: time.Now(), Org: "Google", ReportID: "r", Domain: "example.com", PolicyType: "sts",
+		Success: 9, Failure: 1, Failures: []config.TLSReportFailure{{Result: "certificate-expired", MX: "mail.example.net", Count: 1}}}}, nil
+}
+
 func (f *fakeMailService) CheckOutbound(context.Context) (config.OutboundCheck, error) {
 	return config.OutboundCheck{OK: true}, nil
 }
@@ -298,6 +303,20 @@ func TestMailRecordsAndHealthRoutes(t *testing.T) {
 	}
 	wantStatus(t, e.as("GET", "/api/mail/readiness?host=203.0.113.5", ""), 400, "not an IP address")
 	wantStatus(t, e.do(req{method: "GET", path: "/api/mail/readiness"}), 401, "")
+}
+
+func TestMailTLSReports(t *testing.T) {
+	e, _ := newMailEnv(t)
+	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
+	rec := e.as("GET", "/api/mail/domains/example.com/tls-reports", "")
+	wantStatus(t, rec, 200, "")
+	wantKeys(t, rec.Body.Bytes(), "days", "reports", "orgs", "success", "failure", "failures", "last")
+	got := decode[control.MailTLSReports](t, rec)
+	if got.Reports != 1 || got.Failure != 1 || len(got.Failures) != 1 || got.Failures[0].Result != "certificate-expired" {
+		t.Fatalf("reports %s", rec.Body)
+	}
+	wantStatus(t, e.as("GET", "/api/mail/domains/unknown.example/tls-reports", ""), 404, "")
+	wantStatus(t, e.do(req{method: "GET", path: "/api/mail/domains/example.com/tls-reports"}), 401, "")
 }
 
 func TestMailTraffic(t *testing.T) {

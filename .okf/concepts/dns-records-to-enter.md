@@ -3,7 +3,7 @@ type: Core Concept
 title: DNS records to enter
 description: OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
 tags: [dns, mail, records]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T02:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T04:00:00Z }
 sources:
   - id: mailrecords
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrecords.go
@@ -69,6 +69,19 @@ minutes, or at once when an admin who may change things opens the list),
 `RetiredAt`. The old record is listed as `dkim-old`, optional, "keep until"
 for 7 days, then "can be removed" only while it is still found.
 `CancelDKIMKeyChange` drops a waiting key.[^mailrecords]
+
+**TLS reports** (#17, `internal/control/tlsreports.go`): a third
+recommended record, `_smtp._tls` TXT `v=TLSRPTv1; rua=mailto:tls-reports@<mail host>`,
+counts as right when the only TLS-RPT record there contains our address
+(other addresses beside it are fine). The mail service accepts that
+address itself (`config.TLSReportLocal`, only at the host name and only
+when no mailbox or alias has it), reads the report (`internal/mail/tlsrpt`:
+`application/tlsrpt+gzip`/`+json`, 8 MiB message, 4 MiB once unpacked) and
+keeps the parts about its own domains in `mail.db` (`tls_reports`,
+`config.TLSReportKeep` 100 days, one row per organisation, report and
+policy). The control plane reads them over `GET /tls-reports` and sums up 30
+days per domain (`MailTLSReports`, API `…/tls-reports`, tool
+`get_tls_reports`); failures also become a [notice](/concepts/notifications.md).[^mailrecords]
 
 # Needed or optional
 
@@ -147,7 +160,8 @@ just entered is seen at once, and fall back to the system resolver.[^dns-pkg]
 
 # Not listed
 
-`_mta-sts` and TLS-RPT records are not listed because MTA-STS is not built.[^pr-2]
+DANE (TLSA) records are not listed: they need DNSSEC, which OwnMail cannot
+check or set up.
 
 [^mailrecords]: internal/control/mailrecords.go
 [^issue-1]: "Issue #1: Run on its own"
