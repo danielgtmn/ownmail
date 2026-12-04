@@ -37,6 +37,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
 	"github.com/ownlabs-dev/ownmail/internal/mail/queue"
+	"github.com/ownlabs-dev/ownmail/internal/mail/rules"
 	"github.com/ownlabs-dev/ownmail/internal/mail/sched"
 	"github.com/ownlabs-dev/ownmail/internal/mail/sieve"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
@@ -55,7 +56,10 @@ const (
 	// addresses.
 	maxDepth = 5
 	// LoopHeader marks messages this server redirected.
-	LoopHeader = "X-Ownpanel-Loop"
+	LoopHeader = "X-Ownmail-Loop"
+	// legacyLoopHeader is LoopHeader of earlier versions; its marks still
+	// count, so mail redirected before an update does not loop after it.
+	legacyLoopHeader = "X-Ownpanel-Loop"
 	// cacheSize bounds the compiled scripts kept.
 	cacheSize = 256
 )
@@ -426,6 +430,12 @@ func (d *Deliverer) run(ctx context.Context, m *Message, r Recipient) *sieve.Res
 		},
 		Include: func(rctx context.Context, n string) (*sieve.Script, bool, error) {
 			src, _, err := st.SieveScript(rctx, id, n)
+			if errors.Is(err, storage.ErrNoScript) && n == rules.LegacyScriptName {
+				// The generated script was renamed (rules.ScriptName);
+				// scripts written for earlier versions still include it
+				// by its old name.
+				src, _, err = st.SieveScript(rctx, id, rules.ScriptName)
+			}
 			if errors.Is(err, storage.ErrNoScript) {
 				return nil, false, nil
 			}

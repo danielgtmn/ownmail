@@ -206,15 +206,14 @@ sending nor get it blocked.
 mailbox's own limits, counted like out-of-office replies; never for Junk or DMARC failures; only while the
 mailbox may forward (an administrator setting, on by default); at most 5
 addresses per message; never to the mailbox's own addresses. Loops: the
-copy gets `Delivered-To` and `X-Ownpanel-Loop` (an opaque mark, not the
-address); a message that already carries this mailbox's mark, 5 marks,
+copy gets `Delivered-To` and `X-Ownmail-Loop` (an opaque mark, not the
+address; marks written by earlier versions count too); a message that already carries this mailbox's mark, 5 marks,
 more than 30 `Received` or a nesting of 5 is not redirected. **Two
 steps:** every recipient mailbox stores first; forwards outside, replies
 and `duplicate` ids follow only once the message is accepted.
 
 **Simple settings** (`internal/mail/rules`): out-of-office, forwarding and
-filter rules generate the script `ownpanel` (a name kept from an earlier
-version), which carries its settings as
+filter rules generate the script `ownmail`, which carries its settings as
 JSON on one comment line; it can be edited as long as it is exactly what
 its settings generate. Any other active script makes the simple settings
 read-only and offers to replace it; a hand-written script stays stored
@@ -467,7 +466,7 @@ server and addresses outside still get iMIP mail.
   calendar; for a room, its calendar after the booking check.
 - **A copy** holds only the components that list the attendee, without the
   organiser's alarms, scheduling parameters, inline attachments or the
-  server's own `X-OWNPANEL-*` values; at most 256 KiB. A copy is updated
+  server's own `X-OWNMAIL-*` values; at most 256 KiB. A copy is updated
   only when its organiser is the same mailbox, so the attendee's own data
   is never overwritten. The attendee's alarms, categories, `TRANSP`,
   declined dates and own answer are kept on update; the organiser's answer

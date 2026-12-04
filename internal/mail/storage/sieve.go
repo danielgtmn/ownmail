@@ -182,6 +182,41 @@ func (s *Store) RenameSieveScript(ctx context.Context, id, from, to string) erro
 	})
 }
 
+// RenameSieveScripts renames the script from to to in every mailbox that
+// has one, in one transaction; it stays active if it was. fix gets the
+// content and returns what to store (unchanged content is kept as is).
+// A mailbox that already has a script named to keeps both; skipped
+// counts them. It is for renaming a script the program writes itself.
+func (s *Store) RenameSieveScripts(ctx context.Context, from, to string, fix func(string) string) (renamed, skipped int, err error) {
+	err = s.write(ctx, func(tx *repos, _ *changes) error {
+		renamed, skipped = 0, 0
+		list, err := tx.sieveScripts.Find(ctx, ablage.Query{Where: ablage.Eq("name", from)})
+		if err != nil {
+			return err
+		}
+		for _, r := range list {
+			n, err := tx.sieveScripts.Count(ctx, scriptWhere(r.StorageID, to))
+			if err != nil {
+				return err
+			}
+			if n > 0 {
+				skipped++
+				continue
+			}
+			set := ablage.Row{"name": to, "updated": sec(s.now())}
+			if c := fix(r.Content); c != r.Content {
+				set["content"], set["size"] = c, int64(len(c))
+			}
+			if err := tx.sieveScripts.Patch(ctx, r.ID, set); err != nil {
+				return err
+			}
+			renamed++
+		}
+		return nil
+	})
+	return renamed, skipped, err
+}
+
 // SieveReplied records that sender gets an out-of-office reply of handle
 // now, unless one was sent within period: it returns true when the reply
 // may be sent (and is recorded), false when one was sent already.

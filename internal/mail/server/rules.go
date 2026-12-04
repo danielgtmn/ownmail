@@ -156,6 +156,24 @@ func (s *Server) UpdateRules(ctx context.Context, storageID string, replace bool
 	return rulesView(st, managed, active, script), nil
 }
 
+// renameRulesScripts gives generated scripts of earlier versions the
+// current name (and marker), so the simple settings find them again. A
+// mailbox that already has a script of the new name keeps the old one as
+// it is: it then runs like any script written in a mail program.
+func (s *Server) renameRulesScripts(ctx context.Context) error {
+	renamed, skipped, err := s.store.RenameSieveScripts(ctx, rules.LegacyScriptName, rules.ScriptName, rules.Upgrade)
+	if err != nil {
+		return err
+	}
+	if renamed > 0 {
+		s.log.Info("mail: filter scripts renamed", "from", rules.LegacyScriptName, "to", rules.ScriptName, "mailboxes", renamed)
+	}
+	if skipped > 0 {
+		s.log.Warn("mail: filter scripts not renamed, the new name is taken", "from", rules.LegacyScriptName, "to", rules.ScriptName, "mailboxes", skipped)
+	}
+	return nil
+}
+
 // outOfOfficeOn tells whether a mailbox has an out-of-office reply on now
 // (only replies set with the simple settings are known).
 func (s *Server) outOfOfficeOn(ctx context.Context, id string) bool {

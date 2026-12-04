@@ -20,3 +20,26 @@ func TestParseRefusesCraftedSettings(t *testing.T) {
 		t.Fatal("crafted settings accepted")
 	}
 }
+
+// Scripts of earlier versions carry "# ownpanel:settings": Upgrade turns
+// an unchanged one into the current script; an edited one stays as it is.
+func TestUpgradeLegacyScript(t *testing.T) {
+	st := Settings{Forwarding: config.Forwarding{Enabled: true, To: "next@example.net"}}
+	if err := Check(&st); err != nil {
+		t.Fatal(err)
+	}
+	legacy := generate(st, legacyTag)
+	if _, ok := Parse(legacy); ok {
+		t.Fatal("a script of the earlier marker counts as managed before the rename")
+	}
+	if got := Upgrade(legacy); got != Generate(st) {
+		t.Fatalf("upgraded:\n%s", got)
+	}
+	edited := legacy + "discard;\n"
+	if got := Upgrade(edited); got != edited {
+		t.Fatalf("edited script changed:\n%s", got)
+	}
+	if got := Upgrade(Generate(st)); got != Generate(st) {
+		t.Fatal("current script changed")
+	}
+}

@@ -3,7 +3,7 @@ type: Decision
 title: Own Sieve interpreter for mail filters
 description: Mail filters and out-of-office use a Sieve interpreter written for the project, because the available Go library lacked needed extensions and limits.
 tags: [decision, mail, sieve]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T11:36:38Z }
 sources:
   - id: match-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sieve/match.go
@@ -36,8 +36,8 @@ safe filtering on a shared server.
   retries repeat nothing.
 * Out-of-office replies go only to confirmed senders (SPF pass or aligned
   DKIM pass), to avoid backscatter.
-* The managed script keeps the name `ownpanel`, a name kept from an
-  earlier version (see
+* The managed script is named `ownmail`; scripts of the name an earlier
+  version used are renamed when the mail service starts (see
   [Stored-format names](/concepts/stored-format-names.md)).[^rules-go]
 
 [^match-go]: internal/mail/sieve/match.go

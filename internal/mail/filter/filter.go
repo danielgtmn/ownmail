@@ -101,12 +101,24 @@ func (s Score) String() string {
 	return p + " (" + strings.Join(s.Reasons, " ") + ")"
 }
 
-// Header is the X-Ownpanel-Score header field with its final CRLF.
+// Header is the X-Ownmail-Score header field with its final CRLF.
 func (s Score) Header() string { return ScoreHeaderName + ": " + s.String() + "\r\n" }
 
 // ScoreHeaderName is the header field of the score; incoming fields of
-// that name are removed, so nobody can fake one.
-const ScoreHeaderName = "X-Ownpanel-Score"
+// that name, or of LegacyScoreHeaderName, are removed, so nobody can fake
+// one.
+const ScoreHeaderName = "X-Ownmail-Score"
+
+// LegacyScoreHeaderName is the score's header field in earlier versions.
+// It is still removed from incoming mail: filters written for it must not
+// trust a field the sender set.
+const LegacyScoreHeaderName = "X-Ownpanel-Score"
+
+// IsScoreHeader tells whether name is a score header field, current or
+// earlier.
+func IsScoreHeader(name string) bool {
+	return strings.EqualFold(name, ScoreHeaderName) || strings.EqualFold(name, LegacyScoreHeaderName)
+}
 
 // Checkable tells whether ip is a public address worth asking blocklists
 // and reverse DNS about (not loopback, private or link-local).

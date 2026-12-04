@@ -80,7 +80,9 @@ func TestAuthenticationResults(t *testing.T) {
 	key := senderDNS(t, e, "v=DMARC1; p=reject")
 	e.from("192.0.2.10")
 	forged := "Authentication-Results: MAIL.example.net; spf=pass; dkim=pass; dmarc=pass\r\n" +
-		"Authentication-Results: other.test; spf=fail\r\nX-Ownpanel-Score: 0\r\n"
+		"Authentication-Results: other.test; spf=fail\r\nX-Ownmail-Score: 0\r\n" +
+		// The name of earlier versions: filters may still test it.
+		"x-ownpanel-score: 0\r\n"
 	c := dial(t, e.addr, false)
 	if err := send(c, "a@sender.test", []string{"alice@example.org"}, sign(t, key, goodMsg)); err != nil {
 		t.Fatal(err)
@@ -104,8 +106,11 @@ func TestAuthenticationResults(t *testing.T) {
 		if strings.Contains(strings.ToLower(hdr), "authentication-results: mail.example.net; spf=pass; dkim=pass") {
 			t.Errorf("forged results kept:\n%s", hdr)
 		}
-		if strings.Count(hdr, "X-Ownpanel-Score:") != 1 || !strings.Contains(hdr, "X-Ownpanel-Score: 0\r\n") {
+		if strings.Count(hdr, "X-Ownmail-Score:") != 1 || !strings.Contains(hdr, "X-Ownmail-Score: 0\r\n") {
 			t.Errorf("score header:\n%s", hdr)
+		}
+		if strings.Contains(strings.ToLower(hdr), "x-ownpanel-score") {
+			t.Errorf("forged score of the earlier name kept:\n%s", hdr)
 		}
 		if !strings.HasSuffix(m, "\r\n\r\nHello.\r\n") {
 			t.Errorf("body:\n%q", m)
@@ -210,7 +215,7 @@ func TestScoreToJunk(t *testing.T) {
 	if err := send(c, "a@sender.test", []string{"alice@example.org"}, goodMsg); err != nil {
 		t.Fatal(err)
 	}
-	if m := inbox(t, e, idAlice); len(m) != 1 || !strings.Contains(m[0], "X-Ownpanel-Score: 4 (no-ptr spf-fail)\r\n") {
+	if m := inbox(t, e, idAlice); len(m) != 1 || !strings.Contains(m[0], "X-Ownmail-Score: 4 (no-ptr spf-fail)\r\n") {
 		t.Fatalf("below threshold: %q", m)
 	}
 	// Without Date (1 more): 5, the default threshold.
@@ -218,7 +223,7 @@ func TestScoreToJunk(t *testing.T) {
 	if err := send(c, "a@sender.test", []string{"alice@example.org"}, noDate); err != nil {
 		t.Fatal(err)
 	}
-	if m := folder(t, e, idAlice, "Junk"); len(m) != 1 || !strings.Contains(m[0], "X-Ownpanel-Score: 5 (no-date no-ptr spf-fail)") {
+	if m := folder(t, e, idAlice, "Junk"); len(m) != 1 || !strings.Contains(m[0], "X-Ownmail-Score: 5 (no-date no-ptr spf-fail)") {
 		t.Fatalf("junk: %q", m)
 	}
 	// A higher threshold from the configuration.

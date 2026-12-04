@@ -53,11 +53,11 @@ func TestReplyMakesOverride(t *testing.T) {
 		t.Error("another attendee's answer changed")
 	}
 	// The mark never leaves the server.
-	if strings.Contains(string(Encode(CopyFor(stored, "bob@example.org"))), "X-OWNPANEL") {
+	if strings.Contains(string(Encode(CopyFor(stored, "bob@example.org"))), "X-OWNMAIL") {
 		t.Error("mark in the copy")
 	}
 	p := PlanOrganizer(nil, stored, now)
-	if strings.Contains(string(Encode(p.Messages[0].Cal)), "X-OWNPANEL") {
+	if strings.Contains(string(Encode(p.Messages[0].Cal)), "X-OWNMAIL") {
 		t.Error("mark in a message")
 	}
 	// Answering again changes the override, makes no second one.
@@ -130,7 +130,7 @@ func TestReconcileServerOverrides(t *testing.T) {
 	// The program sends the override with its end written as DTEND: still
 	// the server's.
 	asRead := strings.Replace(answered(), "DURATION:PT3600S", "DTEND:20261208T110000Z", 1)
-	cur := parse(t, strings.Replace(asRead, "X-OWNPANEL-REPLY-OVERRIDE:1\r\n", "", 1))
+	cur := parse(t, strings.Replace(asRead, "X-OWNMAIL-REPLY-OVERRIDE:1\r\n", "", 1))
 	Reconcile(stored, cur)
 	if !marked(events(cur)[1]) {
 		t.Error("the program's spelling of the end took the mark")
@@ -142,7 +142,7 @@ func TestReconcileServerOverrides(t *testing.T) {
 		t.Error("an override the organiser changed stayed the server's")
 	}
 	// A mark a program sets elsewhere is dropped.
-	cur = parse(t, event(weeklyRule+attBob+"X-OWNPANEL-REPLY-OVERRIDE:1\n"))
+	cur = parse(t, event(weeklyRule+attBob+"X-OWNMAIL-REPLY-OVERRIDE:1\n"))
 	Reconcile(nil, cur)
 	if marked(events(cur)[0]) {
 		t.Error("a program's mark kept on a new event")

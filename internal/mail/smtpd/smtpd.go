@@ -4,7 +4,7 @@
 //
 // Every message is checked (package auth: SPF, DKIM, DMARC; package
 // filter: blocklists, greylisting, content score, attachments) and gets an
-// Authentication-Results and an X-Ownpanel-Score header; Junk goes to the
+// Authentication-Results and an X-Ownmail-Score header; Junk goes to the
 // Junk folder. External alias targets are forwarded through the queue with
 // an SRS envelope sender, and bounces to our SRS addresses go back to the
 // original sender.

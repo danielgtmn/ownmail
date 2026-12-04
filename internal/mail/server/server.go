@@ -227,6 +227,11 @@ func New(opts Options) (*Server, error) {
 			"restored", rep.Restored, "new_uidvalidity", rep.NewUIDValidity,
 			"queue_missing_files", rep.QueueMissing, "queue_stray_files", rep.QueueStray)
 	}
+	if err := s.renameRulesScripts(context.Background()); err != nil {
+		// Filters still run under the old name; only the simple settings
+		// do not see them. Next start tries again.
+		s.log.Error("mail: rename filter scripts", "err", err)
+	}
 	s.limits = submission.NewLimiter(store, nil, s.event, s.log)
 	s.signer = auth.NewSigner()
 	srsKey, err := auth.LoadSRSKey(opts.DataDir)

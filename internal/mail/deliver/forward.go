@@ -23,7 +23,7 @@ func (d *Deliverer) checkRedirects(ctx context.Context, m *Message, box *config.
 	why := ""
 	h := m.msg()
 	mark := loopMark(m.Dir.Hostname(), box.StorageID)
-	marks := h.Header(strings.ToLower(LoopHeader))
+	marks := slices.Concat(h.Header(strings.ToLower(LoopHeader)), h.Header(strings.ToLower(legacyLoopHeader)))
 	switch {
 	case m.Junk:
 		why = "it was judged as junk"

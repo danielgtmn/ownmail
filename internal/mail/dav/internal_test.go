@@ -74,7 +74,7 @@ func TestInternalInvitation(t *testing.T) {
 	if !strings.Contains(line(copy, ":mailto:bob@example.org"), "PARTSTAT=NEEDS-ACTION") {
 		t.Fatalf("bob's copy:\n%s", copy)
 	}
-	for _, bad := range []string{"SCHEDULE-STATUS", "VALARM", "Alice's own", "aGVsbG8=", "X-OWNPANEL", "RSVP=TRUE;SCHEDULE"} {
+	for _, bad := range []string{"SCHEDULE-STATUS", "VALARM", "Alice's own", "aGVsbG8=", "X-OWNMAIL", "RSVP=TRUE;SCHEDULE"} {
 		if strings.Contains(copy, bad) {
 			t.Errorf("bob's copy shows %q:\n%s", bad, copy)
 		}
@@ -96,7 +96,7 @@ func TestInternalInvitation(t *testing.T) {
 	e.runJobs()
 	org := e.as("GET", path, nil, "")
 	if l := line(org.body, ":mailto:bob@example.org"); !strings.Contains(l, "PARTSTAT=ACCEPTED") || !strings.Contains(l, "SCHEDULE-STATUS=2.0") ||
-		!strings.Contains(l, "X-OWNPANEL-REPLY-STAMP=") {
+		!strings.Contains(l, "X-OWNMAIL-REPLY-STAMP=") {
 		t.Fatalf("alice's copy: %s", l)
 	}
 	if org.hdr.Get("Schedule-Tag") != aliceTag {

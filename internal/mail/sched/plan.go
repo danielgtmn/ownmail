@@ -81,7 +81,7 @@ func (p Plan) Apply(cur *ical.Calendar) {
 		for i := range list {
 			list[i].Params.Del(ParamForceSend)
 			if slices.Contains(p.forced, Address(list[i].Value)) {
-				list[i].Params.Del(paramNotInvited)
+				delOwnParam(list[i].Params, paramNotInvited)
 			}
 		}
 	}
@@ -94,7 +94,7 @@ func MarkNotInvited(cal *ical.Calendar, addrs []string) {
 		list := c.Props[ical.PropAttendee]
 		for i := range list {
 			if slices.Contains(addrs, Address(list[i].Value)) {
-				list[i].Params.Set(paramNotInvited, "TRUE")
+				setOwnParam(list[i].Params, paramNotInvited, "TRUE")
 			}
 		}
 	}
@@ -109,7 +109,7 @@ func Attendees(cal *ical.Calendar) []string {
 	for _, c := range events(cal) {
 		for _, p := range c.Props.Values(ical.PropAttendee) {
 			a := Address(p.Value)
-			if a == "" || a == org || !serverAgent(&p) || p.Params.Get(paramNotInvited) != "" || slices.Contains(out, a) {
+			if a == "" || a == org || !serverAgent(&p) || ownParam(p.Params, paramNotInvited) != "" || slices.Contains(out, a) {
 				continue
 			}
 			out = append(out, a)

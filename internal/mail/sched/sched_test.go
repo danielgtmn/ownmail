@@ -256,7 +256,7 @@ func TestApplyReply(t *testing.T) {
 		t.Fatal("not applied")
 	}
 	want := strings.Replace(before, "ATTENDEE;CN=Bob;PARTSTAT=NEEDS-ACTION:mailto:bob@example.org",
-		"ATTENDEE;CN=Bob;PARTSTAT=TENTATIVE;SCHEDULE-STATUS=2.0;X-OWNPANEL-REPLY-STAMP=20261202T000000Z:mailto:bob@example.org", 1)
+		"ATTENDEE;CN=Bob;PARTSTAT=TENTATIVE;SCHEDULE-STATUS=2.0;X-OWNMAIL-REPLY-STAMP=20261202T000000Z:mailto:bob@example.org", 1)
 	if got := unfolded(c); got != want || want == before {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
@@ -297,8 +297,8 @@ func TestReconcile(t *testing.T) {
 		t.Error("an old answer carried into a rescheduled event")
 	}
 	// The server's own parameters cannot be set by a program.
-	forged := parse(t, event(strings.Replace(attOut, "ATTENDEE;", "ATTENDEE;X-OWNPANEL-NOT-INVITED=TRUE;X-OWNPANEL-REPLY-STAMP=20991231T000000Z;", 1)))
-	if !Reconcile(nil, forged) || strings.Contains(string(Encode(forged)), "X-OWNPANEL") {
+	forged := parse(t, event(strings.Replace(attOut, "ATTENDEE;", "ATTENDEE;X-OWNMAIL-NOT-INVITED=TRUE;X-OWNMAIL-REPLY-STAMP=20991231T000000Z;", 1)))
+	if !Reconcile(nil, forged) || strings.Contains(string(Encode(forged)), "X-OWNMAIL") {
 		t.Errorf("own parameters kept:\n%s", Encode(forged))
 	}
 }
@@ -320,7 +320,7 @@ func TestNotInvited(t *testing.T) {
 	if got := methods(PlanOrganizer(cur, nil, now)); slices.Contains(got[MethodCancel], "carol@example.de") {
 		t.Fatalf("cancelled to someone never invited: %v", got)
 	}
-	forced := parse(t, strings.Replace(string(Encode(cur)), "ATTENDEE;X-OWNPANEL", "ATTENDEE;SCHEDULE-FORCE-SEND=REQUEST;X-OWNPANEL", 1))
+	forced := parse(t, strings.Replace(string(Encode(cur)), "ATTENDEE;X-OWNMAIL", "ATTENDEE;SCHEDULE-FORCE-SEND=REQUEST;X-OWNMAIL", 1))
 	fp := PlanOrganizer(cur, forced, now)
 	if got := methods(fp); !slices.Equal(got[MethodRequest], []string{"carol@example.de"}) {
 		t.Fatalf("forced: %v", got)

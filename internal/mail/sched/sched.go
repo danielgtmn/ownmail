@@ -61,22 +61,69 @@ const (
 )
 
 // Parameters of scheduling (RFC 6638 section 7) and the server's own one
-// for the time of the last reply applied.
+// for the time of the last reply applied. The server's own parameters and
+// properties start with paramPrefixOwn; earlier versions wrote them with
+// legacyPrefixOwn. Both are read (ownParam, isOwn, marked), only the
+// current names are written, so a stored event changes over the first
+// time the server writes to it.
 const (
 	ParamScheduleAgent  = "SCHEDULE-AGENT"
 	ParamScheduleStatus = "SCHEDULE-STATUS"
 	ParamForceSend      = "SCHEDULE-FORCE-SEND"
 	ParamPartStat       = "PARTSTAT"
-	paramReplyStamp     = "X-OWNPANEL-REPLY-STAMP"
+	paramReplyStamp     = "X-OWNMAIL-REPLY-STAMP"
 	// paramNotInvited marks an attendee added by someone who could not
 	// send in the organiser's name (a share holder): never mailed until the
 	// organiser sends to them on purpose (SCHEDULE-FORCE-SEND=REQUEST).
-	paramNotInvited = "X-OWNPANEL-NOT-INVITED"
-	paramPrefixOwn  = "X-OWNPANEL-"
+	paramNotInvited = "X-OWNMAIL-NOT-INVITED"
+	paramPrefixOwn  = "X-OWNMAIL-"
+	legacyPrefixOwn = "X-OWNPANEL-"
 	// propReplyOverride marks an override of the organiser's copy the
 	// server made for an answer to one occurrence (G5b-1b).
-	propReplyOverride = "X-OWNPANEL-REPLY-OVERRIDE"
+	propReplyOverride = "X-OWNMAIL-REPLY-OVERRIDE"
 )
+
+// isOwn tells whether a property or parameter name is one of the server's
+// own, under the current or the earlier prefix.
+func isOwn(name string) bool {
+	u := strings.ToUpper(name)
+	return strings.HasPrefix(u, paramPrefixOwn) || strings.HasPrefix(u, legacyPrefixOwn)
+}
+
+// ownName is the current name of an own property or parameter, also for
+// one written under the earlier prefix.
+func ownName(name string) string {
+	u := strings.ToUpper(name)
+	if rest, ok := strings.CutPrefix(u, legacyPrefixOwn); ok {
+		return paramPrefixOwn + rest
+	}
+	return u
+}
+
+// legacyName is the earlier name of an own property or parameter.
+func legacyName(name string) string {
+	return legacyPrefixOwn + strings.TrimPrefix(name, paramPrefixOwn)
+}
+
+// ownParam reads an own parameter under its current or earlier name.
+func ownParam(ps ical.Params, name string) string {
+	if v := ps.Get(name); v != "" {
+		return v
+	}
+	return ps.Get(legacyName(name))
+}
+
+// setOwnParam writes an own parameter under its current name.
+func setOwnParam(ps ical.Params, name, value string) {
+	ps.Del(legacyName(name))
+	ps.Set(name, value)
+}
+
+// delOwnParam removes an own parameter under both names.
+func delOwnParam(ps ical.Params, name string) {
+	ps.Del(name)
+	ps.Del(legacyName(name))
+}
 
 // MaxReplyOverrides is the most overrides the server makes in one event
 // for answers to single occurrences; beyond it such answers are not
@@ -85,7 +132,9 @@ const MaxReplyOverrides = 100
 
 // marked tells whether a component is an override the server made for an
 // answer to one occurrence.
-func marked(c *ical.Component) bool { return c.Props.Get(propReplyOverride) != nil }
+func marked(c *ical.Component) bool {
+	return c.Props.Get(propReplyOverride) != nil || c.Props.Get(legacyName(propReplyOverride)) != nil
+}
 
 const stampFormat = "20060102T150405Z"
 
@@ -291,14 +340,14 @@ func SetStatus(cal *ical.Calendar, statuses map[string]string) bool {
 // and properties, and the organiser's alarms.
 func clean(c *ical.Component) {
 	for name, list := range c.Props {
-		if strings.HasPrefix(strings.ToUpper(name), paramPrefixOwn) {
+		if isOwn(name) {
 			delete(c.Props, name)
 			continue
 		}
 		sched := name == ical.PropOrganizer || name == ical.PropAttendee
 		for i := range list {
 			for k := range list[i].Params {
-				if strings.HasPrefix(k, paramPrefixOwn) || sched && (k == ParamScheduleAgent || k == ParamScheduleStatus || k == ParamForceSend) {
+				if isOwn(k) || sched && (k == ParamScheduleAgent || k == ParamScheduleStatus || k == ParamForceSend) {
 					delete(list[i].Params, k)
 				}
 			}

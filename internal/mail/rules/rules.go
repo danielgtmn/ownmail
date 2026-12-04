@@ -23,11 +23,18 @@ import (
 )
 
 // ScriptName is the name of the generated script.
-const ScriptName = "ownpanel"
+const ScriptName = "ownmail"
+
+// LegacyScriptName is the name earlier versions gave the generated script;
+// the mail service renames such scripts to ScriptName when it starts
+// (Upgrade turns their content into the current one).
+const LegacyScriptName = "ownpanel"
 
 const (
 	header      = "# Filters and out-of-office of your mail account. This script is\n# written by the account page; if you change it here, the page can\n# no longer edit it (it offers to replace it).\n"
-	settingsTag = "# ownpanel:settings "
+	settingsTag = "# ownmail:settings "
+	// legacyTag marks the settings in scripts of earlier versions.
+	legacyTag = "# ownpanel:settings "
 )
 
 // Settings are what the generated script holds.
@@ -38,7 +45,9 @@ type Settings struct {
 }
 
 // Generate returns the script for s. s must be valid (config.Check…).
-func Generate(s Settings) string {
+func Generate(s Settings) string { return generate(s, settingsTag) }
+
+func generate(s Settings, tag string) string {
 	if s.Filters == nil {
 		s.Filters = []config.FilterRule{}
 	}
@@ -49,7 +58,7 @@ func Generate(s Settings) string {
 	var b strings.Builder
 	b.WriteString(header)
 	b.WriteString(`require ["fileinto", "copy", "imap4flags", "vacation", "date", "relational"];` + "\n")
-	b.WriteString(settingsTag)
+	b.WriteString(tag)
 	b.Write(data)
 	b.WriteString("\n")
 
@@ -175,13 +184,25 @@ func oneLine(s string) string {
 // Parse reads the settings from a generated script. ok is false when the
 // script is not exactly what its settings generate (edited elsewhere or
 // not generated at all).
-func Parse(script string) (Settings, bool) {
+func Parse(script string) (Settings, bool) { return parse(script, settingsTag) }
+
+// Upgrade returns the script an earlier version generated as this version
+// generates it (same settings, current marker). Any other script, edited
+// or not generated at all, comes back unchanged.
+func Upgrade(script string) string {
+	if s, ok := parse(script, legacyTag); ok {
+		return Generate(s)
+	}
+	return script
+}
+
+func parse(script, tag string) (Settings, bool) {
 	var s Settings
-	i := strings.Index(script, "\n"+settingsTag)
+	i := strings.Index(script, "\n"+tag)
 	if i < 0 {
 		return s, false
 	}
-	line := script[i+1+len(settingsTag):]
+	line := script[i+1+len(tag):]
 	if j := strings.IndexByte(line, '\n'); j >= 0 {
 		line = line[:j]
 	}
@@ -194,7 +215,7 @@ func Parse(script string) (Settings, bool) {
 	// Only settings the editors could have saved count: a crafted script
 	// whose settings regenerate it but would not pass the checks (an
 	// unknown operator written into the code, say) is not managed.
-	if err := Check(&s); err != nil || Generate(s) != script {
+	if err := Check(&s); err != nil || generate(s, tag) != script {
 		return Settings{}, false
 	}
 	return s, true

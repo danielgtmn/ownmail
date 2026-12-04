@@ -88,15 +88,25 @@ CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: report
 - **Stored formats keep their old names.** Strings such as
   `urn:ownpanel:sync:`, `urn:ownpanel:directory:`, the HMAC labels (`"ownpanel app password\x00"`,
   `"ownpanel mcp grant\x00"`, `"ownpanel loop\x00"`, `"ownpanel directory\x00"`),
-  the directory card ids `ownpanel-directory-<id>`, the Sieve script name
-  `ownpanel`, `ownpanel-mail-export` and
+  the directory card ids `ownpanel-directory-<id>`, `ownpanel-mail-export` and
   `-//ownpanel//calendar//EN` are part of data and client caches that
   already exist. Never rename them, or existing mailboxes moved from
   the earlier version break (app passwords stop working, calendar programs
-  resync). The same holds for the mail headers `X-Ownpanel-Score` and
-  `X-Ownpanel-Loop`, the calendar values `X-OWNPANEL-*`, the Apple
-  profile's `ownpanel.mail.` identifiers and the part name `ownpanel.db`
-  in other servers' backups.
+  resync). The same holds for the Apple profile's `ownpanel.mail.`
+  identifiers and the part name `ownpanel.db` in other servers' backups.
+- **Visible names were renamed with a way back.** The mail headers
+  `X-Ownmail-Score` and `X-Ownmail-Loop`, the generated Sieve script
+  `ownmail` (settings line `# ownmail:settings `) and the calendar values
+  `X-OWNMAIL-*` replaced `X-Ownpanel-Score`, `X-Ownpanel-Loop`, `ownpanel`
+  (`# ownpanel:settings `) and `X-OWNPANEL-*`. Only the new names are
+  written; the old ones keep being read and must stay: incoming
+  `X-Ownpanel-Score` is still removed (`filter.IsScoreHeader`), marks in
+  `X-Ownpanel-Loop` still count, `X-OWNPANEL-*` values are read and
+  written back under the new name (`sched.ownParam`, `isOwn`), and the mail
+  service renames `ownpanel` scripts at start
+  (`Server.renameRulesScripts`, `rules.Upgrade`); `include "ownpanel"`
+  finds the renamed script (`deliver`). Docs in `docs/` name only
+  the new names.
 - **Untrusted input** is everything from the network and every uploaded
   file. Keep size limits, strict parsing and `os.Root`; never shell out
   with user input.

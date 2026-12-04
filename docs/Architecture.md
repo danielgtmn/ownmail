@@ -159,12 +159,15 @@ clients' caches: when the start-up check finds a difference, or the marker
 file `restored` exists, the service changes `UIDVALIDITY` of every folder,
 and calendars and contacts get a new sync epoch.
 
-**Names kept from an earlier version:** sealed values, HMAC labels, the
-Sieve script name `ownpanel`, the mail headers `X-Ownpanel-Score` and
-`X-Ownpanel-Loop` and similar strings are part of stored data and client
-caches, so they keep their old names; never rename them (the list is in
-[AGENTS.md](../AGENTS.md#rules-that-are-easy-to-break)). Names that are not
-stored carry OwnMail's name: the account API's `X-Ownmail-Request` header
+**Names kept from an earlier version:** sealed values, HMAC labels, sync
+tokens and similar strings are part of stored data and client caches, so
+they keep their old names; never rename them (the list is in
+[AGENTS.md](../AGENTS.md#rules-that-are-easy-to-break)). The names people
+see carry OwnMail's name: the mail headers `X-Ownmail-Score` and
+`X-Ownmail-Loop`, the generated Sieve script `ownmail` and the server's own
+calendar values `X-OWNMAIL-*`. Their earlier names are still read where
+they were stored, and the script is renamed when the mail service starts.
+Names that are not stored carry OwnMail's name too: the account API's `X-Ownmail-Request` header
 (the same as the administration's) and the mailbox cookie
 `__Host-ownmail_mailbox`.
 
@@ -326,7 +329,7 @@ duplicates.
   base32, compared without case. SRS addresses are accepted for 21 days;
   bounces to them are routed back to the original sender.
 - **The message** keeps its original `From` and body; only header fields
-  are prepended (`Received`, `Authentication-Results`, `X-Ownpanel-Score`),
+  are prepended (`Received`, `Authentication-Results`, `X-Ownmail-Score`),
   so the original DKIM signature still verifies.
 - **Not forwarded:** mail judged Junk (score or DMARC `quarantine`); the
   local copies go to Junk and an event `delivery.not-forwarded` names the
@@ -472,9 +475,10 @@ Details:
   `552 5.3.4`.
 - **Headers on delivery** (prepended in this order): `Return-Path` (local
   copies only), `Received`, one `Authentication-Results: <mail_host>; spf=…;
-  dkim=…; dmarc=…`, and `X-Ownpanel-Score: 3.5 (no-ptr spf-softfail)`.
+  dkim=…; dmarc=…`, and `X-Ownmail-Score: 3.5 (no-ptr spf-softfail)`.
   Incoming `Authentication-Results` naming our host and every incoming
-  `X-Ownpanel-Score` are removed; other servers' results are kept.
+  score header (also under the name earlier versions used) are removed;
+  other servers' results are kept.
 - **Score points** (threshold `mail_junk_score`, default 5): `no-message-id`
   1, `no-date`/`bad-date` 1, `no-from`/`bad-from`/`multiple-from` 2.5 each,
   `no-ptr` 1.5 (only when the lookup answered), `spoofed-name` 3 (display

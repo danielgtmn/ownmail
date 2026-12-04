@@ -45,7 +45,7 @@ func TestInboxNotices(t *testing.T) {
 	}
 	r := e.bob("GET", bobInbox+items[0], nil, "")
 	expect(t, r, http.StatusOK, "METHOD:REQUEST", "SUMMARY:Notice")
-	if strings.Contains(r.body, "X-OWNPANEL") || strings.Contains(r.body, "SCHEDULE-STATUS") {
+	if strings.Contains(r.body, "X-OWNMAIL") || strings.Contains(r.body, "SCHEDULE-STATUS") {
 		t.Fatalf("notice shows the server's own values:\n%s", r.body)
 	}
 	if r.hdr.Get("ETag") == "" {
@@ -271,7 +271,7 @@ func TestServerMadeOverride(t *testing.T) {
 	e.runJobs()
 	org := e.as("GET", path, nil, "")
 	body := unfold(org.body)
-	mustContain(t, body, "RECURRENCE-ID:20261217T090000Z", "X-OWNPANEL-REPLY-OVERRIDE:1", "DURATION:PT3600S")
+	mustContain(t, body, "RECURRENCE-ID:20261217T090000Z", "X-OWNMAIL-REPLY-OVERRIDE:1", "DURATION:PT3600S")
 	if strings.Count(body, "PARTSTAT=DECLINED") != 1 || org.hdr.Get("Schedule-Tag") != stale.hdr.Get("Schedule-Tag") {
 		t.Fatalf("alice's copy (tag %s, was %s):\n%s", org.hdr.Get("Schedule-Tag"), stale.hdr.Get("Schedule-Tag"), body)
 	}
@@ -288,14 +288,14 @@ func TestServerMadeOverride(t *testing.T) {
 		strings.Replace(stale.body, "SUMMARY:Weekly", "SUMMARY:Weekly\r\nDESCRIPTION:Agenda", 1))
 	expect(t, r, http.StatusNoContent)
 	body = unfold(e.as("GET", path, nil, "").body)
-	mustContain(t, body, "RECURRENCE-ID:20261217T090000Z", "X-OWNPANEL-REPLY-OVERRIDE:1", "DESCRIPTION:Agenda")
+	mustContain(t, body, "RECURRENCE-ID:20261217T090000Z", "X-OWNMAIL-REPLY-OVERRIDE:1", "DESCRIPTION:Agenda")
 	if strings.Contains(body, "SEQUENCE:1") || len(e.queued()) != queued {
 		t.Fatalf("the stale write rescheduled (%d queued):\n%s", len(e.queued()), body)
 	}
 	e.runJobs()
 	copy := unfold(e.bob("GET", bobCal+"ov-1.ics", nil, "").body)
 	mustContain(t, copy, "DESCRIPTION:Agenda", "RECURRENCE-ID:20261217T090000Z")
-	if strings.Contains(copy, "X-OWNPANEL") {
+	if strings.Contains(copy, "X-OWNMAIL") {
 		t.Fatalf("the mark reached the copy:\n%s", copy)
 	}
 	if len(e.items(bob, bobPW, bobInbox)) != 1 {
@@ -305,10 +305,10 @@ func TestServerMadeOverride(t *testing.T) {
 	// A program sets the mark on an override of its own: dropped.
 	cur := e.as("GET", path, nil, "").body
 	own := "BEGIN:VEVENT\r\nUID:ov-1\r\nRECURRENCE-ID:20261224T090000Z\r\nDTSTAMP:20261101T000000Z\r\nDTSTART:20261224T090000Z\r\nDTEND:20261224T100000Z\r\nSUMMARY:Weekly\r\n" +
-		"X-OWNPANEL-REPLY-OVERRIDE:1\r\nORGANIZER;CN=Alice:mailto:alice@example.org\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.org\r\n" + withBob + withFriend + "END:VEVENT\r\n"
+		"X-OWNMAIL-REPLY-OVERRIDE:1\r\nORGANIZER;CN=Alice:mailto:alice@example.org\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:alice@example.org\r\n" + withBob + withFriend + "END:VEVENT\r\n"
 	expect(t, e.as("PUT", path, putHdr, strings.Replace(cur, "END:VCALENDAR", own+"END:VCALENDAR", 1)), http.StatusNoContent)
 	body = unfold(e.as("GET", path, nil, "").body)
-	if strings.Count(body, "X-OWNPANEL-REPLY-OVERRIDE") != 1 {
+	if strings.Count(body, "X-OWNMAIL-REPLY-OVERRIDE") != 1 {
 		t.Fatalf("a program's mark kept:\n%s", body)
 	}
 
@@ -317,7 +317,7 @@ func TestServerMadeOverride(t *testing.T) {
 	moved := strings.Replace(cur, "DTSTART:20261217T090000Z", "DTSTART:20261217T140000Z", 1)
 	expect(t, e.as("PUT", path, putHdr, moved), http.StatusNoContent)
 	body = unfold(e.as("GET", path, nil, "").body)
-	if strings.Contains(body, "X-OWNPANEL-REPLY-OVERRIDE") || !strings.Contains(body, "DTSTART:20261217T140000Z") {
+	if strings.Contains(body, "X-OWNMAIL-REPLY-OVERRIDE") || !strings.Contains(body, "DTSTART:20261217T140000Z") {
 		t.Fatalf("moved override:\n%s", body)
 	}
 }
@@ -334,7 +334,7 @@ func TestServerMadeOverrideGone(t *testing.T) {
 	// Bob takes the second occurrence out of his copy: declined.
 	expect(t, e.bob("PUT", bobCal+"og-1.ics", putHdr, strings.Replace(got, "RRULE:FREQ=WEEKLY;COUNT=4", "RRULE:FREQ=WEEKLY;COUNT=4\r\nEXDATE:20261217T090000Z", 1)), http.StatusNoContent)
 	e.runJobs()
-	mustContain(t, unfold(e.as("GET", path, nil, "").body), "X-OWNPANEL-REPLY-OVERRIDE:1", "RECURRENCE-ID:20261217T090000Z")
+	mustContain(t, unfold(e.as("GET", path, nil, "").body), "X-OWNMAIL-REPLY-OVERRIDE:1", "RECURRENCE-ID:20261217T090000Z")
 	// Alice cancels that occurrence from what she read before.
 	expect(t, e.as("PUT", path, putHdr, strings.Replace(stale, "RRULE:FREQ=WEEKLY;COUNT=4", "RRULE:FREQ=WEEKLY;COUNT=4\r\nEXDATE:20261217T090000Z", 1)), http.StatusNoContent)
 	if body := e.as("GET", path, nil, "").body; strings.Contains(body, "RECURRENCE-ID") {

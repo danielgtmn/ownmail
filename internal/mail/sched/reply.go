@@ -110,7 +110,7 @@ func applyReply(stored, reply *ical.Calendar, from string, now time.Time) (appli
 			continue
 		}
 		stamp := t.UTC().Format(stampFormat)
-		if last := at.Params.Get(paramReplyStamp); last != "" && stamp < last {
+		if last := ownParam(at.Params, paramReplyStamp); last != "" && stamp < last {
 			continue
 		}
 		if target == nil {
@@ -147,10 +147,10 @@ func applyReply(stored, reply *ical.Calendar, from string, now time.Time) (appli
 			made++
 			at = attendeeIn(target, from)
 		}
-		if partStat(at) != ps || at.Params.Get(ParamScheduleStatus) != StatusSuccess || at.Params.Get(paramReplyStamp) != stamp {
+		if partStat(at) != ps || at.Params.Get(ParamScheduleStatus) != StatusSuccess || ownParam(at.Params, paramReplyStamp) != stamp {
 			at.Params.Set(ParamPartStat, ps)
 			at.Params.Set(ParamScheduleStatus, StatusSuccess)
-			at.Params.Set(paramReplyStamp, stamp)
+			setOwnParam(at.Params, paramReplyStamp, stamp)
 			applied = append(applied, target)
 		}
 	}
