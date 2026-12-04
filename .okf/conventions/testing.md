@@ -3,7 +3,7 @@ type: Convention
 title: Testing and "done means tested"
 description: What has to run before a change counts as done, what CI runs, and the habits for tests.
 tags: [testing, ci, process]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T20:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -24,6 +24,9 @@ sources:
   - id: sieve-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sieve/sieve_test.go
     title: internal/mail/sieve/sieve_test.go (fuzz test)
+  - id: engine-test
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/updater/docker_test.go
+    title: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
 ---
 
 # Commands
@@ -64,6 +67,15 @@ that every release has.[^upgrade-yml]
 
 * Parsers of untrusted input get fuzz tests (for example Sieve scripts and
   ManageSieve commands).[^sieve-test]
+* A client of a local API is tested as it is, against a fake server: the
+  Docker Engine client (`updater.NewEngine`) talks to an `httptest` server
+  on a unix socket that records method, path, query and body, so the
+  requests themselves are checked (pull by digest, volumes never removed)
+  and every kind of answer (404, error messages, a failure in a 200 pull
+  stream, no Docker at all). The socket lives in `os.MkdirTemp("", "d")`,
+  not `t.TempDir()`: macOS allows unix socket paths of about 104 bytes.
+  Waiting loops take `Now` and short intervals from their struct, so tests
+  move a fake clock instead of sleeping.[^engine-test]
 
 [^agents]: AGENTS.md, Commands and Git
 [^contributing]: CONTRIBUTING.md, Run it locally
@@ -71,3 +83,4 @@ that every release has.[^upgrade-yml]
 [^certs-test]: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
 [^sieve-test]: internal/mail/sieve/sieve_test.go (fuzz test)
 [^upgrade-yml]: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)
+[^engine-test]: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
