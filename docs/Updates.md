@@ -115,7 +115,10 @@ On Coolify:
 The page never shows the saved address again, only where it goes (for
 example `https://coolify.example.com`), since some platforms put a secret
 into it; leave the field empty to keep it, or enter a new one. The token is
-stored sealed with the server's secret key and never shown again; it does not appear in logs or the activity log. The page says
+stored sealed with the server's secret key and never shown again; it does not appear in logs or the activity log.
+A saved token goes only to the site it was saved for (scheme, host and
+port): a new address on another site is refused until the token is entered
+again or removed, and removing the address removes the token with it. The page says
 "Waiting" until the new version runs, then "Updated". The hook does not
 check releases itself: it redeploys whatever the moving tag names, which is
 the newest release.

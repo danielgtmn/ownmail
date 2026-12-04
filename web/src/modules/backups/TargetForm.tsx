@@ -292,7 +292,11 @@ function ServerFields({ draft, errors, editing, restoring, change }: FieldsProps
           value={draft.password}
           autoComplete="new-password"
           error={errors.password}
-          description={editing ? 'Leave empty to keep the saved password.' : 'Stored encrypted on this server and never shown again.'}
+          description={
+            editing
+              ? 'Leave empty to keep the saved password. Enter it again when you change the server, the lines that identify it, the user name or the folder.'
+              : 'Stored encrypted on this server and never shown again.'
+          }
           onValueChange={(password) => change({ password })}
         />
       ) : (
@@ -309,7 +313,9 @@ function ServerFields({ draft, errors, editing, restoring, change }: FieldsProps
               onValueChange={(privateKey) => change({ privateKey })}
             />
             <FieldDescription>
-              {keyStored ? 'Leave empty to keep the saved key. ' : ''}The private half of the key whose public half you
+              {keyStored
+                ? 'Leave empty to keep the saved key. Enter it again when you change the server, the lines that identify it, the user name or the folder. '
+                : ''}The private half of the key whose public half you
               added to the storage. Stored encrypted on this server and never shown again.
             </FieldDescription>
             {errors.privateKey ? <FieldError match>{errors.privateKey}</FieldError> : null}
@@ -427,7 +433,11 @@ function CloudFields({ draft, errors, editing, restoring, change }: FieldsProps)
         value={draft.secretAccessKey}
         autoComplete="new-password"
         error={errors.secretAccessKey}
-        description={editing ? 'Leave empty to keep the saved secret key.' : 'Stored encrypted on this server and never shown again.'}
+        description={
+          editing
+            ? 'Leave empty to keep the saved secret key. Enter it again when you change the storage address, region, bucket or access key.'
+            : 'Stored encrypted on this server and never shown again.'
+        }
         onValueChange={(secretAccessKey) => change({ secretAccessKey })}
       />
       <Field className="backup-switch">

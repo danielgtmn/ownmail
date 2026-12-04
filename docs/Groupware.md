@@ -601,7 +601,9 @@ later webmail can use the same package.
      A new connection puts a notice into the mailbox's inbox.
 
 **Rights:** read (always), organise (flags, move, delete, folders, drafts,
-out-of-office), send within the organisation, send to anyone. A program
+turning out-of-office off), send within the organisation, send to anyone
+(also turning out-of-office on: the reply answers every sender, also
+outside the organisation). A program
 sees only its tools (7 read, 17 with organise, 20 with sending) and every
 call checks again. "Outside" is a domain not on this server, another
 organisation, an unknown local address, or a forwarding address that
@@ -629,7 +631,7 @@ stale id answers "not found" instead of hitting another message):
 | `delete_messages` | organise | to Trash; for good with `permanent` and `confirm` (or when already in Trash) |
 | `create_folder`, `rename_folder`, `delete_folder` | organise | `delete_folder` needs `confirm` |
 | `save_draft`, `delete_draft` | organise | a draft in Drafts, replaced by id |
-| `set_out_of_office` | organise | own mailbox or one it manages; never replaces hand-written filters |
+| `set_out_of_office` | organise | own mailbox or one it manages; turning it on also needs send to anyone; never replaces hand-written filters |
 | `send_message` | send | to, cc, bcc, subject, text, optional HTML, attachments, `from`, `draft_id` |
 | `reply_message`, `forward_message` | send | build subject, recipients, references and the quoted or attached original, then send |
 

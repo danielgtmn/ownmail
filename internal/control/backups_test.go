@@ -808,6 +808,68 @@ func TestBackupSettingsProblems(t *testing.T) {
 	}
 }
 
+// A saved secret is kept only while the settings lead to the same place:
+// changing where it signs in to without entering it again is refused, so
+// the stored secret never goes to a new server or account.
+func TestBackupSecretStaysWithItsPlace(t *testing.T) {
+	w := newBackupWorld(t)
+	s3 := BackupTargetSettings{Type: "s3", Endpoint: "https://s3.example.com", Region: "fsn1", Bucket: "b", AccessKeyID: "a", Prefix: "p"}
+	oldS3, err := w.svc.backupConfigOf(func() BackupTargetSettings { c := s3; c.SecretAccessKey = "saved"; return c }(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := w.svc.backupConfigOf(func() BackupTargetSettings { c := s3; c.Prefix = "other"; return c }(), &oldS3)
+	if err != nil || c.SecretAccessKey != "saved" {
+		t.Fatalf("same storage, other prefix: %v %q", err, c.SecretAccessKey)
+	}
+	for name, change := range map[string]func(*BackupTargetSettings){
+		"endpoint":      func(c *BackupTargetSettings) { c.Endpoint = "https://evil.example" },
+		"region":        func(c *BackupTargetSettings) { c.Region = "nbg1" },
+		"bucket":        func(c *BackupTargetSettings) { c.Bucket = "other" },
+		"access key id": func(c *BackupTargetSettings) { c.AccessKeyID = "other" },
+	} {
+		in := s3
+		change(&in)
+		if _, err := w.svc.backupConfigOf(in, &oldS3); KindOf(err) != Invalid || !strings.Contains(err.Error(), "secret key again") {
+			t.Errorf("s3 %s: %v", name, err)
+		}
+		in.SecretAccessKey = "new"
+		if c, err := w.svc.backupConfigOf(in, &oldS3); err != nil || c.SecretAccessKey != "new" {
+			t.Errorf("s3 %s with a new secret: %v", name, err)
+		}
+	}
+
+	sftp := BackupTargetSettings{Type: "sftp", Addr: "backup.example.com:22", User: "u", HostKeys: []string{"SHA256:k"}, Root: "r"}
+	for _, secret := range []BackupTargetSettings{{Password: "saved"}, {PrivateKey: "saved", PrivateKeyPassphrase: "pp"}} {
+		in := sftp
+		in.Password, in.PrivateKey, in.PrivateKeyPassphrase = secret.Password, secret.PrivateKey, secret.PrivateKeyPassphrase
+		old, err := w.svc.backupConfigOf(in, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := w.svc.backupConfigOf(sftp, &old)
+		if err != nil || c.Password != old.Password || c.PrivateKey != old.PrivateKey || c.PrivateKeyPassphrase != old.PrivateKeyPassphrase {
+			t.Fatalf("same server: %v %+v", err, c)
+		}
+		for name, change := range map[string]func(*BackupTargetSettings){
+			"address":      func(c *BackupTargetSettings) { c.Addr = "evil.example:22" },
+			"user":         func(c *BackupTargetSettings) { c.User = "other" },
+			"fingerprints": func(c *BackupTargetSettings) { c.HostKeys = []string{"SHA256:evil"} },
+			"folder":       func(c *BackupTargetSettings) { c.Root = "other" },
+		} {
+			in := sftp
+			change(&in)
+			if _, err := w.svc.backupConfigOf(in, &old); KindOf(err) != Invalid || !strings.Contains(err.Error(), "password or key again") {
+				t.Errorf("sftp %s: %v", name, err)
+			}
+			in.Password = "new"
+			if c, err := w.svc.backupConfigOf(in, &old); err != nil || c.Password != "new" || c.PrivateKey != "" {
+				t.Errorf("sftp %s with a new password: %v %+v", name, err, c)
+			}
+		}
+	}
+}
+
 // Access tokens see backups and may start one, but never decide where
 // backups go, see the recovery key or restore mail (#9).
 func TestBackupTokens(t *testing.T) {

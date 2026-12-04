@@ -3,7 +3,7 @@ type: Core Concept
 title: Mailbox self-service, app passwords and AI access
 description: Mailbox owners never use the admin API; the mail service authenticates them itself for their account, DAV and MCP, and reports their changes back as events.
 tags: [mail, self-service, app-passwords, mcp, oauth]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: actor-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
@@ -116,7 +116,10 @@ password key. With app-passwords-only, mail programs must use them.[^docs-usage]
 
 MCP per mailbox at `https://<mail host>/mcp` (`internal/mail/mcpd`) with its
 own OAuth 2.1 server (`internal/mail/oauth`); rights read, organise, send
-inside the organisation, send to anyone. An app password works as a bearer
+inside the organisation, send to anyone. Turning an out-of-office reply on
+through `set_out_of_office` needs send to anyone as well as organise, since
+the reply answers every sender with text the program chose; turning it off
+needs only organise. An app password works as a bearer
 token. Grants are bound to the password hash and end on a password change,
 a conversion to shared or deletion. Admins switch AI access per mailbox or
 per domain (`may-use-ai`).[^mailai] [^op-pr-209] [^op-pr-211] [^docs-groupware]

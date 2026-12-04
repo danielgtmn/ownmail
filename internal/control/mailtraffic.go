@@ -66,9 +66,11 @@ type MailTraffic struct {
 }
 
 // MailTraffic reports the hourly mail counts of the last 24 hours or 7
-// days (rng "24h" or "7d"; "" means 24h). Readable with access "read".
+// days (rng "24h" or "7d"; "" means 24h). Readable with access "read",
+// only by admins who manage the whole server: the counts are the server's,
+// across all domains.
 func (s *Service) MailTraffic(ctx context.Context, a Actor, rng string) (MailTraffic, error) {
-	if err := needMailRead(a); err != nil {
+	if err := needAdminRead(a); err != nil {
 		return MailTraffic{}, err
 	}
 	hours := 0

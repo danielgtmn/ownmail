@@ -275,6 +275,16 @@ func TestSendRights(t *testing.T) {
 		t.Fatalf("organise tools %v", n)
 	}
 
+	// An out-of-office reply answers senders outside the organisation:
+	// organising may turn it off, but only sending to anyone turns it on.
+	for _, r := range []oauth.Rights{oauth.RightRead | oauth.RightOrganise, oauth.RightRead | oauth.RightOrganise | oauth.RightSendInside} {
+		cs := e.connectAs(r, 0)
+		fails(t, callTool(t, cs, "set_out_of_office", map[string]any{"enabled": true, "text": "Away."}), "send mail to anyone")
+		ok(t, callTool(t, cs, "set_out_of_office", map[string]any{"enabled": false}), &struct{}{})
+	}
+	ok(t, callTool(t, e.connectAs(oauth.RightRead|oauth.RightOrganise|oauth.RightSendOutside, 0), "set_out_of_office",
+		map[string]any{"enabled": true, "text": "Away."}), &struct{}{})
+
 	// Sending inside the organisation: carol yes; outside addresses, other
 	// organisations of this server and local aliases forwarding outside no.
 	in := e.connectAs(oauth.RightRead|oauth.RightSendInside, 0)

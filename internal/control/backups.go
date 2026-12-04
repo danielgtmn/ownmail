@@ -384,7 +384,9 @@ type backupCredentials struct {
 }
 
 // backupConfigOf builds and checks a target's settings; secrets left empty
-// come from old (nil: none) when the type stays.
+// come from old (nil: none) when the type and the place they sign in to
+// stay. A saved secret never goes to a new address, user or account: that
+// would hand it to whoever runs the new place.
 func (s *Service) backupConfigOf(in BackupTargetSettings, old *target.Config) (target.Config, error) {
 	c := target.Config{
 		Kind: target.Kind(strings.TrimSpace(in.Type)), Endpoint: strings.TrimSpace(in.Endpoint),
@@ -400,10 +402,16 @@ func (s *Service) backupConfigOf(in BackupTargetSettings, old *target.Config) (t
 		}
 	}
 	if old != nil && old.Kind == c.Kind {
-		if c.SecretAccessKey == "" {
+		if c.SecretAccessKey == "" && old.SecretAccessKey != "" {
+			if !sameS3Destination(c, *old) {
+				return target.Config{}, errorf(Invalid, "the storage or its access key changed: enter the secret key again")
+			}
 			c.SecretAccessKey = old.SecretAccessKey
 		}
-		if c.Password == "" && c.PrivateKey == "" {
+		if c.Password == "" && c.PrivateKey == "" && (old.Password != "" || old.PrivateKey != "") {
+			if !sameSFTPDestination(c, *old) {
+				return target.Config{}, errorf(Invalid, "the server, the lines that identify it, the user name or the folder changed: enter the password or key again")
+			}
 			c.Password, c.PrivateKey = old.Password, old.PrivateKey
 			if c.PrivateKeyPassphrase == "" {
 				c.PrivateKeyPassphrase = old.PrivateKeyPassphrase
@@ -451,6 +459,18 @@ func (s *Service) backupConfigOf(in BackupTargetSettings, old *target.Config) (t
 		}
 	}
 	return c, nil
+}
+
+// sameS3Destination: c signs in to the same storage as old, so old's
+// secret key may stay.
+func sameS3Destination(c, old target.Config) bool {
+	return c.Endpoint == old.Endpoint && c.Region == old.Region && c.Bucket == old.Bucket && c.AccessKeyID == old.AccessKeyID
+}
+
+// sameSFTPDestination: c signs in to the same server, as the same user,
+// as old, so old's password or key may stay.
+func sameSFTPDestination(c, old target.Config) bool {
+	return c.Addr == old.Addr && c.User == old.User && c.Root == old.Root && slices.Equal(c.HostKeys, old.HostKeys)
 }
 
 // checkLocalDir: the folder of a local target exists, is a folder, and is

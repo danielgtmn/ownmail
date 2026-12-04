@@ -52,7 +52,12 @@ the storage provider sees only scrambled data.
    keeps it only sealed with `secret.key`.
 3. Each place has its own page (`/admin/#/backups/<id>`, opened by its
    name or **Change settings**), with sections for what is backed up,
-   schedule and keeping, the connection, and removing it. It has its **schedule** (daily times in the server's time zone,
+   schedule and keeping, the connection, and removing it. In the
+   connection, a saved password, key or secret key is kept when its field
+   is left empty only while it signs in to the same place: changing the
+   server, the lines that identify it, the user name or the folder (another server),
+   or the storage address, region, bucket or access key (cloud storage),
+   asks for it again, so it never goes somewhere new. It has its **schedule** (daily times in the server's time zone,
    default `03:00`; several or none), **keeping** (by default the newest
    backup of each of the last 7 days, 4 weeks and 6 months, plus the newest
    *n*), and **what is backed up** (mail and certificates can be left

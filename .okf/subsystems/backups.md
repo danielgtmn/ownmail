@@ -4,7 +4,7 @@ title: Backups and restore
 description: Encrypted, incremental backups of the whole server to a Storage Box, SFTP, S3-compatible storage or a folder, run inside ownmail serve on a schedule, with mailboxes left out, one mailbox restored into a new folder (also from ownpanel's backups) and the whole server restored from the command line.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/backup
 tags: [backup, restore, encryption, storage-format]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T23:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: issue-9
     resource: https://github.com/ownlabs-dev/ownmail/issues/9
@@ -76,7 +76,11 @@ mailbox restore works in `<data>/tmp-restore`.[^control-run]
 One recovery key per server, made with the first target, shown until an
 admin confirms it (only to a password sign-in), kept sealed with
 `secret.key`. Credentials are sealed too and never come back in answers,
-logs or errors (`scrubBackupError`). A target with **another server's**
+logs or errors (`scrubBackupError`). When a target's settings change with
+a secret left empty, the saved one is kept only while it signs in to the
+same place (`sameS3Destination`: endpoint, region, bucket, access key id;
+`sameSFTPDestination`: address, user, host keys, root); otherwise the
+change is refused until the secret is entered again. A target with **another server's**
 backups (`restore_only`) has its own sealed key and is only read.[^control-backups]
 
 # Permissions

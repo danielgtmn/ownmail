@@ -323,4 +323,24 @@ func TestMailTraffic(t *testing.T) {
 	}
 	rec = e.do(req{method: "GET", path: "/api/mail/traffic?range=7d", headers: map[string]string{"Authorization": "Bearer " + r.Secret}})
 	wantStatus(t, rec, 200, "")
+
+	// The counts are the whole server's: an admin of some domains, and
+	// their tokens, may not read them.
+	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
+	pw := newPassword()
+	wantStatus(t, e.as("POST", "/api/admins", jsonOf("email", "dom@example.org", "password", pw, "domains", []string{"example.com"})), 201, "")
+	rec = e.do(req{method: "POST", path: "/api/session", body: jsonOf("email", "dom@example.org", "password", pw), csrf: true})
+	wantStatus(t, rec, 200, "")
+	dom := sessionCookie(t, rec)
+	wantStatus(t, e.do(req{method: "GET", path: "/api/mail/traffic", cookie: dom, csrf: true}), 403, "whole server")
+	domActor, err := e.svc.SessionActor(ctx, dom)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dr, err := e.svc.CreateToken(ctx, domActor, "reader", "read", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec = e.do(req{method: "GET", path: "/api/mail/traffic", headers: map[string]string{"Authorization": "Bearer " + dr.Secret}})
+	wantStatus(t, rec, 403, "whole server")
 }

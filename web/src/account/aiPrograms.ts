@@ -6,7 +6,7 @@ export const PROGRAM_RIGHTS: { right: ProgramRight; label: string; description: 
   {
     right: 'organise',
     label: 'Organise your mail',
-    description: 'Mark messages, move and delete them, manage folders and drafts, and set your out-of-office reply.',
+    description: 'Mark messages, move and delete them, manage folders and drafts, and turn your out-of-office reply off.',
   },
   {
     right: 'send-inside',
@@ -16,7 +16,8 @@ export const PROGRAM_RIGHTS: { right: ProgramRight; label: string; description: 
   {
     right: 'send-outside',
     label: 'Send mail to anyone',
-    description: 'Send, reply and forward to any address, also outside your organisation.',
+    description:
+      'Send, reply and forward to any address, also outside your organisation, and turn on your out-of-office reply, which answers every sender.',
   },
 ]
 
