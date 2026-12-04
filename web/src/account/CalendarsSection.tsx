@@ -25,9 +25,10 @@ import {
   type ReceivedCollection,
 } from './api.ts'
 import { CollectionShareDialog, type ShareInput } from './CollectionShareDialog.tsx'
-import { ACCESS_LABEL, receivedFromText, sharedWithText, whatText } from './collectionShares.ts'
+import { accessLabel, receivedFromText, sharedWithText } from './collectionShares.ts'
 import { collectionsKey, receivedCollectionsKey, sharePeopleKey } from './queries.ts'
 import { calendarRows, entriesText, importedText, importFileError } from './rules.ts'
+import { inSentence, t } from '../shared/i18n/index.ts'
 
 // Calendars and address books: the settings for calendar and contacts programs, whether others in the
 // organisation see when the person is busy, whether invitations from the organisation also come by mail, the
@@ -116,8 +117,8 @@ export function CalendarsSection({
     setSharing((current) => ({ ...current, open: false }))
     toast.success(
       shares.length === 0
-        ? `${collection.display_name} is no longer shared.`
-        : `Who sees ${collection.display_name} was saved.`,
+        ? t({ defaultMessage: '{display_name} is no longer shared.' }, { display_name: collection.display_name })
+        : t({ defaultMessage: 'Who sees {display_name} was saved.' }, { display_name: collection.display_name }),
     )
   }
 
@@ -127,8 +128,8 @@ export function CalendarsSection({
     onChange(await saving)
     toast.success(
       next
-        ? 'Others in your organisation can see when you’re busy again.'
-        : 'Others in your organisation no longer see when you’re busy.',
+        ? t({ defaultMessage: 'Others in your organisation can see when you’re busy again.' })
+        : t({ defaultMessage: 'Others in your organisation no longer see when you’re busy.' }),
     )
   }
 
@@ -138,22 +139,24 @@ export function CalendarsSection({
     onChange(await saving)
     toast.success(
       next
-        ? 'You’ll get a message again when an invitation reaches your calendar.'
-        : 'Invitations now only appear in your calendar, without a message.',
+        ? t({ defaultMessage: 'You’ll get a message again when an invitation reaches your calendar.' })
+        : t({ defaultMessage: 'Invitations now only appear in your calendar, without a message.' }),
     )
   }
 
   async function leave(item: ReceivedCollection) {
-    const what = whatText(item.kind)
     const yes = await confirm({
-      title: `Remove ${item.display_name} from your list?`,
-      description: `The ${what} disappears from your programs. It stays with ${item.owner_address}, who can share it with you again.`,
-      confirmLabel: 'Remove from list',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Remove {display_name} from your list?' }, { display_name: item.display_name }),
+      description:
+        item.kind === 'addressbook'
+          ? t({ defaultMessage: 'The address book disappears from your programs. It stays with {owner_address}, who can share it with you again.' }, { owner_address: item.owner_address })
+          : t({ defaultMessage: 'The calendar disappears from your programs. It stays with {owner_address}, who can share it with you again.' }, { owner_address: item.owner_address }),
+      confirmLabel: t({ defaultMessage: 'Remove from list' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     if (await wentThrough(removeReceived.mutateAsync(item))) {
-      toast.success(`${item.display_name} was removed from your list.`)
+      toast.success(t({ defaultMessage: '{display_name} was removed from your list.' }, { display_name: item.display_name }))
     }
   }
 
@@ -163,8 +166,8 @@ export function CalendarsSection({
 
   return (
     <Section
-      title="Calendars and contacts"
-      description="Your calendars and address books stay in sync on your phones and computers. Add this account in a calendar or contacts program with these settings."
+      title={t({ defaultMessage: 'Calendars and contacts' })}
+      description={t({ defaultMessage: 'Your calendars and address books stay in sync on your phones and computers. Add this account in a calendar or contacts program with these settings.' })}
     >
       <dl className="account-client">
         {rows.map((row) => (
@@ -174,7 +177,7 @@ export function CalendarsSection({
               {row.copy ? <code>{row.value}</code> : <span>{row.value}</span>}
               {row.copy ? (
                 <Button className="copy-button" onClick={() => copyText(row.value)}>
-                  Copy<span className="visually-hidden"> {row.label.toLowerCase()}</span>
+                  {t({ defaultMessage: 'Copy' })}<span className="visually-hidden"> {inSentence(row.label)}</span>
                 </Button>
               ) : null}
             </dd>
@@ -182,8 +185,7 @@ export function CalendarsSection({
         ))}
       </dl>
       <p className="muted account-calendars-note">
-        On an iPhone, iPad or Mac, the setup for Apple devices above adds calendars and contacts as well. Most other
-        programs only need your e-mail address and password and find the rest by themselves.
+        {t({ defaultMessage: 'On an iPhone, iPad or Mac, the setup for Apple devices above adds calendars and contacts as well. Most other programs only need your e-mail address and password and find the rest by themselves.' })}
       </p>
       <Field className="account-choice account-busy-times">
         <Switch
@@ -194,10 +196,9 @@ export function CalendarsSection({
           <SwitchThumb />
         </Switch>
         <div className="choice-text">
-          <FieldLabel>Others in my organisation can see when I’m busy</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Others in my organisation can see when I’m busy' })}</FieldLabel>
           <FieldDescription>
-            When they invite you, their calendar program shows the times you’re busy, never what you’re doing. Turn it
-            off to keep even the times to yourself.
+            {t({ defaultMessage: 'When they invite you, their calendar program shows the times you’re busy, never what you’re doing. Turn it off to keep even the times to yourself.' })}
           </FieldDescription>
         </div>
       </Field>
@@ -210,10 +211,9 @@ export function CalendarsSection({
           <SwitchThumb />
         </Switch>
         <div className="choice-text">
-          <FieldLabel>Tell me by mail about invitations from my organisation</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Tell me by mail about invitations from my organisation' })}</FieldLabel>
           <FieldDescription>
-            Invitations, changes and cancellations from people in your organisation go straight into your calendar.
-            This sends you a short message as well, so you notice them.
+            {t({ defaultMessage: 'Invitations, changes and cancellations from people in your organisation go straight into your calendar. This sends you a short message as well, so you notice them.' })}
           </FieldDescription>
         </div>
       </Field>
@@ -232,14 +232,14 @@ export function CalendarsSection({
       {data ? (
         <div className="account-collections">
           <CollectionList
-            title="Calendars"
+            title={t({ defaultMessage: 'Calendars' })}
             items={calendars}
             busy={busy}
             onImport={choose}
             onShare={(collection) => setSharing({ open: true, collection })}
           />
           <CollectionList
-            title="Address books"
+            title={t({ defaultMessage: 'Address books' })}
             items={books}
             busy={busy}
             onImport={choose}
@@ -248,7 +248,7 @@ export function CalendarsSection({
           <ReceivedList items={receivedItems} onRemove={leave} />
         </div>
       ) : error ? null : (
-        <p className="muted">Loading your calendars and address books…</p>
+        <p className="muted">{t({ defaultMessage: 'Loading your calendars and address books…' })}</p>
       )}
       <CollectionShareDialog
         open={sharing.open}
@@ -294,18 +294,18 @@ function CollectionList({
                 <span className="muted">
                   {entriesText(c)} · {sharedWithText(c.shares)}
                 </span>
-                {inactive ? <StatusBadge tone="warning">Some sharing not in effect</StatusBadge> : null}
+                {inactive ? <StatusBadge tone="warning">{t({ defaultMessage: 'Some sharing not in effect' })}</StatusBadge> : null}
               </div>
               <div className="account-collection-actions">
                 <Button disabled={busy !== null} onClick={() => onShare(c)}>
-                  Share<span className="visually-hidden"> {c.display_name}</span>
+                  {t({ defaultMessage: 'Share' })}<span className="visually-hidden"> {c.display_name}</span>
                 </Button>
                 <Button disabled={busy !== null} onClick={() => onImport(c)}>
-                  {importing ? 'Importing…' : 'Import file'}
+                  {importing ? t({ defaultMessage: 'Importing…' }) : t({ defaultMessage: 'Import file' })}
                   <span className="visually-hidden"> into {c.display_name}</span>
                 </Button>
                 <Button className="account-download" render={<a href={exportURL(c)} download />}>
-                  Download<span className="visually-hidden"> {c.display_name}</span>
+                  {t({ defaultMessage: 'Download' })}<span className="visually-hidden"> {c.display_name}</span>
                 </Button>
               </div>
             </li>
@@ -324,7 +324,7 @@ function ReceivedList({
   onRemove: (item: ReceivedCollection) => Promise<void>
 }) {
   if (items.length === 0) return null
-  const title = 'Shared with you'
+  const title = t({ defaultMessage: 'Shared with you' })
   return (
     <div className="account-collection-group">
       <h4 className="account-collection-title">{title}</h4>
@@ -337,12 +337,12 @@ function ReceivedList({
                 {item.display_name}
               </strong>
               <span className="muted">
-                {receivedFromText(item)} · {ACCESS_LABEL[item.access]}
+                {receivedFromText(item)} · {accessLabel(item.access)}
               </span>
             </div>
             <div className="account-collection-actions">
-              <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => onRemove(item)}>
-                Remove from my list<span className="visually-hidden"> {item.display_name}</span>
+              <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={() => onRemove(item)}>
+                {t({ defaultMessage: 'Remove from my list' })}<span className="visually-hidden"> {item.display_name}</span>
               </Button>
             </div>
           </li>

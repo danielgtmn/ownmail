@@ -2,6 +2,7 @@ import { Component, createElement, Suspense, type ReactNode } from 'react'
 import type { PanelModule } from '../modules/types.ts'
 import { ErrorState, LoadingState } from '../shared/ui/index.ts'
 import { errorMessage, modulePage } from './lazyPage.ts'
+import { t } from '../shared/i18n/index.ts'
 
 type BoundaryProps = { children: ReactNode; onReload: () => void; frame?: string }
 
@@ -17,7 +18,7 @@ export class PageErrorBoundary extends Component<BoundaryProps, { error: unknown
     const { title, message } = errorMessage(this.state.error)
     return (
       <Framed className={this.props.frame}>
-        <ErrorState title={title} message={message} onRetry={this.props.onReload} retryLabel="Reload" />
+        <ErrorState title={title} message={message} onRetry={this.props.onReload} retryLabel={t({ defaultMessage: 'Reload' })} />
       </Framed>
     )
   }

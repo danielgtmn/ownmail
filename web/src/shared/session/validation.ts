@@ -1,11 +1,13 @@
+import { t } from '../i18n/index.ts'
+
 export const PASSWORD_MIN = 10
 export const PASSWORD_MAX = 200
 
 export function validatePassword(value: string): string | null {
-  if (!value) return 'Enter a password.'
+  if (!value) return t({ defaultMessage: 'Enter a password.' })
   const length = [...value].length
-  if (length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`
-  if (length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`
+  if (length < PASSWORD_MIN) return t({ defaultMessage: 'Use at least {count} characters.' }, { count: PASSWORD_MIN })
+  if (length > PASSWORD_MAX) return t({ defaultMessage: 'Use at most {count} characters.' }, { count: PASSWORD_MAX })
   return null
 }
 
@@ -15,8 +17,8 @@ export function validatePasswordPair(password: string, repeat: string): Password
   const errors: PasswordPairErrors = {}
   const passwordError = validatePassword(password)
   if (passwordError) errors.password = passwordError
-  if (!repeat) errors.repeat = 'Enter the password again.'
-  else if (repeat !== password) errors.repeat = "The two passwords don't match."
+  if (!repeat) errors.repeat = t({ defaultMessage: 'Enter the password again.' })
+  else if (repeat !== password) errors.repeat = t({ defaultMessage: "The two passwords don't match." })
   return errors
 }
 
@@ -25,7 +27,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@.]+$/
 // A plausible address; the server has the final say.
 export function validateEmail(value: string): string | null {
   const email = value.trim()
-  if (!email) return 'Enter an e-mail address.'
-  if (!EMAIL.test(email)) return 'Enter a valid e-mail address, like name@example.com.'
+  if (!email) return t({ defaultMessage: 'Enter an e-mail address.' })
+  if (!EMAIL.test(email)) return t({ defaultMessage: 'Enter a valid e-mail address, like name@example.com.' })
   return null
 }

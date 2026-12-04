@@ -1,7 +1,9 @@
+import { t } from '../i18n/index.ts'
+
 // Dates and times follow the browser's locale (a German browser gets 02.12.2028 and 18:00, an
 // American one Dec 2, 2028 and 6:00 PM), everywhere in the interface: format them only through
-// these helpers, never with a fixed locale. The words around them stay English. Tests pass a
-// locale and a time zone.
+// these helpers, never with a fixed locale. The words around them are in the interface's language
+// (src/shared/i18n). Tests pass a locale and a time zone.
 export type DateFormatOptions = { locale?: string; timeZone?: string }
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
@@ -30,7 +32,7 @@ function parse(value: string | Date): Date | null {
 
 function format(value: string | Date, style: Intl.DateTimeFormatOptions, options?: DateFormatOptions): string {
   const date = parse(value)
-  return date ? formatter(style, options).format(date) : 'Unknown date'
+  return date ? formatter(style, options).format(date) : t({ defaultMessage: 'Unknown date' })
 }
 
 /** Date and time: "Dec 2, 2028, 6:00 PM", "02.12.2028, 18:00". */
@@ -84,5 +86,5 @@ export function parseReleaseDate(id: string): Date | null {
 
 export function formatReleaseDate(id: string, options?: DateFormatOptions): string {
   const date = parseReleaseDate(id)
-  return date ? formatDateTime(date, options) : 'Unknown date'
+  return date ? formatDateTime(date, options) : t({ defaultMessage: 'Unknown date' })
 }

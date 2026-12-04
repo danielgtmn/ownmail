@@ -1,0 +1,1519 @@
+{
+  "+F6HPP": {
+    "defaultMessage": "Enter a number of days from {min} to {max}."
+  },
+  "+TeJ64": {
+    "defaultMessage": "What this page sets up, as the mail server runs it. Mail programs that manage filters show it under the name “{active_script}”."
+  },
+  "+m5en9": {
+    "defaultMessage": "Out-of-office and filters of other mailboxes"
+  },
+  "/BZsy6": {
+    "defaultMessage": "Change its filters and its out-of-office reply."
+  },
+  "/FzWvN": {
+    "defaultMessage": "{used} used, no storage limit"
+  },
+  "/ROvs8": {
+    "defaultMessage": "Removing"
+  },
+  "/VLRMX": {
+    "defaultMessage": "Reply to the same sender at most once every"
+  },
+  "/tWy+f": {
+    "defaultMessage": "Enter a code from your app or one of your backup codes."
+  },
+  "/x40NN": {
+    "defaultMessage": "The mail is deleted at once and never reaches a folder, not even the trash."
+  },
+  "0+LeKF": {
+    "defaultMessage": "Connected programs"
+  },
+  "04yH+E": {
+    "defaultMessage": "{name} was removed."
+  },
+  "0BmW2G": {
+    "defaultMessage": "{address} removed",
+    "description": "Announced when an address was removed from a list"
+  },
+  "0Y3pZj": {
+    "defaultMessage": "An AI assistant can search and read your mail, and that of mailboxes you have access to. What else it may do, you decide when you connect it."
+  },
+  "0xSlfH": {
+    "defaultMessage": "Couldn't load this page"
+  },
+  "1/NUxr": {
+    "defaultMessage": "Shared mailbox"
+  },
+  "1CTmJK": {
+    "defaultMessage": "Other mailboxes you may use with your own sign-in, besides your own."
+  },
+  "1FrIUP": {
+    "defaultMessage": "Change “{rule}”"
+  },
+  "1Z1mAS": {
+    "defaultMessage": "Text to look for, condition {number}"
+  },
+  "1bXsAN": {
+    "defaultMessage": "{count, plural, one {# contact added} other {# contacts added}}"
+  },
+  "1gm/KG": {
+    "defaultMessage": "Connect a program · {host}"
+  },
+  "1iYku2": {
+    "defaultMessage": "<b>Save these backup codes now.</b> They are shown only this once. If you lose your phone, each code signs you in one time instead of a code from the app."
+  },
+  "1loWhq": {
+    "defaultMessage": "Use your mailbox password here; app passwords only work in mail programs. Forgot it? The people who manage this server can set a new one."
+  },
+  "1udTGt": {
+    "defaultMessage": "Optional, to tell your rules apart."
+  },
+  "2/2yg+": {
+    "defaultMessage": "Add"
+  },
+  "29odz7": {
+    "defaultMessage": "You sign in here with your password alone."
+  },
+  "2Jqwb6": {
+    "defaultMessage": "Mail can contain text written to mislead an AI program. You can remove the program at any time on your mailbox's page; changing your password removes every connected program."
+  },
+  "2MMaCu": {
+    "defaultMessage": "Share {display_name}"
+  },
+  "2POZLk": {
+    "defaultMessage": "Can't connect the program"
+  },
+  "2ZZbWY": {
+    "defaultMessage": "Enter your code"
+  },
+  "2bgavo": {
+    "defaultMessage": "I’ve entered it"
+  },
+  "2juq7J": {
+    "defaultMessage": "Not in effect"
+  },
+  "2nP55j": {
+    "defaultMessage": "{count, plural, one {# entry} other {# entries}}"
+  },
+  "2v+FXF": {
+    "defaultMessage": "Your mailbox is almost full. Delete mail you no longer need, or new mail can't be stored."
+  },
+  "3ApaZ0": {
+    "defaultMessage": "Change, move and delete messages, and create folders. Includes Read."
+  },
+  "3JjRXa": {
+    "defaultMessage": "No rights"
+  },
+  "3MLe2c": {
+    "defaultMessage": "Nobody. Only you can use your mailbox."
+  },
+  "3Rx6Qo": {
+    "defaultMessage": "Advanced"
+  },
+  "3XakTL": {
+    "defaultMessage": "Reply automatically"
+  },
+  "3i52N+": {
+    "defaultMessage": "Backup codes"
+  },
+  "3kJE8G": {
+    "defaultMessage": "Something went wrong. Try again."
+  },
+  "3qnTB7": {
+    "defaultMessage": "Others in your organisation can see when you’re busy again."
+  },
+  "47FYwb": {
+    "defaultMessage": "Cancel"
+  },
+  "494l8V": {
+    "defaultMessage": "Move to {folder}"
+  },
+  "4BU/eo": {
+    "defaultMessage": "Newsletters"
+  },
+  "4CwIne": {
+    "defaultMessage": "Enter it in “{name}” as the password for {address}. Copy it now: it won't be shown again. If you lose it, delete it and add a new one."
+  },
+  "4DZ0Gj": {
+    "defaultMessage": "Delete “{title}”?"
+  },
+  "4SN4fC": {
+    "defaultMessage": "App passwords"
+  },
+  "4VsxNR": {
+    "defaultMessage": "Connected {when}"
+  },
+  "4cOy36": {
+    "defaultMessage": "Your mailbox shows up in their mail program next to their own, for example for an assistant."
+  },
+  "4dgvDv": {
+    "defaultMessage": "Couldn't load your two-factor sign-in"
+  },
+  "4l6AKE": {
+    "defaultMessage": "Add the address you started typing, or remove it."
+  },
+  "4l6vz1": {
+    "defaultMessage": "Copy"
+  },
+  "4pHyZe": {
+    "defaultMessage": "address for programs"
+  },
+  "5+JxEZ": {
+    "defaultMessage": "{mailbox, select, none {Your mail} other {Mail to {mailbox}}} is now forwarded to {to}."
+  },
+  "5Tsidf": {
+    "defaultMessage": "People who write to {mailbox, select, none {you} other {{mailbox}}} get this reply, each of them once in the period set below."
+  },
+  "5bOFRX": {
+    "defaultMessage": "Remove from list"
+  },
+  "5q3qC0": {
+    "defaultMessage": "Download"
+  },
+  "5sg7KC": {
+    "defaultMessage": "Password"
+  },
+  "64Hq/+": {
+    "defaultMessage": "Mark as read"
+  },
+  "6PhlU6": {
+    "defaultMessage": "Use a single line."
+  },
+  "6WZe2Q": {
+    "defaultMessage": "{value} KB"
+  },
+  "6WjuBV": {
+    "defaultMessage": "Some sharing not in effect"
+  },
+  "6ZEACW": {
+    "defaultMessage": "{count, plural, one {# entry added} other {# entries added}}"
+  },
+  "6g5cOV": {
+    "defaultMessage": "Connect {name}"
+  },
+  "79nfDn": {
+    "defaultMessage": "From {address}"
+  },
+  "7FAGHt": {
+    "defaultMessage": "What happens to new mail of {mailbox} that fits. Rules are tried from the top; only the first rule that fits is used."
+  },
+  "7fx3Mw": {
+    "defaultMessage": "Shared with you"
+  },
+  "7gaB+7": {
+    "defaultMessage": "Enter your password."
+  },
+  "7jDgLV": {
+    "defaultMessage": "Copy codes"
+  },
+  "7vDYgw": {
+    "defaultMessage": "Two-factor sign-in is off. You sign in with your password alone."
+  },
+  "86L79C": {
+    "defaultMessage": "New backup codes"
+  },
+  "88ts5S": {
+    "defaultMessage": "Set up two-factor sign-in"
+  },
+  "8KYs5d": {
+    "defaultMessage": "Others in your organisation no longer see when you’re busy."
+  },
+  "8MjQ6g": {
+    "defaultMessage": "the removed mailbox"
+  },
+  "8RpME3": {
+    "defaultMessage": "On an iPhone, iPad or Mac, the setup for Apple devices above adds calendars and contacts as well. Most other programs only need your e-mail address and password and find the rest by themselves."
+  },
+  "8fln/o": {
+    "defaultMessage": "Your new app password"
+  },
+  "8r8Gzr": {
+    "defaultMessage": "Enter your current password."
+  },
+  "8tisF4": {
+    "defaultMessage": "Choose a password different from the current one."
+  },
+  "8ulKKc": {
+    "defaultMessage": "Download setup for Apple devices"
+  },
+  "9HU8vw": {
+    "defaultMessage": "Reply"
+  },
+  "9Ruerw": {
+    "defaultMessage": "Settings for mail programs"
+  },
+  "9TfqrF": {
+    "defaultMessage": "The file is empty."
+  },
+  "A6zEVV": {
+    "defaultMessage": "People of your organisation see this calendar in their calendar program next to their own, with their own sign-in."
+  },
+  "AALcjp": {
+    "defaultMessage": "Send mail to anyone"
+  },
+  "Ai6UyO": {
+    "defaultMessage": "Rule {number}"
+  },
+  "AwcZnj": {
+    "defaultMessage": "Add at least one condition."
+  },
+  "B31Pr7": {
+    "defaultMessage": "The password you sign in with here and, unless you allow only app passwords, in mail programs. Choose one you don't use anywhere else."
+  },
+  "BH6v09": {
+    "defaultMessage": "Remove {address}"
+  },
+  "BWkHKu": {
+    "defaultMessage": "Show {field}",
+    "description": "Button that reveals a password field; field is its label (lower case in English)"
+  },
+  "BY343C": {
+    "defaultMessage": "Change"
+  },
+  "C2pkAf": {
+    "defaultMessage": "what {address} may do"
+  },
+  "CBuvz+": {
+    "defaultMessage": "{display_name} is no longer shared."
+  },
+  "CaTPPL": {
+    "defaultMessage": "Share your mailbox"
+  },
+  "CoDkjW": {
+    "defaultMessage": "From",
+    "description": "A filter condition looks at the sender"
+  },
+  "CrwE2Z": {
+    "defaultMessage": "Delete the app password “{name}”?"
+  },
+  "CsObq7": {
+    "defaultMessage": "Search or type an address, like anna@example.com"
+  },
+  "Ct8peD": {
+    "defaultMessage": "{name} (name given by the program)"
+  },
+  "DGRush": {
+    "defaultMessage": "You signed out."
+  },
+  "DMi8Dv": {
+    "defaultMessage": "You have no app passwords yet. Every mail program and phone signed in with your mailbox password stops working until you create an app password and enter it there. This page keeps working with your mailbox password."
+  },
+  "DQPMEf": {
+    "defaultMessage": "Mailbox <b>{address}</b>"
+  },
+  "DUA9o0": {
+    "defaultMessage": "{count, plural, one {# entry couldn't be imported.} other {# entries couldn't be imported.}}"
+  },
+  "DUIDEq": {
+    "defaultMessage": "Storage"
+  },
+  "DduvBH": {
+    "defaultMessage": "Mail programs using it are signed out at once and can't sign in with it again. It is your last one: until you create a new one, no mail program can sign in to your mailbox."
+  },
+  "DpHjlk": {
+    "defaultMessage": "In your mail program: the folder {folder}"
+  },
+  "DqmM6/": {
+    "defaultMessage": "Mail programs now sign in with app passwords only."
+  },
+  "DrhCpI": {
+    "defaultMessage": "Enter the address to forward to."
+  },
+  "Dvsr1I": {
+    "defaultMessage": "Your password was changed and all app passwords were deleted."
+  },
+  "E/3uwL": {
+    "defaultMessage": "Copy key"
+  },
+  "EBdwI0": {
+    "defaultMessage": "When they invite you, their calendar program shows the times you’re busy, never what you’re doing. Turn it off to keep even the times to yourself."
+  },
+  "EFow0W": {
+    "defaultMessage": "{count, plural, one {# entry updated} other {# entries updated}}"
+  },
+  "EKoqpV": {
+    "defaultMessage": "In your mail program, next to your own mail"
+  },
+  "ELaKBC": {
+    "defaultMessage": "Use at most {count} characters."
+  },
+  "EPS+mh": {
+    "defaultMessage": "Copied."
+  },
+  "EPg+ci": {
+    "defaultMessage": "{value} GB"
+  },
+  "EPl4w7": {
+    "defaultMessage": "Something went wrong on the server. Try again in a moment."
+  },
+  "ETpw5r": {
+    "defaultMessage": "Programs you set up yourself use an app password of their own; delete it to cut the program off. They may do everything, including sending mail."
+  },
+  "EYWPBj": {
+    "defaultMessage": "There are already {count} rules, the most a mailbox can have. Delete one first."
+  },
+  "EhDAjo": {
+    "defaultMessage": "App password"
+  },
+  "Ema3Bw": {
+    "defaultMessage": "Send, reply and forward to addresses of your organisation."
+  },
+  "F0Xzhy": {
+    "defaultMessage": "The rule “{title}” was deleted."
+  },
+  "F5v/od": {
+    "defaultMessage": "Use another mailbox"
+  },
+  "F6VBJ+": {
+    "defaultMessage": "for {subject}",
+    "description": "Follows the More button for screen readers"
+  },
+  "FazwRl": {
+    "defaultMessage": "Try again"
+  },
+  "Fc8ppk": {
+    "defaultMessage": "Forward my mail"
+  },
+  "Fd0TuT": {
+    "defaultMessage": "Answers mail to {mailbox} automatically, for example during holidays."
+  },
+  "FqHGyK": {
+    "defaultMessage": "Last used {when}"
+  },
+  "Fruhdo": {
+    "defaultMessage": "Your filters were written in a mail program. Saving here replaces them."
+  },
+  "Frx5w1": {
+    "defaultMessage": "or",
+    "description": "Between two conditions of a filter rule"
+  },
+  "FxmiHJ": {
+    "defaultMessage": "Change rule"
+  },
+  "G/yZLu": {
+    "defaultMessage": "Remove"
+  },
+  "G42wbV": {
+    "defaultMessage": "Change what they may do"
+  },
+  "GHNFX+": {
+    "defaultMessage": "Sign in to your mailbox"
+  },
+  "GPWLC8": {
+    "defaultMessage": "Code from your app or a backup code"
+  },
+  "GRIXXv": {
+    "defaultMessage": "Someone with a mailbox in your organisation."
+  },
+  "GlKxay": {
+    "defaultMessage": "Forward a copy"
+  },
+  "GlQaFy": {
+    "defaultMessage": "Turning off…"
+  },
+  "Gvd8pK": {
+    "defaultMessage": "Leave it empty to answer with “Auto: ” and the subject of the mail."
+  },
+  "H3mX5u": {
+    "defaultMessage": "Send, reply and forward to any address, also outside your organisation, and turn on your out-of-office reply, which answers every sender."
+  },
+  "HAlOn1": {
+    "defaultMessage": "Name"
+  },
+  "HFUxR/": {
+    "defaultMessage": "You may also change the out-of-office reply, forwarding and filters of these mailboxes."
+  },
+  "HQdI1r": {
+    "defaultMessage": "Couldn't open this page"
+  },
+  "Ht231k": {
+    "defaultMessage": "Forwarding"
+  },
+  "HxE8XG": {
+    "defaultMessage": "{count, plural, one {# suggestion} other {# suggestions}}"
+  },
+  "I9IX9/": {
+    "defaultMessage": "The rule “{title}” was deleted. No rules sort {mailbox, select, none {your mail} other {mail to {mailbox}}} now."
+  },
+  "IG01ms": {
+    "defaultMessage": "Filters from a mail program"
+  },
+  "IKOL8K": {
+    "defaultMessage": "Forward to {forward_to}"
+  },
+  "IQmsSS": {
+    "defaultMessage": "What it may do"
+  },
+  "Ieig9h": {
+    "defaultMessage": "You have access to"
+  },
+  "IoHBvT": {
+    "defaultMessage": "No contacts found in the file."
+  },
+  "J7choJ": {
+    "defaultMessage": "Someone with a mailbox in your organisation. They use their own sign-in."
+  },
+  "JGw04h": {
+    "defaultMessage": "Mail programs and phones are not affected: they keep signing in with your password or app passwords, without a code."
+  },
+  "JXGjvN": {
+    "defaultMessage": "{mailbox, select, none {Your out-of-office reply is off.} other {The out-of-office reply of {mailbox} is off.}}"
+  },
+  "JuLlsR": {
+    "defaultMessage": "The file is larger than {size}. Split it into smaller files."
+  },
+  "K3r6DQ": {
+    "defaultMessage": "Delete"
+  },
+  "KDfjmp": {
+    "defaultMessage": "From {start}"
+  },
+  "KJdiFl": {
+    "defaultMessage": "I'm away until Monday and will answer when I'm back."
+  },
+  "KLtrTn": {
+    "defaultMessage": "Mailing list"
+  },
+  "KOKmTr": {
+    "defaultMessage": "What the person may do"
+  },
+  "KUQrhG": {
+    "defaultMessage": "To or Cc"
+  },
+  "KkpdQS": {
+    "defaultMessage": "{count, plural, one {# contact} other {# contacts}}"
+  },
+  "KqfeE6": {
+    "defaultMessage": "Mail programs and phones signed in with your mailbox password stop working until you enter one of your app passwords there. This page keeps working with your mailbox password."
+  },
+  "KuIBlU": {
+    "defaultMessage": "The address book disappears from your programs. It stays with {owner_address}, who can share it with you again."
+  },
+  "L4nXIc": {
+    "defaultMessage": "Change password"
+  },
+  "LLtKhp": {
+    "defaultMessage": "Subject"
+  },
+  "LQSobr": {
+    "defaultMessage": "Can't scan it? Add an account in the app by hand with this key:"
+  },
+  "Lwe4JB": {
+    "defaultMessage": "Manage this mail server?"
+  },
+  "LyQse5": {
+    "defaultMessage": "Add someone"
+  },
+  "M2t4XD": {
+    "defaultMessage": "Enter an e-mail address."
+  },
+  "M7sVUh": {
+    "defaultMessage": "You were signed out. Sign in again to continue where you left off."
+  },
+  "MAQ30A": {
+    "defaultMessage": "The people who manage your mail turned this off for your mailbox. Ask them if you need it."
+  },
+  "MJLn8Z": {
+    "defaultMessage": "At least {count} characters."
+  },
+  "MKY7p2": {
+    "defaultMessage": "Port {port}, SSL/TLS"
+  },
+  "MOm8GI": {
+    "defaultMessage": "Storage used"
+  },
+  "MTUiWO": {
+    "defaultMessage": "Your mailbox's page only opens under the mail server's name. If the mail server isn't set up yet, sign in to the administration first."
+  },
+  "MV9i2c": {
+    "defaultMessage": "Allow only app passwords in mail programs?"
+  },
+  "MVxQRw": {
+    "defaultMessage": "and",
+    "description": "Between two conditions of a filter rule"
+  },
+  "MYSoom": {
+    "defaultMessage": "No programs connected yet. When you connect one, it shows up here and you can remove it again."
+  },
+  "MdFdbd": {
+    "defaultMessage": "Delete rule"
+  },
+  "MhjagJ": {
+    "defaultMessage": "Can't reach the mail server. Check your connection and try again."
+  },
+  "MspQKf": {
+    "defaultMessage": "That doesn't exist (anymore)."
+  },
+  "NA4pRX": {
+    "defaultMessage": "App passwords can't be created on this server yet. Ask the people who manage it."
+  },
+  "NIynnB": {
+    "defaultMessage": "Current password"
+  },
+  "NJPwn8": {
+    "defaultMessage": "Enter your e-mail address."
+  },
+  "NmQRMm": {
+    "defaultMessage": "Saving here makes it yours."
+  },
+  "Ntd+pE": {
+    "defaultMessage": "Sign in to the administration"
+  },
+  "O+Rpkm": {
+    "defaultMessage": "for a program"
+  },
+  "O95R3Z": {
+    "defaultMessage": "Phone"
+  },
+  "OAUu2M": {
+    "defaultMessage": "The filters written in your mail program stop working once you save here, and only what you set on this page is used. Your mail program may still show its old filters."
+  },
+  "OKhRC6": {
+    "defaultMessage": "Share"
+  },
+  "ONgVyj": {
+    "defaultMessage": "This rule doesn't exist any more. It may have been deleted or moved in the meantime."
+  },
+  "OXAXIm": {
+    "defaultMessage": "Tell me by mail about invitations from my organisation"
+  },
+  "Ob8gKI": {
+    "defaultMessage": "Preparing…"
+  },
+  "Oc1gYj": {
+    "defaultMessage": "Mail programs can sign in with your mailbox password again."
+  },
+  "Ojwgvj": {
+    "defaultMessage": "{count, plural, one {# contact updated} other {# contacts updated}}"
+  },
+  "OokXh5": {
+    "defaultMessage": "Send on behalf",
+    "description": "A right on a shared mailbox"
+  },
+  "OqP50I": {
+    "defaultMessage": "What they may do with your mailbox"
+  },
+  "OvzONl": {
+    "defaultMessage": "Off"
+  },
+  "OwgAZ1": {
+    "defaultMessage": "From {start} to {end}"
+  },
+  "Ox4Bp+": {
+    "defaultMessage": "To connect a program such as Claude or ChatGPT, give it the address below. It sends you here to sign in and choose what it may do."
+  },
+  "P+abn+": {
+    "defaultMessage": "Send mail that shows only this address as the sender."
+  },
+  "P9CCF/": {
+    "defaultMessage": "The mailbox name"
+  },
+  "PL84OH": {
+    "defaultMessage": "Mailing lists, automatic messages and junk never get a reply."
+  },
+  "PQmUaR": {
+    "defaultMessage": "More days"
+  },
+  "Pdi1sa": {
+    "defaultMessage": "Open your authenticator app and enter the 6-digit code it shows for OwnMail."
+  },
+  "PfxzLv": {
+    "defaultMessage": "Checking…"
+  },
+  "Pg+LLi": {
+    "defaultMessage": "Up"
+  },
+  "Pn4Gsu": {
+    "defaultMessage": "Which conditions must fit"
+  },
+  "PywNxC": {
+    "defaultMessage": "Replace {placeholder} with the app password. Mail can contain text written to mislead an assistant: check what it suggests before you let it move, delete or send mail."
+  },
+  "PzJH2j": {
+    "defaultMessage": "“{title}” was moved down."
+  },
+  "Q67plj": {
+    "defaultMessage": "Out-of-office reply"
+  },
+  "QG0kYc": {
+    "defaultMessage": "Mail is no longer sorted by this rule."
+  },
+  "QH1FSm": {
+    "defaultMessage": "Read your mail"
+  },
+  "QQNHsb": {
+    "defaultMessage": "People of your organisation see this address book in their contacts program next to their own, with their own sign-in."
+  },
+  "QfaEcB": {
+    "defaultMessage": "Signing out…"
+  },
+  "QhaGS5": {
+    "defaultMessage": "Allow only app passwords"
+  },
+  "Qhiajp": {
+    "defaultMessage": "To turn it on you need an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator, Aegis or a password manager that shows sign-in codes."
+  },
+  "QtGX6t": {
+    "defaultMessage": "Not used yet"
+  },
+  "Qy8jak": {
+    "defaultMessage": "Enter the address of the person’s mailbox."
+  },
+  "QyC3Jc": {
+    "defaultMessage": "Enter a password."
+  },
+  "RAC2PV": {
+    "defaultMessage": "Server (incoming and outgoing)"
+  },
+  "RGky14": {
+    "defaultMessage": "Set up by hand"
+  },
+  "RN6iub": {
+    "defaultMessage": "Manage two-factor sign-in"
+  },
+  "ROJojP": {
+    "defaultMessage": "Created {when}"
+  },
+  "Rfr2EF": {
+    "defaultMessage": "Shared with {count} people"
+  },
+  "S26mCl": {
+    "defaultMessage": "{count, plural, one {day} other {days}}",
+    "description": "After the number of days between two replies"
+  },
+  "SANEek": {
+    "defaultMessage": "Stop sharing with {address}?"
+  },
+  "SDKHto": {
+    "defaultMessage": "Not in effect: this mailbox is no longer one of your organisation’s people. It works again if that changes."
+  },
+  "SDQmsS": {
+    "defaultMessage": "Last used {when} from {network}"
+  },
+  "SFxLdM": {
+    "defaultMessage": "Your mailbox password then no longer works in mail programs and on phones, only here. Someone who learns it can't read your mail in a mail program."
+  },
+  "SGNZQn": {
+    "defaultMessage": "Set by {who} on {when}"
+  },
+  "SHzrJ7": {
+    "defaultMessage": "The out-of-office reply, forwarding and filters of this mailbox were set up in a mail program."
+  },
+  "SQ32ZW": {
+    "defaultMessage": "Your password was changed."
+  },
+  "SQJto2": {
+    "defaultMessage": "Sign in"
+  },
+  "SUvI11": {
+    "defaultMessage": "Until {end}"
+  },
+  "SlLJ+6": {
+    "defaultMessage": "Only connect it if you started this yourself, in a program you trust: anyone can give a program this name."
+  },
+  "Sn+RMa": {
+    "defaultMessage": "Can view and change"
+  },
+  "SrQ0Eq": {
+    "defaultMessage": "Making codes…"
+  },
+  "SsN344": {
+    "defaultMessage": "Couldn't copy. Select the text and copy it yourself."
+  },
+  "SudCxc": {
+    "defaultMessage": "How it compares, condition {number}"
+  },
+  "Sw+JVN": {
+    "defaultMessage": "Optional. Empty: until it's turned off."
+  },
+  "Sytljh": {
+    "defaultMessage": "Programs such as AI assistants that read and organise your mail."
+  },
+  "SzN6gx": {
+    "defaultMessage": "{address} is in the list already."
+  },
+  "T4VxQN": {
+    "defaultMessage": "Loading…"
+  },
+  "TCCZO+": {
+    "defaultMessage": "No name set"
+  },
+  "TCPtEQ": {
+    "defaultMessage": "Invitations now only appear in your calendar, without a message."
+  },
+  "TCcb0B": {
+    "defaultMessage": "Enter the 6-digit code your app shows."
+  },
+  "TM7OHi": {
+    "defaultMessage": "On this page"
+  },
+  "TaV0qA": {
+    "defaultMessage": "{value} MB"
+  },
+  "TdhmJS": {
+    "defaultMessage": "Can't reach OwnMail. Check your connection and try again."
+  },
+  "TlZ+NA": {
+    "defaultMessage": "Sends all new mail of {mailbox} on to another address."
+  },
+  "TwOQsk": {
+    "defaultMessage": "Without it, forwarded mail is not kept here."
+  },
+  "Ty1dgm": {
+    "defaultMessage": "From {host}",
+    "description": "Where a program connects from"
+  },
+  "U5Lp1W": {
+    "defaultMessage": "Use a single line without < > and \"."
+  },
+  "UDwIEm": {
+    "defaultMessage": "mark as read"
+  },
+  "UEYG/c": {
+    "defaultMessage": "Their e-mail address"
+  },
+  "UPSveU": {
+    "defaultMessage": "Fewer days"
+  },
+  "URXucj": {
+    "defaultMessage": "An app password"
+  },
+  "UZfALq": {
+    "defaultMessage": "What {who} may do"
+  },
+  "Un3UzX": {
+    "defaultMessage": "A password of its own for each phone or mail program. A lost device is locked out by revoking its app password, without changing the others or your mailbox password."
+  },
+  "V76gMu": {
+    "defaultMessage": "Forwarding is turned off for this mailbox by the people who manage it."
+  },
+  "VL0u1W": {
+    "defaultMessage": "Not used in the last {count, plural, one {day} other {# days}}"
+  },
+  "VVc+bK": {
+    "defaultMessage": "· Shared mailbox"
+  },
+  "VhAk6V": {
+    "defaultMessage": "Unknown date"
+  },
+  "VxqOy6": {
+    "defaultMessage": "Port {smtp_port}, SSL/TLS, or port {smtp_starttls_port}, STARTTLS"
+  },
+  "W+MoSe": {
+    "defaultMessage": "A removed mailbox"
+  },
+  "W/BiKr": {
+    "defaultMessage": "Go to your mailbox's page"
+  },
+  "W6kBcz": {
+    "defaultMessage": "Code to scan with your authenticator app"
+  },
+  "WLVZaM": {
+    "defaultMessage": "When mail fits"
+  },
+  "WOVCZG": {
+    "defaultMessage": "All conditions"
+  },
+  "WUV28A": {
+    "defaultMessage": "Saving…"
+  },
+  "WYpfjO": {
+    "defaultMessage": "Can view"
+  },
+  "WhiGBX": {
+    "defaultMessage": "Stop sharing"
+  },
+  "X1nlGw": {
+    "defaultMessage": "Lost your phone and your backup codes? The people who manage this server can turn this step off for your mailbox."
+  },
+  "X5XWYP": {
+    "defaultMessage": "This took too long. Sign in again with your password."
+  },
+  "XAXe1M": {
+    "defaultMessage": "All your app passwords stop working. Use this if a device was lost or someone else may know one."
+  },
+  "XSFy95": {
+    "defaultMessage": "Enter the code from your app or one of your backup codes."
+  },
+  "XWYPXx": {
+    "defaultMessage": "Until it is turned off"
+  },
+  "XZ+Fx6": {
+    "defaultMessage": "Turn off"
+  },
+  "XfKNCg": {
+    "defaultMessage": "Sharing"
+  },
+  "XlF80l": {
+    "defaultMessage": "Enter what to look for."
+  },
+  "Xs09vS": {
+    "defaultMessage": "First day"
+  },
+  "Y0k2VC": {
+    "defaultMessage": "You’ll get a message again when an invitation reaches your calendar."
+  },
+  "YTCa49": {
+    "defaultMessage": "Not shared yet. Only you see it."
+  },
+  "YXx1hk": {
+    "defaultMessage": "{mailbox, select, none {Your mail} other {Mail to {mailbox}}} is no longer forwarded."
+  },
+  "Yd5bM3": {
+    "defaultMessage": "Other programs"
+  },
+  "YjjTU9": {
+    "defaultMessage": "Choose a folder"
+  },
+  "Yu4I6o": {
+    "defaultMessage": "Read and write"
+  },
+  "Z1rshO": {
+    "defaultMessage": "Where you will use it, so you can tell your app passwords apart later."
+  },
+  "Z8/DQi": {
+    "defaultMessage": "No phone at hand? Enter one of your backup codes instead."
+  },
+  "Z8r6SD": {
+    "defaultMessage": "Choose a folder."
+  },
+  "ZF2c5f": {
+    "defaultMessage": "Leave out < > and \"."
+  },
+  "ZRf/Ah": {
+    "defaultMessage": "That code didn't work. Codes from the app change every 30 seconds and each one works once; backup codes work once too."
+  },
+  "Zh+5A6": {
+    "defaultMessage": "On"
+  },
+  "Zjo0Yt": {
+    "defaultMessage": "Choose at least one thing to do with the mail."
+  },
+  "a2WJGp": {
+    "defaultMessage": "Code from the app"
+  },
+  "a3jzLr": {
+    "defaultMessage": "{count, plural, one {# message} other {# messages}}"
+  },
+  "aEJJQd": {
+    "defaultMessage": "Mail"
+  },
+  "aI/t2s": {
+    "defaultMessage": "Shared with {name}"
+  },
+  "aqLf29": {
+    "defaultMessage": "That e-mail address and password don't match. Check them and try again."
+  },
+  "b1lEni": {
+    "defaultMessage": "Your out-of-office reply, forwarding and filters were set up in a mail program, so they can't be changed here."
+  },
+  "b32IV3": {
+    "defaultMessage": "{addresses} and {count} more"
+  },
+  "bGJytm": {
+    "defaultMessage": "Forward its mail"
+  },
+  "bGwXEx": {
+    "defaultMessage": "Add at most {max} addresses."
+  },
+  "bSzpf9": {
+    "defaultMessage": "Sends all your new mail on to another address."
+  },
+  "boa1qH": {
+    "defaultMessage": "Last day"
+  },
+  "bsdZrw": {
+    "defaultMessage": "{address} can no longer use your mailbox. It disappears from their mail program."
+  },
+  "c8bPGk": {
+    "defaultMessage": "There are no folders yet. Create one in your mail program first."
+  },
+  "cBOSxQ": {
+    "defaultMessage": "this mailbox"
+  },
+  "cE7V7e": {
+    "defaultMessage": "Remove {name}?"
+  },
+  "cUDOpb": {
+    "defaultMessage": "The two passwords don't match."
+  },
+  "cdLaTt": {
+    "defaultMessage": "Sort new mail as it arrives. Rules are tried from the top; only the first rule that fits is used."
+  },
+  "cgl4ZO": {
+    "defaultMessage": "Who sees {display_name} was saved."
+  },
+  "ciZHCo": {
+    "defaultMessage": "No other mailboxes. The people who manage your mail can give you access to a shared mailbox, and others can share their mailbox with you."
+  },
+  "ckejTs": {
+    "defaultMessage": "“{title}” was moved up."
+  },
+  "cvnQoB": {
+    "defaultMessage": "Loading your filters…"
+  },
+  "d64hhE": {
+    "defaultMessage": "A code from an app on your phone after your password, to sign in here. {unaffected}"
+  },
+  "dBBxUZ": {
+    "defaultMessage": "No entries found in the file."
+  },
+  "dF51+D": {
+    "defaultMessage": "Copy password"
+  },
+  "dF5Lxj": {
+    "defaultMessage": "Device or program"
+  },
+  "dRXknA": {
+    "defaultMessage": "The settings below are those of {mailbox}. Changes apply to all mail it receives, and you are shown as the person who set the out-of-office reply and forwarding."
+  },
+  "df+qN2": {
+    "defaultMessage": "More",
+    "description": "Button opening a menu of more actions"
+  },
+  "e6Ph5+": {
+    "defaultMessage": "Address"
+  },
+  "eJAMlV": {
+    "defaultMessage": "Your mailbox"
+  },
+  "eN+yub": {
+    "defaultMessage": "Save rule"
+  },
+  "eebu2i": {
+    "defaultMessage": "Invitations, changes and cancellations from people in your organisation go straight into your calendar. This sends you a short message as well, so you notice them."
+  },
+  "eqNDhk": {
+    "defaultMessage": "setting for {label}"
+  },
+  "eyw34W": {
+    "defaultMessage": "Remove from my list"
+  },
+  "f7JcwJ": {
+    "defaultMessage": "On",
+    "description": "State of a setting"
+  },
+  "fQkvvR": {
+    "defaultMessage": "The text is too long. Keep it under 8,000 characters."
+  },
+  "fTHhSB": {
+    "defaultMessage": "New password"
+  },
+  "fdCS5/": {
+    "defaultMessage": "Reload"
+  },
+  "fg8dzN": {
+    "defaultMessage": "Add condition"
+  },
+  "fs1nU7": {
+    "defaultMessage": "The people who manage this server can reset your password."
+  },
+  "g3sarf": {
+    "defaultMessage": "Part of the mail, condition {number}"
+  },
+  "g4G1vU": {
+    "defaultMessage": "You have no backup codes left: make new ones, so you can still sign in without your phone."
+  },
+  "g4Zu2L": {
+    "defaultMessage": "Enter the address of someone else."
+  },
+  "g7BxCX": {
+    "defaultMessage": "The last day is before the first day."
+  },
+  "gMX+J0": {
+    "defaultMessage": "Mail programs using it are signed out at once and can't sign in with it again."
+  },
+  "gMhXOH": {
+    "defaultMessage": "Enter a valid e-mail address, like name@example.com."
+  },
+  "gO59Kr": {
+    "defaultMessage": "Import file"
+  },
+  "gPn5AT": {
+    "defaultMessage": "Write the reply people get."
+  },
+  "gPx0aL": {
+    "defaultMessage": "Enter a whole e-mail address, like anna@example.com."
+  },
+  "gQIAcp": {
+    "defaultMessage": "Others in my organisation can see when I’m busy"
+  },
+  "gR8t9L": {
+    "defaultMessage": "forward to {forward_to}"
+  },
+  "gRl1Vb": {
+    "defaultMessage": "The rule “{name}” was added."
+  },
+  "gWBV//": {
+    "defaultMessage": "A password of its own for one phone or mail program. If the device is lost, delete just this one."
+  },
+  "ggZPDd": {
+    "defaultMessage": "Too many attempts. Wait a moment and try again."
+  },
+  "gtQnJi": {
+    "defaultMessage": "{mailbox, select, none {Your out-of-office reply is on.} other {The out-of-office reply of {mailbox} is on.}} {when}."
+  },
+  "gtVL4F": {
+    "defaultMessage": "Change your password, create passwords for your phone and mail programs, and see how much room your mail takes."
+  },
+  "gzM1em": {
+    "defaultMessage": "Add rule"
+  },
+  "h+Wflk": {
+    "defaultMessage": "Two-factor sign-in is on."
+  },
+  "h+za41": {
+    "defaultMessage": "Mark messages, move and delete them, manage folders and drafts, and turn your out-of-office reply off."
+  },
+  "h0nb+F": {
+    "defaultMessage": "The rule “{name}” was saved."
+  },
+  "h2vipu": {
+    "defaultMessage": "Code"
+  },
+  "hDauia": {
+    "defaultMessage": "OwnMail may have been updated in the meantime. Reload to continue with the current version."
+  },
+  "hHGXiv": {
+    "defaultMessage": "Returning to {host}…"
+  },
+  "hNf4qA": {
+    "defaultMessage": "Enter your whole e-mail address, like anna@example.com."
+  },
+  "hQIciN": {
+    "defaultMessage": "What {address} may do was changed."
+  },
+  "hSi9V0": {
+    "defaultMessage": "is",
+    "description": "A filter condition: the field is exactly the value"
+  },
+  "hZIBdM": {
+    "defaultMessage": "Read",
+    "description": "A right on a shared mailbox"
+  },
+  "hcYfTQ": {
+    "defaultMessage": "contains",
+    "description": "A filter condition: the field contains the value"
+  },
+  "hlOXB/": {
+    "defaultMessage": "Enter the device or program, for example \"Phone\"."
+  },
+  "htCHRG": {
+    "defaultMessage": "Set by {who}"
+  },
+  "htvX+Z": {
+    "defaultMessage": "Deny"
+  },
+  "hziisK": {
+    "defaultMessage": "Repeat new password"
+  },
+  "iCHaco": {
+    "defaultMessage": "It sets up your calendars and contacts too."
+  },
+  "iDKjkL": {
+    "defaultMessage": "People of your organisation who may use your mailbox with their own sign-in, for example an assistant. It shows up in their mail program next to their own."
+  },
+  "iFsDVR": {
+    "defaultMessage": "Loading"
+  },
+  "inpcY+": {
+    "defaultMessage": "Reload to try again."
+  },
+  "ivx9+T": {
+    "defaultMessage": "The request didn't go through (status {status})."
+  },
+  "j+9HVu": {
+    "defaultMessage": "Enter these in a mail program or on a phone to read and send your mail."
+  },
+  "j9h/vu": {
+    "defaultMessage": "What they may do"
+  },
+  "jCCtUo": {
+    "defaultMessage": "Choose a calendar file ending in .ics."
+  },
+  "jZSBWx": {
+    "defaultMessage": "{display_name} was removed from your list."
+  },
+  "jemxqo": {
+    "defaultMessage": "Sign-in and devices"
+  },
+  "jtg5Hs": {
+    "defaultMessage": "People it is shared with"
+  },
+  "k0KcBp": {
+    "defaultMessage": "Your session has ended. Sign in again."
+  },
+  "k6imcy": {
+    "defaultMessage": "Anna Example"
+  },
+  "kAAlGL": {
+    "defaultMessage": "Rules"
+  },
+  "kFRJVU": {
+    "defaultMessage": "Sign in to your mailbox · {host}"
+  },
+  "kH/ULe": {
+    "defaultMessage": "Calendars"
+  },
+  "kIW/Ua": {
+    "defaultMessage": "E-mail address"
+  },
+  "kWI6zX": {
+    "defaultMessage": "Shared"
+  },
+  "kimwwM": {
+    "defaultMessage": "The app password “{name}” was deleted."
+  },
+  "kr+xVj": {
+    "defaultMessage": "Optional. Empty: from now on."
+  },
+  "kw5hAh": {
+    "defaultMessage": "Your mailbox is shared with"
+  },
+  "kwE1oX": {
+    "defaultMessage": "Out-of-office reply, forwarding and filters"
+  },
+  "lAXzyW": {
+    "defaultMessage": "Whose settings to show"
+  },
+  "lF6ad5": {
+    "defaultMessage": "Your mailbox password, or better an app password"
+  },
+  "lLbdc1": {
+    "defaultMessage": "{used} of {limit} used"
+  },
+  "lNiJ+J": {
+    "defaultMessage": "Needed for these changes, so nobody else can make them at a computer you left signed in."
+  },
+  "leq7Rh": {
+    "defaultMessage": "Your app passwords"
+  },
+  "llqNKB": {
+    "defaultMessage": "What happens to new mail that fits. Rules are tried from the top; only the first rule that fits is used."
+  },
+  "ltDk7/": {
+    "defaultMessage": "That file is too large."
+  },
+  "mOMRU+": {
+    "defaultMessage": "Your old backup codes no longer work."
+  },
+  "mTRvHk": {
+    "defaultMessage": "Forward to"
+  },
+  "mhKPTz": {
+    "defaultMessage": "Your calendars and address books stay in sync on your phones and computers. Add this account in a calendar or contacts program with these settings."
+  },
+  "mkGluE": {
+    "defaultMessage": "I've saved them"
+  },
+  "n+Oos1": {
+    "defaultMessage": "“{text}” is not a complete e-mail address. Write it like anna@example.com."
+  },
+  "n90WoF": {
+    "defaultMessage": "Send as",
+    "description": "A right on a shared mailbox"
+  },
+  "nDI+W0": {
+    "defaultMessage": "Off",
+    "description": "State of a setting"
+  },
+  "nIYrSz": {
+    "defaultMessage": "Your filter rules"
+  },
+  "nJ8bXn": {
+    "defaultMessage": "Out of office"
+  },
+  "nZH4j/": {
+    "defaultMessage": "Add app password"
+  },
+  "nncVCb": {
+    "defaultMessage": "What {address} may do with your mailbox."
+  },
+  "npvxpr": {
+    "defaultMessage": "Turn on"
+  },
+  "nqpTu2": {
+    "defaultMessage": "Replace them"
+  },
+  "nry0CA": {
+    "defaultMessage": "See its folders and messages. Each person keeps their own read and unread marks."
+  },
+  "nwMkm6": {
+    "defaultMessage": "{field, select, from {from} to {to or Cc} subject {subject} list {mailing list} other {{field}}} {op, select, is {is} other {contains}} “{value}”",
+    "description": "One condition of a filter rule, after “When”"
+  },
+  "o++ilb": {
+    "defaultMessage": "{count, plural, one {You have # backup code left.} other {You have # backup codes left.}}"
+  },
+  "o17rGw": {
+    "defaultMessage": "{organise, select, yes {{send, select, anyone {May read, organise and send to anyone} inside {May read, organise and send within your organisation} other {May read and organise}}} other {{send, select, anyone {May read and send to anyone} inside {May read and send within your organisation} other {May read}}}}",
+    "description": "What a connected program may do"
+  },
+  "o5/ypX": {
+    "defaultMessage": "The name people see with the mail you send. Leave it empty to send without a name."
+  },
+  "o6CAvY": {
+    "defaultMessage": "Enter the 6-digit code the app shows for OwnMail, to confirm it's set up."
+  },
+  "o7nzDs": {
+    "defaultMessage": "User name"
+  },
+  "oCyRc3": {
+    "defaultMessage": "Choose a new password for your mailbox."
+  },
+  "oDZyEV": {
+    "defaultMessage": "Choose at least one thing the person may do."
+  },
+  "oJidku": {
+    "defaultMessage": "Saving this rule replaces them: the filters from the mail program stop working."
+  },
+  "oNahqM": {
+    "defaultMessage": "<b>{name}</b> wants to use your mailbox."
+  },
+  "oYzRAZ": {
+    "defaultMessage": "Save forwarding"
+  },
+  "odTkf5": {
+    "defaultMessage": "Back to sign in"
+  },
+  "orcEE9": {
+    "defaultMessage": "Couldn't load your filters"
+  },
+  "ou9opO": {
+    "defaultMessage": "Send mail within your organisation"
+  },
+  "p5h5Dk": {
+    "defaultMessage": "Only one address fits here. Remove it first to choose another."
+  },
+  "pCwSHF": {
+    "defaultMessage": "Remove program"
+  },
+  "pNu4Az": {
+    "defaultMessage": "Save reply"
+  },
+  "pO9slx": {
+    "defaultMessage": "Use at least {count} characters."
+  },
+  "pW3IJ5": {
+    "defaultMessage": "Send mail from this address that also names the person who sent it."
+  },
+  "pWpIjV": {
+    "defaultMessage": "Connected now"
+  },
+  "pYX859": {
+    "defaultMessage": "Deleting"
+  },
+  "pnwDqO": {
+    "defaultMessage": "This looks like an app password. Choose another password."
+  },
+  "pt893B": {
+    "defaultMessage": "Outgoing mail (SMTP)"
+  },
+  "pyOuut": {
+    "defaultMessage": "The filters written in a mail program, saved there as “{active_script}”, as the mail server runs them."
+  },
+  "qDMFbz": {
+    "defaultMessage": "Your password was changed. Sign in with the new one."
+  },
+  "qJO7yG": {
+    "defaultMessage": "Delete app password"
+  },
+  "qPRl1e": {
+    "defaultMessage": "Your mailbox is no longer shared with {address}."
+  },
+  "qje+kd": {
+    "defaultMessage": "Remove {display_name} from your list?"
+  },
+  "qtVUij": {
+    "defaultMessage": "Choose a contacts file ending in .vcf."
+  },
+  "qzPSUR": {
+    "defaultMessage": "Move to a folder"
+  },
+  "rrGMSx": {
+    "defaultMessage": "Set up"
+  },
+  "rxfg0K": {
+    "defaultMessage": "It can't use your mailbox any more, at once. To use it again, connect it again from the program."
+  },
+  "s4yZXg": {
+    "defaultMessage": "Signing in…"
+  },
+  "sFMK25": {
+    "defaultMessage": "Adding…"
+  },
+  "sO3ADy": {
+    "defaultMessage": "Replace the filters from your mail program?"
+  },
+  "sRTzEd": {
+    "defaultMessage": "name"
+  },
+  "sZggcG": {
+    "defaultMessage": "Keep them somewhere safe apart from your phone, for example in a password manager or printed out."
+  },
+  "slakl9": {
+    "defaultMessage": "People your mailbox is shared with"
+  },
+  "tGlICY": {
+    "defaultMessage": "No rules yet. Add one to move newsletters into a folder, for example."
+  },
+  "tWh6TO": {
+    "defaultMessage": "Any condition"
+  },
+  "tkxbUt": {
+    "defaultMessage": "Something went wrong on this page"
+  },
+  "u6+EAR": {
+    "defaultMessage": "Organise your mail"
+  },
+  "u7YTr0": {
+    "defaultMessage": "Someone’s own mailbox, shared with you"
+  },
+  "u9wPpc": {
+    "defaultMessage": "Importing…"
+  },
+  "uBEshM": {
+    "defaultMessage": "Keep a copy in this mailbox"
+  },
+  "uEW64V": {
+    "defaultMessage": "After your password, this page also asks for a code from an app on your phone. Someone who learns your password still can't sign in here. {unaffected}"
+  },
+  "uROha2": {
+    "defaultMessage": "Enter the password again."
+  },
+  "ugv/Qt": {
+    "defaultMessage": "Can't open your mailbox's page"
+  },
+  "ukQpDs": {
+    "defaultMessage": "Folder"
+  },
+  "ur/V9A": {
+    "defaultMessage": "Manage filters and out-of-office",
+    "description": "A right on a shared mailbox"
+  },
+  "uu9oaz": {
+    "defaultMessage": "Write",
+    "description": "A right on a shared mailbox"
+  },
+  "v335EC": {
+    "defaultMessage": "You're not allowed to do that."
+  },
+  "v7s25K": {
+    "defaultMessage": "Please sign in to continue."
+  },
+  "vCgQ1T": {
+    "defaultMessage": "Also sign out mail programs that use app passwords"
+  },
+  "vINgHa": {
+    "defaultMessage": "Only allow mail programs with app passwords"
+  },
+  "vKF78T": {
+    "defaultMessage": "The calendar disappears from your programs. It stays with {owner_address}, who can share it with you again."
+  },
+  "vKMj39": {
+    "defaultMessage": "Claude Code"
+  },
+  "vTT0Zi": {
+    "defaultMessage": "Share with someone"
+  },
+  "vdy5BT": {
+    "defaultMessage": "Your mail is now sent without a name."
+  },
+  "vhJtZt": {
+    "defaultMessage": "Address books"
+  },
+  "vlKhIl": {
+    "defaultMessage": "Your name"
+  },
+  "vu4+3b": {
+    "defaultMessage": "Your mailbox is now shared with {address}."
+  },
+  "vxFJTQ": {
+    "defaultMessage": "Server address"
+  },
+  "wJRifT": {
+    "defaultMessage": "You sign in with your e-mail address and password alone."
+  },
+  "wQhYfC": {
+    "defaultMessage": "Your backup codes"
+  },
+  "wfPYva": {
+    "defaultMessage": "{count, plural, one {# byte} other {# bytes}}"
+  },
+  "wlWpDz": {
+    "defaultMessage": "Calendars and contacts"
+  },
+  "x+0CGx": {
+    "defaultMessage": "Search and read your messages and attachments. Always included."
+  },
+  "x6ks1f": {
+    "defaultMessage": "Mail can be moved or deleted, not both."
+  },
+  "x7DXYV": {
+    "defaultMessage": "Answers mail automatically while you're away, for example on holiday."
+  },
+  "xNg7nj": {
+    "defaultMessage": "Keep it"
+  },
+  "xUTRFi": {
+    "defaultMessage": "{count, plural, one {# contact couldn't be imported.} other {# contacts couldn't be imported.}}"
+  },
+  "xVq6RN": {
+    "defaultMessage": "Two-factor sign-in"
+  },
+  "xXbJso": {
+    "defaultMessage": "Sign out"
+  },
+  "xa/DGx": {
+    "defaultMessage": "You can change them below now. The filters from your mail program stop working when you save."
+  },
+  "xbD4LH": {
+    "defaultMessage": "On an iPhone, iPad or Mac, download the setup and open it; it asks for the password when you install it."
+  },
+  "xhBLiY": {
+    "defaultMessage": "Down"
+  },
+  "xkZ4xi": {
+    "defaultMessage": "Mailboxes you have access to"
+  },
+  "xvaGEl": {
+    "defaultMessage": "Scan this code with your authenticator app."
+  },
+  "xyNyJv": {
+    "defaultMessage": "From {name} ({address})"
+  },
+  "y/bmsG": {
+    "defaultMessage": "Allow"
+  },
+  "y1Z3or": {
+    "defaultMessage": "Language"
+  },
+  "yA8PYD": {
+    "defaultMessage": "Returns to {host}"
+  },
+  "yAxogP": {
+    "defaultMessage": "Loading your calendars and address books…"
+  },
+  "yEMb1s": {
+    "defaultMessage": "When {when}"
+  },
+  "yaicSE": {
+    "defaultMessage": "Only you"
+  },
+  "yfODku": {
+    "defaultMessage": "Then"
+  },
+  "yj+I/L": {
+    "defaultMessage": "No app passwords yet. Create one for each phone or mail program, so you can sign out one device on its own."
+  },
+  "zSOvI0": {
+    "defaultMessage": "Filters"
+  },
+  "zTZwzd": {
+    "defaultMessage": "Incoming mail (IMAP)"
+  },
+  "zmTfqG": {
+    "defaultMessage": "Mail programs and phones that use your mailbox password need the new one. You stay signed in here and are signed out of this page in other browsers."
+  }
+}

@@ -1,5 +1,6 @@
 import { lazy, type ComponentType } from 'react'
 import type { ModuleProps, PanelModule } from '../modules/types.ts'
+import { t } from '../shared/i18n/index.ts'
 
 // A page's code that couldn't be downloaded, typically because OwnMail was
 // updated and the old files are gone. Reloading fetches the current ones.
@@ -40,9 +41,9 @@ export function modulePage(module: PanelModule): ComponentType<ModuleProps> {
 export function errorMessage(error: unknown): { title: string; message: string } {
   if (error instanceof PageLoadError) {
     return {
-      title: "Couldn't open this page",
-      message: 'OwnMail may have been updated in the meantime. Reload to continue with the current version.',
+      title: t({ defaultMessage: "Couldn't open this page" }),
+      message: t({ defaultMessage: 'OwnMail may have been updated in the meantime. Reload to continue with the current version.' }),
     }
   }
-  return { title: 'Something went wrong on this page', message: 'Reload to try again.' }
+  return { title: t({ defaultMessage: 'Something went wrong on this page' }), message: t({ defaultMessage: 'Reload to try again.' }) }
 }

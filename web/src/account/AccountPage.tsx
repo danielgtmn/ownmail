@@ -52,14 +52,15 @@ import {
   usageShare,
   usageText,
 } from './rules.ts'
+import { LanguageSwitch, inSentence, t } from '../shared/i18n/index.ts'
 
 type Dialog = 'password' | 'app' | null
 
-const accountGroups = [
-  { id: 'account-mail', label: 'Mail' },
-  { id: 'account-sign-in', label: 'Sign-in and devices' },
-  { id: 'account-sharing', label: 'Sharing' },
-  { id: 'account-rules', label: 'Rules' },
+const accountGroups = () => [
+  { id: 'account-mail', label: t({ defaultMessage: 'Mail' }) },
+  { id: 'account-sign-in', label: t({ defaultMessage: 'Sign-in and devices' }) },
+  { id: 'account-sharing', label: t({ defaultMessage: 'Sharing' }) },
+  { id: 'account-rules', label: t({ defaultMessage: 'Rules' }) },
 ]
 
 function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -133,7 +134,7 @@ export function AccountPage({
 
   async function saveName(name: string) {
     onChange(await saveDisplayName.mutateAsync(name))
-    toast.success(name ? `Your name is now “${name}”.` : 'Your mail is now sent without a name.')
+    toast.success(name ? `Your name is now “${name}”.` : t({ defaultMessage: 'Your mail is now sent without a name.' }))
   }
 
   async function savePassword(change: PasswordChange) {
@@ -159,16 +160,19 @@ export function AccountPage({
   async function revoke(app: AppPassword) {
     const last = me.app_passwords_only && me.app_passwords.length === 1
     const yes = await confirm({
-      title: `Delete the app password “${app.name}”?`,
-      description: `Mail programs using it are signed out at once and can't sign in with it again.${
-        last ? ' It is your last one: until you create a new one, no mail program can sign in to your mailbox.' : ''
-      }`,
-      confirmLabel: 'Delete app password',
-      cancelLabel: 'Keep it',
+      title: t({ defaultMessage: 'Delete the app password “{name}”?' }, { name: app.name }),
+      description: last
+        ? t({
+            defaultMessage:
+              "Mail programs using it are signed out at once and can't sign in with it again. It is your last one: until you create a new one, no mail program can sign in to your mailbox.",
+          })
+        : t({ defaultMessage: "Mail programs using it are signed out at once and can't sign in with it again." }),
+      confirmLabel: t({ defaultMessage: 'Delete app password' }),
+      cancelLabel: t({ defaultMessage: 'Keep it' }),
     })
     if (!yes) return
     if (!(await wentThrough(revokeApp.mutateAsync(app.id)))) return
-    toast.success(`The app password “${app.name}” was deleted.`)
+    toast.success(t({ defaultMessage: 'The app password “{name}” was deleted.' }, { name: app.name }))
     try {
       onChange(await loadMe())
     } catch (error) {
@@ -179,13 +183,13 @@ export function AccountPage({
   async function setOnly(next: boolean) {
     if (next) {
       const yes = await confirm({
-        title: 'Allow only app passwords in mail programs?',
+        title: t({ defaultMessage: 'Allow only app passwords in mail programs?' }),
         description:
           me.app_passwords.length === 0
-            ? "You have no app passwords yet. Every mail program and phone signed in with your mailbox password stops working until you create an app password and enter it there. This page keeps working with your mailbox password."
-            : 'Mail programs and phones signed in with your mailbox password stop working until you enter one of your app passwords there. This page keeps working with your mailbox password.',
-        confirmLabel: 'Allow only app passwords',
-        cancelLabel: 'Cancel',
+            ? t({ defaultMessage: 'You have no app passwords yet. Every mail program and phone signed in with your mailbox password stops working until you create an app password and enter it there. This page keeps working with your mailbox password.' })
+            : t({ defaultMessage: 'Mail programs and phones signed in with your mailbox password stop working until you enter one of your app passwords there. This page keeps working with your mailbox password.' }),
+        confirmLabel: t({ defaultMessage: 'Allow only app passwords' }),
+        cancelLabel: t({ defaultMessage: 'Cancel' }),
       })
       if (!yes) return
     }
@@ -195,8 +199,8 @@ export function AccountPage({
       onChange(await saving)
       toast.success(
         next
-          ? 'Mail programs now sign in with app passwords only.'
-          : 'Mail programs can sign in with your mailbox password again.',
+          ? t({ defaultMessage: 'Mail programs now sign in with app passwords only.' })
+          : t({ defaultMessage: 'Mail programs can sign in with your mailbox password again.' }),
       )
     }
     setSwitching(false)
@@ -207,21 +211,21 @@ export function AccountPage({
     const changing = sharing.existing !== null
     onChange(await saveDelegations.mutateAsync(withGrant(me.shared_with, address, rights)))
     setSharing((current) => ({ ...current, open: false }))
-    toast.success(changing ? `What ${address} may do was changed.` : `Your mailbox is now shared with ${address}.`)
+    toast.success(changing ? t({ defaultMessage: 'What {address} may do was changed.' }, { address }) : t({ defaultMessage: 'Your mailbox is now shared with {address}.' }, { address }))
   }
 
   async function unshare(person: Delegate) {
     const yes = await confirm({
-      title: `Stop sharing with ${person.address}?`,
-      description: `${person.address} can no longer use your mailbox. It disappears from their mail program.`,
-      confirmLabel: 'Stop sharing',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Stop sharing with {address}?' }, { address: person.address }),
+      description: t({ defaultMessage: '{address} can no longer use your mailbox. It disappears from their mail program.' }, { address: person.address }),
+      confirmLabel: t({ defaultMessage: 'Stop sharing' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     const saving = stopSharing.mutateAsync(withoutGrant(me.shared_with, person.address))
     if (!(await wentThrough(saving))) return
     onChange(await saving)
-    toast.success(`Your mailbox is no longer shared with ${person.address}.`)
+    toast.success(t({ defaultMessage: 'Your mailbox is no longer shared with {address}.' }, { address: person.address }))
   }
 
   async function leave() {
@@ -241,9 +245,12 @@ export function AccountPage({
           <BrandMark />
           {host}
         </span>
-        <Button onClick={leave} disabled={signingOut}>
-          {signingOut ? 'Signing out…' : 'Sign out'}
-        </Button>
+        <div className="account-top-actions">
+          <LanguageSwitch />
+          <Button onClick={leave} disabled={signingOut}>
+            {signingOut ? t({ defaultMessage: 'Signing out…' }) : t({ defaultMessage: 'Sign out' })}
+          </Button>
+        </div>
       </header>
       <main className="account-main">
         {route.view === 'rule' ? (
@@ -258,16 +265,16 @@ export function AccountPage({
               <h1 className="account-address">{me.address}</h1>
               <dl className="account-summary">
                 <div>
-                  <dt>Name</dt>
+                  <dt>{t({ defaultMessage: 'Name' })}</dt>
                   <dd>
                     <DisplayName current={me.display_name} onSubmit={saveName} />
                   </dd>
                 </div>
                 <div>
-                  <dt>Storage</dt>
+                  <dt>{t({ defaultMessage: 'Storage' })}</dt>
                   <dd className="account-usage">
                     {share !== null ? (
-                      <Meter value={Math.round(share * 100)} aria-label="Storage used">
+                      <Meter value={Math.round(share * 100)} aria-label={t({ defaultMessage: 'Storage used' })}>
                         <MeterTrack>
                           <MeterIndicator />
                         </MeterTrack>
@@ -282,13 +289,13 @@ export function AccountPage({
           </div>
           {share !== null && share >= 0.9 ? (
             <p className="notice account-notice">
-              Your mailbox is almost full. Delete mail you no longer need, or new mail can't be stored.
+              {t({ defaultMessage: "Your mailbox is almost full. Delete mail you no longer need, or new mail can't be stored." })}
             </p>
           ) : null}
         </header>
 
-        <nav className="account-nav" aria-label="On this page">
-          {accountGroups.map((group) => (
+        <nav className="account-nav" aria-label={t({ defaultMessage: 'On this page' })}>
+          {accountGroups().map((group) => (
             <a
               key={group.id}
               href={`#${group.id}`}
@@ -304,10 +311,10 @@ export function AccountPage({
           ))}
         </nav>
 
-        <Group id="account-mail" title="Mail">
+        <Group id="account-mail" title={t({ defaultMessage: 'Mail' })}>
         <Section
-          title="Settings for mail programs"
-          description="Enter these in a mail program or on a phone to read and send your mail."
+          title={t({ defaultMessage: 'Settings for mail programs' })}
+          description={t({ defaultMessage: 'Enter these in a mail program or on a phone to read and send your mail.' })}
         >
           <dl className="account-client">
             {clientRows(me.client, me.address, me.app_passwords_only).map((row) => (
@@ -317,7 +324,7 @@ export function AccountPage({
                   {row.copy ? <code>{row.value}</code> : <span>{row.value}</span>}
                   {row.copy ? (
                     <Button className="copy-button" onClick={() => copyText(row.value)}>
-                      Copy<span className="visually-hidden"> {row.label.toLowerCase()}</span>
+                      {t({ defaultMessage: 'Copy' })}<span className="visually-hidden"> {inSentence(row.label)}</span>
                     </Button>
                   ) : null}
                 </dd>
@@ -326,11 +333,11 @@ export function AccountPage({
           </dl>
           <div className="account-apple">
             <p className="muted">
-              On an iPhone, iPad or Mac, download the setup and open it; it asks for the password when you install it.
-              {me.client.dav_url ? ' It sets up your calendars and contacts too.' : ''}
+              {t({ defaultMessage: 'On an iPhone, iPad or Mac, download the setup and open it; it asks for the password when you install it.' })}
+              {me.client.dav_url ? ' ' + t({ defaultMessage: 'It sets up your calendars and contacts too.' }) : ''}
             </p>
             <Button className="account-download" render={<a href={APPLE_SETUP_URL} download />}>
-              Download setup for Apple devices
+              {t({ defaultMessage: 'Download setup for Apple devices' })}
             </Button>
           </div>
         </Section>
@@ -345,25 +352,25 @@ export function AccountPage({
         />
         </Group>
 
-        <Group id="account-sign-in" title="Sign-in and devices">
+        <Group id="account-sign-in" title={t({ defaultMessage: 'Sign-in and devices' })}>
         <Section
-          title="Password"
-          description="The password you sign in with here and, unless you allow only app passwords, in mail programs. Choose one you don't use anywhere else."
+          title={t({ defaultMessage: 'Password' })}
+          description={t({ defaultMessage: "The password you sign in with here and, unless you allow only app passwords, in mail programs. Choose one you don't use anywhere else." })}
         >
           <div className="record-actions">
-            <Button onClick={() => setDialog('password')}>Change password</Button>
+            <Button onClick={() => setDialog('password')}>{t({ defaultMessage: 'Change password' })}</Button>
           </div>
         </Section>
 
         <TwoFactorSection />
 
         <Section
-          title="App passwords"
-          description="A password of its own for each phone or mail program. A lost device is locked out by revoking its app password, without changing the others or your mailbox password."
+          title={t({ defaultMessage: 'App passwords' })}
+          description={t({ defaultMessage: 'A password of its own for each phone or mail program. A lost device is locked out by revoking its app password, without changing the others or your mailbox password.' })}
         >
           <div className="account-apps">
             {me.app_passwords_available ? null : (
-              <p className="notice">App passwords can't be created on this server yet. Ask the people who manage it.</p>
+              <p className="notice">{t({ defaultMessage: "App passwords can't be created on this server yet. Ask the people who manage it." })}</p>
             )}
             <Field className="account-choice">
               <Switch
@@ -374,31 +381,29 @@ export function AccountPage({
                 <SwitchThumb />
               </Switch>
               <div className="choice-text">
-                <FieldLabel>Only allow mail programs with app passwords</FieldLabel>
+                <FieldLabel>{t({ defaultMessage: 'Only allow mail programs with app passwords' })}</FieldLabel>
                 <FieldDescription>
-                  Your mailbox password then no longer works in mail programs and on phones, only here. Someone who
-                  learns it can't read your mail in a mail program.
+                  {t({ defaultMessage: "Your mailbox password then no longer works in mail programs and on phones, only here. Someone who learns it can't read your mail in a mail program." })}
                 </FieldDescription>
               </div>
             </Field>
             {me.app_passwords.length === 0 ? (
               <p className="muted account-empty">
-                No app passwords yet. Create one for each phone or mail program, so you can sign out one device on its
-                own.
+                {t({ defaultMessage: 'No app passwords yet. Create one for each phone or mail program, so you can sign out one device on its own.' })}
               </p>
             ) : (
-              <ul aria-label="Your app passwords">
+              <ul aria-label={t({ defaultMessage: 'Your app passwords' })}>
                 {me.app_passwords.map((app) => (
                   <li className="account-app" key={app.id}>
                     <div className="account-app-main">
                       <strong>{app.name}</strong>
                       <ul className="record-facts">
-                        <li>Created {formatDateTime(app.created_at)}</li>
+                        <li>{t({ defaultMessage: 'Created {when}' }, { when: formatDateTime(app.created_at) })}</li>
                         <li>{appPasswordUse(app, me.uses_known_days, formatDateTime)}</li>
                       </ul>
                     </div>
-                    <Button data-variant="destructive" pendingAnnouncement="Deleting" onClick={() => revoke(app)}>
-                      Delete<span className="visually-hidden"> {app.name}</span>
+                    <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Deleting' })} onClick={() => revoke(app)}>
+                      {t({ defaultMessage: 'Delete' })}<span className="visually-hidden"> {app.name}</span>
                     </Button>
                   </li>
                 ))}
@@ -406,7 +411,7 @@ export function AccountPage({
             )}
             {me.app_passwords_available ? (
               <div className="record-actions">
-                <Button onClick={() => setDialog('app')}>Add app password</Button>
+                <Button onClick={() => setDialog('app')}>{t({ defaultMessage: 'Add app password' })}</Button>
               </div>
             ) : null}
           </div>
@@ -418,25 +423,25 @@ export function AccountPage({
         />
         </Group>
 
-        <Group id="account-sharing" title="Sharing">
+        <Group id="account-sharing" title={t({ defaultMessage: 'Sharing' })}>
         <Section
-          title="Your mailbox is shared with"
-          description="People of your organisation who may use your mailbox with their own sign-in, for example an assistant. It shows up in their mail program next to their own."
+          title={t({ defaultMessage: 'Your mailbox is shared with' })}
+          description={t({ defaultMessage: 'People of your organisation who may use your mailbox with their own sign-in, for example an assistant. It shows up in their mail program next to their own.' })}
           actions={
             me.shared_with.length > 0 ? (
-              <Button onClick={() => setSharing({ open: true, existing: null })}>Share with someone</Button>
+              <Button onClick={() => setSharing({ open: true, existing: null })}>{t({ defaultMessage: 'Share with someone' })}</Button>
             ) : null
           }
         >
           {me.shared_with.length === 0 ? (
             <div className="account-sharing-empty">
-              <p className="muted account-empty">Nobody. Only you can use your mailbox.</p>
+              <p className="muted account-empty">{t({ defaultMessage: 'Nobody. Only you can use your mailbox.' })}</p>
               <div className="record-actions">
-                <Button onClick={() => setSharing({ open: true, existing: null })}>Share with someone</Button>
+                <Button onClick={() => setSharing({ open: true, existing: null })}>{t({ defaultMessage: 'Share with someone' })}</Button>
               </div>
             </div>
           ) : (
-            <ul className="access-list" aria-label="People your mailbox is shared with">
+            <ul className="access-list" aria-label={t({ defaultMessage: 'People your mailbox is shared with' })}>
               {me.shared_with.map((person) => (
                 <li className="access-item" key={person.address}>
                   <div className="access-item-main">
@@ -448,10 +453,10 @@ export function AccountPage({
                   </div>
                   <div className="record-actions">
                     <Button onClick={() => setSharing({ open: true, existing: person })}>
-                      Change<span className="visually-hidden"> what {person.address} may do</span>
+                      {t({ defaultMessage: 'Change' })}<span className="visually-hidden"> {t({ defaultMessage: 'what {address} may do' }, { address: person.address })}</span>
                     </Button>
-                    <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => unshare(person)}>
-                      Remove<span className="visually-hidden"> {person.address}</span>
+                    <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={() => unshare(person)}>
+                      {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {person.address}</span>
                     </Button>
                   </div>
                 </li>
@@ -461,22 +466,21 @@ export function AccountPage({
         </Section>
 
         <Section
-          title="You have access to"
-          description="Other mailboxes you may use with your own sign-in, besides your own."
+          title={t({ defaultMessage: 'You have access to' })}
+          description={t({ defaultMessage: 'Other mailboxes you may use with your own sign-in, besides your own.' })}
         >
           {me.access.length === 0 ? (
             <p className="muted account-empty">
-              No other mailboxes. The people who manage your mail can give you access to a shared mailbox, and others
-              can share their mailbox with you.
+              {t({ defaultMessage: 'No other mailboxes. The people who manage your mail can give you access to a shared mailbox, and others can share their mailbox with you.' })}
             </p>
           ) : (
-            <ul className="access-list" aria-label="Mailboxes you have access to">
+            <ul className="access-list" aria-label={t({ defaultMessage: 'Mailboxes you have access to' })}>
               {me.access.map((access) => (
                 <li className="access-item" key={access.address}>
                   <div className="access-item-main">
                     <strong>
                       {access.address}
-                      {access.shared ? <StatusBadge tone="neutral">Shared</StatusBadge> : null}
+                      {access.shared ? <StatusBadge tone="neutral">{t({ defaultMessage: 'Shared' })}</StatusBadge> : null}
                     </strong>
                     <ul className="record-facts">
                       {access.display_name ? <li>{access.display_name}</li> : null}
@@ -492,11 +496,11 @@ export function AccountPage({
         </Section>
         </Group>
 
-        <Group id="account-rules" title="Rules">
+        <Group id="account-rules" title={t({ defaultMessage: 'Rules' })}>
           <AccountFilters managed={managedMailboxes(me.access)} />
         </Group>
 
-        <footer className="account-footer muted">The people who manage this server can reset your password.</footer>
+        <footer className="account-footer muted">{t({ defaultMessage: 'The people who manage this server can reset your password.' })}</footer>
         </>
         )}
       </main>

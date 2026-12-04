@@ -1,5 +1,6 @@
 import { validForwardAddress } from '../shared/mailrules/index.ts'
 import type { FilterCondition, FilterField, FilterOp, FilterRule, MailboxAccess } from './api.ts'
+import { t } from '../shared/i18n/index.ts'
 
 // The simple filter editor. Limits are the mail server's (internal/mail/config/rules.go).
 export const RULES_MAX = 50
@@ -7,17 +8,28 @@ export const CONDITIONS_MAX = 10
 export const VALUE_MAX = 256
 export const RULE_NAME_MAX = 64
 
-export const FIELD_LABELS: Record<FilterField, string> = {
-  from: 'From',
-  to: 'To or Cc',
-  subject: 'Subject',
-  list: 'Mailing list',
+export const FIELDS: FilterField[] = ['from', 'to', 'subject', 'list']
+export const OPS: FilterOp[] = ['contains', 'is']
+
+export function fieldLabel(field: FilterField): string {
+  switch (field) {
+    case 'from':
+      return t({ defaultMessage: 'From', description: 'A filter condition looks at the sender' })
+    case 'to':
+      return t({ defaultMessage: 'To or Cc' })
+    case 'subject':
+      return t({ defaultMessage: 'Subject' })
+    case 'list':
+      return t({ defaultMessage: 'Mailing list' })
+  }
+  return field
 }
 
-export const OP_LABELS: Record<FilterOp, string> = { contains: 'contains', is: 'is' }
-
-export const FIELDS = Object.keys(FIELD_LABELS) as FilterField[]
-export const OPS = Object.keys(OP_LABELS) as FilterOp[]
+export function opLabel(op: FilterOp): string {
+  return op === 'is'
+    ? t({ defaultMessage: 'is', description: 'A filter condition: the field is exactly the value' })
+    : t({ defaultMessage: 'contains', description: 'A filter condition: the field contains the value' })
+}
 
 let counter = 0
 function nextKey(): string {
@@ -111,28 +123,28 @@ export type RuleErrors = {
 export function ruleErrors(draft: RuleDraft): RuleErrors {
   const errors: RuleErrors = {}
   const name = draft.name.trim()
-  if ([...name].length > RULE_NAME_MAX) errors.name = `Use at most ${RULE_NAME_MAX} characters.`
-  else if (/[<>"\r\n]/.test(name)) errors.name = 'Use a single line without < > and ".'
+  if ([...name].length > RULE_NAME_MAX) errors.name = t({ defaultMessage: 'Use at most {count} characters.' }, { count: RULE_NAME_MAX })
+  else if (/[<>"\r\n]/.test(name)) errors.name = t({ defaultMessage: 'Use a single line without < > and ".' })
 
   const conditions: Record<string, string> = {}
   for (const condition of draft.conditions) {
     const value = condition.value.trim()
-    if (!value) conditions[condition.key] = 'Enter what to look for.'
-    else if ([...value].length > VALUE_MAX) conditions[condition.key] = `Use at most ${VALUE_MAX} characters.`
-    else if (/[\r\n]/.test(value)) conditions[condition.key] = 'Use a single line.'
+    if (!value) conditions[condition.key] = t({ defaultMessage: 'Enter what to look for.' })
+    else if ([...value].length > VALUE_MAX) conditions[condition.key] = t({ defaultMessage: 'Use at most {count} characters.' }, { count: VALUE_MAX })
+    else if (/[\r\n]/.test(value)) conditions[condition.key] = t({ defaultMessage: 'Use a single line.' })
   }
   if (Object.keys(conditions).length > 0) errors.conditions = conditions
 
-  if (draft.move && !draft.folder) errors.folder = 'Choose a folder.'
-  if (draft.forward && draft.forwardPending?.trim()) errors.forwardTo = 'Add the address you started typing, or remove it.'
-  else if (draft.forward && !draft.forwardTo.trim()) errors.forwardTo = 'Enter the address to forward to.'
+  if (draft.move && !draft.folder) errors.folder = t({ defaultMessage: 'Choose a folder.' })
+  if (draft.forward && draft.forwardPending?.trim()) errors.forwardTo = t({ defaultMessage: 'Add the address you started typing, or remove it.' })
+  else if (draft.forward && !draft.forwardTo.trim()) errors.forwardTo = t({ defaultMessage: 'Enter the address to forward to.' })
   else if (draft.forward && !validForwardAddress(draft.forwardTo)) {
-    errors.forwardTo = 'Enter a whole e-mail address, like anna@example.com.'
+    errors.forwardTo = t({ defaultMessage: 'Enter a whole e-mail address, like anna@example.com.' })
   }
-  if (draft.conditions.length === 0) errors.actions = 'Add at least one condition.'
+  if (draft.conditions.length === 0) errors.actions = t({ defaultMessage: 'Add at least one condition.' })
   else if (!draft.move && !draft.markRead && !draft.forward && !draft.delete) {
-    errors.actions = 'Choose at least one thing to do with the mail.'
-  } else if (draft.move && draft.delete) errors.actions = 'Mail can be moved or deleted, not both.'
+    errors.actions = t({ defaultMessage: 'Choose at least one thing to do with the mail.' })
+  } else if (draft.move && draft.delete) errors.actions = t({ defaultMessage: 'Mail can be moved or deleted, not both.' })
   return errors
 }
 
@@ -160,25 +172,30 @@ export function withRule(rules: FilterRule[], index: number | null, rule: Filter
   return rules.map((existing, at) => (at === index ? rule : existing))
 }
 
-const FIELD_WORDS: Record<FilterField, string> = { from: 'from', to: 'to or Cc', subject: 'subject', list: 'mailing list' }
-
 function conditionText(condition: FilterCondition): string {
-  return `${FIELD_WORDS[condition.field] ?? condition.field} ${OP_LABELS[condition.op] ?? condition.op} “${condition.value}”`
+  return t(
+    {
+      defaultMessage:
+        '{field, select, from {from} to {to or Cc} subject {subject} list {mailing list} other {{field}}} {op, select, is {is} other {contains}} “{value}”',
+      description: 'One condition of a filter rule, after “When”',
+    },
+    { field: condition.field, op: condition.op, value: condition.value },
+  )
 }
 
 // "From contains “shop”" and "Move to Archive, mark as read", for the list.
 export function describeRule(rule: FilterRule): { when: string; then: string } {
-  const when = rule.conditions.map(conditionText).join(rule.match_any ? ' or ' : ' and ')
+  const when = rule.conditions.map(conditionText).join(' ' + (rule.match_any ? t({ defaultMessage: 'or', description: 'Between two conditions of a filter rule' }) : t({ defaultMessage: 'and', description: 'Between two conditions of a filter rule' })) + ' ')
   const actions: string[] = []
-  if (rule.delete) actions.push('Delete')
-  if (rule.folder) actions.push(`Move to ${folderLabel(rule.folder)}`)
-  if (rule.mark_read) actions.push(actions.length > 0 ? 'mark as read' : 'Mark as read')
-  if (rule.forward_to) actions.push(actions.length > 0 ? `forward to ${rule.forward_to}` : `Forward to ${rule.forward_to}`)
-  return { when: `When ${when}`, then: actions.join(', ') }
+  if (rule.delete) actions.push(t({ defaultMessage: 'Delete' }))
+  if (rule.folder) actions.push(t({ defaultMessage: 'Move to {folder}' }, { folder: folderLabel(rule.folder) }))
+  if (rule.mark_read) actions.push(actions.length > 0 ? t({ defaultMessage: 'mark as read' }) : t({ defaultMessage: 'Mark as read' }))
+  if (rule.forward_to) actions.push(actions.length > 0 ? t({ defaultMessage: 'forward to {forward_to}' }, { forward_to: rule.forward_to }) : t({ defaultMessage: 'Forward to {forward_to}' }, { forward_to: rule.forward_to }))
+  return { when: t({ defaultMessage: 'When {when}' }, { when }), then: actions.join(', ') }
 }
 
 export function ruleTitle(rule: FilterRule, index: number): string {
-  return rule.name || `Rule ${index + 1}`
+  return rule.name || t({ defaultMessage: 'Rule {number}' }, { number: index + 1 })
 }
 
 // ---- other mailboxes ----

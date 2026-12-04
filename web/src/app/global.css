@@ -180,6 +180,17 @@ a {
   overflow-wrap: anywhere;
 }
 
+.gate-language {
+  display: flex;
+  justify-content: center;
+}
+
+/* The language switch (shared/i18n): as wide as its longest name, not the whole row. */
+.language-switch {
+  width: auto;
+  min-width: 7.5rem;
+}
+
 .gate-foot {
   margin: 0;
   font-size: 0.875rem;

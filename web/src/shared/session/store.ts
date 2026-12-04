@@ -1,5 +1,6 @@
 import { ApiError, errorMessage, request, setUnauthorizedHandler } from '../api/index.ts'
 import type { Admin, SessionInfo } from './types.ts'
+import { t } from '../i18n/index.ts'
 
 export type SessionState =
   | { status: 'loading' }
@@ -8,8 +9,8 @@ export type SessionState =
   | { status: 'signedOut'; notice: string | null }
   | { status: 'signedIn'; admin: Admin }
 
-export const SIGNED_OUT_NOTICE = 'You were signed out. Sign in again to continue where you left off.'
-export const PASSWORD_CHANGED_NOTICE = 'Your password was changed. Sign in with the new one.'
+export const signedOutNotice = () => t({ defaultMessage: 'You were signed out. Sign in again to continue where you left off.' })
+export const passwordChangedNotice = () => t({ defaultMessage: 'Your password was changed. Sign in with the new one.' })
 
 const listeners = new Set<() => void>()
 let state: SessionState = { status: 'loading' }
@@ -90,7 +91,7 @@ export async function signOutNow(): Promise<void> {
 
 export function endSession() {
   if (state.status !== 'signedIn') return
-  update({ status: 'signedOut', notice: SIGNED_OUT_NOTICE })
+  update({ status: 'signedOut', notice: signedOutNotice() })
 }
 
 export async function changePassword(current: string, next: string): Promise<void> {

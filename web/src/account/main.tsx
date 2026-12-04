@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '../app/global.css'
 import { PageFrame } from '../app/ModulePage.tsx'
+import { I18nProvider } from '../shared/i18n/index.ts'
 import { QueryClientProvider, queryClient } from '../shared/query/index.ts'
 import { AccountScreen } from './AccountScreen.tsx'
 
@@ -15,10 +16,12 @@ if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'm
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <PageFrame frame="gate">
-        <AccountScreen host={window.location.hostname} />
-      </PageFrame>
-      <OverlayHost />
+      <I18nProvider>
+        <PageFrame frame="gate">
+          <AccountScreen host={window.location.hostname} />
+        </PageFrame>
+        <OverlayHost />
+      </I18nProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

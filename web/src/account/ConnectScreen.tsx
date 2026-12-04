@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '../shared/query/index.ts'
 import { LoadingState } from '../shared/ui/index.ts'
 import {
   DEFAULT_RIGHTS,
-  PROGRAM_RIGHTS,
+  programRights,
   answerAndReturn,
   programName,
   rightLocked,
@@ -23,6 +23,7 @@ import {
 } from './api.ts'
 import { connectRequestKey } from './queries.ts'
 import { SignInForm } from './SignInForm.tsx'
+import { FormattedMessage, t } from '../shared/i18n/index.ts'
 
 // The page a program sends the person to when it asks to be connected to
 // their mailbox: who is asking, signing in with the mailbox password, and what the
@@ -56,7 +57,7 @@ export function ConnectScreen({
   if (request.isPending) {
     return (
       <div className="gate">
-        <LoadingState label="Loading…" />
+        <LoadingState label={t({ defaultMessage: 'Loading…' })} />
       </div>
     )
   }
@@ -70,7 +71,7 @@ export function ConnectScreen({
         host={host}
         notice={notice}
         onSignedIn={onSignedIn}
-        title={`Connect ${program.name}`}
+        title={t({ defaultMessage: 'Connect {name}' }, { name: program.name })}
         lead={<ProgramFacts program={program} />}
       />
     )
@@ -84,15 +85,18 @@ export function ProgramFacts({ program }: { program: ProgramInfo }) {
   return (
     <div className="connect-program">
       <p>
-        <strong>{programName(program)}</strong> wants to use your mailbox.
+        <FormattedMessage
+          defaultMessage="<b>{name}</b> wants to use your mailbox."
+          values={{ name: programName(program), b: (chunks) => <strong>{chunks}</strong> }}
+        />
       </p>
       <ul className="record-facts">
-        <li>From {program.host}</li>
-        <li>Returns to {program.redirect_host}</li>
+        <li>{t({ defaultMessage: 'From {host}', description: 'Where a program connects from' }, { host: program.host })}</li>
+        <li>{t({ defaultMessage: 'Returns to {host}' }, { host: program.redirect_host })}</li>
       </ul>
       {program.self_reported ? (
         <p className="muted">
-          Only connect it if you started this yourself, in a program you trust: anyone can give a program this name.
+          {t({ defaultMessage: 'Only connect it if you started this yourself, in a program you trust: anyone can give a program this name.' })}
         </p>
       ) : null}
     </div>
@@ -105,12 +109,12 @@ function ConnectGone({ host, message, onLeave }: { host: string; message: string
       <div className="gate-card">
         <div className="gate-head">
           <span className="brand">{host}</span>
-          <h1>Can't connect the program</h1>
+          <h1>{t({ defaultMessage: "Can't connect the program" })}</h1>
           <p className="muted" role="alert">
             {message}
           </p>
         </div>
-        <Button onClick={onLeave}>Go to your mailbox's page</Button>
+        <Button onClick={onLeave}>{t({ defaultMessage: "Go to your mailbox's page" })}</Button>
       </div>
     </div>
   )
@@ -171,18 +175,18 @@ export function ConsentCard({
       <div className="gate-card connect-card">
         <div className="gate-head">
           <span className="brand">{host}</span>
-          <h1>Connect {program.name}</h1>
+          <h1>{t({ defaultMessage: 'Connect {name}' }, { name: program.name })}</h1>
           <ProgramFacts program={program} />
         </div>
         <p className="connect-mailbox">
-          Mailbox <strong>{me.address}</strong>{' '}
+          <FormattedMessage defaultMessage="Mailbox <b>{address}</b>" values={{ address: me.address, b: (chunks) => <strong>{chunks}</strong> }} />{' '}
           <button type="button" className="link-button" disabled={busy} onClick={() => void switchMailbox()}>
-            Use another mailbox
+            {t({ defaultMessage: 'Use another mailbox' })}
           </button>
         </p>
         <fieldset className="connect-rights" disabled={busy}>
-          <legend>What it may do</legend>
-          {PROGRAM_RIGHTS.map((choice) => {
+          <legend>{t({ defaultMessage: 'What it may do' })}</legend>
+          {programRights().map((choice) => {
             const locked = rightLocked(rights, choice.right)
             return (
               <Field className="account-choice" key={choice.right}>
@@ -202,8 +206,10 @@ export function ConsentCard({
           })}
         </fieldset>
         <p className="muted connect-note">
-          Mail can contain text written to mislead an AI program. You can remove the program at any time on your
-          mailbox's page; changing your password removes every connected program.
+          {t({
+            defaultMessage:
+              "Mail can contain text written to mislead an AI program. You can remove the program at any time on your mailbox's page; changing your password removes every connected program.",
+          })}
         </p>
         {error ? (
           <p className="form-error" role="alert">
@@ -212,15 +218,15 @@ export function ConsentCard({
         ) : null}
         {leaving ? (
           <p className="muted" role="status">
-            Returning to {program.redirect_host}…
+            {t({ defaultMessage: 'Returning to {host}…' }, { host: program.redirect_host })}
           </p>
         ) : null}
         <div className="connect-actions">
           <Button data-variant="solid" disabled={busy} onClick={() => void decide(true)}>
-            Allow
+            {t({ defaultMessage: 'Allow' })}
           </Button>
           <Button disabled={busy} onClick={() => void decide(false)}>
-            Deny
+            {t({ defaultMessage: 'Deny' })}
           </Button>
         </div>
       </div>

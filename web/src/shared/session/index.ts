@@ -6,7 +6,7 @@ export {
   completeSetup,
   getSessionState,
   loadSession,
-  PASSWORD_CHANGED_NOTICE,
+  passwordChangedNotice,
   signIn,
   subscribeSession,
   updateOwnAdmin,

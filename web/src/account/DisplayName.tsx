@@ -4,6 +4,7 @@ import { Input } from '@ui-sdk/react/input'
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { accountErrorMessage, isSessionEnded } from './api.ts'
 import { NAME_MAX, validateDisplayName } from './rules.ts'
+import { t } from '../shared/i18n/index.ts'
 
 // The person's name in the summary at the top of the page, changed right there: "Change" turns it into a field
 // with Save and Cancel.
@@ -69,9 +70,9 @@ export function DisplayName({
   if (!editing) {
     return (
       <>
-        {current ? <span>{current}</span> : <span className="muted">No name set</span>}
+        {current ? <span>{current}</span> : <span className="muted">{t({ defaultMessage: 'No name set' })}</span>}
         <Button ref={changeButton} className="link-button" onClick={start}>
-          Change<span className="visually-hidden"> name</span>
+          {t({ defaultMessage: 'Change' })}<span className="visually-hidden"> {t({ defaultMessage: 'name' })}</span>
         </Button>
       </>
     )
@@ -80,10 +81,10 @@ export function DisplayName({
   return (
     <form className="account-name-form" onSubmit={submit} onKeyDown={onKeyDown} noValidate>
       <Field name="display_name" invalid={error ? true : undefined} className="account-name-field">
-        <FieldLabel className="visually-hidden">Your name</FieldLabel>
+        <FieldLabel className="visually-hidden">{t({ defaultMessage: 'Your name' })}</FieldLabel>
         <Input
           value={name}
-          placeholder="Anna Example"
+          placeholder={t({ defaultMessage: 'Anna Example' })}
           maxLength={NAME_MAX}
           autoComplete="name"
           autoFocus
@@ -94,17 +95,17 @@ export function DisplayName({
           }}
         />
         <FieldDescription>
-          The name people see with the mail you send. Leave it empty to send without a name.
+          {t({ defaultMessage: 'The name people see with the mail you send. Leave it empty to send without a name.' })}
         </FieldDescription>
         {error ? <FieldError match>{error}</FieldError> : null}
       </Field>
       <div className="account-name-actions">
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
-          <span className="visually-hidden"> name</span>
+          {busy ? t({ defaultMessage: 'Saving…' }) : 'Save'}
+          <span className="visually-hidden"> {t({ defaultMessage: 'name' })}</span>
         </Button>
         <Button onClick={stop} disabled={busy}>
-          Cancel
+          {t({ defaultMessage: 'Cancel' })}
         </Button>
       </div>
     </form>

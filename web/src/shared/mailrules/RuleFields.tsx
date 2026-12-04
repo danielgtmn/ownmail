@@ -21,6 +21,7 @@ import {
   type OutOfOfficeDraft,
   type OutOfOfficeErrors,
 } from './rules.ts'
+import { t } from '../i18n/index.ts'
 import './mailrules.css'
 
 export function SwitchChoice({
@@ -73,42 +74,42 @@ export function OutOfOfficeFields({
         onCheckedChange={(enabled) => onChange({ enabled })}
       />
       <Field name="subject" invalid={errors.subject ? true : undefined}>
-        <FieldLabel>Subject</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Subject' })}</FieldLabel>
         <Input
           value={draft.subject}
           maxLength={SUBJECT_MAX}
-          placeholder="Out of office"
+          placeholder={t({ defaultMessage: 'Out of office' })}
           autoComplete="off"
           onValueChange={(subject) => onChange({ subject })}
         />
-        <FieldDescription>Leave it empty to answer with “Auto: ” and the subject of the mail.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'Leave it empty to answer with “Auto: ” and the subject of the mail.' })}</FieldDescription>
         {errors.subject ? <FieldError match>{errors.subject}</FieldError> : null}
       </Field>
       <Field name="text" invalid={errors.text ? true : undefined}>
-        <FieldLabel>Reply</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Reply' })}</FieldLabel>
         <Textarea
           value={draft.text}
           rows={5}
-          placeholder="I'm away until Monday and will answer when I'm back."
+          placeholder={t({ defaultMessage: "I'm away until Monday and will answer when I'm back." })}
           onValueChange={(text) => onChange({ text })}
         />
         {errors.text ? <FieldError match>{errors.text}</FieldError> : null}
       </Field>
       <div className="mailrules-dates">
         <Field name="start" invalid={errors.dates ? true : undefined}>
-          <FieldLabel>First day</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'First day' })}</FieldLabel>
           <DateInput value={draft.start || null} onValueChange={(start) => onChange({ start: start ?? '' })} />
-          <FieldDescription>Optional. Empty: from now on.</FieldDescription>
+          <FieldDescription>{t({ defaultMessage: 'Optional. Empty: from now on.' })}</FieldDescription>
         </Field>
         <Field name="end" invalid={errors.dates ? true : undefined}>
-          <FieldLabel>Last day</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Last day' })}</FieldLabel>
           <DateInput value={draft.end || null} onValueChange={(end) => onChange({ end: end ?? '' })} />
-          <FieldDescription>Optional. Empty: until it's turned off.</FieldDescription>
+          <FieldDescription>{t({ defaultMessage: "Optional. Empty: until it's turned off." })}</FieldDescription>
           {errors.dates ? <FieldError match>{errors.dates}</FieldError> : null}
         </Field>
       </div>
       <Field name="days" invalid={errors.days ? true : undefined}>
-        <FieldLabel>Reply to the same sender at most once every</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Reply to the same sender at most once every' })}</FieldLabel>
         <div className="mailrules-days">
           <NumberInput
             value={draft.days}
@@ -119,15 +120,15 @@ export function OutOfOfficeFields({
             onValueChange={(days) => onChange({ days })}
           >
             <NumberInputGroup>
-              <NumberInputDecrement aria-label="Fewer days" />
+              <NumberInputDecrement aria-label={t({ defaultMessage: 'Fewer days' })} />
               <NumberInputControl />
-              <NumberInputIncrement aria-label="More days" />
+              <NumberInputIncrement aria-label={t({ defaultMessage: 'More days' })} />
             </NumberInputGroup>
           </NumberInput>
-          <span>{draft.days === 1 ? 'day' : 'days'}</span>
+          <span>{t({ defaultMessage: '{count, plural, one {day} other {days}}', description: 'After the number of days between two replies' }, { count: draft.days })}</span>
         </div>
         <FieldDescription>
-          Mailing lists, automatic messages and junk never get a reply.
+          {t({ defaultMessage: 'Mailing lists, automatic messages and junk never get a reply.' })}
         </FieldDescription>
         {errors.days ? <FieldError match>{errors.days}</FieldError> : null}
       </Field>
@@ -155,7 +156,7 @@ export function ForwardingFields({
     <div className="mailrules-fields">
       <SwitchChoice label={switchLabel} checked={draft.enabled} onCheckedChange={(enabled) => onChange({ enabled })} />
       <AddressPicker
-        label="Forward to"
+        label={t({ defaultMessage: 'Forward to' })}
         name="forward_to"
         value={draft.to ? [draft.to] : []}
         onChange={(next) => onChange({ to: next[0] ?? '' })}
@@ -163,12 +164,12 @@ export function ForwardingFields({
         suggestions={suggestions}
         exclude={exclude}
         max={1}
-        placeholder="Search or type an address, like anna@example.com"
+        placeholder={t({ defaultMessage: 'Search or type an address, like anna@example.com' })}
         error={error}
       />
       <SwitchChoice
-        label="Keep a copy in this mailbox"
-        description="Without it, forwarded mail is not kept here."
+        label={t({ defaultMessage: 'Keep a copy in this mailbox' })}
+        description={t({ defaultMessage: 'Without it, forwarded mail is not kept here.' })}
         checked={draft.keepCopy}
         onCheckedChange={(keepCopy) => onChange({ keepCopy })}
       />

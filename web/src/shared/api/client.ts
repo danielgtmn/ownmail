@@ -1,4 +1,5 @@
 import { BUILD_HEADER, createBuildWatch } from './build.ts'
+import { t } from '../i18n/index.ts'
 
 const BASE_PATH = '/api'
 
@@ -56,16 +57,16 @@ export type RequestOptions = {
   changesNoData?: boolean
 }
 
-const OFFLINE_MESSAGE = "Can't reach OwnMail. Check your connection and try again."
+const offlineMessage = () => t({ defaultMessage: "Can't reach OwnMail. Check your connection and try again." })
 
 export function fallbackMessage(status: number): string {
-  if (status === 401) return 'Please sign in to continue.'
-  if (status === 403) return "You're not allowed to do that."
-  if (status === 404) return "That doesn't exist (anymore)."
-  if (status === 429) return 'Too many attempts. Wait a moment and try again.'
-  if (status === 413) return 'That file is too large.'
-  if (status >= 500) return 'Something went wrong on the server. Try again in a moment.'
-  return `The request didn't go through (status ${status}).`
+  if (status === 401) return t({ defaultMessage: 'Please sign in to continue.' })
+  if (status === 403) return t({ defaultMessage: "You're not allowed to do that." })
+  if (status === 404) return t({ defaultMessage: "That doesn't exist (anymore)." })
+  if (status === 429) return t({ defaultMessage: 'Too many attempts. Wait a moment and try again.' })
+  if (status === 413) return t({ defaultMessage: 'That file is too large.' })
+  if (status >= 500) return t({ defaultMessage: 'Something went wrong on the server. Try again in a moment.' })
+  return t({ defaultMessage: "The request didn't go through (status {status})." }, { status })
 }
 
 async function readError(response: Response): Promise<ApiError> {
@@ -112,7 +113,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(0, OFFLINE_MESSAGE)
+    throw new ApiError(0, offlineMessage())
   }
 
   // OwnMail was updated since this page was loaded, so the page reloads. A failed answer is dropped on the way
@@ -163,5 +164,5 @@ export function isNotFound(error: unknown): boolean {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message
-  return 'Something went wrong. Try again.'
+  return t({ defaultMessage: 'Something went wrong. Try again.' })
 }

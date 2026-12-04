@@ -13,6 +13,7 @@ import {
   twoFactorStatus,
 } from './api.ts'
 import { leavePage, openPage, SIGN_IN_GROUP, TWO_FACTOR_PATH } from './router.ts'
+import { t } from '../shared/i18n/index.ts'
 
 const api: TwoFactorApi = {
   queryKey: twoFactorKey,
@@ -26,8 +27,8 @@ const api: TwoFactorApi = {
   codeErrorMessage: accountErrorMessage,
 }
 
-export const MAIL_PROGRAMS_UNAFFECTED =
-  'Mail programs and phones are not affected: they keep signing in with your password or app passwords, without a code.'
+const mailProgramsUnaffected = () =>
+  t({ defaultMessage: 'Mail programs and phones are not affected: they keep signing in with your password or app passwords, without a code.' })
 
 // "/two-factor": the person turns two-factor sign-in to their mailbox's page on or off and makes new backup codes.
 export function TwoFactorPage() {
@@ -52,11 +53,11 @@ export function TwoFactorPage() {
             }}
           >
             <ArrowLeftIcon />
-            Sign-in and devices
+            {t({ defaultMessage: 'Sign-in and devices' })}
           </a>
         }
-        title="Two-factor sign-in"
-        description={`After your password, this page also asks for a code from an app on your phone. Someone who learns your password still can't sign in here. ${MAIL_PROGRAMS_UNAFFECTED}`}
+        title={t({ defaultMessage: 'Two-factor sign-in' })}
+        description={t({ defaultMessage: "After your password, this page also asks for a code from an app on your phone. Someone who learns your password still can't sign in here. {unaffected}" }, { unaffected: mailProgramsUnaffected() })}
       />
       <TwoFactorSettings api={api} />
     </>
@@ -68,19 +69,19 @@ export function TwoFactorSection() {
   const status = useQuery({ queryKey: twoFactorKey, queryFn: twoFactorStatus })
   if (status.status === 'success' && !status.data.available) return null
   const on = status.status === 'success' && status.data.enabled
-  let facts = 'You sign in here with your password alone.'
-  if (status.status === 'pending') facts = 'Loading…'
+  let facts = t({ defaultMessage: 'You sign in here with your password alone.' })
+  if (status.status === 'pending') facts = t({ defaultMessage: 'Loading…' })
   else if (status.status === 'error') facts = accountErrorMessage(status.error)
   else if (on) facts = backupCodesLeft(status.data.backup_codes_left)
   return (
     <Section
-      title="Two-factor sign-in"
-      description={`A code from an app on your phone after your password, to sign in here. ${MAIL_PROGRAMS_UNAFFECTED}`}
+      title={t({ defaultMessage: 'Two-factor sign-in' })}
+      description={t({ defaultMessage: 'A code from an app on your phone after your password, to sign in here. {unaffected}' }, { unaffected: mailProgramsUnaffected() })}
     >
       <div className="account-twofactor">
         <p className="account-twofactor-state">
           {status.status === 'success' ? (
-            <StatusBadge tone={on ? 'positive' : 'neutral'}>{on ? 'On' : 'Off'}</StatusBadge>
+            <StatusBadge tone={on ? 'positive' : 'neutral'}>{on ? t({ defaultMessage: 'On', description: 'State of a setting' }) : t({ defaultMessage: 'Off', description: 'State of a setting' })}</StatusBadge>
           ) : null}
           <span className="muted">{facts}</span>
         </p>
@@ -92,7 +93,7 @@ export function TwoFactorSection() {
               openPage(TWO_FACTOR_PATH, SIGN_IN_GROUP)
             }}
           >
-            {on ? 'Manage two-factor sign-in' : 'Set up two-factor sign-in'}
+            {on ? t({ defaultMessage: 'Manage two-factor sign-in' }) : t({ defaultMessage: 'Set up two-factor sign-in' })}
           </Button>
         </div>
       </div>

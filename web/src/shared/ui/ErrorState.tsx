@@ -1,5 +1,6 @@
 import { Button } from '@ui-sdk/react/button'
 import { useStateHeading } from './sectionLevel.ts'
+import { t } from '../i18n/index.ts'
 
 type ErrorStateProps = {
   title?: string
@@ -12,10 +13,10 @@ type ErrorStateProps = {
 }
 
 export function ErrorState({
-  title = "Couldn't load this page",
+  title = t({ defaultMessage: "Couldn't load this page" }),
   message,
   onRetry,
-  retryLabel = 'Try again',
+  retryLabel = t({ defaultMessage: 'Try again' }),
   inSection,
 }: ErrorStateProps) {
   const { Heading, framed } = useStateHeading(inSection)
@@ -24,7 +25,7 @@ export function ErrorState({
       <Heading>{title}</Heading>
       <p className="muted">{message}</p>
       {onRetry ? (
-        <Button onClick={() => onRetry()} pendingAnnouncement="Loading">
+        <Button onClick={() => onRetry()} pendingAnnouncement={t({ defaultMessage: 'Loading' })}>
           {retryLabel}
         </Button>
       ) : null}

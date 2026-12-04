@@ -1,3 +1,5 @@
+import { t } from '../shared/i18n/index.ts'
+
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "../shared/query/index.ts";
 import { ErrorState, LoadingState } from "../shared/ui/index.ts";
@@ -8,7 +10,7 @@ import {
   isSessionEnded,
   loadMe,
   onSessionEnded,
-  SESSION_ENDED,
+  sessionEndedMessage,
   unreachableMessage,
   type Me,
 } from "./api.ts";
@@ -67,7 +69,7 @@ export function AccountScreen({ host }: { host: string }) {
   // Any request that finds the session gone leads back to signing in.
   useEffect(() => {
     onSessionEnded(() =>
-      setState({ status: "signedOut", notice: SESSION_ENDED }),
+      setState({ status: "signedOut", notice: sessionEndedMessage() }),
     );
     return () => onSessionEnded(null);
   }, []);
@@ -94,10 +96,10 @@ export function AccountScreen({ host }: { host: string }) {
 
   useEffect(() => {
     document.title = connect
-      ? `Connect a program · ${host}`
+      ? t({ defaultMessage: 'Connect a program · {host}' }, { host })
       : state.status === "signedIn"
         ? `${state.me.address} · ${host}`
-        : `Sign in to your mailbox · ${host}`;
+        : t({ defaultMessage: 'Sign in to your mailbox · {host}' }, { host });
   }, [state, host, connect]);
 
   function leaveConnect() {
@@ -121,7 +123,7 @@ export function AccountScreen({ host }: { host: string }) {
         notice={state.status === "signedOut" ? state.notice : null}
         onSignedIn={(me) => setState({ status: "signedIn", me })}
         onSignedOut={() =>
-          setState({ status: "signedOut", notice: "You signed out." })
+          setState({ status: "signedOut", notice: t({ defaultMessage: 'You signed out.' }) })
         }
         onLeave={leaveConnect}
       />
@@ -132,14 +134,14 @@ export function AccountScreen({ host }: { host: string }) {
     case "loading":
       return (
         <div className="gate">
-          <LoadingState label="Loading…" />
+          <LoadingState label={t({ defaultMessage: 'Loading…' })} />
         </div>
       );
     case "unreachable":
       return (
         <div className="gate">
           <ErrorState
-            title="Can't open your mailbox's page"
+            title={t({ defaultMessage: "Can't open your mailbox's page" })}
             message={state.message}
             onRetry={() => {
               setState({ status: "loading" });
@@ -147,7 +149,7 @@ export function AccountScreen({ host }: { host: string }) {
             }}
           />
           <p className="gate-foot muted">
-            <a href="/admin/">Sign in to the administration</a>
+            <a href="/admin/">{t({ defaultMessage: 'Sign in to the administration' })}</a>
           </p>
         </div>
       );
@@ -166,7 +168,7 @@ export function AccountScreen({ host }: { host: string }) {
           me={state.me}
           onChange={(me) => setState({ status: "signedIn", me })}
           onSignedOut={() =>
-            setState({ status: "signedOut", notice: "You signed out." })
+            setState({ status: "signedOut", notice: t({ defaultMessage: 'You signed out.' }) })
           }
         />
       );

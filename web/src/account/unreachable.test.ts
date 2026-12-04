@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { AccountError, unreachableMessage, WRONG_NAME } from './api.ts'
+import { AccountError, unreachableMessage, wrongName } from './api.ts'
 
 describe('unreachableMessage', () => {
   it('explains that the page needs the mail server’s name when the mail service doesn’t answer here', () => {
-    expect(unreachableMessage(new AccountError(404, 'Not found.'))).toBe(WRONG_NAME)
+    expect(unreachableMessage(new AccountError(404, 'Not found.'))).toBe(wrongName())
   })
 
   it('passes other failures on', () => {

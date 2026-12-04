@@ -62,7 +62,34 @@ Dates and times follow the browser's locale (a German browser gets `02.12.2028` 
 American one `Dec 2, 2028` and `6:00 PM`), everywhere: format them only with the helpers in
 `src/shared/format/` (`formatDate`, `formatDateTime`, `formatTime`, `formatWeekday`,
 `formatWeekdayTime`), never with `Intl.DateTimeFormat` or `toLocale…String` and a fixed locale. The
-words around them stay English. Tests pass `{ locale, timeZone }` to the helpers.
+words around them are in the interface's language (see Languages). Tests pass `{ locale, timeZone }` to the helpers.
+
+## Languages
+
+The interface is in English or German (#26): `react-intl` with FormatJS.
+`src/shared/i18n` has the setup.
+
+- **Every text people see** is written in English in the call, never as a bare string:
+  `t({ defaultMessage: 'Delete {name}?' }, { name })` in components and plain functions alike, and
+  `<FormattedMessage defaultMessage="<b>{name}</b> wants …" values={{ b: (c) => <strong>{c}</strong> }} />`
+  when parts are elements. Add a `description` (English, for translators) when the text alone is
+  ambiguous ("From" as a filter field); never write an `id`: the build (`@formatjs/unplugin` in
+  `vite.config.ts`) gives each text the hash of text and description.
+- **Never at module level**: a `const LABELS = { read: t(…) }` is evaluated once, in English. Use a
+  function, or `defineMessages` and `t(LABELS[key])` at the use.
+- **Whole sentences**, with placeholders, plurals and selects in ICU form
+  (`{count, plural, one {# entry} other {# entries}}`, `{mailbox, select, none {Your mail} other {…}}`),
+  never sentences glued from pieces; spaces at the start or end of a text are dropped, so put them
+  outside. Labels inside a sentence go through `inSentence(label)` (lower case in English only).
+- **Catalogs:** `npm run i18n:extract` writes `src/shared/i18n/lang/en.json`; `lang/de.json` is kept by
+  hand, informal (du), no machine translation. `i18n.test.ts` fails when a text has no German
+  translation or a translation loses or invents a placeholder; CI runs `npm run i18n:check`
+  (the extracted catalog is up to date).
+- **Choosing the language:** the switch (`LanguageSwitch`, on the mailbox area's sign-in and at the top of its
+  page) is kept in the browser (`ownmail.language`); without a choice the browser's languages
+  decide (German, else English). Changing it draws the interface again.
+- Texts from the server (error messages, health checks, notes on DNS records) are English for now.
+  Not translated yet: the administration's pages (they follow in their own pull requests).
 
 ## Data
 

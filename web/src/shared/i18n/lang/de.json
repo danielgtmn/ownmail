@@ -1,0 +1,1519 @@
+{
+  "+F6HPP": {
+    "defaultMessage": "Gib eine Zahl von Tagen zwischen {min} und {max} ein."
+  },
+  "+TeJ64": {
+    "defaultMessage": "Was diese Seite einrichtet, so wie der Mailserver es ausführt. Mailprogramme, die Filter verwalten, zeigen es unter dem Namen „{active_script}“."
+  },
+  "+m5en9": {
+    "defaultMessage": "Abwesenheitsnotiz und Filter anderer Postfächer"
+  },
+  "/BZsy6": {
+    "defaultMessage": "Seine Filter und seine Abwesenheitsnotiz ändern."
+  },
+  "/FzWvN": {
+    "defaultMessage": "{used} belegt, kein Speicherlimit"
+  },
+  "/ROvs8": {
+    "defaultMessage": "Wird entfernt"
+  },
+  "/VLRMX": {
+    "defaultMessage": "Derselben Person höchstens einmal antworten alle"
+  },
+  "/tWy+f": {
+    "defaultMessage": "Gib einen Code aus deiner App oder einen deiner Backup-Codes ein."
+  },
+  "/x40NN": {
+    "defaultMessage": "Die Mail wird sofort gelöscht und landet in keinem Ordner, nicht einmal im Papierkorb."
+  },
+  "0+LeKF": {
+    "defaultMessage": "Verbundene Programme"
+  },
+  "04yH+E": {
+    "defaultMessage": "{name} wurde entfernt."
+  },
+  "0BmW2G": {
+    "defaultMessage": "{address} entfernt",
+    "description": "Announced when an address was removed from a list"
+  },
+  "0Y3pZj": {
+    "defaultMessage": "Ein KI-Assistent kann deine Mails durchsuchen und lesen, auch die der Postfächer, auf die du Zugriff hast. Was er sonst noch darf, entscheidest du, wenn du ihn verbindest."
+  },
+  "0xSlfH": {
+    "defaultMessage": "Die Seite konnte nicht geladen werden"
+  },
+  "1/NUxr": {
+    "defaultMessage": "Geteiltes Postfach"
+  },
+  "1CTmJK": {
+    "defaultMessage": "Andere Postfächer, die du neben deinem eigenen mit deiner eigenen Anmeldung nutzen darfst."
+  },
+  "1FrIUP": {
+    "defaultMessage": "„{rule}“ ändern"
+  },
+  "1Z1mAS": {
+    "defaultMessage": "Gesuchter Text, Bedingung {number}"
+  },
+  "1bXsAN": {
+    "defaultMessage": "{count, plural, one {# Kontakt hinzugefügt} other {# Kontakte hinzugefügt}}"
+  },
+  "1gm/KG": {
+    "defaultMessage": "Programm verbinden · {host}"
+  },
+  "1iYku2": {
+    "defaultMessage": "<b>Speichere diese Backup-Codes jetzt.</b> Sie werden nur dieses eine Mal angezeigt. Wenn du dein Handy verlierst, meldet dich jeder Code einmal an, statt eines Codes aus der App."
+  },
+  "1loWhq": {
+    "defaultMessage": "Nutze hier dein Postfach-Passwort; App-Passwörter funktionieren nur in Mailprogrammen. Vergessen? Die Leute, die diesen Server verwalten, können ein neues setzen."
+  },
+  "1udTGt": {
+    "defaultMessage": "Optional, um deine Regeln auseinanderzuhalten."
+  },
+  "2/2yg+": {
+    "defaultMessage": "Hinzufügen"
+  },
+  "29odz7": {
+    "defaultMessage": "Du meldest dich hier nur mit deinem Passwort an."
+  },
+  "2Jqwb6": {
+    "defaultMessage": "Mails können Text enthalten, der ein KI-Programm in die Irre führen soll. Du kannst das Programm jederzeit auf der Seite deines Postfachs entfernen; wenn du dein Passwort änderst, werden alle verbundenen Programme entfernt."
+  },
+  "2MMaCu": {
+    "defaultMessage": "{display_name} teilen"
+  },
+  "2POZLk": {
+    "defaultMessage": "Das Programm lässt sich nicht verbinden"
+  },
+  "2ZZbWY": {
+    "defaultMessage": "Gib deinen Code ein"
+  },
+  "2bgavo": {
+    "defaultMessage": "Ich habe es eingegeben"
+  },
+  "2juq7J": {
+    "defaultMessage": "Nicht wirksam"
+  },
+  "2nP55j": {
+    "defaultMessage": "{count, plural, one {# Eintrag} other {# Einträge}}"
+  },
+  "2v+FXF": {
+    "defaultMessage": "Dein Postfach ist fast voll. Lösch Mails, die du nicht mehr brauchst, sonst können neue Mails nicht gespeichert werden."
+  },
+  "3ApaZ0": {
+    "defaultMessage": "Nachrichten ändern, verschieben und löschen und Ordner anlegen. Schließt Lesen ein."
+  },
+  "3JjRXa": {
+    "defaultMessage": "Keine Rechte"
+  },
+  "3MLe2c": {
+    "defaultMessage": "Niemand. Nur du kannst dein Postfach nutzen."
+  },
+  "3Rx6Qo": {
+    "defaultMessage": "Erweitert"
+  },
+  "3XakTL": {
+    "defaultMessage": "Automatisch antworten"
+  },
+  "3i52N+": {
+    "defaultMessage": "Backup-Codes"
+  },
+  "3kJE8G": {
+    "defaultMessage": "Etwas ist schiefgegangen. Versuch es noch einmal."
+  },
+  "3qnTB7": {
+    "defaultMessage": "Andere in deiner Organisation sehen wieder, wann du beschäftigt bist."
+  },
+  "47FYwb": {
+    "defaultMessage": "Abbrechen"
+  },
+  "494l8V": {
+    "defaultMessage": "Nach {folder} verschieben"
+  },
+  "4BU/eo": {
+    "defaultMessage": "Newsletter"
+  },
+  "4CwIne": {
+    "defaultMessage": "Gib es in „{name}“ als Passwort für {address} ein. Kopiere es jetzt: Es wird nicht noch einmal angezeigt. Wenn du es verlierst, lösch es und lege ein neues an."
+  },
+  "4DZ0Gj": {
+    "defaultMessage": "„{title}“ löschen?"
+  },
+  "4SN4fC": {
+    "defaultMessage": "App-Passwörter"
+  },
+  "4VsxNR": {
+    "defaultMessage": "Verbunden am {when}"
+  },
+  "4cOy36": {
+    "defaultMessage": "Dein Postfach erscheint in ihrem Mailprogramm neben ihrem eigenen, zum Beispiel für eine Assistenz."
+  },
+  "4dgvDv": {
+    "defaultMessage": "Deine Zwei-Faktor-Anmeldung konnte nicht geladen werden"
+  },
+  "4l6AKE": {
+    "defaultMessage": "Füge die Adresse hinzu, die du angefangen hast zu tippen, oder entferne sie."
+  },
+  "4l6vz1": {
+    "defaultMessage": "Kopieren"
+  },
+  "4pHyZe": {
+    "defaultMessage": "Adresse für Programme"
+  },
+  "5+JxEZ": {
+    "defaultMessage": "{mailbox, select, none {Deine Mails werden} other {Mails an {mailbox} werden}} jetzt an {to} weitergeleitet."
+  },
+  "5Tsidf": {
+    "defaultMessage": "Wer {mailbox, select, none {dir} other {an {mailbox}}} schreibt, bekommt diese Antwort, jede Person einmal in dem unten eingestellten Zeitraum."
+  },
+  "5bOFRX": {
+    "defaultMessage": "Aus der Liste entfernen"
+  },
+  "5q3qC0": {
+    "defaultMessage": "Herunterladen"
+  },
+  "5sg7KC": {
+    "defaultMessage": "Passwort"
+  },
+  "64Hq/+": {
+    "defaultMessage": "Als gelesen markieren"
+  },
+  "6PhlU6": {
+    "defaultMessage": "Nutze eine einzige Zeile."
+  },
+  "6WZe2Q": {
+    "defaultMessage": "{value} KB"
+  },
+  "6WjuBV": {
+    "defaultMessage": "Manches Teilen ist nicht wirksam"
+  },
+  "6ZEACW": {
+    "defaultMessage": "{count, plural, one {# Eintrag hinzugefügt} other {# Einträge hinzugefügt}}"
+  },
+  "6g5cOV": {
+    "defaultMessage": "{name} verbinden"
+  },
+  "79nfDn": {
+    "defaultMessage": "Von {address}"
+  },
+  "7FAGHt": {
+    "defaultMessage": "Was mit neuen Mails von {mailbox} passiert, die passen. Regeln werden von oben nach unten geprüft; nur die erste passende Regel wird angewendet."
+  },
+  "7fx3Mw": {
+    "defaultMessage": "Mit dir geteilt"
+  },
+  "7gaB+7": {
+    "defaultMessage": "Gib dein Passwort ein."
+  },
+  "7jDgLV": {
+    "defaultMessage": "Codes kopieren"
+  },
+  "7vDYgw": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung ist aus. Du meldest dich nur mit deinem Passwort an."
+  },
+  "86L79C": {
+    "defaultMessage": "Neue Backup-Codes"
+  },
+  "88ts5S": {
+    "defaultMessage": "Zwei-Faktor-Anmeldung einrichten"
+  },
+  "8KYs5d": {
+    "defaultMessage": "Andere in deiner Organisation sehen nicht mehr, wann du beschäftigt bist."
+  },
+  "8MjQ6g": {
+    "defaultMessage": "das gelöschte Postfach"
+  },
+  "8RpME3": {
+    "defaultMessage": "Auf einem iPhone, iPad oder Mac richtet die Einrichtung für Apple-Geräte oben auch Kalender und Kontakte ein. Die meisten anderen Programme brauchen nur deine E-Mail-Adresse und dein Passwort und finden den Rest selbst."
+  },
+  "8fln/o": {
+    "defaultMessage": "Dein neues App-Passwort"
+  },
+  "8r8Gzr": {
+    "defaultMessage": "Gib dein jetziges Passwort ein."
+  },
+  "8tisF4": {
+    "defaultMessage": "Wähle ein anderes Passwort als das jetzige."
+  },
+  "8ulKKc": {
+    "defaultMessage": "Einrichtung für Apple-Geräte herunterladen"
+  },
+  "9HU8vw": {
+    "defaultMessage": "Antwort"
+  },
+  "9Ruerw": {
+    "defaultMessage": "Einstellungen für Mailprogramme"
+  },
+  "9TfqrF": {
+    "defaultMessage": "Die Datei ist leer."
+  },
+  "A6zEVV": {
+    "defaultMessage": "Leute deiner Organisation sehen diesen Kalender in ihrem Kalenderprogramm neben ihren eigenen, mit ihrer eigenen Anmeldung."
+  },
+  "AALcjp": {
+    "defaultMessage": "Mails an alle senden"
+  },
+  "Ai6UyO": {
+    "defaultMessage": "Regel {number}"
+  },
+  "AwcZnj": {
+    "defaultMessage": "Füge mindestens eine Bedingung hinzu."
+  },
+  "B31Pr7": {
+    "defaultMessage": "Das Passwort, mit dem du dich hier anmeldest und, solange du nicht nur App-Passwörter erlaubst, in Mailprogrammen. Wähle eines, das du nirgends sonst nutzt."
+  },
+  "BH6v09": {
+    "defaultMessage": "{address} entfernen"
+  },
+  "BWkHKu": {
+    "defaultMessage": "{field} anzeigen",
+    "description": "Button that reveals a password field; field is its label (lower case in English)"
+  },
+  "BY343C": {
+    "defaultMessage": "Ändern"
+  },
+  "C2pkAf": {
+    "defaultMessage": "was {address} darf"
+  },
+  "CBuvz+": {
+    "defaultMessage": "{display_name} ist nicht mehr geteilt."
+  },
+  "CaTPPL": {
+    "defaultMessage": "Dein Postfach teilen"
+  },
+  "CoDkjW": {
+    "defaultMessage": "Absender",
+    "description": "A filter condition looks at the sender"
+  },
+  "CrwE2Z": {
+    "defaultMessage": "Das App-Passwort „{name}“ löschen?"
+  },
+  "CsObq7": {
+    "defaultMessage": "Adresse suchen oder eintippen, etwa anna@example.com"
+  },
+  "Ct8peD": {
+    "defaultMessage": "{name} (Name vom Programm selbst angegeben)"
+  },
+  "DGRush": {
+    "defaultMessage": "Du hast dich abgemeldet."
+  },
+  "DMi8Dv": {
+    "defaultMessage": "Du hast noch keine App-Passwörter. Jedes Mailprogramm und jedes Handy, das mit deinem Postfach-Passwort angemeldet ist, funktioniert nicht mehr, bis du ein App-Passwort anlegst und dort eingibst. Diese Seite funktioniert weiter mit deinem Postfach-Passwort."
+  },
+  "DQPMEf": {
+    "defaultMessage": "Postfach <b>{address}</b>"
+  },
+  "DUA9o0": {
+    "defaultMessage": "{count, plural, one {# Eintrag konnte nicht importiert werden.} other {# Einträge konnten nicht importiert werden.}}"
+  },
+  "DUIDEq": {
+    "defaultMessage": "Speicher"
+  },
+  "DduvBH": {
+    "defaultMessage": "Mailprogramme, die es nutzen, werden sofort abgemeldet und können sich damit nicht mehr anmelden. Es ist dein letztes: Bis du ein neues anlegst, kann sich kein Mailprogramm an deinem Postfach anmelden."
+  },
+  "DpHjlk": {
+    "defaultMessage": "In deinem Mailprogramm: der Ordner {folder}"
+  },
+  "DqmM6/": {
+    "defaultMessage": "Mailprogramme melden sich jetzt nur noch mit App-Passwörtern an."
+  },
+  "DrhCpI": {
+    "defaultMessage": "Gib die Adresse ein, an die weitergeleitet werden soll."
+  },
+  "Dvsr1I": {
+    "defaultMessage": "Dein Passwort wurde geändert und alle App-Passwörter wurden gelöscht."
+  },
+  "E/3uwL": {
+    "defaultMessage": "Schlüssel kopieren"
+  },
+  "EBdwI0": {
+    "defaultMessage": "Wenn sie dich einladen, zeigt ihr Kalenderprogramm die Zeiten, in denen du beschäftigt bist, nie, was du machst. Schalte es aus, um auch die Zeiten für dich zu behalten."
+  },
+  "EFow0W": {
+    "defaultMessage": "{count, plural, one {# Eintrag aktualisiert} other {# Einträge aktualisiert}}"
+  },
+  "EKoqpV": {
+    "defaultMessage": "In deinem Mailprogramm, neben deinen eigenen Mails"
+  },
+  "ELaKBC": {
+    "defaultMessage": "Nutze höchstens {count} Zeichen."
+  },
+  "EPS+mh": {
+    "defaultMessage": "Kopiert."
+  },
+  "EPg+ci": {
+    "defaultMessage": "{value} GB"
+  },
+  "EPl4w7": {
+    "defaultMessage": "Auf dem Server ist etwas schiefgegangen. Versuch es gleich noch einmal."
+  },
+  "ETpw5r": {
+    "defaultMessage": "Programme, die du selbst einrichtest, nutzen ein eigenes App-Passwort; lösch es, um das Programm auszusperren. Sie dürfen alles, auch Mails senden."
+  },
+  "EYWPBj": {
+    "defaultMessage": "Es gibt schon {count} Regeln, mehr kann ein Postfach nicht haben. Lösch zuerst eine."
+  },
+  "EhDAjo": {
+    "defaultMessage": "App-Passwort"
+  },
+  "Ema3Bw": {
+    "defaultMessage": "An Adressen deiner Organisation senden, antworten und weiterleiten."
+  },
+  "F0Xzhy": {
+    "defaultMessage": "Die Regel „{title}“ wurde gelöscht."
+  },
+  "F5v/od": {
+    "defaultMessage": "Ein anderes Postfach nutzen"
+  },
+  "F6VBJ+": {
+    "defaultMessage": "für {subject}",
+    "description": "Follows the More button for screen readers"
+  },
+  "FazwRl": {
+    "defaultMessage": "Noch einmal versuchen"
+  },
+  "Fc8ppk": {
+    "defaultMessage": "Meine Mails weiterleiten"
+  },
+  "Fd0TuT": {
+    "defaultMessage": "Beantwortet Mails an {mailbox} automatisch, zum Beispiel im Urlaub."
+  },
+  "FqHGyK": {
+    "defaultMessage": "Zuletzt genutzt am {when}"
+  },
+  "Fruhdo": {
+    "defaultMessage": "Deine Filter wurden in einem Mailprogramm geschrieben. Speicherst du hier, werden sie ersetzt."
+  },
+  "Frx5w1": {
+    "defaultMessage": "oder",
+    "description": "Between two conditions of a filter rule"
+  },
+  "FxmiHJ": {
+    "defaultMessage": "Regel ändern"
+  },
+  "G/yZLu": {
+    "defaultMessage": "Entfernen"
+  },
+  "G42wbV": {
+    "defaultMessage": "Ändern, was sie dürfen"
+  },
+  "GHNFX+": {
+    "defaultMessage": "Bei deinem Postfach anmelden"
+  },
+  "GPWLC8": {
+    "defaultMessage": "Code aus deiner App oder ein Backup-Code"
+  },
+  "GRIXXv": {
+    "defaultMessage": "Jemand mit einem Postfach in deiner Organisation."
+  },
+  "GlKxay": {
+    "defaultMessage": "Eine Kopie weiterleiten"
+  },
+  "GlQaFy": {
+    "defaultMessage": "Wird ausgeschaltet …"
+  },
+  "Gvd8pK": {
+    "defaultMessage": "Leer lassen, um mit „Auto: “ und dem Betreff der Mail zu antworten."
+  },
+  "H3mX5u": {
+    "defaultMessage": "An jede Adresse senden, antworten und weiterleiten, auch außerhalb deiner Organisation, und deine Abwesenheitsnotiz einschalten, die jedem Absender antwortet."
+  },
+  "HAlOn1": {
+    "defaultMessage": "Name"
+  },
+  "HFUxR/": {
+    "defaultMessage": "Du darfst auch Abwesenheitsnotiz, Weiterleitung und Filter dieser Postfächer ändern."
+  },
+  "HQdI1r": {
+    "defaultMessage": "Die Seite konnte nicht geöffnet werden"
+  },
+  "Ht231k": {
+    "defaultMessage": "Weiterleitung"
+  },
+  "HxE8XG": {
+    "defaultMessage": "{count, plural, one {# Vorschlag} other {# Vorschläge}}"
+  },
+  "I9IX9/": {
+    "defaultMessage": "Die Regel „{title}“ wurde gelöscht. Jetzt sortieren keine Regeln mehr {mailbox, select, none {deine Mails} other {die Mails an {mailbox}}}."
+  },
+  "IG01ms": {
+    "defaultMessage": "Filter aus einem Mailprogramm"
+  },
+  "IKOL8K": {
+    "defaultMessage": "An {forward_to} weiterleiten"
+  },
+  "IQmsSS": {
+    "defaultMessage": "Was es darf"
+  },
+  "Ieig9h": {
+    "defaultMessage": "Du hast Zugriff auf"
+  },
+  "IoHBvT": {
+    "defaultMessage": "In der Datei wurden keine Kontakte gefunden."
+  },
+  "J7choJ": {
+    "defaultMessage": "Jemand mit einem Postfach in deiner Organisation. Die Person nutzt ihre eigene Anmeldung."
+  },
+  "JGw04h": {
+    "defaultMessage": "Mailprogramme und Handys sind nicht betroffen: Sie melden sich weiter mit deinem Passwort oder App-Passwörtern an, ohne Code."
+  },
+  "JXGjvN": {
+    "defaultMessage": "{mailbox, select, none {Deine Abwesenheitsnotiz ist aus.} other {Die Abwesenheitsnotiz von {mailbox} ist aus.}}"
+  },
+  "JuLlsR": {
+    "defaultMessage": "Die Datei ist größer als {size}. Teile sie in kleinere Dateien auf."
+  },
+  "K3r6DQ": {
+    "defaultMessage": "Löschen"
+  },
+  "KDfjmp": {
+    "defaultMessage": "Ab {start}"
+  },
+  "KJdiFl": {
+    "defaultMessage": "Ich bin bis Montag weg und antworte, wenn ich zurück bin."
+  },
+  "KLtrTn": {
+    "defaultMessage": "Mailingliste"
+  },
+  "KOKmTr": {
+    "defaultMessage": "Was die Person darf"
+  },
+  "KUQrhG": {
+    "defaultMessage": "An oder Cc"
+  },
+  "KkpdQS": {
+    "defaultMessage": "{count, plural, one {# Kontakt} other {# Kontakte}}"
+  },
+  "KqfeE6": {
+    "defaultMessage": "Mailprogramme und Handys, die mit deinem Postfach-Passwort angemeldet sind, funktionieren nicht mehr, bis du dort eines deiner App-Passwörter eingibst. Diese Seite funktioniert weiter mit deinem Postfach-Passwort."
+  },
+  "KuIBlU": {
+    "defaultMessage": "Das Adressbuch verschwindet aus deinen Programmen. Es bleibt bei {owner_address}, der oder die es wieder mit dir teilen kann."
+  },
+  "L4nXIc": {
+    "defaultMessage": "Passwort ändern"
+  },
+  "LLtKhp": {
+    "defaultMessage": "Betreff"
+  },
+  "LQSobr": {
+    "defaultMessage": "Scannen klappt nicht? Lege in der App von Hand ein Konto mit diesem Schlüssel an:"
+  },
+  "Lwe4JB": {
+    "defaultMessage": "Du verwaltest diesen Mailserver?"
+  },
+  "LyQse5": {
+    "defaultMessage": "Jemanden hinzufügen"
+  },
+  "M2t4XD": {
+    "defaultMessage": "Gib eine E-Mail-Adresse ein."
+  },
+  "M7sVUh": {
+    "defaultMessage": "Du wurdest abgemeldet. Melde dich wieder an, um weiterzumachen, wo du aufgehört hast."
+  },
+  "MAQ30A": {
+    "defaultMessage": "Die Leute, die deine Mails verwalten, haben das für dein Postfach abgeschaltet. Frag sie, wenn du es brauchst."
+  },
+  "MJLn8Z": {
+    "defaultMessage": "Mindestens {count} Zeichen."
+  },
+  "MKY7p2": {
+    "defaultMessage": "Port {port}, SSL/TLS"
+  },
+  "MOm8GI": {
+    "defaultMessage": "Belegter Speicher"
+  },
+  "MTUiWO": {
+    "defaultMessage": "Die Seite deines Postfachs öffnet sich nur unter dem Namen des Mailservers. Ist der Mailserver noch nicht eingerichtet, melde dich zuerst in der Verwaltung an."
+  },
+  "MV9i2c": {
+    "defaultMessage": "In Mailprogrammen nur App-Passwörter erlauben?"
+  },
+  "MVxQRw": {
+    "defaultMessage": "und",
+    "description": "Between two conditions of a filter rule"
+  },
+  "MYSoom": {
+    "defaultMessage": "Noch keine Programme verbunden. Wenn du eines verbindest, erscheint es hier und du kannst es wieder entfernen."
+  },
+  "MdFdbd": {
+    "defaultMessage": "Regel löschen"
+  },
+  "MhjagJ": {
+    "defaultMessage": "Der Mailserver ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal."
+  },
+  "MspQKf": {
+    "defaultMessage": "Das gibt es (nicht mehr)."
+  },
+  "NA4pRX": {
+    "defaultMessage": "Auf diesem Server lassen sich noch keine App-Passwörter anlegen. Frag die Leute, die ihn verwalten."
+  },
+  "NIynnB": {
+    "defaultMessage": "Jetziges Passwort"
+  },
+  "NJPwn8": {
+    "defaultMessage": "Gib deine E-Mail-Adresse ein."
+  },
+  "NmQRMm": {
+    "defaultMessage": "Speicherst du hier, wird es deine."
+  },
+  "Ntd+pE": {
+    "defaultMessage": "In der Verwaltung anmelden"
+  },
+  "O+Rpkm": {
+    "defaultMessage": "für ein Programm"
+  },
+  "O95R3Z": {
+    "defaultMessage": "Handy"
+  },
+  "OAUu2M": {
+    "defaultMessage": "Die in deinem Mailprogramm geschriebenen Filter funktionieren nicht mehr, sobald du hier speicherst, und nur noch das, was du auf dieser Seite einstellst, gilt. Dein Mailprogramm zeigt eventuell noch seine alten Filter."
+  },
+  "OKhRC6": {
+    "defaultMessage": "Teilen"
+  },
+  "ONgVyj": {
+    "defaultMessage": "Diese Regel gibt es nicht mehr. Sie wurde vielleicht inzwischen gelöscht oder verschoben."
+  },
+  "OXAXIm": {
+    "defaultMessage": "Mich per Mail über Einladungen aus meiner Organisation informieren"
+  },
+  "Ob8gKI": {
+    "defaultMessage": "Wird vorbereitet …"
+  },
+  "Oc1gYj": {
+    "defaultMessage": "Mailprogramme können sich wieder mit deinem Postfach-Passwort anmelden."
+  },
+  "Ojwgvj": {
+    "defaultMessage": "{count, plural, one {# Kontakt aktualisiert} other {# Kontakte aktualisiert}}"
+  },
+  "OokXh5": {
+    "defaultMessage": "Senden im Auftrag",
+    "description": "A right on a shared mailbox"
+  },
+  "OqP50I": {
+    "defaultMessage": "Was die Person mit deinem Postfach darf"
+  },
+  "OvzONl": {
+    "defaultMessage": "Aus"
+  },
+  "OwgAZ1": {
+    "defaultMessage": "Vom {start} bis {end}"
+  },
+  "Ox4Bp+": {
+    "defaultMessage": "Um ein Programm wie Claude oder ChatGPT zu verbinden, gib ihm die Adresse unten. Es schickt dich hierher, damit du dich anmeldest und auswählst, was es darf."
+  },
+  "P+abn+": {
+    "defaultMessage": "Mails senden, die nur diese Adresse als Absender zeigen."
+  },
+  "P9CCF/": {
+    "defaultMessage": "Der Name des Postfachs"
+  },
+  "PL84OH": {
+    "defaultMessage": "Mailinglisten, automatische Nachrichten und Spam bekommen nie eine Antwort."
+  },
+  "PQmUaR": {
+    "defaultMessage": "Mehr Tage"
+  },
+  "Pdi1sa": {
+    "defaultMessage": "Öffne deine Authenticator-App und gib den 6-stelligen Code ein, den sie für OwnMail zeigt."
+  },
+  "PfxzLv": {
+    "defaultMessage": "Wird geprüft …"
+  },
+  "Pg+LLi": {
+    "defaultMessage": "Nach oben"
+  },
+  "Pn4Gsu": {
+    "defaultMessage": "Welche Bedingungen passen müssen"
+  },
+  "PywNxC": {
+    "defaultMessage": "Ersetze {placeholder} durch das App-Passwort. Mails können Text enthalten, der einen Assistenten in die Irre führen soll: Prüfe, was er vorschlägt, bevor du ihn Mails verschieben, löschen oder senden lässt."
+  },
+  "PzJH2j": {
+    "defaultMessage": "„{title}“ wurde nach unten verschoben."
+  },
+  "Q67plj": {
+    "defaultMessage": "Abwesenheitsnotiz"
+  },
+  "QG0kYc": {
+    "defaultMessage": "Mails werden nicht mehr nach dieser Regel sortiert."
+  },
+  "QH1FSm": {
+    "defaultMessage": "Deine Mails lesen"
+  },
+  "QQNHsb": {
+    "defaultMessage": "Leute deiner Organisation sehen dieses Adressbuch in ihrem Kontaktprogramm neben ihren eigenen, mit ihrer eigenen Anmeldung."
+  },
+  "QfaEcB": {
+    "defaultMessage": "Abmeldung läuft …"
+  },
+  "QhaGS5": {
+    "defaultMessage": "Nur App-Passwörter erlauben"
+  },
+  "Qhiajp": {
+    "defaultMessage": "Zum Einschalten brauchst du eine Authenticator-App auf deinem Handy, zum Beispiel Google Authenticator, Microsoft Authenticator, Aegis oder einen Passwortmanager, der Anmeldecodes anzeigt."
+  },
+  "QtGX6t": {
+    "defaultMessage": "Noch nicht genutzt"
+  },
+  "Qy8jak": {
+    "defaultMessage": "Gib die Adresse des Postfachs der Person ein."
+  },
+  "QyC3Jc": {
+    "defaultMessage": "Gib ein Passwort ein."
+  },
+  "RAC2PV": {
+    "defaultMessage": "Server (eingehend und ausgehend)"
+  },
+  "RGky14": {
+    "defaultMessage": "Von Hand einrichten"
+  },
+  "RN6iub": {
+    "defaultMessage": "Zwei-Faktor-Anmeldung verwalten"
+  },
+  "ROJojP": {
+    "defaultMessage": "Angelegt am {when}"
+  },
+  "Rfr2EF": {
+    "defaultMessage": "Mit {count} Personen geteilt"
+  },
+  "S26mCl": {
+    "defaultMessage": "{count, plural, one {Tag} other {Tage}}",
+    "description": "After the number of days between two replies"
+  },
+  "SANEek": {
+    "defaultMessage": "Nicht mehr mit {address} teilen?"
+  },
+  "SDKHto": {
+    "defaultMessage": "Nicht wirksam: Dieses Postfach gehört nicht mehr zu den Leuten deiner Organisation. Es funktioniert wieder, wenn sich das ändert."
+  },
+  "SDQmsS": {
+    "defaultMessage": "Zuletzt genutzt am {when} von {network}"
+  },
+  "SFxLdM": {
+    "defaultMessage": "Dein Postfach-Passwort funktioniert dann nicht mehr in Mailprogrammen und auf Handys, nur noch hier. Wer es erfährt, kann deine Mails nicht in einem Mailprogramm lesen."
+  },
+  "SGNZQn": {
+    "defaultMessage": "Eingestellt von {who} am {when}"
+  },
+  "SHzrJ7": {
+    "defaultMessage": "Abwesenheitsnotiz, Weiterleitung und Filter dieses Postfachs wurden in einem Mailprogramm eingerichtet."
+  },
+  "SQ32ZW": {
+    "defaultMessage": "Dein Passwort wurde geändert."
+  },
+  "SQJto2": {
+    "defaultMessage": "Anmelden"
+  },
+  "SUvI11": {
+    "defaultMessage": "Bis {end}"
+  },
+  "SlLJ+6": {
+    "defaultMessage": "Verbinde es nur, wenn du das selbst angestoßen hast, in einem Programm, dem du vertraust: Jeder kann einem Programm diesen Namen geben."
+  },
+  "Sn+RMa": {
+    "defaultMessage": "Darf ansehen und ändern"
+  },
+  "SrQ0Eq": {
+    "defaultMessage": "Codes werden erstellt …"
+  },
+  "SsN344": {
+    "defaultMessage": "Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn selbst."
+  },
+  "SudCxc": {
+    "defaultMessage": "Vergleich, Bedingung {number}"
+  },
+  "Sw+JVN": {
+    "defaultMessage": "Optional. Leer: bis sie ausgeschaltet wird."
+  },
+  "Sytljh": {
+    "defaultMessage": "Programme wie KI-Assistenten, die deine Mails lesen und ordnen."
+  },
+  "SzN6gx": {
+    "defaultMessage": "{address} steht schon in der Liste."
+  },
+  "T4VxQN": {
+    "defaultMessage": "Wird geladen …"
+  },
+  "TCCZO+": {
+    "defaultMessage": "Kein Name gesetzt"
+  },
+  "TCPtEQ": {
+    "defaultMessage": "Einladungen erscheinen jetzt nur noch in deinem Kalender, ohne Nachricht."
+  },
+  "TCcb0B": {
+    "defaultMessage": "Gib den 6-stelligen Code ein, den deine App zeigt."
+  },
+  "TM7OHi": {
+    "defaultMessage": "Auf dieser Seite"
+  },
+  "TaV0qA": {
+    "defaultMessage": "{value} MB"
+  },
+  "TdhmJS": {
+    "defaultMessage": "OwnMail ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal."
+  },
+  "TlZ+NA": {
+    "defaultMessage": "Leitet alle neuen Mails von {mailbox} an eine andere Adresse weiter."
+  },
+  "TwOQsk": {
+    "defaultMessage": "Ohne das werden weitergeleitete Mails hier nicht behalten."
+  },
+  "Ty1dgm": {
+    "defaultMessage": "Von {host}",
+    "description": "Where a program connects from"
+  },
+  "U5Lp1W": {
+    "defaultMessage": "Nutze eine einzige Zeile ohne < > und \"."
+  },
+  "UDwIEm": {
+    "defaultMessage": "als gelesen markieren"
+  },
+  "UEYG/c": {
+    "defaultMessage": "Ihre E-Mail-Adresse"
+  },
+  "UPSveU": {
+    "defaultMessage": "Weniger Tage"
+  },
+  "URXucj": {
+    "defaultMessage": "Ein App-Passwort"
+  },
+  "UZfALq": {
+    "defaultMessage": "Was {who} darf"
+  },
+  "Un3UzX": {
+    "defaultMessage": "Ein eigenes Passwort für jedes Handy und jedes Mailprogramm. Ein verlorenes Gerät sperrst du aus, indem du sein App-Passwort löschst, ohne die anderen oder dein Postfach-Passwort zu ändern."
+  },
+  "V76gMu": {
+    "defaultMessage": "Die Leute, die das Postfach verwalten, haben die Weiterleitung für dieses Postfach abgeschaltet."
+  },
+  "VL0u1W": {
+    "defaultMessage": "{count, plural, one {Am letzten Tag nicht genutzt} other {In den letzten # Tagen nicht genutzt}}"
+  },
+  "VVc+bK": {
+    "defaultMessage": "· Geteiltes Postfach"
+  },
+  "VhAk6V": {
+    "defaultMessage": "Unbekanntes Datum"
+  },
+  "VxqOy6": {
+    "defaultMessage": "Port {smtp_port}, SSL/TLS, oder Port {smtp_starttls_port}, STARTTLS"
+  },
+  "W+MoSe": {
+    "defaultMessage": "Ein gelöschtes Postfach"
+  },
+  "W/BiKr": {
+    "defaultMessage": "Zur Seite deines Postfachs"
+  },
+  "W6kBcz": {
+    "defaultMessage": "Code zum Scannen mit deiner Authenticator-App"
+  },
+  "WLVZaM": {
+    "defaultMessage": "Wenn eine Mail passt"
+  },
+  "WOVCZG": {
+    "defaultMessage": "Alle Bedingungen"
+  },
+  "WUV28A": {
+    "defaultMessage": "Wird gespeichert …"
+  },
+  "WYpfjO": {
+    "defaultMessage": "Darf ansehen"
+  },
+  "WhiGBX": {
+    "defaultMessage": "Nicht mehr teilen"
+  },
+  "X1nlGw": {
+    "defaultMessage": "Handy und Backup-Codes verloren? Die Leute, die diesen Server verwalten, können diesen Schritt für dein Postfach abschalten."
+  },
+  "X5XWYP": {
+    "defaultMessage": "Das hat zu lange gedauert. Melde dich noch einmal mit deinem Passwort an."
+  },
+  "XAXe1M": {
+    "defaultMessage": "Alle deine App-Passwörter funktionieren dann nicht mehr. Nutze das, wenn ein Gerät verloren ging oder jemand anderes eines kennen könnte."
+  },
+  "XSFy95": {
+    "defaultMessage": "Gib den Code aus deiner App oder einen deiner Backup-Codes ein."
+  },
+  "XWYPXx": {
+    "defaultMessage": "Bis sie ausgeschaltet wird"
+  },
+  "XZ+Fx6": {
+    "defaultMessage": "Ausschalten"
+  },
+  "XfKNCg": {
+    "defaultMessage": "Teilen"
+  },
+  "XlF80l": {
+    "defaultMessage": "Gib ein, wonach gesucht werden soll."
+  },
+  "Xs09vS": {
+    "defaultMessage": "Erster Tag"
+  },
+  "Y0k2VC": {
+    "defaultMessage": "Du bekommst wieder eine Nachricht, wenn eine Einladung in deinem Kalender ankommt."
+  },
+  "YTCa49": {
+    "defaultMessage": "Noch nicht geteilt. Nur du siehst es."
+  },
+  "YXx1hk": {
+    "defaultMessage": "{mailbox, select, none {Deine Mails werden} other {Mails an {mailbox} werden}} nicht mehr weitergeleitet."
+  },
+  "Yd5bM3": {
+    "defaultMessage": "Andere Programme"
+  },
+  "YjjTU9": {
+    "defaultMessage": "Ordner wählen"
+  },
+  "Yu4I6o": {
+    "defaultMessage": "Lesen und schreiben"
+  },
+  "Z1rshO": {
+    "defaultMessage": "Wo du es nutzen wirst, damit du deine App-Passwörter später auseinanderhalten kannst."
+  },
+  "Z8/DQi": {
+    "defaultMessage": "Kein Handy zur Hand? Gib stattdessen einen deiner Backup-Codes ein."
+  },
+  "Z8r6SD": {
+    "defaultMessage": "Wähle einen Ordner."
+  },
+  "ZF2c5f": {
+    "defaultMessage": "Lass < > und \" weg."
+  },
+  "ZRf/Ah": {
+    "defaultMessage": "Der Code hat nicht funktioniert. Codes aus der App wechseln alle 30 Sekunden und funktionieren je einmal; Backup-Codes funktionieren auch nur einmal."
+  },
+  "Zh+5A6": {
+    "defaultMessage": "An"
+  },
+  "Zjo0Yt": {
+    "defaultMessage": "Wähle mindestens eine Sache, die mit der Mail passieren soll."
+  },
+  "a2WJGp": {
+    "defaultMessage": "Code aus der App"
+  },
+  "a3jzLr": {
+    "defaultMessage": "{count, plural, one {# Nachricht} other {# Nachrichten}}"
+  },
+  "aEJJQd": {
+    "defaultMessage": "Mail"
+  },
+  "aI/t2s": {
+    "defaultMessage": "Mit {name} geteilt"
+  },
+  "aqLf29": {
+    "defaultMessage": "E-Mail-Adresse und Passwort passen nicht zusammen. Prüfe sie und versuch es noch einmal."
+  },
+  "b1lEni": {
+    "defaultMessage": "Deine Abwesenheitsnotiz, Weiterleitung und Filter wurden in einem Mailprogramm eingerichtet und lassen sich deshalb hier nicht ändern."
+  },
+  "b32IV3": {
+    "defaultMessage": "{addresses} und {count} weitere"
+  },
+  "bGJytm": {
+    "defaultMessage": "Seine Mails weiterleiten"
+  },
+  "bGwXEx": {
+    "defaultMessage": "Füge höchstens {max} Adressen hinzu."
+  },
+  "bSzpf9": {
+    "defaultMessage": "Leitet alle deine neuen Mails an eine andere Adresse weiter."
+  },
+  "boa1qH": {
+    "defaultMessage": "Letzter Tag"
+  },
+  "bsdZrw": {
+    "defaultMessage": "{address} kann dein Postfach nicht mehr nutzen. Es verschwindet aus dem Mailprogramm der Person."
+  },
+  "c8bPGk": {
+    "defaultMessage": "Es gibt noch keine Ordner. Lege zuerst einen in deinem Mailprogramm an."
+  },
+  "cBOSxQ": {
+    "defaultMessage": "dieses Postfach"
+  },
+  "cE7V7e": {
+    "defaultMessage": "{name} entfernen?"
+  },
+  "cUDOpb": {
+    "defaultMessage": "Die beiden Passwörter stimmen nicht überein."
+  },
+  "cdLaTt": {
+    "defaultMessage": "Sortiere neue Mails, sobald sie ankommen. Regeln werden von oben nach unten geprüft; nur die erste passende Regel wird angewendet."
+  },
+  "cgl4ZO": {
+    "defaultMessage": "Wer {display_name} sieht, wurde gespeichert."
+  },
+  "ciZHCo": {
+    "defaultMessage": "Keine anderen Postfächer. Die Leute, die deine Mails verwalten, können dir Zugriff auf ein geteiltes Postfach geben, und andere können ihr Postfach mit dir teilen."
+  },
+  "ckejTs": {
+    "defaultMessage": "„{title}“ wurde nach oben verschoben."
+  },
+  "cvnQoB": {
+    "defaultMessage": "Deine Filter werden geladen …"
+  },
+  "d64hhE": {
+    "defaultMessage": "Ein Code aus einer App auf deinem Handy nach deinem Passwort, um dich hier anzumelden. {unaffected}"
+  },
+  "dBBxUZ": {
+    "defaultMessage": "In der Datei wurden keine Einträge gefunden."
+  },
+  "dF51+D": {
+    "defaultMessage": "Passwort kopieren"
+  },
+  "dF5Lxj": {
+    "defaultMessage": "Gerät oder Programm"
+  },
+  "dRXknA": {
+    "defaultMessage": "Die Einstellungen unten gehören zu {mailbox}. Änderungen gelten für alle Mails, die es bekommt, und du wirst als die Person angezeigt, die Abwesenheitsnotiz und Weiterleitung eingestellt hat."
+  },
+  "df+qN2": {
+    "defaultMessage": "Mehr",
+    "description": "Button opening a menu of more actions"
+  },
+  "e6Ph5+": {
+    "defaultMessage": "Adresse"
+  },
+  "eJAMlV": {
+    "defaultMessage": "Dein Postfach"
+  },
+  "eN+yub": {
+    "defaultMessage": "Regel speichern"
+  },
+  "eebu2i": {
+    "defaultMessage": "Einladungen, Änderungen und Absagen von Leuten aus deiner Organisation landen direkt in deinem Kalender. Damit bekommst du zusätzlich eine kurze Nachricht, damit du sie bemerkst."
+  },
+  "eqNDhk": {
+    "defaultMessage": "Einstellung für {label}"
+  },
+  "eyw34W": {
+    "defaultMessage": "Aus meiner Liste entfernen"
+  },
+  "f7JcwJ": {
+    "defaultMessage": "An",
+    "description": "State of a setting"
+  },
+  "fQkvvR": {
+    "defaultMessage": "Der Text ist zu lang. Bleib unter 8.000 Zeichen."
+  },
+  "fTHhSB": {
+    "defaultMessage": "Neues Passwort"
+  },
+  "fdCS5/": {
+    "defaultMessage": "Neu laden"
+  },
+  "fg8dzN": {
+    "defaultMessage": "Bedingung hinzufügen"
+  },
+  "fs1nU7": {
+    "defaultMessage": "Die Leute, die diesen Server verwalten, können dein Passwort zurücksetzen."
+  },
+  "g3sarf": {
+    "defaultMessage": "Teil der Mail, Bedingung {number}"
+  },
+  "g4G1vU": {
+    "defaultMessage": "Du hast keine Backup-Codes mehr: Erstelle neue, damit du dich auch ohne dein Handy anmelden kannst."
+  },
+  "g4Zu2L": {
+    "defaultMessage": "Gib die Adresse von jemand anderem ein."
+  },
+  "g7BxCX": {
+    "defaultMessage": "Der letzte Tag liegt vor dem ersten Tag."
+  },
+  "gMX+J0": {
+    "defaultMessage": "Mailprogramme, die es nutzen, werden sofort abgemeldet und können sich damit nicht mehr anmelden."
+  },
+  "gMhXOH": {
+    "defaultMessage": "Gib eine gültige E-Mail-Adresse ein, etwa name@example.com."
+  },
+  "gO59Kr": {
+    "defaultMessage": "Datei importieren"
+  },
+  "gPn5AT": {
+    "defaultMessage": "Schreib die Antwort, die Leute bekommen."
+  },
+  "gPx0aL": {
+    "defaultMessage": "Gib eine vollständige E-Mail-Adresse ein, etwa anna@example.com."
+  },
+  "gQIAcp": {
+    "defaultMessage": "Andere in meiner Organisation sehen, wann ich beschäftigt bin"
+  },
+  "gR8t9L": {
+    "defaultMessage": "an {forward_to} weiterleiten"
+  },
+  "gRl1Vb": {
+    "defaultMessage": "Die Regel „{name}“ wurde hinzugefügt."
+  },
+  "gWBV//": {
+    "defaultMessage": "Ein eigenes Passwort für ein Handy oder Mailprogramm. Geht das Gerät verloren, löschst du nur dieses."
+  },
+  "ggZPDd": {
+    "defaultMessage": "Zu viele Versuche. Warte einen Moment und versuch es noch einmal."
+  },
+  "gtQnJi": {
+    "defaultMessage": "{mailbox, select, none {Deine Abwesenheitsnotiz ist an.} other {Die Abwesenheitsnotiz von {mailbox} ist an.}} {when}."
+  },
+  "gtVL4F": {
+    "defaultMessage": "Ändere dein Passwort, lege Passwörter für dein Handy und deine Mailprogramme an und sieh, wie viel Platz deine Mails brauchen."
+  },
+  "gzM1em": {
+    "defaultMessage": "Regel hinzufügen"
+  },
+  "h+Wflk": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung ist an."
+  },
+  "h+za41": {
+    "defaultMessage": "Nachrichten markieren, verschieben und löschen, Ordner und Entwürfe verwalten und deine Abwesenheitsnotiz ausschalten."
+  },
+  "h0nb+F": {
+    "defaultMessage": "Die Regel „{name}“ wurde gespeichert."
+  },
+  "h2vipu": {
+    "defaultMessage": "Code"
+  },
+  "hDauia": {
+    "defaultMessage": "OwnMail wurde vielleicht inzwischen aktualisiert. Lade neu, um mit der aktuellen Version weiterzumachen."
+  },
+  "hHGXiv": {
+    "defaultMessage": "Zurück zu {host} …"
+  },
+  "hNf4qA": {
+    "defaultMessage": "Gib deine vollständige E-Mail-Adresse ein, etwa anna@example.com."
+  },
+  "hQIciN": {
+    "defaultMessage": "Was {address} darf, wurde geändert."
+  },
+  "hSi9V0": {
+    "defaultMessage": "ist",
+    "description": "A filter condition: the field is exactly the value"
+  },
+  "hZIBdM": {
+    "defaultMessage": "Lesen",
+    "description": "A right on a shared mailbox"
+  },
+  "hcYfTQ": {
+    "defaultMessage": "enthält",
+    "description": "A filter condition: the field contains the value"
+  },
+  "hlOXB/": {
+    "defaultMessage": "Gib das Gerät oder Programm ein, zum Beispiel „Handy“."
+  },
+  "htCHRG": {
+    "defaultMessage": "Eingestellt von {who}"
+  },
+  "htvX+Z": {
+    "defaultMessage": "Ablehnen"
+  },
+  "hziisK": {
+    "defaultMessage": "Neues Passwort wiederholen"
+  },
+  "iCHaco": {
+    "defaultMessage": "Sie richtet auch deine Kalender und Kontakte ein."
+  },
+  "iDKjkL": {
+    "defaultMessage": "Leute deiner Organisation, die dein Postfach mit ihrer eigenen Anmeldung nutzen dürfen, zum Beispiel eine Assistenz. Es erscheint in ihrem Mailprogramm neben ihrem eigenen."
+  },
+  "iFsDVR": {
+    "defaultMessage": "Wird geladen"
+  },
+  "inpcY+": {
+    "defaultMessage": "Lade neu, um es noch einmal zu versuchen."
+  },
+  "ivx9+T": {
+    "defaultMessage": "Die Anfrage ist nicht durchgegangen (Status {status})."
+  },
+  "j+9HVu": {
+    "defaultMessage": "Gib das in einem Mailprogramm oder auf einem Handy ein, um deine Mails zu lesen und zu senden."
+  },
+  "j9h/vu": {
+    "defaultMessage": "Was die Person darf"
+  },
+  "jCCtUo": {
+    "defaultMessage": "Wähle eine Kalenderdatei mit der Endung .ics."
+  },
+  "jZSBWx": {
+    "defaultMessage": "{display_name} wurde aus deiner Liste entfernt."
+  },
+  "jemxqo": {
+    "defaultMessage": "Anmeldung und Geräte"
+  },
+  "jtg5Hs": {
+    "defaultMessage": "Leute, mit denen es geteilt ist"
+  },
+  "k0KcBp": {
+    "defaultMessage": "Deine Sitzung ist abgelaufen. Melde dich wieder an."
+  },
+  "k6imcy": {
+    "defaultMessage": "Anna Beispiel"
+  },
+  "kAAlGL": {
+    "defaultMessage": "Regeln"
+  },
+  "kFRJVU": {
+    "defaultMessage": "Bei deinem Postfach anmelden · {host}"
+  },
+  "kH/ULe": {
+    "defaultMessage": "Kalender"
+  },
+  "kIW/Ua": {
+    "defaultMessage": "E-Mail-Adresse"
+  },
+  "kWI6zX": {
+    "defaultMessage": "Geteilt"
+  },
+  "kimwwM": {
+    "defaultMessage": "Das App-Passwort „{name}“ wurde gelöscht."
+  },
+  "kr+xVj": {
+    "defaultMessage": "Optional. Leer: ab jetzt."
+  },
+  "kw5hAh": {
+    "defaultMessage": "Dein Postfach ist geteilt mit"
+  },
+  "kwE1oX": {
+    "defaultMessage": "Abwesenheitsnotiz, Weiterleitung und Filter"
+  },
+  "lAXzyW": {
+    "defaultMessage": "Wessen Einstellungen angezeigt werden"
+  },
+  "lF6ad5": {
+    "defaultMessage": "Dein Postfach-Passwort, oder besser ein App-Passwort"
+  },
+  "lLbdc1": {
+    "defaultMessage": "{used} von {limit} belegt"
+  },
+  "lNiJ+J": {
+    "defaultMessage": "Nötig für diese Änderungen, damit niemand sie an einem Computer machen kann, an dem du angemeldet geblieben bist."
+  },
+  "leq7Rh": {
+    "defaultMessage": "Deine App-Passwörter"
+  },
+  "llqNKB": {
+    "defaultMessage": "Was mit neuen Mails passiert, die passen. Regeln werden von oben nach unten geprüft; nur die erste passende Regel wird angewendet."
+  },
+  "ltDk7/": {
+    "defaultMessage": "Die Datei ist zu groß."
+  },
+  "mOMRU+": {
+    "defaultMessage": "Deine alten Backup-Codes funktionieren nicht mehr."
+  },
+  "mTRvHk": {
+    "defaultMessage": "Weiterleiten an"
+  },
+  "mhKPTz": {
+    "defaultMessage": "Deine Kalender und Adressbücher bleiben auf deinen Handys und Computern synchron. Füge dieses Konto mit diesen Einstellungen in einem Kalender- oder Kontaktprogramm hinzu."
+  },
+  "mkGluE": {
+    "defaultMessage": "Ich habe sie gespeichert"
+  },
+  "n+Oos1": {
+    "defaultMessage": "„{text}“ ist keine vollständige E-Mail-Adresse. Schreib sie etwa so: anna@example.com."
+  },
+  "n90WoF": {
+    "defaultMessage": "Senden als",
+    "description": "A right on a shared mailbox"
+  },
+  "nDI+W0": {
+    "defaultMessage": "Aus",
+    "description": "State of a setting"
+  },
+  "nIYrSz": {
+    "defaultMessage": "Deine Filterregeln"
+  },
+  "nJ8bXn": {
+    "defaultMessage": "Nicht im Büro"
+  },
+  "nZH4j/": {
+    "defaultMessage": "App-Passwort hinzufügen"
+  },
+  "nncVCb": {
+    "defaultMessage": "Was {address} mit deinem Postfach darf."
+  },
+  "npvxpr": {
+    "defaultMessage": "Einschalten"
+  },
+  "nqpTu2": {
+    "defaultMessage": "Ersetzen"
+  },
+  "nry0CA": {
+    "defaultMessage": "Seine Ordner und Nachrichten sehen. Jede Person behält ihre eigenen Gelesen-Markierungen."
+  },
+  "nwMkm6": {
+    "defaultMessage": "{field, select, from {Absender} to {An oder Cc} subject {Betreff} list {Mailingliste} other {{field}}} {op, select, is {ist} other {enthält}} „{value}“",
+    "description": "One condition of a filter rule, after “When”"
+  },
+  "o++ilb": {
+    "defaultMessage": "{count, plural, one {Du hast noch # Backup-Code.} other {Du hast noch # Backup-Codes.}}"
+  },
+  "o17rGw": {
+    "defaultMessage": "{organise, select, yes {{send, select, anyone {Darf lesen, ordnen und an alle senden} inside {Darf lesen, ordnen und innerhalb deiner Organisation senden} other {Darf lesen und ordnen}}} other {{send, select, anyone {Darf lesen und an alle senden} inside {Darf lesen und innerhalb deiner Organisation senden} other {Darf lesen}}}}",
+    "description": "What a connected program may do"
+  },
+  "o5/ypX": {
+    "defaultMessage": "Der Name, den Leute bei den Mails sehen, die du sendest. Leer lassen, um ohne Namen zu senden."
+  },
+  "o6CAvY": {
+    "defaultMessage": "Gib den 6-stelligen Code ein, den die App für OwnMail zeigt, um zu bestätigen, dass alles eingerichtet ist."
+  },
+  "o7nzDs": {
+    "defaultMessage": "Benutzername"
+  },
+  "oCyRc3": {
+    "defaultMessage": "Wähle ein neues Passwort für dein Postfach."
+  },
+  "oDZyEV": {
+    "defaultMessage": "Wähle mindestens eine Sache, die die Person darf."
+  },
+  "oJidku": {
+    "defaultMessage": "Speicherst du diese Regel, ersetzt sie sie: Die Filter aus dem Mailprogramm funktionieren dann nicht mehr."
+  },
+  "oNahqM": {
+    "defaultMessage": "<b>{name}</b> möchte dein Postfach nutzen."
+  },
+  "oYzRAZ": {
+    "defaultMessage": "Weiterleitung speichern"
+  },
+  "odTkf5": {
+    "defaultMessage": "Zurück zur Anmeldung"
+  },
+  "orcEE9": {
+    "defaultMessage": "Deine Filter konnten nicht geladen werden"
+  },
+  "ou9opO": {
+    "defaultMessage": "Mails innerhalb deiner Organisation senden"
+  },
+  "p5h5Dk": {
+    "defaultMessage": "Hier passt nur eine Adresse. Entferne sie zuerst, um eine andere zu wählen."
+  },
+  "pCwSHF": {
+    "defaultMessage": "Programm entfernen"
+  },
+  "pNu4Az": {
+    "defaultMessage": "Antwort speichern"
+  },
+  "pO9slx": {
+    "defaultMessage": "Nutze mindestens {count} Zeichen."
+  },
+  "pW3IJ5": {
+    "defaultMessage": "Mails von dieser Adresse senden, die auch die Person nennen, die sie gesendet hat."
+  },
+  "pWpIjV": {
+    "defaultMessage": "Gerade verbunden"
+  },
+  "pYX859": {
+    "defaultMessage": "Wird gelöscht"
+  },
+  "pnwDqO": {
+    "defaultMessage": "Das sieht aus wie ein App-Passwort. Wähle ein anderes Passwort."
+  },
+  "pt893B": {
+    "defaultMessage": "Ausgehende Mails (SMTP)"
+  },
+  "pyOuut": {
+    "defaultMessage": "Die in einem Mailprogramm geschriebenen Filter, dort als „{active_script}“ gespeichert, so wie der Mailserver sie ausführt."
+  },
+  "qDMFbz": {
+    "defaultMessage": "Dein Passwort wurde geändert. Melde dich mit dem neuen an."
+  },
+  "qJO7yG": {
+    "defaultMessage": "App-Passwort löschen"
+  },
+  "qPRl1e": {
+    "defaultMessage": "Dein Postfach ist nicht mehr mit {address} geteilt."
+  },
+  "qje+kd": {
+    "defaultMessage": "{display_name} aus deiner Liste entfernen?"
+  },
+  "qtVUij": {
+    "defaultMessage": "Wähle eine Kontaktdatei mit der Endung .vcf."
+  },
+  "qzPSUR": {
+    "defaultMessage": "In einen Ordner verschieben"
+  },
+  "rrGMSx": {
+    "defaultMessage": "Einrichten"
+  },
+  "rxfg0K": {
+    "defaultMessage": "Es kann dein Postfach ab sofort nicht mehr nutzen. Um es wieder zu nutzen, verbinde es erneut aus dem Programm heraus."
+  },
+  "s4yZXg": {
+    "defaultMessage": "Anmeldung läuft …"
+  },
+  "sFMK25": {
+    "defaultMessage": "Wird hinzugefügt …"
+  },
+  "sO3ADy": {
+    "defaultMessage": "Die Filter aus deinem Mailprogramm ersetzen?"
+  },
+  "sRTzEd": {
+    "defaultMessage": "Name"
+  },
+  "sZggcG": {
+    "defaultMessage": "Bewahre sie sicher und getrennt von deinem Handy auf, zum Beispiel in einem Passwortmanager oder ausgedruckt."
+  },
+  "slakl9": {
+    "defaultMessage": "Leute, mit denen dein Postfach geteilt ist"
+  },
+  "tGlICY": {
+    "defaultMessage": "Noch keine Regeln. Füge eine hinzu, um zum Beispiel Newsletter in einen Ordner zu verschieben."
+  },
+  "tWh6TO": {
+    "defaultMessage": "Eine der Bedingungen"
+  },
+  "tkxbUt": {
+    "defaultMessage": "Auf dieser Seite ist etwas schiefgegangen"
+  },
+  "u6+EAR": {
+    "defaultMessage": "Deine Mails ordnen"
+  },
+  "u7YTr0": {
+    "defaultMessage": "Das eigene Postfach von jemandem, mit dir geteilt"
+  },
+  "u9wPpc": {
+    "defaultMessage": "Wird importiert …"
+  },
+  "uBEshM": {
+    "defaultMessage": "Eine Kopie in diesem Postfach behalten"
+  },
+  "uEW64V": {
+    "defaultMessage": "Nach deinem Passwort fragt diese Seite auch nach einem Code aus einer App auf deinem Handy. Wer dein Passwort erfährt, kann sich hier trotzdem nicht anmelden. {unaffected}"
+  },
+  "uROha2": {
+    "defaultMessage": "Gib das Passwort noch einmal ein."
+  },
+  "ugv/Qt": {
+    "defaultMessage": "Die Seite deines Postfachs lässt sich nicht öffnen"
+  },
+  "ukQpDs": {
+    "defaultMessage": "Ordner"
+  },
+  "ur/V9A": {
+    "defaultMessage": "Filter und Abwesenheitsnotiz verwalten",
+    "description": "A right on a shared mailbox"
+  },
+  "uu9oaz": {
+    "defaultMessage": "Schreiben",
+    "description": "A right on a shared mailbox"
+  },
+  "v335EC": {
+    "defaultMessage": "Das darfst du nicht."
+  },
+  "v7s25K": {
+    "defaultMessage": "Bitte melde dich an, um weiterzumachen."
+  },
+  "vCgQ1T": {
+    "defaultMessage": "Auch Mailprogramme abmelden, die App-Passwörter nutzen"
+  },
+  "vINgHa": {
+    "defaultMessage": "Mailprogramme nur mit App-Passwörtern erlauben"
+  },
+  "vKF78T": {
+    "defaultMessage": "Der Kalender verschwindet aus deinen Programmen. Er bleibt bei {owner_address}, der oder die ihn wieder mit dir teilen kann."
+  },
+  "vKMj39": {
+    "defaultMessage": "Claude Code"
+  },
+  "vTT0Zi": {
+    "defaultMessage": "Mit jemandem teilen"
+  },
+  "vdy5BT": {
+    "defaultMessage": "Deine Mails werden jetzt ohne Namen gesendet."
+  },
+  "vhJtZt": {
+    "defaultMessage": "Adressbücher"
+  },
+  "vlKhIl": {
+    "defaultMessage": "Dein Name"
+  },
+  "vu4+3b": {
+    "defaultMessage": "Dein Postfach ist jetzt mit {address} geteilt."
+  },
+  "vxFJTQ": {
+    "defaultMessage": "Serveradresse"
+  },
+  "wJRifT": {
+    "defaultMessage": "Du meldest dich nur mit deiner E-Mail-Adresse und deinem Passwort an."
+  },
+  "wQhYfC": {
+    "defaultMessage": "Deine Backup-Codes"
+  },
+  "wfPYva": {
+    "defaultMessage": "{count, plural, one {# Byte} other {# Bytes}}"
+  },
+  "wlWpDz": {
+    "defaultMessage": "Kalender und Kontakte"
+  },
+  "x+0CGx": {
+    "defaultMessage": "Deine Nachrichten und Anhänge durchsuchen und lesen. Immer dabei."
+  },
+  "x6ks1f": {
+    "defaultMessage": "Eine Mail kann verschoben oder gelöscht werden, nicht beides."
+  },
+  "x7DXYV": {
+    "defaultMessage": "Beantwortet Mails automatisch, während du weg bist, zum Beispiel im Urlaub."
+  },
+  "xNg7nj": {
+    "defaultMessage": "Behalten"
+  },
+  "xUTRFi": {
+    "defaultMessage": "{count, plural, one {# Kontakt konnte nicht importiert werden.} other {# Kontakte konnten nicht importiert werden.}}"
+  },
+  "xVq6RN": {
+    "defaultMessage": "Zwei-Faktor-Anmeldung"
+  },
+  "xXbJso": {
+    "defaultMessage": "Abmelden"
+  },
+  "xa/DGx": {
+    "defaultMessage": "Du kannst sie jetzt unten ändern. Die Filter aus deinem Mailprogramm funktionieren nicht mehr, wenn du speicherst."
+  },
+  "xbD4LH": {
+    "defaultMessage": "Auf einem iPhone, iPad oder Mac lädst du die Einrichtung herunter und öffnest sie; beim Installieren fragt sie nach dem Passwort."
+  },
+  "xhBLiY": {
+    "defaultMessage": "Nach unten"
+  },
+  "xkZ4xi": {
+    "defaultMessage": "Postfächer, auf die du Zugriff hast"
+  },
+  "xvaGEl": {
+    "defaultMessage": "Scanne diesen Code mit deiner Authenticator-App."
+  },
+  "xyNyJv": {
+    "defaultMessage": "Von {name} ({address})"
+  },
+  "y/bmsG": {
+    "defaultMessage": "Erlauben"
+  },
+  "y1Z3or": {
+    "defaultMessage": "Sprache"
+  },
+  "yA8PYD": {
+    "defaultMessage": "Kehrt zurück zu {host}"
+  },
+  "yAxogP": {
+    "defaultMessage": "Deine Kalender und Adressbücher werden geladen …"
+  },
+  "yEMb1s": {
+    "defaultMessage": "Wenn {when}"
+  },
+  "yaicSE": {
+    "defaultMessage": "Nur du"
+  },
+  "yfODku": {
+    "defaultMessage": "Dann"
+  },
+  "yj+I/L": {
+    "defaultMessage": "Noch keine App-Passwörter. Lege eines für jedes Handy und jedes Mailprogramm an, damit du ein einzelnes Gerät abmelden kannst."
+  },
+  "zSOvI0": {
+    "defaultMessage": "Filter"
+  },
+  "zTZwzd": {
+    "defaultMessage": "Eingehende Mails (IMAP)"
+  },
+  "zmTfqG": {
+    "defaultMessage": "Mailprogramme und Handys, die dein Postfach-Passwort nutzen, brauchen das neue. Hier bleibst du angemeldet, in anderen Browsern wirst du von dieser Seite abgemeldet."
+  }
+}

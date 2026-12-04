@@ -1,3 +1,5 @@
+import { t } from '../shared/i18n/index.ts'
+
 // The mailbox's own API on the mail server's name (/account/api/ of the mail
 // service). It never touches the administration's API or session.
 
@@ -76,14 +78,14 @@ export class AccountError extends Error {
   }
 }
 
-export const SESSION_ENDED = 'Your session has ended. Sign in again.'
-const OFFLINE = "Can't reach the mail server. Check your connection and try again."
+export const sessionEndedMessage = () => t({ defaultMessage: 'Your session has ended. Sign in again.' })
+const offline = () => t({ defaultMessage: "Can't reach the mail server. Check your connection and try again." })
 
 function fallback(status: number): string {
-  if (status === 401) return SESSION_ENDED
-  if (status === 429) return 'Too many attempts. Wait a moment and try again.'
-  if (status >= 500) return 'Something went wrong on the server. Try again in a moment.'
-  return `The request didn't go through (status ${status}).`
+  if (status === 401) return sessionEndedMessage()
+  if (status === 429) return t({ defaultMessage: 'Too many attempts. Wait a moment and try again.' })
+  if (status >= 500) return t({ defaultMessage: 'Something went wrong on the server. Try again in a moment.' })
+  return t({ defaultMessage: "The request didn't go through (status {status})." }, { status })
 }
 
 let sessionEnded: (() => void) | null = null
@@ -108,7 +110,7 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   try {
     response = await fetch(BASE_PATH + path, { method, headers, body, credentials: 'same-origin' })
   } catch {
-    throw new AccountError(0, OFFLINE)
+    throw new AccountError(0, offline())
   }
   if (!response.ok) {
     let message = ''
@@ -128,15 +130,15 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
 }
 
 export function accountErrorMessage(error: unknown): string {
-  return error instanceof AccountError ? error.message : 'Something went wrong. Try again.'
+  return error instanceof AccountError ? error.message : t({ defaultMessage: 'Something went wrong. Try again.' })
 }
 
 // The mail service answers its own API only under the mail server's name (and not at all before it has one).
-export const WRONG_NAME =
-  "Your mailbox's page only opens under the mail server's name. If the mail server isn't set up yet, sign in to the administration first.";
+export const wrongName = () =>
+  t({ defaultMessage: "Your mailbox's page only opens under the mail server's name. If the mail server isn't set up yet, sign in to the administration first." })
 
 export function unreachableMessage(error: unknown): string {
-  return error instanceof AccountError && error.status === 404 ? WRONG_NAME : accountErrorMessage(error);
+  return error instanceof AccountError && error.status === 404 ? wrongName() : accountErrorMessage(error);
 }
 
 export function isSessionEnded(error: unknown): boolean {
@@ -334,7 +336,7 @@ export async function importFile(collection: Pick<Collection, 'kind' | 'name'>, 
       credentials: 'same-origin',
     })
   } catch {
-    throw new AccountError(0, OFFLINE)
+    throw new AccountError(0, offline())
   }
   if (!response.ok) {
     let message = ''
@@ -407,8 +409,7 @@ export type OutOfOfficeInput = Pick<OutOfOffice, 'enabled' | 'subject' | 'text' 
 }
 export type ForwardingInput = Pick<Forwarding, 'enabled' | 'to' | 'keep_copy'>
 
-export const REPLACES_MAIL_PROGRAM_FILTERS =
-  'Your filters were written in a mail program. Saving here replaces them.'
+export const replacesMailProgramFilters = () => t({ defaultMessage: 'Your filters were written in a mail program. Saving here replaces them.' })
 
 function filterLists(filters: Filters): Filters {
   return {
@@ -423,7 +424,7 @@ async function saveFilters(path: string, body: unknown): Promise<Filters> {
     return filterLists(await request<Filters>(path, { method: 'PUT', body }))
   } catch (error) {
     if (error instanceof AccountError && error.status === 409) {
-      throw new AccountError(409, REPLACES_MAIL_PROGRAM_FILTERS)
+      throw new AccountError(409, replacesMailProgramFilters())
     }
     throw error
   }

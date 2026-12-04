@@ -8,16 +8,22 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "i18n:extract": "formatjs extract 'src/**/*.ts' 'src/**/*.tsx' --ignore 'src/**/*.test.ts' --ignore 'src/**/*.test.tsx' --ignore 'src/**/*.d.ts' --ignore 'src/shared/i18n/FormattedMessage.tsx' --additional-function-names t --id-interpolation-pattern '[sha512:contenthash:base64:6]' --out-file src/shared/i18n/lang/en.json",
+    "i18n:check": "formatjs extract 'src/**/*.ts' 'src/**/*.tsx' --ignore 'src/**/*.test.ts' --ignore 'src/**/*.test.tsx' --ignore 'src/**/*.d.ts' --ignore 'src/shared/i18n/FormattedMessage.tsx' --additional-function-names t --id-interpolation-pattern '[sha512:contenthash:base64:6]' --out-file node_modules/.i18n-check.json && node -e \"const a=JSON.stringify(require('./node_modules/.i18n-check.json'));const b=JSON.stringify(require('./src/shared/i18n/lang/en.json'));if(a!==b){console.error('src/shared/i18n/lang/en.json is out of date: run npm run i18n:extract');process.exit(1)}\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
     "@ui-sdk/core": "^0.1.0-beta.23",
     "@ui-sdk/react": "^0.1.0-beta.23",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-intl": "^12.2.3"
   },
   "devDependencies": {
+    "@formatjs/cli": "^6.23.2",
+    "@formatjs/icu-messageformat-parser": "^3.5.23",
+    "@formatjs/unplugin": "^1.3.3",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

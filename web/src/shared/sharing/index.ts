@@ -4,8 +4,8 @@ export { RightsChoice } from './RightsChoice.tsx'
 export {
   addressList,
   normaliseRights,
-  RIGHT_HINT,
-  RIGHT_LABEL,
+  rightHint,
+  rightLabel,
   RIGHTS,
   rightsText,
   toggleRight,

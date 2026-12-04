@@ -2,6 +2,7 @@
 // administrators edit them. The limits are the mail server's (internal/mail/config/rules.go).
 
 import { formatDate } from '../format/index.ts'
+import { t } from '../i18n/index.ts'
 
 export const SUBJECT_MAX = 200
 export const TEXT_MAX_BYTES = 8 * 1024
@@ -88,13 +89,13 @@ export type OutOfOfficeErrors = { subject?: string; text?: string; dates?: strin
 export function outOfOfficeErrors(draft: OutOfOfficeDraft): OutOfOfficeErrors {
   const errors: OutOfOfficeErrors = {}
   const subject = draft.subject.trim()
-  if (/[\r\n]/.test(subject)) errors.subject = 'Use a single line.'
-  else if ([...subject].length > SUBJECT_MAX) errors.subject = `Use at most ${SUBJECT_MAX} characters.`
-  if (textBytes(draft.text) > TEXT_MAX_BYTES) errors.text = 'The text is too long. Keep it under 8,000 characters.'
-  else if (draft.enabled && !draft.text.trim()) errors.text = 'Write the reply people get.'
-  if (draft.start && draft.end && draft.end < draft.start) errors.dates = 'The last day is before the first day.'
+  if (/[\r\n]/.test(subject)) errors.subject = t({ defaultMessage: 'Use a single line.' })
+  else if ([...subject].length > SUBJECT_MAX) errors.subject = t({ defaultMessage: 'Use at most {count} characters.' }, { count: SUBJECT_MAX })
+  if (textBytes(draft.text) > TEXT_MAX_BYTES) errors.text = t({ defaultMessage: 'The text is too long. Keep it under 8,000 characters.' })
+  else if (draft.enabled && !draft.text.trim()) errors.text = t({ defaultMessage: 'Write the reply people get.' })
+  if (draft.start && draft.end && draft.end < draft.start) errors.dates = t({ defaultMessage: 'The last day is before the first day.' })
   if (draft.days === null || !Number.isInteger(draft.days) || draft.days < DAYS_MIN || draft.days > DAYS_MAX) {
-    errors.days = `Enter a number of days from ${DAYS_MIN} to ${DAYS_MAX}.`
+    errors.days = t({ defaultMessage: 'Enter a number of days from {min} to {max}.' }, { min: DAYS_MIN, max: DAYS_MAX })
   }
   return errors
 }
@@ -123,10 +124,10 @@ export function validForwardAddress(value: string): boolean {
 
 export function forwardingError(draft: ForwardingDraft): string | null {
   const to = draft.to.trim()
-  if (draft.pending?.trim()) return 'Add the address you started typing, or remove it.'
+  if (draft.pending?.trim()) return t({ defaultMessage: 'Add the address you started typing, or remove it.' })
   if (!draft.enabled && !to) return null
-  if (!to) return 'Enter the address to forward to.'
-  if (!validForwardAddress(to)) return 'Enter a whole e-mail address, like anna@example.com.'
+  if (!to) return t({ defaultMessage: 'Enter the address to forward to.' })
+  if (!validForwardAddress(to)) return t({ defaultMessage: 'Enter a whole e-mail address, like anna@example.com.' })
   return null
 }
 
@@ -141,7 +142,9 @@ export function setByText(
   formatDateTime: (value: string) => string,
 ): string | null {
   if (!setBy) return null
-  return setAt ? `Set by ${setBy} on ${formatDateTime(setAt)}` : `Set by ${setBy}`
+  return setAt
+    ? t({ defaultMessage: 'Set by {who} on {when}' }, { who: setBy, when: formatDateTime(setAt) })
+    : t({ defaultMessage: 'Set by {who}' }, { who: setBy })
 }
 
 // A day like 2026-12-24 in the reader's own words, read as a local date (not midnight UTC).
@@ -153,8 +156,10 @@ export function formatDay(day: string): string {
 
 // When a reply that is turned on actually answers mail.
 export function outOfOfficeWhen(draft: Pick<OutOfOfficeDraft, 'start' | 'end'>, formatDate: (day: string) => string) {
-  if (draft.start && draft.end) return `From ${formatDate(draft.start)} to ${formatDate(draft.end)}`
-  if (draft.start) return `From ${formatDate(draft.start)}`
-  if (draft.end) return `Until ${formatDate(draft.end)}`
-  return 'Until it is turned off'
+  if (draft.start && draft.end) {
+    return t({ defaultMessage: 'From {start} to {end}' }, { start: formatDate(draft.start), end: formatDate(draft.end) })
+  }
+  if (draft.start) return t({ defaultMessage: 'From {start}' }, { start: formatDate(draft.start) })
+  if (draft.end) return t({ defaultMessage: 'Until {end}' }, { end: formatDate(draft.end) })
+  return t({ defaultMessage: 'Until it is turned off' })
 }
