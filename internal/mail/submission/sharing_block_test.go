@@ -20,17 +20,17 @@ func TestSendForBlockedOrLimited(t *testing.T) {
 	})
 	a := e.client(alice)
 	// The shared mailbox reaches its limit.
-	if err := send(a, team, []string{bob}, message(team, bob, "one")); err != nil {
+	if err := send(a, team, []string{remote}, message(team, remote, "one")); err != nil {
 		t.Fatal(err)
 	}
 	// Named second in From, with alice's own envelope and Sender.
-	body := withSender(message(alice+", "+team, bob, "second in From"), alice)
-	if err := send(a, alice, []string{bob}, body); code(err) != 451 {
+	body := withSender(message(alice+", "+team, remote, "second in From"), alice)
+	if err := send(a, alice, []string{remote}, body); code(err) != 451 {
 		t.Errorf("shared mailbox second in From over its limit: %v", err)
 	}
 	// As the Sender (held through send-as).
-	body = withSender(message(alice, bob, "team as Sender"), team)
-	if err := send(a, alice, []string{bob}, body); code(err) != 451 {
+	body = withSender(message(alice, remote, "team as Sender"), team)
+	if err := send(a, alice, []string{remote}, body); code(err) != 451 {
 		t.Errorf("shared mailbox as Sender over its limit: %v", err)
 	}
 

@@ -132,7 +132,7 @@ func (ss *session) Rcpt(to string, _ *smtp.RcptOptions) error {
 	if ss.tx == nil {
 		return errLocal
 	}
-	return ss.tx.rcpt(to)
+	return ss.tx.rcpt(context.Background(), to)
 }
 
 // validLocal accepts printable ASCII local parts without spaces (quoted
