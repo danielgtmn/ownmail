@@ -8,19 +8,15 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
-// fakeRules is the mail service's state of filters, per storage id.
-var fakeRules = map[*fakeMail]map[string]*config.MailRules{}
-
+// rules is the state of filters of storage id; f.mu must be held.
 func (f *fakeMail) rules(id string) *config.MailRules {
-	m := fakeRules[f]
-	if m == nil {
-		m = map[string]*config.MailRules{}
-		fakeRules[f] = m
+	if f.rulesByID == nil {
+		f.rulesByID = map[string]*config.MailRules{}
 	}
-	if m[id] == nil {
-		m[id] = &config.MailRules{Managed: true, Filters: []config.FilterRule{}}
+	if f.rulesByID[id] == nil {
+		f.rulesByID[id] = &config.MailRules{Managed: true, Filters: []config.FilterRule{}}
 	}
-	return m[id]
+	return f.rulesByID[id]
 }
 
 func (f *fakeMail) MailRules(_ context.Context, id string) (config.MailRules, error) {
@@ -124,7 +120,9 @@ func TestMailRules(t *testing.T) {
 	if !r.OutOfOffice.Enabled || !r.OutOfOffice.On || r.OutOfOffice.SetBy != "bob" || r.OutOfOffice.Text == "" || r.OutOfOffice.Days != 7 {
 		t.Fatalf("set: %+v", r.OutOfOffice)
 	}
-	if got := fakeRules[w.mail][sid].OutOfOffice.SetBy; got != "bob" {
+	var got string
+	w.mail.set(func(f *fakeMail) { got = f.rules(sid).OutOfOffice.SetBy })
+	if got != "bob" {
 		t.Fatalf("set by %q", got)
 	}
 	if _, err := w.svc.SetMailboxOutOfOffice(ctx, bob, w.bobBox, OutOfOfficeInput{Enabled: true, Text: ""}); KindOf(err) != Invalid {
