@@ -37,6 +37,7 @@ import {
   setAppPasswordsOnly,
   setDelegations,
   setDisplayName,
+  setMailLanguage,
   signOut,
   type AppPassword,
   type Delegate,
@@ -53,7 +54,7 @@ import {
   usageShare,
   usageText,
 } from './rules.ts'
-import { LanguageSwitch, inSentence, t } from '../shared/i18n/index.ts'
+import { LanguageSwitch, inSentence, t, useKeepLanguage } from '../shared/i18n/index.ts'
 
 type Dialog = 'password' | 'app' | null
 
@@ -101,6 +102,8 @@ export function AccountPage({
   const [signingOut, setSigningOut] = useState(false)
   const [sharing, setSharing] = useState<{ open: boolean; existing: Delegate | null }>({ open: false, existing: null })
   const saveDisplayName = useMutation({ mutationFn: setDisplayName })
+  // The language chosen here is the one of the mails the mail service writes to the person.
+  useKeepLanguage(me.language, setMailLanguage)
   // Sends the current and the new password: not kept after the answer.
   const newPassword = useMutation({
     mutationFn: ({ current, password, revokeAppPasswords }: PasswordChange) =>

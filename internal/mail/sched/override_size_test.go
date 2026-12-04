@@ -2,9 +2,15 @@ package sched
 
 import (
 	"fmt"
+	"io"
+	"mime"
+	"mime/quotedprintable"
+	"net/mail"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 )
 
 // TestOverrideSlim: a server-made override carries no description,
@@ -75,6 +81,31 @@ func TestNotificationMailSenderAndLast(t *testing.T) {
 	for _, want := range []string{"From: \"Office\" <office@example.org>\r\n", "Sender: <alice@example.org>\r\n", "last message about events from Office"} {
 		if !strings.Contains(strings.ReplaceAll(got, "=\r\n", ""), want) {
 			t.Errorf("lacks %q:\n%s", want, got)
+		}
+	}
+}
+
+// TestNotificationMailInTheReadersLanguage: the mail is in the language the
+// reader chose in the mailbox area.
+func TestNotificationMailInTheReadersLanguage(t *testing.T) {
+	if err := noticeTexts.Check(); err != nil {
+		t.Fatal(err)
+	}
+	cal := parse(t, event(attBob))
+	n := Notice{Kind: NoticeCancelled, FromName: "Office", From: "office@example.org", To: "bob@example.org", Cal: cal, Host: "mail.example.net", Lang: lang.German}
+	raw := string(NotificationMail(n, now))
+	msg, err := mail.ReadMessage(strings.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, _ := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	body, _ := io.ReadAll(quotedprintable.NewReader(msg.Body))
+	if !strings.HasPrefix(subject, "Abgesagt: ") {
+		t.Errorf("subject %q", subject)
+	}
+	for _, want := range []string{"Office hat „", "“ abgesagt.", "\r\nWann: ", "Dein Kalender zeigt den Termin als abgesagt.", "unter „Kalender und Kontakte“ ausschalten."} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("lacks %q:\n%s", want, body)
 		}
 	}
 }

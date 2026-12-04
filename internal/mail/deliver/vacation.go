@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/auth"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
@@ -131,6 +132,12 @@ func (d *Deliverer) vacation(ctx context.Context, m *Message, r Recipient, v *si
 
 var errLimit = errors.New(skipLimit)
 
+// vacationTexts: the subject of an out-of-office reply when the person set
+// none, in the language they chose in the mailbox area.
+var vacationTexts = lang.Catalog{
+	"subject": {lang.English: "Auto: {subject}", lang.German: "Automatische Antwort: {subject}"},
+}
+
 func (d *Deliverer) sendReply(ctx context.Context, m *Message, box *config.Mailbox, v *sieve.Vacation, to string) (err error) {
 	dir := m.Dir
 	fromAddr, fromName := box.Address, box.DisplayName
@@ -158,7 +165,9 @@ func (d *Deliverer) sendReply(ctx context.Context, m *Message, box *config.Mailb
 		if s := h.Header("subject"); len(s) > 0 {
 			orig = decodeHeader(strings.TrimSpace(s[0]))
 		}
-		subject = "Auto: " + orig
+		// The person's language, like the reply text they wrote.
+		language, _ := d.opts.Store.Language(ctx, box.StorageID)
+		subject = vacationTexts.Text(lang.Of(language), "subject", "subject", orig)
 	}
 	msg, err := buildReply(dir.Hostname(), fromAddr, fromName, to, subject, v, h, d.opts.Now())
 	if err != nil {

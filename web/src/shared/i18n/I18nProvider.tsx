@@ -12,6 +12,7 @@ import { currentIntl, loadMessages, setCurrentIntl } from './messages.ts'
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale)
   const [ready, setReady] = useState<Locale | null>(locale === 'en' ? 'en' : null)
+  const [picked, setPicked] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -30,12 +31,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   function setLocale(next: Locale) {
     storeLocale(next)
+    setPicked(true)
     setLocaleState(next)
   }
 
   if (ready === null) return null
   return (
-    <Language.Provider value={{ locale: ready, setLocale }}>
+    <Language.Provider value={{ locale: ready, setLocale, picked }}>
       <RawIntlProvider key={ready} value={currentIntl()}>
         {children}
       </RawIntlProvider>

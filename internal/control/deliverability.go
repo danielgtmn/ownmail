@@ -457,10 +457,9 @@ func (s *Service) listedProblem(ctx context.Context) (list []notice, ok bool) {
 	}
 	for _, a := range order {
 		list = append(list, notice{id: noticeListed + ":" + a,
-			title: "The server's address " + a + " is on a blocklist",
-			text: "The address " + a + " is listed in " + strings.Join(zones[a], ", ") + ". Many receivers refuse mail from listed addresses. " +
-				"The website of each list tells why an address is listed and how to have it removed; the status page shows what the lists answered.",
-			page: "#/status"})
+			title: words("listed_title", "address", a),
+			text:  words("listed_text", "address", a, "lists", strings.Join(zones[a], ", ")),
+			page:  "#/status"})
 	}
 	return list, true
 }

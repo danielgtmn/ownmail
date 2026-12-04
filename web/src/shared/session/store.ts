@@ -74,6 +74,12 @@ export function updateOwnAdmin(changes: Partial<Admin>) {
   if (state.status === 'signedIn') update({ ...state, admin: { ...state.admin, ...changes } })
 }
 
+// Saves the language of the mails the server writes to the signed-in admin (the one of the interface).
+export async function saveLanguage(language: string): Promise<void> {
+  const admin = await request<Admin>('/session/language', { method: 'PUT', body: { language }, changesNoData: true })
+  updateOwnAdmin({ language: admin.language })
+}
+
 // Creates the first admin with the one-time code from the server's log and signs them in.
 export async function completeSetup(code: string, email: string, password: string): Promise<void> {
   const admin = await request<Admin>('/setup', {

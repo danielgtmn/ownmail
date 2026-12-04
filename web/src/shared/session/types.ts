@@ -10,6 +10,8 @@ export type Admin = {
   two_factor: boolean
   // Gets a mail when something on the server needs an administrator.
   notices: boolean
+  // The language of the mails the server writes to them ("" before one was saved; missing from older servers).
+  language?: string
 }
 
 export type SessionInfo = {

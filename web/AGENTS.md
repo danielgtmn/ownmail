@@ -93,7 +93,10 @@ The interface is in English or German (#26): `react-intl` with FormatJS.
   answers of both APIs do this, and so do the notes on DNS records (`note_words`) and the details of
   health checks (`detail_words`), shown with `wordsText`. A Go test writes `servertexts/*.json` with
   every code and its English text, and `servertexts.test.ts` fails when a code has no message or a
-  message other values. The details of some activity entries are English for now. Details the server records in a fixed shape (limits, tokens,
+  message other values. The details of some activity entries are English for now.
+- **Mails** the server writes follow the language stored for the signed-in person (admin row, mailbox
+  preferences in `mail.db`); `useKeepLanguage` saves it from the admin's sidebar and the mailbox page.
+  Their texts are Go catalogs (`internal/lang`), not these catalogs. Details the server records in a fixed shape (limits, tokens,
   forwarding, imports) are read and put into words in `modules/activity/sentences.ts`.
 - **Lists** go through `currentIntl().formatList` ("a, b and c" in German, "a, b, and c" in English),
   numbers through `{count, number}` or `toLocaleString(currentIntl().locale)`, never a fixed `'en'`.

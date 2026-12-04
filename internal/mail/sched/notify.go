@@ -13,6 +13,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
@@ -67,6 +68,8 @@ type Notice struct {
 	Last bool
 	// Resource names the room or equipment of a NoticeApproval.
 	Resource string
+	// Lang is the language of the reader (storage.Store.Language).
+	Lang lang.Tag
 }
 
 // NotificationMail builds the notification mail of n.
@@ -79,14 +82,15 @@ func NotificationMail(n Notice, now time.Time) []byte {
 	}
 	fmt.Fprintf(&b, "To: %s\r\n", (&mail.Address{Address: n.To}).String())
 	sum := summary(n.Cal)
-	subj := "Invitation: " + sum
+	t := n.Lang
+	subj := noticeTexts.Text(t, "subject_invited", "summary", sum)
 	switch n.Kind {
 	case NoticeChanged:
-		subj = "Updated invitation: " + sum
+		subj = noticeTexts.Text(t, "subject_changed", "summary", sum)
 	case NoticeCancelled:
-		subj = "Cancelled: " + sum
+		subj = noticeTexts.Text(t, "subject_cancelled", "summary", sum)
 	case NoticeApproval:
-		subj = "Booking request for " + oneLine(n.Resource, 100) + ": " + sum
+		subj = noticeTexts.Text(t, "subject_approval", "resource", oneLine(n.Resource, 100), "summary", sum)
 	}
 	fmt.Fprintf(&b, "Subject: %s\r\n", mime.QEncoding.Encode("utf-8", subj))
 	fmt.Fprintf(&b, "Date: %s\r\n", now.Format(time.RFC1123Z))
@@ -107,47 +111,45 @@ func NotificationMail(n Notice, now time.Time) []byte {
 }
 
 func noticeText(n Notice) string {
+	var b strings.Builder
 	who := oneLine(n.FromName, 100)
 	if who == "" {
 		who = n.From
 	}
 	sum := summary(n.Cal)
-	var b strings.Builder
+	t := n.Lang
+	text := func(key string, params ...string) { b.WriteString(noticeTexts.Text(t, key, params...)) }
 	switch n.Kind {
 	case NoticeChanged:
-		fmt.Fprintf(&b, "%s has changed \"%s\".\n", who, sum)
+		text("changed", "who", who, "summary", sum)
 	case NoticeCancelled:
-		fmt.Fprintf(&b, "%s has cancelled \"%s\".\n", who, sum)
+		text("cancelled", "who", who, "summary", sum)
 	case NoticeApproval:
-		fmt.Fprintf(&b, "%s asks to book %s for \"%s\".\n", who, oneLine(n.Resource, 100), sum)
+		text("approval", "who", who, "resource", oneLine(n.Resource, 100), "summary", sum)
 	default:
-		fmt.Fprintf(&b, "%s invited you to \"%s\".\n", who, sum)
+		text("invited", "who", who, "summary", sum)
 	}
 	if m := master(n.Cal); m != nil {
-		if t, date, ok := davobj.StartOf(n.Cal, m); ok {
-			if date {
-				fmt.Fprintf(&b, "\nWhen: %s\n", t.Format("Monday, 2 January 2006"))
-			} else {
-				fmt.Fprintf(&b, "\nWhen: %s\n", t.Format("Monday, 2 January 2006, 15:04 MST"))
-			}
+		if start, date, ok := davobj.StartOf(n.Cal, m); ok {
+			text("when", "when", when(t, start, date))
 		}
 		if p := m.Props.Get(ical.PropLocation); p != nil {
 			if l, err := p.Text(); err == nil && oneLine(l, 200) != "" {
-				fmt.Fprintf(&b, "Where: %s\n", oneLine(l, 200))
+				text("where", "where", oneLine(l, 200))
 			}
 		}
 	}
 	switch n.Kind {
 	case NoticeCancelled:
-		b.WriteString("\nYour calendar shows the event as cancelled. You can delete it there.\n")
+		text("cancelled_end")
 	case NoticeApproval:
-		fmt.Fprintf(&b, "\nThe booking waits for approval. Open the calendar of %s and accept or decline it there.\n", oneLine(n.Resource, 100))
+		text("approval_end", "resource", oneLine(n.Resource, 100))
 	default:
-		b.WriteString("\nThe event is in your calendar already. Answer there.\n")
+		text("invited_end")
 	}
 	if n.Last {
-		fmt.Fprintf(&b, "\nThis is the last message about events from %s for a while: further changes only show in your calendar.\n", who)
+		text("last", "who", who)
 	}
-	b.WriteString("\nYou can turn off these messages in your account, under \"Calendars and contacts\".\n")
+	text("turn_off")
 	return b.String()
 }

@@ -201,8 +201,8 @@ Dates and times follow the browser's locale everywhere (a German browser
 gets `02.12.2028` and `18:00`, an American one `Dec 2, 2028` and
 `6:00 PM`): only the helpers in `src/shared/format/` format them, never a
 fixed locale. A time next to a weekday takes the locale's own hour cycle,
-so it reads the same as a time alone. The words around them stay English,
-like the rest of the interface; numbers still use English grouping. Tests
+so it reads the same as a time alone. The words around them are in the
+interface's language (see [Languages of the web interface](/conventions/languages.md)). Tests
 pass a locale and a time zone.[^format]
 
 # Links to the documentation

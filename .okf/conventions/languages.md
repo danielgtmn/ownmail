@@ -1,9 +1,9 @@
 ---
 type: Convention
 title: Languages of the web interface
-description: Texts are written in English in t()/FormattedMessage calls (react-intl, ids from the build), German is a hand-kept catalog in du form; the language follows the browser unless chosen with the switch; texts from the server come with codes the web words.
+description: Texts are written in English in t()/FormattedMessage calls (react-intl, ids from the build), German is a hand-kept catalog in du form; the language follows the browser unless chosen with the switch; texts from the server come with codes the web words, and mails follow the language stored per admin and mailbox.
 tags: [ui, text, web, i18n]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T22:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T23:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -26,6 +26,9 @@ sources:
   - id: servertexts
     resource: https://github.com/ownlabs-dev/ownmail/tree/main/web/src/shared/servertexts
     title: web/src/shared/servertexts
+  - id: lang
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/lang
+    title: internal/lang
 ---
 
 # How it is built
@@ -96,8 +99,34 @@ values (#111): codes from the server, words in the web.[^issue-111]
   (`YYYY-MM-DD`) the web writes in the chosen language. The MCP tools keep
   the English texts.
 
-Still English: the mails the server sends, a domain's stored check problem
-and the free-text details of activity entries.
+# Languages of mails
+
+Mails have no browser around them, so the language is stored: per admin
+(`Language` on the admin row, `PUT /api/session/language`) and per mailbox
+in the mail service's own `mail.db` (account preferences,
+`PUT /account/api/language`). The web saves it with `useKeepLanguage`:
+the interface's language when nothing is saved yet (the first sign-in),
+and the one the person picks; a language that only comes from a browser's
+settings never replaces one picked on another device. "" (nothing saved)
+reads as English.[^lang]
+
+- `internal/lang` (standard library only) has the tags (`en`, `de`),
+  `Catalog` (key → language → text with `{values}`, `Check` in each
+  package's tests: every language, same values) and sizes and dates for
+  each language. Catalogs live next to the code that sends: notices to
+  admins (`control/notifytexts.go`), the nearly-full mail
+  (`mail/server/quotawarn.go`), invitation notices (`mail/sched`), bounces
+  (`mail/queue`) and the default subject of an out-of-office reply
+  (`mail/deliver`).
+- Bounces of mail a mailbox sent use its language; bounces to senders on
+  other servers (forwarded mail) stay English, as no language is known
+  for them. Calendar invitations to attendees (iMIP) stay as they are.
+- Values that come from elsewhere stay as they are inside a translated
+  sentence: a failed backup's stored reason, the mail service's reason for
+  blocking a mailbox, SMTP diagnostics.
+
+Still English: a domain's stored check problem and the free-text details
+of activity entries.
 
 [^web-agents]: web/AGENTS.md, Languages
 [^i18n]: web/src/shared/i18n
@@ -106,3 +135,4 @@ and the free-text details of activity entries.
 [^issue-111]: https://github.com/ownlabs-dev/ownmail/issues/111
 [^textcode]: internal/textcode
 [^servertexts]: web/src/shared/servertexts
+[^lang]: internal/lang

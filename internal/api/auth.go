@@ -18,6 +18,7 @@ func (s *Server) sessionRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("DELETE /api/session", s.signOut)
 	mux.HandleFunc("PUT /api/session/password", s.changePassword)
 	mux.HandleFunc("PUT /api/session/notices", s.setNotices)
+	mux.HandleFunc("PUT /api/session/language", s.setLanguage)
 	mux.HandleFunc("GET /api/session/two-factor", s.twoFactorStatus)
 	mux.HandleFunc("POST /api/session/two-factor/setup", s.startTwoFactor)
 	mux.HandleFunc("POST /api/session/two-factor/enable", s.enableTwoFactor)
@@ -236,6 +237,19 @@ func (s *Server) setNotices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := s.Control.SetNotices(r.Context(), actorOf(r), *body.On)
+	answer(w, http.StatusOK, v, err)
+}
+
+// setLanguage sets the language of the mails to the signed-in admin:
+// {"language": "de"}.
+func (s *Server) setLanguage(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Language string `json:"language"`
+	}
+	if !decodeJSON(w, r, &body, `{"language": "de"}`) {
+		return
+	}
+	v, err := s.Control.SetLanguage(r.Context(), actorOf(r), body.Language)
 	answer(w, http.StatusOK, v, err)
 }
 

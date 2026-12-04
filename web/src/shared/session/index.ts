@@ -9,6 +9,7 @@ export {
   passwordChangedNotice,
   signIn,
   subscribeSession,
+  saveLanguage,
   updateOwnAdmin,
   verifySignIn,
   type SessionState,

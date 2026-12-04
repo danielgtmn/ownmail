@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: mails follow the language stored per admin (`Language` on the admin row) and per mailbox (`mail.db`), saved by the web; Go catalogs in `internal/lang` for notices, the nearly-full mail, invitation notices, bounces and the out-of-office subject (#111, last part) — [Languages of the web interface](/conventions/languages.md), [Mails to administrators](/concepts/notifications.md), [Nearly full mailboxes](/concepts/nearly-full-mailboxes.md).
 * **Update**: notes on DNS records and details of health checks carry codes (`note_words`, `detail_words`) the web words in the chosen language (#111, second part) — [Languages of the web interface](/conventions/languages.md).
 * **Update**: error answers of the API and the mailbox area's API carry a stable `code` and `params`, and the web words them in the chosen language (#111, first part); `internal/textcode`, `web/src/shared/servertexts` — [Languages of the web interface](/conventions/languages.md).
 * **Update**: tests run in parallel (`t.Parallel()` at the top), tests that overwrite package variables stay serial, and the DKIM key of the tests is made once — [Testing](/conventions/testing.md).

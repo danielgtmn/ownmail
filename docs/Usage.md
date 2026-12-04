@@ -36,8 +36,15 @@ Both are in English or German. They follow the browser's language; the
 switch on the sign-in screens, at the top of the mailbox page and under
 **Language** in the administration's account menu (the round button at
 the bottom of the sidebar) changes it for that browser. Messages from
-the server (error messages, health checks, notes on DNS records) are
-still English.
+the server (error messages, health checks, notes on DNS records) are in
+that language too. The language chosen while signed in is also kept on
+the server, for the mails OwnMail writes to that person: an
+administrator's mails about problems, and for a mailbox the mail about
+being nearly full, notices of invitations, bounces of its own mail and the
+subject of an out-of-office reply without one of its own. Until a person
+chooses, the language of their browser is kept the first time they sign
+in; a language chosen on another device is not replaced by a browser's
+setting alone. Bounces to senders on other servers stay English.
 
 ## What you get
 
@@ -424,7 +431,8 @@ programs through the mail service's account API at
 `https://<mail server name>/account/api/`. The page is in English or
 German: it follows the browser's language, and the switch on the sign-in
 and at the top of the page changes it for that browser (error messages from the server are in that
-language too; mails the server sends stay English for now). A mailbox can
+language too, and so are the mails the mail service writes to the mailbox:
+see [Where things are](#where-things-are)). A mailbox can
 
 - see how much room its mail takes and the storage limit, with a notice
   once it is nearly full (see [Nearly full mailboxes](#nearly-full-mailboxes));
@@ -484,6 +492,7 @@ routes:
 | `GET` | `/filters` | out-of-office, forwarding and filters; `?mailbox=<address>` for a mailbox it has the Manage right on |
 | `PUT` | `/out-of-office`, `/forwarding`, `/filters` | change them (also with `?mailbox=`) |
 | `PUT` | `/free-busy`, `/invitation-mail` | `{"shown"}`, `{"on"}` |
+| `PUT` | `/language` | `{"language": "de"}` (`en` or `de`): the language of the mails the mail service writes to the person |
 | `GET` | `/collections`, `/collections/received`, `/collections/people` | calendars and address books, those shared with it, people it may share with |
 | `GET`, `PUT` | `/collections/{kind}/{name}/shares` | who a calendar or address book is shared with |
 | `DELETE` | `/collections/received/{id}` | remove one shared with it from its list |
@@ -1572,7 +1581,7 @@ with its `params`, read one after the other.
 
 | Area | Routes |
 |---|---|
-| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password`, `POST /api/session/two-factor`, `PUT /api/session/notices` (`{"on": false}` turns the mails about problems off; signed in with a password only) |
+| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password`, `POST /api/session/two-factor`, `PUT /api/session/notices` (`{"on": false}` turns the mails about problems off; signed in with a password only), `PUT /api/session/language` (`{"language": "de"}`, `en` or `de`: the language of the mails to the admin; signed in with a password only) |
 | Two-factor sign-in | `GET /api/session/two-factor`, `POST /api/session/two-factor/setup`, `POST …/enable`, `POST …/disable`, `POST …/backup-codes` (with `{"code"}`; signed in with a password only) |
 | Administrators | `GET`/`POST /api/admins` (`{"email", "password", "all_domains", "domains"}`; without either, the whole server), `PUT /api/admins/{id}/access` (`{"all_domains": false, "domains": ["example.com"]}`), `DELETE /api/admins/{id}` |
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`, `mail_check_service` (`""` for the default); values set by flag are locked) |

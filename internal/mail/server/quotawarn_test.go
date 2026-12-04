@@ -1,13 +1,19 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
+	"mime"
+	"mime/quotedprintable"
+	"net/mail"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
@@ -33,7 +39,7 @@ func nearlyFullMails(t *testing.T, st *storage.Store, id string) int {
 	t.Helper()
 	n := 0
 	for _, m := range readInbox(t, st, id) {
-		if strings.Contains(m, "Subject: "+nearlyFullSubject) {
+		if strings.Contains(m, "Subject: "+nearlyFullTexts.Text(lang.English, "subject")) {
 			n++
 		}
 	}
@@ -162,5 +168,34 @@ func TestFormatSize(t *testing.T) {
 		if got := formatSize(n); got != want {
 			t.Errorf("formatSize(%d) = %q, want %q", n, got, want)
 		}
+	}
+}
+
+// TestNearlyFullInTheMailboxLanguage: the warning is in the language the
+// person chose in the mailbox area, with sizes written that way.
+func TestNearlyFullInTheMailboxLanguage(t *testing.T) {
+	if err := nearlyFullTexts.Check(); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := nearlyFullMessage(lang.German, "mail.example.net", "alice@example.org", 1932735284, 2<<30, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	msg, err := mail.ReadMessage(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, _ := new(mime.WordDecoder).DecodeHeader(msg.Header.Get("Subject"))
+	body, _ := io.ReadAll(msg.Body)
+	text := string(body)
+	if enc := msg.Header.Get("Content-Transfer-Encoding"); strings.EqualFold(enc, "quoted-printable") {
+		b, _ := io.ReadAll(quotedprintable.NewReader(strings.NewReader(text)))
+		text = string(b)
+	}
+	if subject != "Dein Postfach ist fast voll" {
+		t.Errorf("subject %q", subject)
+	}
+	if !strings.Contains(text, "Dein Postfach alice@example.org belegt 1,8 GB von 2 GB (90 %).") {
+		t.Errorf("text:\n%s", text)
 	}
 }

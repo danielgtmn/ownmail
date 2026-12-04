@@ -18,6 +18,7 @@ import (
 
 	"github.com/ownlabs-dev/sesam/v2"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
@@ -96,11 +97,14 @@ type Admin struct {
 	TwoFactor bool `json:"two_factor"`
 	// Notices: the admin gets mails about problems (notify.go).
 	Notices bool `json:"notices"`
+	// Language is the language of the mails to the admin, as they chose it
+	// in the web interface ("en", "de"); "" before they chose one (English).
+	Language string `json:"language"`
 }
 
 // adminView is ad as callers see it, without its domains (addAdminDomains).
 func adminView(ad store.Admin) Admin {
-	return Admin{ID: ad.ID, Email: ad.Email, CreatedAt: ad.CreatedAt, AllDomains: !ad.DomainsOnly, Domains: []string{}, Notices: !ad.NoNotices}
+	return Admin{ID: ad.ID, Email: ad.Email, CreatedAt: ad.CreatedAt, AllDomains: !ad.DomainsOnly, Domains: []string{}, Notices: !ad.NoNotices, Language: ad.Language}
 }
 
 // adminViews are the admins with their domains.
@@ -392,6 +396,21 @@ func (s *Service) SetNotices(ctx context.Context, a Actor, on bool) (Admin, erro
 		detail = "on"
 	}
 	s.record(ctx, a, "admin.notices", a.Name, detail)
+	return s.Me(ctx, a)
+}
+
+// SetLanguage sets the language of the mails to the signed-in admin (the
+// one they chose in the web interface), and returns them.
+func (s *Service) SetLanguage(ctx context.Context, a Actor, language string) (Admin, error) {
+	if err := needSession(a, "choosing the language"); err != nil {
+		return Admin{}, err
+	}
+	if !lang.Valid(language) {
+		return Admin{}, coded(Invalid, "language_unknown", `"{language}" is not a language OwnMail speaks; choose en or de`, "language", language)
+	}
+	if _, err := s.store.SetAdminLanguage(ctx, a.UserID, language); err != nil {
+		return Admin{}, storeError(err)
+	}
 	return s.Me(ctx, a)
 }
 

@@ -307,10 +307,23 @@ func TestSetupAndSession(t *testing.T) {
 		headers: map[string]string{"Authorization": "Bearer " + tok.Secret}}), 403, "signed in with a password")
 	wantStatus(t, e.as("PUT", "/api/session/notices", jsonOf("on", true)), 200, "")
 
+	// The language of the mails: none chosen at first, then what the web says.
+	if me := decode[struct{ Admin control.Admin }](t, e.as("GET", "/api/session", "")); me.Admin.Language != "" {
+		t.Fatalf("a language before choosing one: %+v", me.Admin)
+	}
+	wantStatus(t, e.as("PUT", "/api/session/language", jsonOf("language", "fr")), 400, "not a language")
+	rec = e.as("PUT", "/api/session/language", jsonOf("language", "de"))
+	wantStatus(t, rec, 200, "")
+	if decode[control.Admin](t, rec).Language != "de" {
+		t.Fatal("language not kept")
+	}
+	wantStatus(t, e.do(req{method: "PUT", path: "/api/session/language", body: jsonOf("language", "en"),
+		headers: map[string]string{"Authorization": "Bearer " + tok.Secret}}), 403, "signed in with a password")
+
 	// More admins.
 	rec = e.as("POST", "/api/admins", jsonOf("email", "second@example.org", "password", newPassword()))
 	wantStatus(t, rec, 201, "")
-	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor", "notices")
+	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor", "notices", "language")
 	added := decode[control.Admin](t, rec)
 	id := added.ID
 	if !added.AllDomains {
@@ -323,7 +336,7 @@ func TestSetupAndSession(t *testing.T) {
 	wantStatus(t, e.as("PUT", "/api/admins/missing/access", `{"all_domains": true}`), 404, "")
 	rec = e.as("PUT", "/api/admins/"+id+"/access", `{"all_domains": true}`)
 	wantStatus(t, rec, 200, "")
-	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor", "notices")
+	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor", "notices", "language")
 	if list := decode[[]control.Admin](t, e.as("GET", "/api/admins", "")); len(list) != 2 {
 		t.Fatalf("admins %v", list)
 	}

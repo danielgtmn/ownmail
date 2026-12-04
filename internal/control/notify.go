@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
@@ -92,7 +94,7 @@ type notifier struct {
 type dnsWatch struct {
 	checkedAt time.Time
 	bad       int
-	wrong     []string
+	wrong     []wrongRecord
 }
 
 func newNotifier() *notifier {
@@ -116,9 +118,9 @@ type notice struct {
 	// domain is the mail domain it is about; "" for the whole server.
 	domain string
 	// title is one line; alone in a mail it is the subject.
-	title string
+	title phrase
 	// text says what it means and what to do.
-	text string
+	text phrase
 	// page is the place in the administration (after /admin/), "" for none.
 	page string
 }
@@ -169,7 +171,7 @@ func (s *Service) notifyRound(ctx context.Context) error {
 			if now.Sub(n.SentAt) < noticeRemindAfter {
 				continue
 			}
-			c.text += fmt.Sprintf("\n\nThis has been the case since %s.", n.Since.UTC().Format("2 January 2006"))
+			c.text = c.text.and(words("since", "date", day(n.Since)))
 		}
 		due = append(due, c)
 	}
@@ -271,19 +273,19 @@ func certificateNotice(host string, expires, now time.Time) (notice, bool) {
 		return notice{}, false
 	}
 	n := notice{id: noticeCertificate, page: "#/status"}
-	what := "the mail server"
-	if host != "" {
-		what = host
-	}
 	if left <= 0 {
-		n.title = "The certificate of " + what + " has expired"
-		n.text = "Mail programs cannot connect securely any more, and other servers may stop delivering mail. " +
-			"The status page shows what stands in the way of a new certificate."
+		n.title = words("cert_expired_title_server")
+		if host != "" {
+			n.title = words("cert_expired_title", "host", host)
+		}
+		n.text = words("cert_expired_text")
 	} else {
-		days := int(left.Hours() / 24)
-		n.title = fmt.Sprintf("The certificate of %s expires in %s", what, plural(days, "day"))
-		n.text = "It should have been renewed already. Once it expires, mail programs cannot connect securely. " +
-			"The status page shows what stands in the way of a new certificate."
+		left := days(int(left.Hours() / 24))
+		n.title = words("cert_expiring_title_server", "days", left)
+		if host != "" {
+			n.title = words("cert_expiring_title", "host", host, "days", left)
+		}
+		n.text = words("cert_expiring_text")
 	}
 	return n, true
 }
@@ -299,14 +301,11 @@ func diskNotice(st config.Status) (notice, bool) {
 	}
 	n := notice{id: noticeDisk, page: "#/status"}
 	if free < need {
-		n.title = "The server's disk is full: new mail is refused"
-		n.text = fmt.Sprintf("Only %s are free; the server needs at least %s to accept mail. "+
-			"Other servers keep trying for a few days, then they give up and the mail is lost. "+
-			"Free space on the server or give it a larger disk.", formatBytes(free), formatBytes(need))
+		n.title = words("disk_full_title")
+		n.text = words("disk_full_text", "free", size(free), "need", size(need))
 	} else {
-		n.title = "The server's disk is nearly full"
-		n.text = fmt.Sprintf("Only %s are free. Below %s the server refuses new mail. "+
-			"Free space on the server or give it a larger disk.", formatBytes(free), formatBytes(need))
+		n.title = words("disk_low_title")
+		n.text = words("disk_low_text", "free", size(free), "need", size(need))
 	}
 	return n, true
 }
@@ -338,21 +337,20 @@ func (s *Service) backupProblems(ctx context.Context, now time.Time) ([]notice, 
 		// A backup cut off because the server stopped runs again when it
 		// is back: not a failure to tell anyone about.
 		if r := last[t.ID]; r != nil && r.Status == store.BackupFailed && r.Error != stopped {
-			text := "The newest backup did not work"
+			text := words("backup_failed_text")
 			if r.Error != "" {
-				text += ": " + r.Error
+				text = words("backup_failed_text_reason", "reason", backupReason(r.Error))
 			}
-			text += ". Until a backup works, the server's data is not backed up to this place."
-			list = append(list, notice{id: noticeBackupFailed + ":" + t.ID, title: "A backup to " + t.Name + " failed", text: text, page: page})
+			list = append(list, notice{id: noticeBackupFailed + ":" + t.ID, title: words("backup_failed_title", "target", t.Name), text: text, page: page})
 		}
 		if backupOverdue(t, lastOK[t.ID], now) {
-			text := fmt.Sprintf("No backup to this place has worked for more than %s.", plural(t.AlertDays, "day"))
+			text := words("backup_overdue_text", "days", days(t.AlertDays))
 			if ok := lastOK[t.ID]; ok != nil {
-				text += " The last one that worked was on " + ok.FinishedAt.UTC().Format("2 January 2006") + "."
+				text = text.and(words("backup_overdue_last", "date", day(ok.FinishedAt)))
 			} else {
-				text += " None has worked yet."
+				text = text.and(words("backup_overdue_none"))
 			}
-			list = append(list, notice{id: noticeBackupOverdue + ":" + t.ID, title: "No backup to " + t.Name + " for " + plural(t.AlertDays, "day"), text: text, page: page})
+			list = append(list, notice{id: noticeBackupOverdue + ":" + t.ID, title: words("backup_overdue_title", "target", t.Name, "days", days(t.AlertDays)), text: text, page: page})
 		}
 	}
 	return list, nil
@@ -379,14 +377,13 @@ func (s *Service) blockedProblems(ctx context.Context, st config.Status) ([]noti
 			continue
 		}
 		addr := b.LocalPart + "@" + b.Domain
-		text := "OwnMail stopped it from sending"
+		// The reason is the mail service's English words.
+		text := words("blocked_text")
 		if r := strings.TrimSpace(m.BlockedReason); r != "" {
-			text += ": it " + r
+			text = words("blocked_text_reason", "reason", r)
 		}
-		text += ". Mail to it still arrives. If its password may have been stolen, change it; " +
-			"then allow sending again on the mailbox's page."
 		list = append(list, notice{id: noticeBlocked + ":" + m.StorageID, domain: b.Domain,
-			title: "Sending from " + addr + " was blocked", text: text,
+			title: words("blocked_title", "address", addr), text: text,
 			page: "#/domains/" + b.Domain + "/mailboxes/" + b.LocalPart})
 	}
 	return list, nil
@@ -407,13 +404,11 @@ func (s *Service) ownCertificateProblems(domains []store.MailDomain, now time.Ti
 		}
 		n := notice{id: noticeOwnCertificate + ":" + d.Domain, domain: d.Domain, page: "#/domains/" + d.Domain + "/settings"}
 		if left := end.Sub(now); left <= 0 {
-			n.title = "The certificate of " + d.ClientHost + " has expired"
-			n.text = "Mail programs of " + d.Domain + " are told to use " + s.MailHost() + " until there is a new one; " +
-				"programs set up with " + d.ClientHost + " cannot connect securely."
+			n.title = words("cert_expired_title", "host", d.ClientHost)
+			n.text = words("own_cert_expired_text", "domain", d.Domain, "server", s.MailHost(), "host", d.ClientHost)
 		} else {
-			n.title = fmt.Sprintf("The certificate of %s expires in %s", d.ClientHost, plural(int(left.Hours()/24), "day"))
-			n.text = "It should have been renewed already. Check that " + d.ClientHost + " still points to this server; " +
-				"once the certificate expires, programs set up with that name cannot connect securely."
+			n.title = words("cert_expiring_title", "host", d.ClientHost, "days", days(int(left.Hours()/24)))
+			n.text = words("own_cert_expiring_text", "host", d.ClientHost)
 		}
 		list = append(list, n)
 	}
@@ -464,19 +459,20 @@ func (s *Service) dnsProblems(ctx context.Context, now time.Time, domains []stor
 		if w.bad < noticeDNSBadChecks && !(was && (w.bad > 0 || w.checkedAt.IsZero())) {
 			continue
 		}
-		text := "Some records at the domain's DNS provider are missing or have another value than this server needs"
+		text := words("dns_text")
 		if len(w.wrong) > 0 {
-			text += ":\n"
+			text = words("dns_text_list")
 			for _, r := range w.wrong {
-				text += "  - " + r + "\n"
+				key := "dns_different"
+				if r.missing {
+					key = "dns_missing"
+				}
+				text = text.and(words(key, "type", r.typ, "name", r.name))
 			}
-		} else {
-			text += ".\n"
 		}
-		text += "Until they are right, mail to or from the domain may not arrive or may be taken for spam. " +
-			"The domain's page lists the values to enter."
+		text = text.and(words("dns_text_end"))
 		list = append(list, notice{id: noticeDNS + ":" + d.Domain, domain: d.Domain,
-			title: "DNS records of " + d.Domain + " need attention", text: text, page: "#/domains/" + d.Domain + "/dns"})
+			title: words("dns_title", "domain", d.Domain), text: text, page: "#/domains/" + d.Domain + "/dns"})
 	}
 	for d := range watches {
 		if !active[d] {
@@ -490,21 +486,28 @@ func (s *Service) dnsProblems(ctx context.Context, now time.Time, domains []stor
 // different; unknown tells whether a lookup failed. Optional records do
 // not count, nor those of the mail host itself (the status page shows
 // them).
-func wrongRecords(recs MailRecords) (wrong []string, unknown bool) {
+func wrongRecords(recs MailRecords) (wrong []wrongRecord, unknown bool) {
 	for _, r := range recs.Records {
 		if r.Optional || strings.HasPrefix(r.Kind, "mail-host") {
 			continue
 		}
 		switch r.Status {
 		case RecordMissing:
-			wrong = append(wrong, r.Type+" record "+r.FQDN+": missing")
+			wrong = append(wrong, wrongRecord{typ: r.Type, name: r.FQDN, missing: true})
 		case RecordDifferent:
-			wrong = append(wrong, r.Type+" record "+r.FQDN+": another value")
+			wrong = append(wrong, wrongRecord{typ: r.Type, name: r.FQDN})
 		case RecordUnknown:
 			unknown = true
 		}
 	}
 	return wrong, unknown
+}
+
+// wrongRecord is a record a domain needs that is missing or has another
+// value.
+type wrongRecord struct {
+	typ, name string
+	missing   bool
 }
 
 // mailNotices mails each admin the notices that concern them: all to the
@@ -562,7 +565,7 @@ func (s *Service) mailNotices(ctx context.Context, due []notice) (done map[strin
 		}
 		titles := make([]string, len(mine))
 		for i, n := range mine {
-			titles[i] = n.title
+			titles[i] = n.title.in(lang.English)
 			sent[n.id] = true
 		}
 		s.record(ctx, System, "notice.sent", a.Email, strings.Join(titles, "; "))
@@ -576,23 +579,25 @@ func (s *Service) mailNotices(ctx context.Context, due []notice) (done map[strin
 	return done, nil
 }
 
-// noticeMail is the mail of the notices to admin a.
+// noticeMail is the mail of the notices to admin a, in their language.
 func noticeMail(host string, a store.Admin, due []notice) config.OutgoingMail {
-	subject := due[0].title
+	t := lang.Of(a.Language)
+	subject := due[0].title.in(t)
 	if len(due) > 1 {
-		subject = fmt.Sprintf("%d things on %s need your attention", len(due), host)
+		subject = words("subject_many", "count", strconv.Itoa(len(due)), "host", host).in(t)
 	}
 	var b strings.Builder
-	b.WriteString("Hello,\n\n")
+	b.WriteString(words("hello").in(t))
 	if len(due) == 1 {
-		b.WriteString("something on " + host + " needs your attention.\n\n")
+		b.WriteString(words("intro_one", "host", host).in(t))
 	} else {
-		b.WriteString("some things on " + host + " need your attention.\n\n")
+		b.WriteString(words("intro_many", "host", host).in(t))
 	}
 	var domains []string
 	for _, n := range due {
-		b.WriteString(n.title + "\n" + strings.Repeat("-", len([]rune(n.title))) + "\n")
-		b.WriteString(n.text + "\n")
+		title := n.title.in(t)
+		b.WriteString(title + "\n" + strings.Repeat("-", len([]rune(title))) + "\n")
+		b.WriteString(n.text.in(t) + "\n")
 		if n.page != "" {
 			b.WriteString("https://" + host + "/admin/" + n.page + "\n")
 		}
@@ -601,14 +606,12 @@ func noticeMail(host string, a store.Admin, due []notice) config.OutgoingMail {
 			domains = append(domains, n.domain)
 		}
 	}
-	what := host
 	if a.DomainsOnly {
-		what = strings.Join(domains, ", ") + " on " + host
+		b.WriteString(words("footer_domains", "domains", strings.Join(domains, ", "), "host", host).in(t))
+	} else {
+		b.WriteString(words("footer_server", "host", host).in(t))
 	}
-	b.WriteString("You get this mail because you manage " + what + ". " +
-		"While a problem lasts, you are reminded once a week. " +
-		"To get no more of these mails, turn them off here:\n" +
-		"https://" + host + "/admin/" + noticesPage + "\n")
+	b.WriteString("https://" + host + "/admin/" + noticesPage + "\n")
 	return config.OutgoingMail{From: noticeSender + "@" + host, To: a.Email, FromName: "OwnMail", Subject: subject, Text: b.String()}
 }
 

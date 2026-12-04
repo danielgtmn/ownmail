@@ -118,6 +118,7 @@ export const API_ERRORS = defineMessages({
   junk_threshold_range: { defaultMessage: 'The junk threshold must be between {min} and {max}.' },
   keep_one_backup: { defaultMessage: 'Keep at least one backup.' },
   keep_range: { defaultMessage: 'The numbers of backups to keep must be between 0 and {max}.' },
+  language_unknown: { defaultMessage: '"{language}" is not a language OwnMail speaks; choose en or de.' },
   local_part_invalid: { defaultMessage: '"{name}" is not a valid name for an address: use letters, digits and . - _ + (no spaces, at most 64 characters).' },
   mail_server_problem: { defaultMessage: 'The mail server reported a problem; try again later.' },
   mail_server_unreachable: { defaultMessage: 'The mail server could not be reached; try again later.' },

@@ -306,6 +306,10 @@ type accountPrefRec struct {
 	ScheduleDefault   string    `db:"schedule_default"`
 	InvitationMailOff bool      `db:"invitation_mail_off"`
 	TwoFactorOnAt     time.Time `db:"two_factor_on_at"`
+	// Language is the language the person chose in the mailbox area ("en",
+	// "de"), for the mails the mail service writes to them; "" before they
+	// chose one (English).
+	Language string `db:"language"`
 }
 
 // schedJobRec is a scheduling job between mailboxes (G5b): written in the

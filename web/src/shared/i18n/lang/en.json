@@ -258,6 +258,9 @@
   "07zi+C": {
     "defaultMessage": "under a second"
   },
+  "08yg8x": {
+    "defaultMessage": "Choose English (en) or German (de)."
+  },
   "09UUom": {
     "defaultMessage": "How the domains you manage are doing."
   },
@@ -4960,6 +4963,9 @@
   },
   "aqgz4L": {
     "defaultMessage": "Add access token"
+  },
+  "ar5f60": {
+    "defaultMessage": "\"{language}\" is not a language OwnMail speaks; choose en or de."
   },
   "asJk+3": {
     "defaultMessage": "A new key is made, and a new record appears in the list above. Enter it at your DNS provider. As soon as it is visible, the new key signs the mail and the current one is replaced; until then nothing changes."
