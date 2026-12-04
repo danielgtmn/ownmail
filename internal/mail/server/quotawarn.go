@@ -4,52 +4,62 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
-// The mail a mailbox gets when it is nearly full (#82). Its words are kept
-// here in one place, in English, so they can be translated later.
-const (
-	nearlyFullFromName = "OwnMail"
-	nearlyFullSubject  = "Your mailbox is nearly full"
-	// One line per paragraph: mail programs wrap them to their width.
-	nearlyFullText = `Your mailbox %[1]s uses %[2]s of its %[3]s (%[4]d %%).
+// The mail a mailbox gets when it is nearly full (#82), in the language
+// its person chose in the mailbox area (storage.Store.Language). One line
+// per paragraph: mail programs wrap them to their width.
+const nearlyFullFromName = "OwnMail"
 
-When it is full, new mail to %[1]s is refused and goes back to the people who sent it.
+var nearlyFullTexts = lang.Catalog{
+	"subject": {
+		lang.English: "Your mailbox is nearly full",
+		lang.German:  "Dein Postfach ist fast voll",
+	},
+	"text": {
+		lang.English: `Your mailbox {address} uses {used} of its {quota} ({percent} %).
+
+When it is full, new mail to {address} is refused and goes back to the people who sent it.
 
 To make room, delete mail you no longer need (messages with large attachments first) and empty the trash. If you need more space, ask your administrator.
 
-You can see how much space your mailbox uses at https://%[5]s/
+You can see how much space your mailbox uses at https://{host}/
 
 You get this message once. You get it again only after your mailbox had room again and then got nearly full once more.
-`
-)
+`,
+		lang.German: `Dein Postfach {address} belegt {used} von {quota} ({percent} %).
 
-// nearlyFullMessage is the mail telling a mailbox it is nearly full.
-func nearlyFullMessage(hostname, address string, used, quota int64, now time.Time) ([]byte, error) {
+Wenn es voll ist, werden neue Mails an {address} abgelehnt und gehen an die Absender zurück.
+
+Um Platz zu schaffen, lösche Mails, die du nicht mehr brauchst (zuerst Nachrichten mit großen Anhängen), und leere den Papierkorb. Wenn du mehr Platz brauchst, frag die Person, die den Server verwaltet.
+
+Wie viel Platz dein Postfach belegt, siehst du unter https://{host}/
+
+Du bekommst diese Nachricht einmal. Du bekommst sie erst wieder, nachdem dein Postfach wieder Platz hatte und dann erneut fast voll wurde.
+`,
+	},
+}
+
+// nearlyFullMessage is the mail telling a mailbox it is nearly full, in
+// language t.
+func nearlyFullMessage(t lang.Tag, hostname, address string, used, quota int64, now time.Time) ([]byte, error) {
 	pct := min(int64(float64(used)/float64(quota)*100), 100)
-	text := fmt.Sprintf(nearlyFullText, address, formatSize(used), formatSize(quota), pct, hostname)
+	text := nearlyFullTexts.Text(t, "text", "address", address, "used", t.Size(used), "quota", t.Size(quota),
+		"percent", strconv.FormatInt(pct, 10), "host", hostname)
 	return buildMessage(hostname, "no-reply@"+hostname, address, &config.OutgoingMail{
-		FromName: nearlyFullFromName, Subject: nearlyFullSubject, Text: text,
+		FromName: nearlyFullFromName, Subject: nearlyFullTexts.Text(t, "subject"), Text: text,
 	}, now)
 }
 
 // formatSize is a size for people: "512 MB", "1.5 GB".
-func formatSize(n int64) string {
-	const kb, mb, gb = 1 << 10, 1 << 20, 1 << 30
-	switch {
-	case n >= gb:
-		return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(n)/gb), ".0") + " GB"
-	case n >= mb:
-		return strings.TrimSuffix(fmt.Sprintf("%.1f", float64(n)/mb), ".0") + " MB"
-	default:
-		return fmt.Sprintf("%d KB", (n+kb-1)/kb)
-	}
-}
+func formatSize(n int64) string { return lang.English.Size(n) }
 
 // quotaCheckEvery is how often mailboxes are checked; a changed
 // configuration (a lower quota) is checked at once.
@@ -92,7 +102,12 @@ func (s *Server) checkQuotas(ctx context.Context) error {
 				errs = append(errs, err)
 			}
 		case !was && config.NearlyFull(used, m.QuotaBytes) && hostname != "":
-			msg, err := nearlyFullMessage(hostname, m.Address, used, m.QuotaBytes, time.Now())
+			language, err := s.store.Language(ctx, m.StorageID)
+			if err != nil {
+				errs = append(errs, err)
+				continue
+			}
+			msg, err := nearlyFullMessage(lang.Of(language), hostname, m.Address, used, m.QuotaBytes, time.Now())
 			if err != nil {
 				errs = append(errs, err)
 				continue

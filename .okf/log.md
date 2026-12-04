@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: mails follow the language stored per admin (`Language` on the admin row) and per mailbox (`mail.db`), saved by the web; Go catalogs in `internal/lang` for notices, the nearly-full mail, invitation notices, bounces and the out-of-office subject (#111, last part) — [Languages of the web interface](/conventions/languages.md), [Mails to administrators](/concepts/notifications.md), [Nearly full mailboxes](/concepts/nearly-full-mailboxes.md).
 * **Update**: notes on DNS records and details of health checks carry codes (`note_words`, `detail_words`) the web words in the chosen language (#111, second part) — [Languages of the web interface](/conventions/languages.md).
 * **Update**: error answers of the API and the mailbox area's API carry a stable `code` and `params`, and the web words them in the chosen language (#111, first part); `internal/textcode`, `web/src/shared/servertexts` — [Languages of the web interface](/conventions/languages.md).
 * **Creation**: nearly full mailboxes (#82) — at 90 % of its quota a mailbox gets one mail from `no-reply@<mail host>` into its inbox, again only after it fell below 85 %; new table `quota_warnings` in `mail.db`; `nearly_full` in the administration's mailbox usage, the account API and the MCP mailbox tools; notice in the mailbox area, Nearly full/Full in the administration — [Nearly full mailboxes](/concepts/nearly-full-mailboxes.md), [Mail service](/subsystems/mail-service.md).

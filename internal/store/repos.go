@@ -37,6 +37,10 @@ type adminRow struct {
 	// NoNotices: the admin turned off the mails about problems
 	// (control, notify.go); false, the default, gets them.
 	NoNotices bool
+	// Language is the language the admin chose in the web interface ("en",
+	// "de"), for the mails OwnMail writes to them; "" before they chose
+	// one, read as English (internal/lang).
+	Language string
 }
 
 // adminDomainRow is a domain an admin with DomainsOnly manages. It goes

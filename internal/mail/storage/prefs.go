@@ -64,6 +64,18 @@ func (s *Store) SetInvitationMail(ctx context.Context, id string, on bool) error
 	return s.setPrefs(ctx, id, func(r *accountPrefRec) { r.InvitationMailOff = !on })
 }
 
+// Language is the language of the mails to the mailbox's person, as they
+// chose it in the mailbox area ("" before they chose one: English).
+func (s *Store) Language(ctx context.Context, id string) (string, error) {
+	r, err := s.prefs(ctx, id)
+	return r.Language, err
+}
+
+// SetLanguage sets the language of the mails to the mailbox's person.
+func (s *Store) SetLanguage(ctx context.Context, id, language string) error {
+	return s.setPrefs(ctx, id, func(r *accountPrefRec) { r.Language = language })
+}
+
 // ScheduleDefault is the id of the calendar the mailbox chose for new
 // invitations ("" for none chosen). The calendar may be gone since.
 func (s *Store) ScheduleDefault(ctx context.Context, id string) (string, error) {

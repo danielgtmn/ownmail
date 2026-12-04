@@ -38,3 +38,17 @@ func TestInvitationMailSwitch(t *testing.T) {
 	want(t, e.do(req{method: "PUT", path: "/account/api/invitation-mail", cookie: cookie, body: `{}`}), 400, "")
 	want(t, e.do(req{method: "PUT", path: "/account/api/invitation-mail", cookie: cookie, body: `{"on":true}`}), 200, `"notify_invitations":true`)
 }
+
+// TestLanguageSwitch: the person's language for the mails the mail service
+// writes is none at first, then the one chosen in the mailbox area.
+func TestLanguageSwitch(t *testing.T) {
+	e := newEnv(t)
+	cookie := e.signIn(address, password)
+	want(t, e.do(req{method: "GET", path: "/account/api/me", cookie: cookie}), 200, `"language":""`)
+	want(t, e.do(req{method: "PUT", path: "/account/api/language", cookie: cookie, body: `{"language":"fr"}`}), 400, "language_unknown")
+	want(t, e.do(req{method: "PUT", path: "/account/api/language", cookie: cookie, body: `{"language":"de"}`}), 200, `"language":"de"`)
+	got, err := e.srv.Store().Language(context.Background(), e.mailbox().StorageID)
+	if err != nil || got != "de" {
+		t.Fatalf("language %q %v", got, err)
+	}
+}

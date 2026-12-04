@@ -56,6 +56,7 @@ import (
 	"github.com/ownlabs-dev/sesam/v2"
 	"github.com/ownlabs-dev/sesam/v2/plugins/twofactor"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
 	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
@@ -197,6 +198,7 @@ func New(opts Options) *Handler {
 	mux.HandleFunc("PUT /account/api/delegations", h.authed(h.setDelegations))
 	mux.HandleFunc("PUT /account/api/free-busy", h.authed(h.setFreeBusy))
 	mux.HandleFunc("PUT /account/api/invitation-mail", h.authed(h.setInvitationMail))
+	mux.HandleFunc("PUT /account/api/language", h.authed(h.setLanguage))
 	mux.HandleFunc("GET /account/api/collections", h.authed(h.collections))
 	mux.HandleFunc("GET /account/api/collections/{kind}/{name}/export", h.authed(h.exportCollection))
 	mux.HandleFunc("POST /account/api/collections/{kind}/{name}/import", h.authed(h.importCollection))
@@ -611,6 +613,9 @@ type meView struct {
 	// change or a cancellation from inside the organisation reaches their
 	// calendar (G5b-1b; user data, on by default).
 	NotifyInvitations bool `json:"notify_invitations"`
+	// Language is the language of the mails the mail service writes to the
+	// person ("en", "de"), as chosen in the mailbox area; "" before that.
+	Language string `json:"language"`
 }
 
 // aiProgramsView: Allowed is false when the domain owner kept the mailbox
@@ -664,6 +669,9 @@ func (h *Handler) view(ctx context.Context, m *config.Mailbox) (meView, error) {
 	}
 	v.FreeBusyShown = !hidden
 	if v.NotifyInvitations, err = st.InvitationMail(ctx, m.StorageID); err != nil {
+		return meView{}, err
+	}
+	if v.Language, err = st.Language(ctx, m.StorageID); err != nil {
 		return meView{}, err
 	}
 	v.SharedWith, v.Access = []delegateView{}, []accessView{}
@@ -961,6 +969,27 @@ func (h *Handler) setFreeBusy(w http.ResponseWriter, r *http.Request, s *session
 		return
 	}
 	if err := h.opts.Backend.Store().SetFreeBusyHidden(r.Context(), s.mailbox.StorageID, !*in.Shown); err != nil {
+		h.fail(w, err)
+		return
+	}
+	h.refreshed(w, r, s)
+}
+
+// setLanguage sets the language of the mails the mail service writes to
+// the person: {"language": "de"}, as chosen in the mailbox area. It is
+// user data in mail.db.
+func (h *Handler) setLanguage(w http.ResponseWriter, r *http.Request, s *session) {
+	var in struct {
+		Language string `json:"language"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	if !lang.Valid(in.Language) {
+		writeCoded(w, http.StatusBadRequest, "language_unknown", "Choose English (en) or German (de).")
+		return
+	}
+	if err := h.opts.Backend.Store().SetLanguage(r.Context(), s.mailbox.StorageID, in.Language); err != nil {
 		h.fail(w, err)
 		return
 	}

@@ -23,12 +23,14 @@ type Admin struct {
 	DomainsOnly bool
 	// NoNotices: the admin gets no mails about problems.
 	NoNotices bool
+	// Language is the language of the mails to the admin ("" for English).
+	Language string
 }
 
 var errAdminNotFound = notFoundf("admin not found")
 
 func adminOf(r adminRow) Admin {
-	a := Admin{ID: r.ID, Email: r.Email, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt, DomainsOnly: r.DomainsOnly, NoNotices: r.NoNotices}
+	a := Admin{ID: r.ID, Email: r.Email, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt, DomainsOnly: r.DomainsOnly, NoNotices: r.NoNotices, Language: r.Language}
 	if r.AuthUserID != nil {
 		a.AuthUserID = *r.AuthUserID
 	}
@@ -146,6 +148,14 @@ func (s *Store) SetAdminPasswordAt(ctx context.Context, id string) error {
 // an admin.
 func (s *Store) SetAdminNoNotices(ctx context.Context, id string, off bool) (Admin, error) {
 	if err := s.r.admins.Patch(ctx, id, ablage.Row{"no_notices": off}); err != nil {
+		return Admin{}, missing(err, errAdminNotFound)
+	}
+	return s.Admin(ctx, id)
+}
+
+// SetAdminLanguage sets the language of the mails to an admin.
+func (s *Store) SetAdminLanguage(ctx context.Context, id, language string) (Admin, error) {
+	if err := s.r.admins.Patch(ctx, id, ablage.Row{"language": language}); err != nil {
 		return Admin{}, missing(err, errAdminNotFound)
 	}
 	return s.Admin(ctx, id)

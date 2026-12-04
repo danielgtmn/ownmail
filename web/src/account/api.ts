@@ -49,6 +49,8 @@ export type Me = {
   free_busy_shown: boolean
   // The person gets a mail when an invitation, a change or a cancellation from their organisation reaches their calendar.
   notify_invitations: boolean
+  // The language of the mails the mail service writes to the person ("" before one was saved).
+  language?: string
 }
 
 export type AIPrograms = { allowed: boolean; url: string }
@@ -236,6 +238,8 @@ export const setAppPasswordsOnly = (on: boolean) =>
 export const setFreeBusyShown = (shown: boolean) => account('/free-busy', { method: 'PUT', body: { shown } })
 
 export const setInvitationMail = (on: boolean) => account('/invitation-mail', { method: 'PUT', body: { on } })
+
+export const setMailLanguage = (language: string) => account('/language', { method: 'PUT', body: { language } })
 
 export const createAppPassword = (name: string) =>
   request<NewAppPassword>('/app-passwords', { method: 'POST', body: { name } })

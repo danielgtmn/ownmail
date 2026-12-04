@@ -25,6 +25,7 @@ export const ACCOUNT_ERRORS = defineMessages({
   file_unreadable: { defaultMessage: "The file couldn't be read." },
   hand_written_filters: { defaultMessage: 'Your filters were written in a mail program. Saving here replaces them.' },
   invalid_code: { defaultMessage: "That code didn't work. Codes from the app change every 30 seconds and each one works once; backup codes work once too." },
+  language_unknown: { defaultMessage: 'Choose English (en) or German (de).' },
   listed_twice: { defaultMessage: '{address} is listed twice.' },
   mailbox_unknown: { defaultMessage: 'There is no mailbox {address} in your organisation.' },
   name_invalid: { defaultMessage: 'Use one line of at most {max} characters, without < > and ".' },

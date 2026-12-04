@@ -8,9 +8,11 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"mime"
 	"strings"
 	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
@@ -71,7 +73,8 @@ func (q *Queue) Bounce(ctx context.Context, sender, storageID string, originalHe
 		if !ok {
 			return
 		}
-		msg := BuildDSN(dir.Hostname(), orig, q.now(), originalHeader, failed)
+		// The original sender is elsewhere: no language is known for them.
+		msg := BuildDSN(lang.English, dir.Hostname(), orig, q.now(), originalHeader, failed)
 		if err := q.Enqueue(ctx, bytes.NewReader(msg), "", "", []string{orig}); err != nil {
 			q.log.Error("mail queue: enqueue bounce", "err", err)
 		}
@@ -81,8 +84,12 @@ func (q *Queue) Bounce(ctx context.Context, sender, storageID string, originalHe
 		q.log.Warn("mail queue: bounce dropped, mailbox no longer exists", "storage_id", storageID)
 		return
 	}
-	msg := BuildDSN(dir.Hostname(), sender, q.now(), originalHeader, failed)
-	_, err := q.opts.Store.Append(ctx, storageID, storage.Inbox, bytes.NewReader(msg), storage.AppendOptions{})
+	language, err := q.opts.Store.Language(ctx, storageID)
+	if err != nil {
+		q.log.Warn("mail queue: language of a mailbox", "storage_id", storageID, "err", err)
+	}
+	msg := BuildDSN(lang.Of(language), dir.Hostname(), sender, q.now(), originalHeader, failed)
+	_, err = q.opts.Store.Append(ctx, storageID, storage.Inbox, bytes.NewReader(msg), storage.AppendOptions{})
 	if err != nil {
 		q.log.Error("mail queue: store bounce", "storage_id", storageID, "err", err)
 	}
@@ -105,19 +112,32 @@ func readHeader(r io.Reader) []byte {
 	return out.Bytes()
 }
 
+// dsnTexts are the words of a bounce people read, in the language of the
+// sender's mailbox (English for a sender elsewhere). The machine-readable
+// part stays as RFC 3464 has it.
+var dsnTexts = lang.Catalog{
+	"from":    {lang.English: "Mail Delivery System", lang.German: "Mail-Zustelldienst"},
+	"subject": {lang.English: "Undelivered Mail Returned to Sender", lang.German: "Nicht zustellbare Mail"},
+	"intro":   {lang.English: "This is the mail system at {host}.", lang.German: "Hier ist das Mailsystem von {host}."},
+	"failed": {
+		lang.English: "Your message could not be delivered to the following recipients:",
+		lang.German:  "Deine Nachricht konnte an folgende Empfänger nicht zugestellt werden:",
+	},
+}
+
 // BuildDSN builds a delivery status notification (RFC 3464, a
 // multipart/report) from MAILER-DAEMON@hostname to sender, with a
-// Return-Path of the null sender, ready to be stored.
-func BuildDSN(hostname, sender string, now time.Time, originalHeader []byte, failed []Failure) []byte {
+// Return-Path of the null sender, ready to be stored; its words are in t.
+func BuildDSN(t lang.Tag, hostname, sender string, now time.Time, originalHeader []byte, failed []Failure) []byte {
 	rnd := make([]byte, 12)
 	rand.Read(rnd)
 	boundary := "dsn-" + hex.EncodeToString(rnd)
 	var b bytes.Buffer
 	w := func(format string, a ...any) { fmt.Fprintf(&b, format, a...) }
 	w("Return-Path: <>\r\n")
-	w("From: Mail Delivery System <MAILER-DAEMON@%s>\r\n", hostname)
+	w("From: %s <MAILER-DAEMON@%s>\r\n", mime.QEncoding.Encode("utf-8", dsnTexts.Text(t, "from")), hostname)
 	w("To: <%s>\r\n", sender)
-	w("Subject: Undelivered Mail Returned to Sender\r\n")
+	w("Subject: %s\r\n", mime.QEncoding.Encode("utf-8", dsnTexts.Text(t, "subject")))
 	w("Date: %s\r\n", now.Format(time.RFC1123Z))
 	w("Message-ID: <%s.dsn@%s>\r\n", hex.EncodeToString(rnd), hostname)
 	w("Auto-Submitted: auto-replied\r\n")
@@ -129,8 +149,8 @@ func BuildDSN(hostname, sender string, now time.Time, originalHeader []byte, fai
 	w("--%s\r\n", boundary)
 	w("Content-Type: text/plain; charset=utf-8\r\n")
 	w("Content-Transfer-Encoding: 8bit\r\n\r\n")
-	w("This is the mail system at %s.\r\n\r\n", hostname)
-	w("Your message could not be delivered to the following recipients:\r\n\r\n")
+	w("%s\r\n\r\n", dsnTexts.Text(t, "intro", "host", hostname))
+	w("%s\r\n\r\n", dsnTexts.Text(t, "failed"))
 	for _, f := range failed {
 		w("  <%s>: %s\r\n", f.Recipient, oneLine(f.Diagnostic))
 	}

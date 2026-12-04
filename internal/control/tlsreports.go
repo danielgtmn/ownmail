@@ -3,9 +3,9 @@ package control
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -176,17 +176,16 @@ func (s *Service) tlsProblems(ctx context.Context, now time.Time, domains []stor
 		if sum.Failure < tlsNoticeMin || sum.Failure*tlsNoticeShare < sum.Success+sum.Failure {
 			continue
 		}
-		text := fmt.Sprintf("Other servers reported that %d of %d connections to %s in the last few days could not be encrypted.",
-			sum.Failure, sum.Success+sum.Failure, d.Domain)
+		text := words("tls_text", "failed", strconv.FormatInt(sum.Failure, 10), "total", strconv.FormatInt(sum.Success+sum.Failure, 10), "domain", d.Domain)
 		if len(sum.Failures) > 0 {
-			text += " Most often: " + tlsResultText(sum.Failures[0].Result) + "."
+			text = text.and(words("tls_most_often", "result", tlsResultWords(sum.Failures[0].Result)))
 		}
 		if mtaSTSMode(d) == MTASTSEnforce {
-			text += " Senders that follow the domain's policy do not deliver mail then."
+			text = text.and(words("tls_enforced"))
 		}
-		text += " The domain's settings list what they reported."
+		text = text.and(words("tls_settings"))
 		list = append(list, notice{id: noticeTLS + ":" + d.Domain, domain: d.Domain,
-			title: "Mail to " + d.Domain + " could not always be delivered encrypted", text: text,
+			title: words("tls_title", "domain", d.Domain), text: text,
 			page: "#/domains/" + d.Domain + "/settings"})
 	}
 	return list, true

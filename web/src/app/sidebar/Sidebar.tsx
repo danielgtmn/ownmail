@@ -39,7 +39,7 @@ import { STATUS_TEXT, type Family, type FamilyStatus } from '../../modules/mail/
 import type { NavRow } from '../../modules/types.ts'
 import { ADD } from '../../shared/areas/index.ts'
 import { hrefFor, hrefWithQuery } from '../../shared/routing/index.ts'
-import { useSession } from '../../shared/session/index.ts'
+import { saveLanguage, useSession } from '../../shared/session/index.ts'
 import {
   CopyIcon,
   copyText,
@@ -56,7 +56,7 @@ import {
 import { BrandMark } from '../Brand.tsx'
 import { updatePrefs, useRailPrefs, withExpanded } from './railPrefs.ts'
 import { accountInitials, ALL, familyHref, hueOf, initialsOf, type RailEntry } from './selection.ts'
-import { isLocale, LOCALE_LABELS, LOCALES, t, useLanguage } from '../../shared/i18n/index.ts'
+import { isLocale, LOCALE_LABELS, LOCALES, t, useKeepLanguage, useLanguage } from '../../shared/i18n/index.ts'
 
 type Tip = { title: string; detail?: string; shortcut?: string }
 
@@ -184,6 +184,8 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
   const [tileMenu] = useState(() => createMenuController<Family>())
   const { admin, signOut } = useSession()
   const { locale, setLocale } = useLanguage()
+  // The language chosen in the account menu is also the one of the mails about problems.
+  useKeepLanguage(inDrawer ? undefined : admin.language, saveLanguage)
   const prefs = useRailPrefs()
   const railId = useId()
   const expanded = inDrawer || prefs.expanded

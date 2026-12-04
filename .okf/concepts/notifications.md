@@ -3,7 +3,7 @@ type: Core Concept
 title: Mails to administrators
 description: OwnMail mails admins when something needs them (certificate, disk, backups, blocked mailboxes, DNS records, own names' certificates, failed encrypted deliveries, server addresses on blocklists); a problem is mailed when it starts and weekly while it lasts, kept in the notices table, sent from no-reply at the mail host to the admins it concerns unless they turned it off.
 tags: [notifications, mail, backups, dns, operations]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T05:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T23:00:00Z }
 sources:
   - id: notify-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/notify.go
@@ -76,9 +76,12 @@ some domains may open too. The control plane sends through the mail
 service's `POST /send` as `no-reply@<mail host>`: the service accepts a
 sender at the mail host's name besides the mail domains, unsigned (the
 mail host has no DKIM key; its SPF record, checked on the status page,
-covers it).[^send-go] Plain text, English, with a link to the page in the
-administration and to the switch. Every mail sent is an activity entry
-`notice.sent` (target the admin, detail the titles).[^notify-go] [^docs-usage]
+covers it).[^send-go] Plain text, in the language the admin chose in the
+web interface (`store.Admin.Language`, English until then): a notice is
+found once as `phrase`s (`notifytexts.go`) and written in each admin's
+language when it is mailed. A link to the page in the administration and
+to the switch. Every mail sent is an activity entry `notice.sent` (target
+the admin, detail the titles in English).[^notify-go] [^docs-usage]
 
 [^notify-go]: internal/control/notify.go
 [^store-notices]: internal/store/notices.go (table notices, row in repos.go)

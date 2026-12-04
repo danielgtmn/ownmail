@@ -295,7 +295,7 @@ func backupRunMessage(code, cause string) string {
 			return "the backup worked, but old backups could not be removed; the server log has the details"
 		}
 		_, msg := targetProblem(cause)
-		return "the backup worked, but old backups could not be removed: " + msg
+		return pruneFailedPrefix + msg
 	}
 	_, msg := targetProblem(code)
 	return msg

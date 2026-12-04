@@ -13,6 +13,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
@@ -675,8 +676,12 @@ func (r *Runner) notifyApprovers(ctx context.Context, dir *directory.Directory, 
 		if !allowed {
 			continue
 		}
+		language, err := r.Store.Language(ctx, g.Mailbox.StorageID)
+		if err != nil {
+			return err
+		}
 		n := Notice{Kind: NoticeApproval, FromName: org.DisplayName, From: from, To: g.Mailbox.Address, Cal: cp, Host: dir.Hostname(),
-			Last: last, Resource: name}
+			Last: last, Resource: name, Lang: lang.Of(language)}
 		if job.ActorSID != "" && job.ActorSID != job.OrganiserSID {
 			if actor, ok := dir.MailboxByStorageID(job.ActorSID); ok {
 				n.Sender = actor.Address

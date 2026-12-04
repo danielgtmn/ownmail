@@ -15,6 +15,7 @@ import (
 
 	"github.com/emersion/go-ical"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
@@ -529,7 +530,11 @@ func (r *Runner) announce(ctx context.Context, dir *directory.Directory, job *st
 	if d.copy != nil {
 		view = d.copy
 	}
-	n := Notice{Kind: kind, FromName: org.DisplayName, From: from, To: rc.Address, Cal: view, Host: dir.Hostname(), Last: last}
+	language, err := r.Store.Language(ctx, m.StorageID)
+	if err != nil {
+		return err
+	}
+	n := Notice{Kind: kind, FromName: org.DisplayName, From: from, To: rc.Address, Cal: view, Host: dir.Hostname(), Last: last, Lang: lang.Of(language)}
 	if job.ActorSID != "" && job.ActorSID != job.OrganiserSID {
 		// A holder of the organiser's calendar made the change.
 		if actor, ok := dir.MailboxByStorageID(job.ActorSID); ok {

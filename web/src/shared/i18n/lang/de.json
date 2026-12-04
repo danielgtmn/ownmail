@@ -258,6 +258,9 @@
   "07zi+C": {
     "defaultMessage": "unter einer Sekunde"
   },
+  "08yg8x": {
+    "defaultMessage": "Wähle Englisch (en) oder Deutsch (de)."
+  },
   "09UUom": {
     "defaultMessage": "Wie es den Domains geht, die du verwaltest."
   },
@@ -4958,6 +4961,9 @@
   },
   "aqgz4L": {
     "defaultMessage": "Zugangstoken hinzufügen"
+  },
+  "ar5f60": {
+    "defaultMessage": "„{language}“ ist keine Sprache, die OwnMail spricht; wähle en oder de."
   },
   "asJk+3": {
     "defaultMessage": "Ein neuer Schlüssel wird erzeugt, und ein neuer Eintrag erscheint in der Liste oben. Trag ihn bei deinem DNS-Anbieter ein. Sobald er sichtbar ist, signiert der neue Schlüssel die Mails und der jetzige wird ersetzt; bis dahin ändert sich nichts."

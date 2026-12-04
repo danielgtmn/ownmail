@@ -114,6 +114,7 @@
   "junk_threshold_range": "the junk threshold must be between {min} and {max}",
   "keep_one_backup": "keep at least one backup",
   "keep_range": "the numbers of backups to keep must be between 0 and {max}",
+  "language_unknown": "\"{language}\" is not a language OwnMail speaks; choose en or de",
   "local_part_invalid": "\"{name}\" is not a valid name for an address: use letters, digits and . - _ + (no spaces, at most 64 characters)",
   "mail_server_problem": "the mail server reported a problem; try again later",
   "mail_server_unreachable": "the mail server could not be reached; try again later",

@@ -3,10 +3,12 @@ package control
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/lang"
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
@@ -419,7 +421,8 @@ func TestWrongRecords(t *testing.T) {
 		{Kind: MailRecordSPF, Type: "TXT", FQDN: "a.org", Status: RecordUnknown},
 	}}
 	wrong, unknown := wrongRecords(recs)
-	if strings.Join(wrong, "|") != "MX record a.org: missing|TXT record s._domainkey.a.org: another value" || !unknown {
+	want := []wrongRecord{{typ: "MX", name: "a.org", missing: true}, {typ: "TXT", name: "s._domainkey.a.org"}}
+	if !slices.Equal(wrong, want) || !unknown {
 		t.Fatalf("%v %v", wrong, unknown)
 	}
 }
@@ -446,5 +449,72 @@ func TestNoticesOfOwnNames(t *testing.T) {
 	own.notAfter = w.now.Add(90 * 24 * time.Hour)
 	if w.round(); len(w.reported()) != 0 {
 		t.Fatalf("reported %v", w.reported())
+	}
+}
+
+// TestNoticesInTheAdminsLanguage: each admin gets the mail in the language
+// they chose in the web interface; the activity log keeps English.
+func TestNoticesInTheAdminsLanguage(t *testing.T) {
+	if err := noticeTexts.Check(); err != nil {
+		t.Fatal(err)
+	}
+	w := newNoticeWorld(t)
+	if _, err := w.svc.store.SetAdminLanguage(context.Background(), w.domID, "de"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.svc.store.SetAdminLanguage(context.Background(), w.opsID, "de"); err != nil {
+		t.Fatal(err)
+	}
+	start := w.now
+	w.mail.set(func(f *fakeMail) {
+		f.certExpires = start.Add(3 * 24 * time.Hour)
+		f.diskFree = int64p(1536 << 20)
+	})
+	got := w.round()
+	if len(got) != 1 {
+		t.Fatalf("mails %+v", got)
+	}
+	m := got[0]
+	if m.Subject != "2 Dinge auf "+testMailHost+" brauchen deine Aufmerksamkeit" {
+		t.Fatalf("subject %q", m.Subject)
+	}
+	for _, want := range []string{
+		"Hallo,\n\neinige Dinge auf " + testMailHost + " brauchen deine Aufmerksamkeit.",
+		"Das Zertifikat von " + testMailHost + " läuft in 3 Tagen ab",
+		"Nur 1,5 GB sind frei. Unter 1 GB lehnt der Server neue Mails ab.",
+		"Du bekommst diese Mail, weil du " + testMailHost + " verwaltest.",
+	} {
+		if !strings.Contains(m.Text, want) {
+			t.Errorf("text lacks %q:\n%s", want, m.Text)
+		}
+	}
+	acts, _ := w.svc.store.Activities(context.Background(), 5)
+	if len(acts) == 0 || acts[0].Detail != "The certificate of "+testMailHost+" expires in 3 days; The server's disk is nearly full" {
+		t.Fatalf("activity %+v", acts)
+	}
+	w.now = start.Add(7*24*time.Hour + time.Minute)
+	if got := w.round(); len(got) != 1 || !strings.Contains(got[0].Text, "Das ist seit dem 25. November 2026 so.") {
+		t.Fatalf("reminder %+v", got)
+	}
+}
+
+// TestBackupReasonsInGerman: every stored reason of a failed backup has its
+// German words for the mails about problems.
+func TestBackupReasonsInGerman(t *testing.T) {
+	for code, p := range targetProblems {
+		if got := backupReason(p.msg)(lang.German); got == p.msg || got == "" {
+			t.Errorf("%s: no German for %q", code, p.msg)
+		}
+	}
+	for _, msg := range []string{backupRunMessage(codeUnknown, ""), backupRunMessage(codePruneFailed, ""), backupRunMessage(codePruneFailed, codeFull)} {
+		if got := backupReason(msg)(lang.German); got == msg {
+			t.Errorf("no German for %q", msg)
+		}
+	}
+	if got := backupReason("something else")(lang.German); got != "something else" {
+		t.Errorf("unknown reason %q", got)
+	}
+	if got := backupReason(backupRunMessage(codeUnknown, ""))(lang.English); got != backupRunMessage(codeUnknown, "") {
+		t.Errorf("English %q", got)
 	}
 }

@@ -3,7 +3,7 @@ type: Core Concept
 title: Nearly full mailboxes
 description: At 90 % of its quota a mailbox gets one mail from the mail service (again only after it fell below 85 %), remembered in mail.db's quota_warnings; the mailbox area shows a notice and the administration marks it Nearly full or Full.
 tags: [mail, quota, mailbox, self-service, notifications]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T09:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T23:00:00Z }
 sources:
   - id: quota-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/quota.go
@@ -59,9 +59,12 @@ mailbox, `DeleteMailbox`), so the next time it is told again. A mailbox so
 full that the mail does not fit (`ErrOverQuota`) is not marked and gets it
 in a later round once it fits.[^storage-quotawarn]
 
-The text is English and kept in one place (`nearlyFullSubject`,
-`nearlyFullText` in `quotawarn.go`) for translating server texts later
-(#111), one line per paragraph so mail programs wrap it.
+The text is in the language the mailbox's person chose in the mailbox
+area (`storage.Store.Language`, English until then): a small catalog
+`nearlyFullTexts` in `quotawarn.go` (see
+[Languages of the web interface](/conventions/languages.md)), with sizes
+written for the language ("1,5 GB" in German), one line per paragraph so
+mail programs wrap it.
 
 Admins are not mailed about it (see
 [Mails to administrators](/concepts/notifications.md)); they see the
