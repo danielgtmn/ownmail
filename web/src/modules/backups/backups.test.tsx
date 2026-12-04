@@ -153,7 +153,7 @@ describe('what is backed up', () => {
 
   it('links the guide to restoring a whole server', () => {
     const html = renderToStaticMarkup(<RestoreHint />)
-    expect(html).toContain('href="https://github.com/ownlabs-dev/ownmail/blob/main/docs/Backups.md"')
+    expect(html).toContain('href="https://github.com/ownlabs-dev/ownmail/wiki/Backups"')
     expect(html).toContain('the guide to restoring a server')
   })
 })

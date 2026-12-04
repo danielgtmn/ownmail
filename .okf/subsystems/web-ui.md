@@ -4,7 +4,7 @@ title: Web UI
 description: Two React apps (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -207,9 +207,10 @@ pass a locale and a time zone.[^format]
 
 # Links to the documentation
 
-The project has no wiki: links for what can't be done in the interface
-(restoring a whole server, updating by hand, scripts with access tokens)
-go to the user documentation in `docs/` on GitHub, built by
+Links for what can't be done in the interface (restoring a whole server,
+updating by hand, scripts with access tokens) go to the page of the
+project's GitHub wiki, which is copied from `docs/`
+([Documentation](/conventions/documentation.md)), built by
 `guideHref()`.[^guide]
 
 # Reload after an update
