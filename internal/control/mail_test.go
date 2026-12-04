@@ -64,6 +64,23 @@ type fakeMail struct {
 	diskFree    *int64
 	// rulesByID is the mail service's state of filters, per storage id.
 	rulesByID map[string]*config.MailRules
+	// tlsReports are the TLS reports received.
+	tlsReports []config.TLSReport
+}
+
+func (f *fakeMail) TLSReports(_ context.Context, since time.Time) ([]config.TLSReport, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.statusErr != nil {
+		return nil, f.statusErr
+	}
+	var out []config.TLSReport
+	for _, r := range f.tlsReports {
+		if !r.Received.Before(since) {
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeMail) Send(_ context.Context, m config.OutgoingMail) error {

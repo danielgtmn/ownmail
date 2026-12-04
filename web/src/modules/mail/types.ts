@@ -248,6 +248,7 @@ export type MailRecordKind =
   | 'dkim'
   | 'mta-sts'
   | 'mta-sts-txt'
+  | 'tls-rpt'
   | 'dmarc'
   | 'srv-submissions'
   | 'srv-imaps'
@@ -419,4 +420,22 @@ export interface MailRestore {
   started_by: string
   started_at: string
   finished_at: string | null
+}
+
+// What other mail servers reported about delivering encrypted to a domain, summed up over `days`.
+export type MailTLSFailure = {
+  result: string
+  mx: string
+  count: number
+  orgs: string[]
+}
+
+export type MailTLSReports = {
+  days: number
+  reports: number
+  orgs: string[]
+  success: number
+  failure: number
+  failures: MailTLSFailure[]
+  last?: string
 }

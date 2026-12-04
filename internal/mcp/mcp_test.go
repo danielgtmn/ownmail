@@ -270,7 +270,7 @@ var wantTools = []string{
 	"activate_mail_domain", "backup_status", "cancel_mail_import", "check_mail_domain", "clear_mailbox_forwarding", "clear_mailbox_out_of_office",
 	"create_mailbox", "delete_mail_alias", "delete_mail_domain", "delete_mail_organisation", "delete_mailbox", "enable_mail_domain",
 	"get_mail_health", "get_mail_records", "get_mail_status", "get_mail_traffic", "get_mailbox", "get_mailbox_restore", "get_mailbox_rules", "get_mailbox_setup",
-	"get_settings", "get_update_status", "list_activity", "list_backup_runs", "list_backup_snapshots", "list_mail_aliases", "list_mail_domains", "list_mail_imports",
+	"get_settings", "get_tls_reports", "get_update_status", "list_activity", "list_backup_runs", "list_backup_snapshots", "list_mail_aliases", "list_mail_domains", "list_mail_imports",
 	"list_mail_organisations", "list_mailbox_app_passwords", "list_mailbox_backups", "list_mailboxes", "remove_mailbox_access",
 	"revoke_mailbox_app_password",
 	"run_backup_now", "set_mail_alias", "set_mail_domain_ai_access", "set_mail_domain_client_host",

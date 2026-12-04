@@ -58,8 +58,8 @@ const (
 )
 
 // IDs of notices; backups add ":<target id>", blocked mailboxes
-// ":<storage id>", the DNS records and the own name's certificate of a
-// domain ":<domain>".
+// ":<storage id>", the DNS records, the own name's certificate and the
+// TLS reports of a domain ":<domain>".
 const (
 	noticeCertificate    = "certificate"
 	noticeDisk           = "disk"
@@ -234,6 +234,10 @@ func (s *Service) currentProblems(ctx context.Context, now time.Time, reported m
 		if dns, ok := s.dnsProblems(ctx, now, domains, reported); ok {
 			checked[noticeDNS] = true
 			list = append(list, dns...)
+		}
+		if tls, ok := s.tlsProblems(ctx, now, domains); ok {
+			checked[noticeTLS] = true
+			list = append(list, tls...)
 		}
 	} else if ctx.Err() == nil {
 		slog.Warn("notifications: the mail domains could not be read", "err", err)

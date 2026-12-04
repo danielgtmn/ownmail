@@ -29,6 +29,7 @@ import (
 //	POST   /checks/outbound                 OutboundCheck
 //	POST   /send                            body OutgoingMail; 204 once the message is stored or queued, 400 with an error text
 //	GET    /traffic                         []TrafficHour of the last 8 days with any counts, oldest first
+//	GET    /tls-reports?since=<RFC 3339>    []TLSReport received since then (kept TLSReportKeep), oldest first
 //
 // Import and export of a mailbox (the mailbox must be configured, else
 // 404; see "Import and export" in wiki/E-Mail-Architecture.md):
@@ -58,13 +59,14 @@ import (
 // DELETE /mailboxes/{sid} cancels the mailbox's import jobs and waits for
 // them before deleting its data.
 const (
-	PathLoad     = "/load"
-	PathStatus   = "/status"
-	PathEvents   = "/events"
-	PathMailbox  = "/mailboxes/"
-	PathOutbound = "/checks/outbound"
-	PathSend     = "/send"
-	PathTraffic  = "/traffic"
+	PathLoad       = "/load"
+	PathStatus     = "/status"
+	PathEvents     = "/events"
+	PathMailbox    = "/mailboxes/"
+	PathOutbound   = "/checks/outbound"
+	PathSend       = "/send"
+	PathTraffic    = "/traffic"
+	PathTLSReports = "/tls-reports"
 
 	// Below PathMailbox + storage id.
 	PathImports      = "/imports"
@@ -382,6 +384,52 @@ type TrafficHour struct {
 	Submitted int64 `json:"submitted"`
 }
 
+// TLS reports (RFC 8460): other servers report how their attempts to
+// deliver encrypted to a domain went. A domain asks for them with the
+// record _smtp._tls.<domain> pointing to TLSReportLocal@<host name>; the
+// service accepts reports at that address (no mailbox) and keeps those
+// about its own domains for TLSReportKeep. One TLSReport is one policy
+// of one report.
+const (
+	TLSReportLocal = "tls-reports"
+	TLSReportKeep  = 100 * 24 * time.Hour
+	// TLSReportMaxFailures bounds the failure details kept per report.
+	TLSReportMaxFailures = 20
+)
+
+// TLSReport is what one sending organisation reported about one domain
+// for one period.
+type TLSReport struct {
+	// ID is unique per organisation, report and policy; a report sent
+	// twice replaces the first.
+	ID       string    `json:"id"`
+	Received time.Time `json:"received"`
+	// Org is the reporting organisation as it names itself.
+	Org      string    `json:"org"`
+	ReportID string    `json:"report_id"`
+	Start    time.Time `json:"start"`
+	End      time.Time `json:"end"`
+	// Domain is the policy's domain (one of ours); PolicyType "sts",
+	// "tlsa" or "no-policy-found".
+	Domain     string `json:"domain"`
+	PolicyType string `json:"policy_type"`
+	// Success and Failure count connections (sessions).
+	Success  int64              `json:"success"`
+	Failure  int64              `json:"failure"`
+	Failures []TLSReportFailure `json:"failures,omitempty"`
+}
+
+// TLSReportFailure is one kind of failure (RFC 8460 section 4.3) at one
+// receiving host.
+type TLSReportFailure struct {
+	// Result is the result type, e.g. "certificate-expired".
+	Result string `json:"result"`
+	// MX is the receiving host the sender tried; SendingIP where from.
+	MX        string `json:"mx,omitempty"`
+	SendingIP string `json:"sending_ip,omitempty"`
+	Count     int64  `json:"count"`
+}
+
 // Listener is the state of one port.
 type Listener struct {
 	Name      string `json:"name"`
@@ -619,6 +667,13 @@ func (c *Client) Traffic(ctx context.Context) ([]TrafficHour, error) {
 	var t []TrafficHour
 	err := c.do(ctx, http.MethodGet, PathTraffic, nil, &t)
 	return t, err
+}
+
+// TLSReports returns the TLS reports received since then.
+func (c *Client) TLSReports(ctx context.Context, since time.Time) ([]TLSReport, error) {
+	var r []TLSReport
+	err := c.do(ctx, http.MethodGet, PathTLSReports+"?since="+url.QueryEscape(since.UTC().Format(time.RFC3339)), nil, &r)
+	return r, err
 }
 
 // Events returns events with an id greater than after.

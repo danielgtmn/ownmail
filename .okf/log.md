@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Update**: TLS reports (second part of #17) — the `_smtp._tls` record, reports taken in at `tls-reports@<mail host>` and kept in `mail.db`, a 30-day summary per domain (settings page, API, MCP tool) and a notice when deliveries fail — [DNS records to enter](/concepts/dns-records-to-enter.md), [Mails to administrators](/concepts/notifications.md).
 * **Update**: MTA-STS (first part of #17) — the policy served at `mta-sts.<domain>`, two recommended records, mode testing or enforce per domain — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: write tokens may point forwarding and aliases outside this server's domains only when made with that allowed (#22); tokens from before keep it — [Administration for AI programs](/subsystems/admin-mcp.md).
 * **Update**: what 1.0 promises — stored data, backups, flags, the administration API and MCP tools stay compatible within a first number; 1.0.0 is computed from a breaking `docs!:` commit — [Releases by hand](/decisions/releases-by-hand.md).

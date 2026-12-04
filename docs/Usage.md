@@ -167,6 +167,7 @@ the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
    | TXT | `_caldavs._tcp`, `_carddavs._tcp` | `path=/dav/` (recommended) |
    | CNAME | `mta-sts` | `mail.example.com.` (recommended, see below) |
    | TXT | `_mta-sts` | `v=STSv1; id=…` (recommended, shown on the page) |
+   | TXT | `_smtp._tls` | `v=TLSRPTv1; rua=mailto:tls-reports@mail.example.com` (recommended, see below) |
 
    The mail server name itself needs records too, listed with every domain:
    A and AAAA with the server's addresses, and an SPF record
@@ -191,6 +192,22 @@ the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
    changes the policy's id: enter the new `_mta-sts` value shown in the
    list. With the API: `PUT /api/mail/domains/{domain}/mta-sts`
    (`{"mode": "enforce"}`).
+
+   **Reports about encrypted delivery (TLS-RPT).**
+   With the `_smtp._tls` record, sending servers that support it (Google,
+   Microsoft and others) send a daily report of how many connections to the
+   domain were encrypted and why others failed. They go to
+   `tls-reports@<mail server name>`, an address the mail server takes in
+   itself (no mailbox needed); it keeps the reports about its own domains
+   for 100 days and drops anything else sent there. The domain's
+   **Settings** → **Encrypted delivery** sums up the last 30 days, and when
+   at least 3 connections and one in twenty failed in the reports of the
+   last three days, the domain's admins get a mail (see
+   [notifications](#mails-to-administrators)). The reports are useful
+   before switching to **enforce**: a certificate the senders do not trust
+   shows up there first. With the API:
+   `GET /api/mail/domains/{domain}/tls-reports`; for AI programs the tool
+   `get_tls_reports`.
 
    **At Cloudflare**, create every record as **DNS only** (grey cloud), in
    particular the A and AAAA records of the mail server name. Cloudflare's
@@ -1154,7 +1171,11 @@ server) when:
   check whose lookups fail counts for nothing,
 - the certificate of the domain's
   [own name for mail programs](#own-name-for-mail-programs) expires in
-  less than 14 days or has expired.
+  less than 14 days or has expired,
+- other servers reported that they could not deliver to the domain
+  encrypted: at least 3 connections and one in twenty in the reports of
+  the last three days (see
+  [reports about encrypted delivery](#encrypted-delivery-mta-sts)).
 
 The mail comes from `no-reply@<mail server name>` to each administrator's
 e-mail address, with a link to the page that shows more. What is found at
@@ -1425,7 +1446,7 @@ example. Errors are `{"error": "…"}`.
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |
 | Status | `GET /api/mail/status`, `GET /api/mail/traffic?range=24h\|7d` (hourly counts: `totals` and `series`), `GET /api/mail/health`, `GET /api/mail/readiness?host=`, `POST /api/mail/checks/outbound`, `GET /api/activity` |
 | Reverse proxy | `GET /api/mail/proxy-certificate?domain=<name>` (no sign-in): 200 when `<name>` is `autoconfig.` or `autodiscover.` of an active domain, else 404; Caddy's `on_demand_tls ask` (see [Docker.md](Docker.md#settings-for-mail-programs)) |
-| Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/organisation`, `PUT …/may-use-ai`, `PUT …/client-host` (`{"name": "mail.example.com", "record": "cname"}` or `"address"`; `{"name": ""}` removes it) |
+| Domains | `GET`/`POST /api/mail/domains`, `GET`/`DELETE /api/mail/domains/{domain}` (delete with `{"confirm": "<domain>"}`), `POST …/check`, `POST …/activate`, `GET …/records`, `PUT …/mta-sts` (`{"mode": "enforce"}`), `GET …/tls-reports`, `PUT …/organisation`, `PUT …/may-use-ai`, `PUT …/client-host` (`{"name": "mail.example.com", "record": "cname"}` or `"address"`; `{"name": ""}` removes it) |
 | Mailboxes | `GET`/`POST /api/mail/domains/{domain}/mailboxes`, `GET /api/mail/mailboxes`, `GET`/`PATCH`/`DELETE /api/mail/mailboxes/{id}`, `POST …/password`, `PUT …/kind`, `PUT …/keep-sent-copy`, `PUT …/booking`, `PUT …/grants`, `DELETE …/grants/{grantee}`, `GET`/`POST …/app-passwords`, `DELETE …/app-passwords/{app}`, `POST …/unblock`, `POST …/two-factor/off`, `GET …/rules`, `PUT …/out-of-office`, `PUT …/forwarding`, `PUT …/may-forward`, `PUT …/may-use-ai`, `GET …/apple-profile`, `GET /api/mail/mailbox-kinds` |
 | Forwarding | `GET`/`POST /api/mail/domains/{domain}/aliases`, `GET /api/mail/aliases`, `GET`/`PUT`/`DELETE /api/mail/aliases/{id}` |
 | Organisations | `GET`/`POST /api/mail/organisations`, `PATCH`/`DELETE /api/mail/organisations/{id}` |

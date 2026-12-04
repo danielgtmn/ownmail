@@ -368,6 +368,7 @@ type repos struct {
 	accountPrefs    *ablage.Repository[accountPrefRec]
 	schedJobs       *ablage.Repository[schedJobRec]
 	traffic         *ablage.Repository[trafficRec]
+	tlsReports      *ablage.Repository[tlsReportRec]
 }
 
 // newRepos declares every table of mail.db on st.
@@ -410,7 +411,8 @@ func newRepos(st ablage.Store) (*repos, error) {
 		accountPrefs:    mk[accountPrefRec](st, &err, "account_prefs"),
 		schedJobs: mk[schedJobRec](st, &err, "sched_jobs", ablage.WithIndex("state", "not_before"),
 			ablage.WithIndex("organiser_sid", "uid", "seq")),
-		traffic: mk[trafficRec](st, &err, "traffic"),
+		traffic:    mk[trafficRec](st, &err, "traffic"),
+		tlsReports: mk[tlsReportRec](st, &err, "tls_reports"),
 	}
 	if err != nil {
 		return nil, err
@@ -465,6 +467,7 @@ func (r *repos) with(st ablage.Store) *repos {
 		accountPrefs:    r.accountPrefs.With(st),
 		schedJobs:       r.schedJobs.With(st),
 		traffic:         r.traffic.With(st),
+		tlsReports:      r.tlsReports.With(st),
 	}
 }
 

@@ -106,6 +106,7 @@ type session struct {
 	forwards    []*forward
 	reports     []string       // original senders of bounces to SRS addresses
 	reportDoms  []string       // the domains of those SRS addresses
+	tlsReport   bool           // tls-reports@<host name> is a recipient
 	notes       []config.Event // recorded once the message is accepted
 	// toGroup: a recipient is a group restricted by its sender policy, so
 	// the envelope sender must be authenticated exactly (exactSender).
@@ -139,6 +140,7 @@ func (ss *session) Reset() {
 	ss.forwards = nil
 	ss.reports = nil
 	ss.reportDoms = nil
+	ss.tlsReport = false
 	ss.notes = nil
 	ss.toGroup = false
 }
@@ -249,6 +251,10 @@ func (ss *session) rcpt(to string) error {
 	route, out := ss.dir.Resolve(addr)
 	switch out {
 	case directory.Unknown:
+		if ok && local == config.TLSReportLocal && dom == ss.dir.Hostname() {
+			ss.tlsReport = true
+			return nil
+		}
 		return errUnknownRcpt
 	case directory.NoPostmaster:
 		return errNoPostmstr
@@ -430,7 +436,7 @@ func (ss *session) Data(r io.Reader) error {
 }
 
 func (ss *session) data(r io.Reader) error {
-	if ss.dir == nil || (len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0) {
+	if ss.dir == nil || (len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0 && !ss.tlsReport) {
 		return errLocal
 	}
 	store := ss.s.opts.Store
@@ -459,6 +465,14 @@ func (ss *session) data(r io.Reader) error {
 		return err
 	}
 	ctx := context.Background()
+	if ss.tlsReport {
+		if err := ss.storeTLSReport(ctx, f); err != nil {
+			return err
+		}
+		if len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0 {
+			return nil
+		}
+	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return errLocal
 	}

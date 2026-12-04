@@ -151,6 +151,7 @@ if the person wrote their filters in a mail program, the call fails until
 | `list_mail_domains` | domains with whether they receive mail and why not |
 | `enable_mail_domain` | add a domain |
 | `get_mail_records` | the DNS records to enter (MX, SPF, DKIM, DMARC, SRV, autoconfig), checked live, and the reverse name |
+| `get_tls_reports` | what other mail servers reported in the last 30 days about delivering to a domain encrypted: connections encrypted, failed, and why |
 | `check_mail_domain` | look at the MX record now and activate the domain if it points here |
 | `activate_mail_domain` | receive mail before the MX record points here (gateways, split DNS) |
 | `delete_mail_domain` | delete a domain with every mailbox and all mail |
