@@ -254,7 +254,7 @@ func TestShareHolderSchedulesNothing(t *testing.T) {
 		t.Fatalf("a share holder sent in the owner's name: %d", len(q))
 	}
 	got := e.as("GET", calPath+"s.ics", nil, "").body
-	mustContain(t, unfold(got), "SCHEDULE-STATUS=5.3;X-OWNPANEL-NOT-INVITED=TRUE:mailto:friend@remote.test")
+	mustContain(t, unfold(got), "SCHEDULE-STATUS=5.3;X-OWNMAIL-NOT-INVITED=TRUE:mailto:friend@remote.test")
 	// The owner's next change asks everybody again, but not the attendee
 	// the share holder added: never invited by the owner.
 	expect(t, e.as("PUT", calPath+"s.ics", putHdr, strings.Replace(got, "SUMMARY:Shared", "SUMMARY:Shared, moved", 1)), http.StatusNoContent)
@@ -263,7 +263,7 @@ func TestShareHolderSchedulesNothing(t *testing.T) {
 	}
 	// The program cannot set the mark itself: an attendee the owner adds
 	// with it is invited.
-	ev := invite("share-2", "Own", strings.Replace(withFriend, "ATTENDEE;", "ATTENDEE;X-OWNPANEL-NOT-INVITED=TRUE;", 1))
+	ev := invite("share-2", "Own", strings.Replace(withFriend, "ATTENDEE;", "ATTENDEE;X-OWNMAIL-NOT-INVITED=TRUE;", 1))
 	expect(t, e.as("PUT", calPath+"own.ics", putHdr, ev), http.StatusCreated)
 	if q := e.queued(); len(q) != 1 {
 		t.Fatalf("a mark set by the program kept an invitation back: %d", len(q))
@@ -318,7 +318,7 @@ func TestStalePutKeepsReplies(t *testing.T) {
 		t.Error("ETag although the server merged")
 	}
 	got := unfold(e.as("GET", path, nil, "").body)
-	mustContain(t, got, "PARTSTAT=ACCEPTED;RSVP=TRUE;SCHEDULE-STATUS=2.0;X-OWNPANEL-REPLY-STAMP=", "DESCRIPTION:Agenda")
+	mustContain(t, got, "PARTSTAT=ACCEPTED;RSVP=TRUE;SCHEDULE-STATUS=2.0;X-OWNMAIL-REPLY-STAMP=", "DESCRIPTION:Agenda")
 }
 
 func TestGroupAddresses(t *testing.T) {

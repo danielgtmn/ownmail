@@ -541,7 +541,7 @@ func TestWildcard(t *testing.T) {
 }
 
 func TestScriptNames(t *testing.T) {
-	for _, n := range []string{"ownpanel", "My filters", "Ümlaut"} {
+	for _, n := range []string{"ownmail", "My filters", "Ümlaut"} {
 		if !ValidScriptName(n) {
 			t.Errorf("%q refused", n)
 		}

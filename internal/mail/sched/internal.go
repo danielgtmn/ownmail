@@ -446,7 +446,7 @@ func cleanCopy(c *ical.Component) *ical.Component {
 	n := cloneComp(c)
 	clean(n)
 	for name := range n.Props {
-		if strings.HasPrefix(strings.ToUpper(name), paramPrefixOwn) {
+		if isOwn(name) {
 			delete(n.Props, name)
 		}
 	}
@@ -537,7 +537,7 @@ func MergeCopy(stored, in *ical.Calendar, addr string) *ical.Calendar {
 			have := exdateValues(c)
 			var add []ical.Prop
 			for key, ex := range exdateValues(sc) {
-				if _, ok := have[key]; ok || ex.Params.Get(paramDeclined) == "" || overrides[key] {
+				if _, ok := have[key]; ok || ownParam(ex.Params, paramDeclined) == "" || overrides[key] {
 					continue
 				}
 				add = append(add, cloneProps([]ical.Prop{ex})...)
@@ -720,7 +720,7 @@ func setSentBy(stored, reply *ical.Calendar, from string) {
 
 // paramDeclined marks an EXDATE of an attendee's copy that the attendee
 // added (an occurrence they declined), as opposed to the organiser's.
-const paramDeclined = "X-OWNPANEL-DECLINED"
+const paramDeclined = "X-OWNMAIL-DECLINED"
 
 // MarkAttendeeExdates marks, in an attendee's copy a program stores (cur),
 // the EXDATEs of the master the attendee added: those the stored copy
@@ -748,8 +748,8 @@ func MarkAttendeeExdates(stored, cur *ical.Calendar) bool {
 				p.Params.Set(param, v)
 			}
 		}
-		if old, had := before[k]; !had || old.Params.Get(paramDeclined) != "" {
-			p.Params.Set(paramDeclined, "TRUE")
+		if old, had := before[k]; !had || ownParam(old.Params, paramDeclined) != "" {
+			setOwnParam(p.Params, paramDeclined, "TRUE")
 		}
 		out = append(out, p)
 	}

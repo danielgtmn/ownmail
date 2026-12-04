@@ -9,6 +9,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/rules"
 	"github.com/ownlabs-dev/ownmail/internal/mail/sieve"
+	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
 // The panel sets out-of-office and forwarding through the admin socket;
@@ -83,5 +84,61 @@ func TestRulesOverAdminSocket(t *testing.T) {
 	}
 	if _, _, err := store.SieveScript(ctx, idAlice, rules.ScriptName); err == nil {
 		t.Fatal("generated script kept")
+	}
+}
+
+// Earlier versions named the generated script "ownpanel" and marked its
+// settings "# ownpanel:settings": the mail service renames such scripts
+// when it starts, and the simple settings find them again.
+func TestRulesScriptRenamedOnStart(t *testing.T) {
+	ctx := context.Background()
+	data := t.TempDir()
+	st := rules.Settings{OutOfOffice: config.OutOfOffice{Enabled: true, Subject: "Away", Text: "Back on Monday."}}
+	if err := rules.Check(&st); err != nil {
+		t.Fatal(err)
+	}
+	legacy := strings.Replace(rules.Generate(st), "# ownmail:settings ", "# ownpanel:settings ", 1)
+	if legacy == rules.Generate(st) {
+		t.Fatal("marker not found in the generated script")
+	}
+	store, err := storage.Open(data, storage.Options{Quota: func(string) int64 { return 0 }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Alice: the generated script of an earlier version, active.
+	if err := store.PutSieveScript(ctx, idAlice, rules.LegacyScriptName, legacy, sieve.MaxScripts, true); err != nil {
+		t.Fatal(err)
+	}
+	// Bob: a script of the new name exists already; both stay as they are.
+	if err := store.PutSieveScript(ctx, idBob, rules.LegacyScriptName, "keep;", sieve.MaxScripts, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.PutSieveScript(ctx, idBob, rules.ScriptName, "discard;", sieve.MaxScripts, false); err != nil {
+		t.Fatal(err)
+	}
+	store.Close()
+
+	in := run(t, data, socketDir(t))
+	defer in.stop(t)
+	if err := in.client.Load(ctx, testConfig(t)); err != nil {
+		t.Fatal(err)
+	}
+	s := in.srv.Store()
+	name, src, ok, err := s.ActiveSieveScript(ctx, idAlice)
+	if err != nil || !ok || name != rules.ScriptName || src != rules.Generate(st) {
+		t.Fatalf("alice: active %q %v %v:\n%s", name, ok, err, src)
+	}
+	if _, _, err := s.SieveScript(ctx, idAlice, rules.LegacyScriptName); !errors.Is(err, storage.ErrNoScript) {
+		t.Fatalf("old name kept: %v", err)
+	}
+	r, err := in.client.MailRules(ctx, idAlice)
+	if err != nil || !r.Managed || !r.OutOfOffice.Enabled || r.OutOfOffice.Text != "Back on Monday." {
+		t.Fatalf("rules after the rename: %+v %v", r, err)
+	}
+	if name, src, _, _ := s.ActiveSieveScript(ctx, idBob); name != rules.LegacyScriptName || src != "keep;" {
+		t.Fatalf("bob: active %q %q", name, src)
+	}
+	if src, active, err := s.SieveScript(ctx, idBob, rules.ScriptName); err != nil || active || src != "discard;" {
+		t.Fatalf("bob: %q %v %v", src, active, err)
 	}
 }

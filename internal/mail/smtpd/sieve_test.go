@@ -265,6 +265,20 @@ func TestSieveRedirectLimitAndLoops(t *testing.T) {
 	if got := inbox(t, e, idAlice); len(got) != 2 {
 		t.Fatalf("kept: %d", len(got))
 	}
+
+	// Marks of earlier versions (X-Ownpanel-Loop) still count: mail
+	// forwarded before an update does not loop after it.
+	looped = deliver.LoopHeader + ": x\r\n" + deliver.LoopHeader + ": y\r\n" +
+		"X-Ownpanel-Loop: z\r\nX-Ownpanel-Loop: v\r\nX-Ownpanel-Loop: w\r\n" + goodMsg
+	if err := sendIt([]string{"alice@example.org"}, looped); err != nil {
+		t.Fatal(err)
+	}
+	if got := inbox(t, e, idBob); len(got) != 0 {
+		t.Fatalf("hop limit with marks of the earlier name: %q", got)
+	}
+	if got := inbox(t, e, idAlice); len(got) != 3 {
+		t.Fatalf("kept: %d", len(got))
+	}
 }
 
 const vacationScript = `require ["vacation"]; vacation :days 7 :subject "Away" "I am away until Monday.";`

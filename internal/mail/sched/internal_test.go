@@ -140,11 +140,11 @@ DTEND;TZID=Europe/Berlin:20261201T110000
 RRULE:FREQ=WEEKLY;COUNT=10
 SUMMARY:Series
 ORGANIZER:mailto:alice@example.org
-ATTENDEE;PARTSTAT=ACCEPTED;SCHEDULE-STATUS=2.0;X-OWNPANEL-REPLY-STAMP=20261101T000000Z:mailto:bob@example.org
+ATTENDEE;PARTSTAT=ACCEPTED;SCHEDULE-STATUS=2.0;X-OWNMAIL-REPLY-STAMP=20261101T000000Z:mailto:bob@example.org
 ATTENDEE;SCHEDULE-STATUS=1.2:mailto:carol@example.de
 ATTACH;VALUE=BINARY;ENCODING=BASE64:aGVsbG8=
 ATTACH:https://example.org/a.pdf
-X-OWNPANEL-REPLY-OVERRIDE:1
+X-OWNMAIL-REPLY-OVERRIDE:1
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:alice's alarm
@@ -181,7 +181,7 @@ func TestCopyFor(t *testing.T) {
 	// Bob is on the master and one override; the override without him is
 	// an EXDATE.
 	mustHave(t, bob, "EXDATE;TZID=Europe/Berlin:20261208T100000", "SUMMARY:Series, with dave", "ATTACH:https://example.org/a.pdf", "BEGIN:VTIMEZONE")
-	for _, bad := range []string{"Series, moved", "SCHEDULE-STATUS", "X-OWNPANEL", "VALARM", "aGVsbG8=", "METHOD"} {
+	for _, bad := range []string{"Series, moved", "SCHEDULE-STATUS", "X-OWNMAIL", "VALARM", "aGVsbG8=", "METHOD"} {
 		if strings.Contains(bob, bad) {
 			t.Errorf("bob's copy has %q:\n%s", bad, bob)
 		}
@@ -232,7 +232,7 @@ func TestMergeCopy(t *testing.T) {
 
 	got := string(Encode(MergeCopy(stored, in, "bob@example.org")))
 	mustHave(t, got, "PARTSTAT=TENTATIVE", "TRANSP:TRANSPARENT", "CATEGORIES:Mine", "X-BOB;VALUE=TEXT:1", "DESCRIPTION:bob", "ORGANIZER;SCHEDULE-STATUS=2.0",
-		"EXDATE;TZID=Europe/Berlin;X-OWNPANEL-DECLINED=TRUE:20261222T100000", "RECURRENCE-ID;TZID=Europe/Berlin:20261229T100000", "PARTSTAT=DECLINED")
+		"EXDATE;TZID=Europe/Berlin;X-OWNMAIL-DECLINED=TRUE:20261222T100000", "RECURRENCE-ID;TZID=Europe/Berlin:20261229T100000", "PARTSTAT=DECLINED")
 	// A reschedule: the organiser's answer wins, the attendee's overrides
 	// go; the EXDATE stays while the series is the same.
 	setSeq(master(in), 1)
@@ -240,7 +240,7 @@ func TestMergeCopy(t *testing.T) {
 	if strings.Contains(got, "TENTATIVE") || strings.Contains(got, "20261229T100000") {
 		t.Fatalf("rescheduled:\n%s", got)
 	}
-	mustHave(t, got, "EXDATE;TZID=Europe/Berlin;X-OWNPANEL-DECLINED=TRUE:20261222T100000")
+	mustHave(t, got, "EXDATE;TZID=Europe/Berlin;X-OWNMAIL-DECLINED=TRUE:20261222T100000")
 	// A new rule: the attendee's EXDATEs may name occurrences that are
 	// gone; dropped.
 	master(in).Props.SetText("RRULE", "FREQ=DAILY;COUNT=3")
@@ -371,10 +371,10 @@ func TestMergeCopyExdates(t *testing.T) {
 		t.Fatal("nothing marked")
 	}
 	got := string(Encode(mine))
-	mustHave(t, got, "EXDATE;TZID=Europe/Berlin;X-OWNPANEL-DECLINED=TRUE:20261229T100000", "EXDATE;TZID=Europe/Berlin:20261222T100000")
+	mustHave(t, got, "EXDATE;TZID=Europe/Berlin;X-OWNMAIL-DECLINED=TRUE:20261229T100000", "EXDATE;TZID=Europe/Berlin:20261222T100000")
 	// A program dropping the mark later keeps it marked.
-	again := parse(t, strings.ReplaceAll(got, ";X-OWNPANEL-DECLINED=TRUE", ""))
-	if !MarkAttendeeExdates(mine, again) || !strings.Contains(string(Encode(again)), "X-OWNPANEL-DECLINED=TRUE:20261229T100000") {
+	again := parse(t, strings.ReplaceAll(got, ";X-OWNMAIL-DECLINED=TRUE", ""))
+	if !MarkAttendeeExdates(mine, again) || !strings.Contains(string(Encode(again)), "X-OWNMAIL-DECLINED=TRUE:20261229T100000") {
 		t.Fatal("mark lost")
 	}
 	// The organiser restores 22 December and invites bob to an override on
@@ -394,12 +394,12 @@ END:VCALENDAR`, 1))
 	if strings.Contains(merged, "20261222T100000") {
 		t.Errorf("an occurrence the organiser restored stays excluded:\n%s", merged)
 	}
-	if strings.Contains(merged, "EXDATE;TZID=Europe/Berlin;X-OWNPANEL-DECLINED=TRUE:20261229T100000") || !strings.Contains(merged, "Series, later") {
+	if strings.Contains(merged, "EXDATE;TZID=Europe/Berlin;X-OWNMAIL-DECLINED=TRUE:20261229T100000") || !strings.Contains(merged, "Series, later") {
 		t.Errorf("override and EXDATE for the same occurrence:\n%s", merged)
 	}
 	// Without the override, bob's own EXDATE stays.
 	plain := string(Encode(MergeCopy(mine, CopyFor(parse(t, series), "bob@example.org"), "bob@example.org")))
-	mustHave(t, plain, "X-OWNPANEL-DECLINED=TRUE:20261229T100000")
+	mustHave(t, plain, "X-OWNMAIL-DECLINED=TRUE:20261229T100000")
 }
 
 func TestReplyJobBodyBounded(t *testing.T) {

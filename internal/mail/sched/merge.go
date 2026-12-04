@@ -13,8 +13,9 @@ import (
 // version of an event (stored; nil when new) into the version a program
 // stores (cur), and tells whether cur changed:
 //
-//   - the server's own attendee parameters (X-OWNPANEL-…) are those of the
-//     stored version only; any a program sets is dropped;
+//   - the server's own attendee parameters (X-OWNMAIL-…, from earlier
+//     versions X-OWNPANEL-…) are those of the stored version only, under
+//     their current names; any a program sets is dropped;
 //   - an attendee's reply applied since the program last read the event
 //     (the reply stamp the program sent differs from the stored one) is
 //     kept: PARTSTAT and SCHEDULE-STATUS stay those of the stored version
@@ -51,9 +52,9 @@ func Reconcile(stored, cur *ical.Calendar) bool {
 		for i := range list {
 			p := &list[i]
 			before := paramsKey(p.Params)
-			sent := p.Params.Get(paramReplyStamp)
+			sent := ownParam(p.Params, paramReplyStamp)
 			for k := range p.Params {
-				if strings.HasPrefix(k, paramPrefixOwn) {
+				if isOwn(k) {
 					delete(p.Params, k)
 				}
 			}
@@ -63,11 +64,11 @@ func Reconcile(stored, cur *ical.Calendar) bool {
 			}
 			if sa != nil {
 				for k, v := range sa.Params {
-					if strings.HasPrefix(k, paramPrefixOwn) {
-						p.Params[k] = append([]string(nil), v...)
+					if isOwn(k) {
+						p.Params[ownName(k)] = append([]string(nil), v...)
 					}
 				}
-				if st := sa.Params.Get(paramReplyStamp); st != "" && st != sent && !resched {
+				if st := ownParam(sa.Params, paramReplyStamp); st != "" && st != sent && !resched {
 					p.Params.Set(ParamPartStat, partStat(sa))
 					if v := sa.Params.Get(ParamScheduleStatus); v != "" {
 						p.Params.Set(ParamScheduleStatus, v)
@@ -92,11 +93,14 @@ func reconcileMarks(storedCal *ical.Calendar, stored map[string]*ical.Component,
 		sc := stored[davobj.RecurrenceKey(cur, c)]
 		want := sc != nil && marked(sc) && c.Props.Get(ical.PropRecurrenceID) != nil && !componentChanged(storedCal, sc, cur, c)
 		switch {
-		case want && !marked(c):
+		case want && c.Props.Get(propReplyOverride) == nil:
+			// Also turns a mark of an earlier version into the current one.
+			c.Props.Del(legacyName(propReplyOverride))
 			c.Props.Set(&ical.Prop{Name: propReplyOverride, Params: ical.Params{}, Value: "1"})
 			changed = true
 		case !want && marked(c):
 			c.Props.Del(propReplyOverride)
+			c.Props.Del(legacyName(propReplyOverride))
 			changed = true
 		}
 	}

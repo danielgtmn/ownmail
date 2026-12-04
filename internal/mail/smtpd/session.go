@@ -486,7 +486,7 @@ func (ss *session) data(r io.Reader) error {
 	prefix.WriteString(v.score.Header())
 	host := ss.dir.Hostname()
 	for _, fl := range fields {
-		if strings.EqualFold(fl.Name, filter.ScoreHeaderName) ||
+		if filter.IsScoreHeader(fl.Name) ||
 			strings.EqualFold(fl.Name, "Authentication-Results") && auth.AuthServID(fl.Value()) == host {
 			continue
 		}

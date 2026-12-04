@@ -55,7 +55,10 @@ const (
 	// addresses.
 	maxDepth = 5
 	// LoopHeader marks messages this server redirected.
-	LoopHeader = "X-Ownpanel-Loop"
+	LoopHeader = "X-Ownmail-Loop"
+	// legacyLoopHeader is LoopHeader of earlier versions; its marks still
+	// count, so mail redirected before an update does not loop after it.
+	legacyLoopHeader = "X-Ownpanel-Loop"
 	// cacheSize bounds the compiled scripts kept.
 	cacheSize = 256
 )

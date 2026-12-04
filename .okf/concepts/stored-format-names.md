@@ -1,9 +1,9 @@
 ---
 type: Core Concept
 title: Stored-format names kept from an earlier version
-description: Strings in stored data and client caches that keep the name of an earlier version, why they stay, and which names were changed.
+description: Strings in stored data and client caches that keep the name of an earlier version, why they stay, which visible names were renamed with the old ones still read, and which were simply changed.
 tags: [storage-format, compatibility]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T11:36:38Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -29,7 +29,16 @@ sources:
     title: internal/mail/dav/directory.go
   - id: rules-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/rules/rules.go
-    title: internal/mail/rules/rules.go (ScriptName)
+    title: internal/mail/rules/rules.go (ScriptName, LegacyScriptName, Upgrade)
+  - id: server-rules
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/server/rules.go
+    title: internal/mail/server/rules.go (renameRulesScripts)
+  - id: filter-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/filter/filter.go
+    title: internal/mail/filter/filter.go (score header names)
+  - id: sched-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sched/sched.go
+    title: internal/mail/sched/sched.go (own calendar values)
   - id: transfer-file
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/transfer/file.go
     title: internal/mail/transfer/file.go (exportFormat)
@@ -67,26 +76,40 @@ the earlier program otherwise.
 | `"ownpanel mcp grant\x00"` | fingerprint binding AI grants to the password hash | every connected AI program is cut off[^oauth-go] |
 | `"ownpanel loop\x00"` | loop marker in forwarded mail | loops with mail already on its way[^deliver-go] |
 | `"ownpanel directory\x00"`, `ownpanel-directory-<id>` | ids of directory cards | directory cards are replaced in every client[^directory-go] |
-| Sieve script name `ownpanel` | the managed filter script | the managed rules are lost from view[^rules-go] |
 | `ownpanel-mail-export` | format name of mailbox exports | old exports cannot be imported[^transfer-file] |
 | `-//ownpanel//calendar//EN` | PRODID of generated calendar data | stored objects and client caches differ[^davobj-files] |
 | `"ownpanel self-service session\x00"` | session fingerprint of the mailbox's own account | every mailbox is signed out[^account-go] |
 | purpose strings | sealed secrets | see [Sealed secrets](/concepts/secrets.md) |
 | `ownpanel-backup`, `ownpanel-backup/v1/…`, PAX records `OWNPANEL.ctime`/`.ino`/`.skipped` | the backup format on a target | no backup can be read any more, and the earlier version's targets neither[^repo-go] |
 
-The first nine rows (ten strings) and the purpose strings are listed in
+The first eight rows (nine strings) and the purpose strings are listed in
 `AGENTS.md`; the self-service session fingerprint follows the same reasoning.[^agents]
 
 Kept as well, because people or programs already depend on them:[^mailsetup-go]
 
-* the mail headers `X-Ownpanel-Score` and `X-Ownpanel-Loop` and the
-  calendar values `X-OWNPANEL-*` (in stored mail and events; people filter
-  on the score);
 * Apple setup profile identifiers `ownpanel.mail.…` and the
   `"ownpanel mail profile\x00"` hash behind them (a renamed identifier makes
   an installed profile look like a different one);
 * the part name `ownpanel.db` recognised in other servers' backups
   (`backup.OtherServerDBFile`).
+
+# Renamed, the old names still read
+
+Names people see in their mail, filters and calendar data were renamed on
+2026-12-04. Only the new names are written; the old ones are part of mail
+and events stored before, so they keep being read and must not be
+dropped:[^agents]
+
+| New | Old | How the old name is still handled |
+|-----|-----|-----------------------------------|
+| header `X-Ownmail-Score` | `X-Ownpanel-Score` | incoming fields of both names are removed, so nobody fakes a score (`filter.IsScoreHeader`)[^filter-go] |
+| header `X-Ownmail-Loop` | `X-Ownpanel-Loop` | marks under both names count for loop detection; the mark's value (`"ownpanel loop\x00"`) is unchanged[^deliver-go] |
+| Sieve script `ownmail`, settings line `# ownmail:settings ` | `ownpanel`, `# ownpanel:settings ` | the mail service renames every `ownpanel` script at start; an unchanged generated one gets the new settings line (`rules.Upgrade`), an edited one keeps its content; a mailbox that already has a script `ownmail` keeps both and a warning is logged[^server-rules][^rules-go] |
+| calendar values `X-OWNMAIL-*` | `X-OWNPANEL-*` | read under both names, written back under the new one (`ownParam`, `setOwnParam`, `isOwn`); both never leave the server[^sched-go] |
+
+People with their own filters on `X-Ownpanel-Score`, or own Sieve scripts
+that `include "ownpanel"`, have to change them; the release that brings
+the change says so.
 
 # Renamed, not stored
 
@@ -108,7 +131,10 @@ Names that were not part of stored data were renamed to OwnMail on
 [^config-account]: internal/mail/config/account.go (app password MAC)
 [^oauth-go]: internal/mail/oauth/oauth.go (grant fingerprint)
 [^deliver-go]: internal/mail/deliver/deliver.go (loop marker)
-[^rules-go]: internal/mail/rules/rules.go (ScriptName)
+[^rules-go]: internal/mail/rules/rules.go (ScriptName, LegacyScriptName, Upgrade)
+[^server-rules]: internal/mail/server/rules.go (renameRulesScripts)
+[^filter-go]: internal/mail/filter/filter.go (score header names)
+[^sched-go]: internal/mail/sched/sched.go (own calendar values)
 [^transfer-file]: internal/mail/transfer/file.go (exportFormat)
 [^davobj-files]: internal/mail/davobj/files.go (ProdID)
 [^account-go]: internal/mail/account/account.go (self-service cookie and session)

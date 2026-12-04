@@ -1002,8 +1002,7 @@ and phones that speak ManageSieve take the same settings.
 
 - A mailbox keeps up to 10 filter scripts of at most 64 KB each; **one** of
   them is active at a time. The filters set through the account API or by
-  an administrator are the script called `ownpanel` (a name kept from
-  an earlier version).
+  an administrator are the script called `ownmail`.
 - A script with a mistake is refused with the line and the problem; it is
   not saved, so the filters in use stay as they were.
 - The active script cannot be deleted; switch to another one (or to none)
