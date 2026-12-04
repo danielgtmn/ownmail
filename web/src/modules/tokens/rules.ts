@@ -36,6 +36,8 @@ export type TokenDraft = {
   name: string
   access: TokenAccess
   expiry: TokenExpiry
+  // Only counts with write access.
+  forwardOutside?: boolean
 }
 
 export type TokenDraftErrors = { name?: string }
@@ -52,5 +54,12 @@ export function toNewToken(draft: TokenDraft): NewToken {
     name: draft.name.trim(),
     access: draft.access,
     expires_in_days: draft.expiry === 'never' ? null : Number(draft.expiry),
+    may_forward_outside: draft.access === 'write' && draft.forwardOutside === true,
   }
+}
+
+/** Whether a token with write access may send mail on to outside addresses; nothing for read-only tokens. */
+export function forwardingLabel(token: Pick<Token, 'access' | 'may_forward_outside'>): string | null {
+  if (token.access !== 'write') return null
+  return token.may_forward_outside ? 'May forward mail to outside addresses' : 'Forwards only within this server'
 }
