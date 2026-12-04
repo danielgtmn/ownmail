@@ -3,7 +3,7 @@ type: Convention
 title: Testing and "done means tested"
 description: What has to run before a change counts as done, what CI runs, and the habits for tests.
 tags: [testing, ci, process]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T20:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -64,6 +64,13 @@ that every release has.[^upgrade-yml]
 
 * Parsers of untrusted input get fuzz tests (for example Sieve scripts and
   ManageSieve commands).[^sieve-test]
+* Password hashes stay cheap in tests. Under the race detector one argon2id
+  hash with the real parameters (64 MiB) takes seconds; `internal/passwd`
+  uses the smallest parameters in test binaries (`testing.Testing()`), and
+  fixtures use `mailtest.Hash` or `mailtest.CheapHash`. Never write a
+  fixture hash with `m=65536` that a test verifies. Admin passwords are
+  hashed inside sesam with its own fixed parameters and are still the
+  slowest part of `internal/control`'s tests.
 
 [^agents]: AGENTS.md, Commands and Git
 [^contributing]: CONTRIBUTING.md, Run it locally
