@@ -1,9 +1,9 @@
 ---
 type: Convention
 title: Documentation
-description: User docs live in docs/ and change in the same PR as the behaviour; this bundle changes with the rules it describes.
+description: User docs live in docs/, are copied to the GitHub wiki, and change in the same PR as the behaviour; this bundle changes with the rules it describes.
 tags: [docs, process, okf]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -18,6 +18,10 @@ sources:
   - id: contributing
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/CONTRIBUTING.md
     title: CONTRIBUTING.md
+  - id: wiki-sync
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/wiki.yml
+    title: .github/workflows/wiki.yml and scripts/wiki.sh
+    last_modified: 2026-12-04
   - id: skills-readme
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/.claude/skills/README.md
     title: .claude/skills/README.md
@@ -29,6 +33,14 @@ sources:
   Docker, systemd, Coolify, Reference for commands, flags and paths; index
   in `docs/README.md`). Update the page that covers a behaviour in the
   same PR as the behaviour.[^docs-readme]
+* The [GitHub wiki](https://github.com/ownlabs-dev/ownmail/wiki) is a
+  copy of `docs/`, like in the other ownlabs packages: on every push to
+  `main` that touches `docs/`, the `wiki` workflow runs `scripts/wiki.sh`
+  and overwrites the wiki (`README.md` becomes `Home`, links between pages
+  lose `.md`, links out of `docs/` point at the file in the repository, a
+  sidebar from the index). The source stays in `docs/` so documentation is
+  reviewed with the code and matches it; nobody edits the wiki itself.
+  The web interface links its guides to the wiki (`guideHref`).[^wiki-sync]
 * `README.md` is the front page for people who find the repository: what
   OwnMail does and does not do, requirements, a three-step quick start,
   screenshots (`docs/images/`, taken from a test setup with example
@@ -58,3 +70,4 @@ sources:
 [^readme]: README.md
 [^contributing]: CONTRIBUTING.md
 [^skills-readme]: .claude/skills/README.md
+[^wiki-sync]: .github/workflows/wiki.yml and scripts/wiki.sh

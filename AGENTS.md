@@ -2,7 +2,8 @@
 
 Guidance for AI coding agents (and people) working on OwnMail. The web
 interface has its own rules in [`web/AGENTS.md`](web/AGENTS.md); read both
-when you touch `web/`. User documentation lives in [`docs/`](docs/README.md).
+when you touch `web/`. User documentation lives in [`docs/`](docs/README.md)
+and is copied to the [GitHub wiki](https://github.com/ownlabs-dev/ownmail/wiki).
 Project knowledge for maintainers (architecture, vocabulary, conventions
 and why decisions were made) is in [`.okf/`](.okf/index.md); see
 [Project knowledge](#project-knowledge-okf).
@@ -28,7 +29,7 @@ and pushes the complete configuration to the mail service through
 
 ```
 cmd/ownmail/          entry point: serve, version, admin reset-password, backup, backup-target, restore; flags with OWNMAIL_* env
-scripts/              release version and notes from Conventional Commits (next-version.sh, commit-type.sh)
+scripts/              release version and notes from Conventional Commits (next-version.sh, commit-type.sh), the wiki from docs/ (wiki.sh)
 internal/control/     the single place where operations and permission checks live
 internal/api/         the administration HTTP API, one file per area (mail routes below /api/mail/...)
 internal/mcp/         the administration for AI programs at /api/mcp (tools on top of internal/control, access tokens)
@@ -46,7 +47,7 @@ internal/mailsetup/   how mail programs connect, Apple setup profile
 internal/passwd/      argon2id hashing
 deploy/               running OwnMail: systemd, Coolify (deploy/coolify/)
 docker-compose.yml    OwnMail with Caddy in front, for any Docker server
-docs/                 user documentation (usage, running it, reference of flags and paths, architecture, groupware); images/ has the screenshots
+docs/                 user documentation (usage, running it, reference of flags and paths, architecture, groupware), copied to the wiki; images/ has the screenshots
 .okf/                 project knowledge bundle (Open Knowledge Format), see below
 CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: reporting vulnerabilities
 .claude/skills/       agent skills for this repository (okf, okf-validate)
@@ -134,7 +135,7 @@ go test -race ./...            # what CI runs
 cd web && npm ci && npm run lint && npm test -- --run && npm run build
 make build                     # web build, then bin/ownmail with -tags webui
 uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict  # the .okf bundle (Python 3.11+, uv)
-scripts/commit-type_test.sh && scripts/next-version_test.sh  # the release scripts
+scripts/commit-type_test.sh && scripts/next-version_test.sh && scripts/wiki_test.sh  # the release and wiki scripts
 scripts/next-version.sh notes.md   # the next version and its notes (what a release would publish)
 docker build -t ownmail:test . && scripts/upgrade-test.sh ghcr.io/ownlabs-dev/ownmail:<previous> ownmail:test  # the update from the previous release
 ```
@@ -148,7 +149,12 @@ click through the flow in a browser, light and dark, desktop and 375 px.
 ## Documentation
 
 Update the page in [`docs/`](docs/README.md) (and the README where it
-covers the same) in the same PR as the behaviour it describes.
+covers the same) in the same PR as the behaviour it describes. Never edit
+the [wiki](https://github.com/ownlabs-dev/ownmail/wiki) itself: the `wiki`
+workflow copies `docs/` there on every push to `main` and overwrites it
+(`scripts/wiki.sh`: `README.md` becomes `Home`, links between pages lose
+`.md`, links out of `docs/` point at the repository). Links within `docs/`
+stay relative (`Usage.md#…`, `../deploy/…`) so they work in both places.
 
 ## Project knowledge (.okf)
 
