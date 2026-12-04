@@ -1,6 +1,6 @@
 package imapd
 
-// Shared mailboxes and delegation (G3 in wiki/Groupware-Architecture.md).
+// Shared mailboxes and delegation (G3 in docs/Groupware.md).
 //
 // A session can reach other mailboxes than its own: those it has a grant
 // on with the read right. Their folders appear as

@@ -1,5 +1,5 @@
 // Package web is the mail service's web listener: what Caddy passes on from
-// the mail host (wiki/Groupware-Architecture.md, "G0"). It listens on its
+// the mail host (docs/Groupware.md, "G0"). It listens on its
 // own Unix socket, never the admin socket, and serves:
 //
 //	/account/api/…                     the self-service API (GET /account/api/health here,

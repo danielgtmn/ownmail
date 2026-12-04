@@ -1,6 +1,6 @@
 // Package dav serves calendars (CalDAV, RFC 4791) and contacts (CardDAV,
 // RFC 6352) of mailboxes, with sync (RFC 6578), at https://<mail host>/dav/
-// (wiki/Groupware-Architecture.md, G4a). Caddy passes /dav/… and
+// (docs/Groupware.md, G4a). Caddy passes /dav/… and
 // /.well-known/caldav|carddav to the mail service's web socket (package
 // web), which hands them to this handler.
 //

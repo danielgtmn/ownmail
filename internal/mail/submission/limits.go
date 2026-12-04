@@ -12,7 +12,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
-// Abuse rules (wiki/E-Mail-Architecture.md, "Limits and abuse").
+// Abuse rules (docs/Architecture.md, "Limits and abuse").
 const (
 	// HitsToBlock hourly limit hits within HitWindow block a mailbox. At
 	// most one hit is counted per hour, so a client retrying a refused

@@ -15,7 +15,7 @@ import (
 )
 
 // Scheduling between mailboxes of one organisation
-// (wiki/Groupware-Architecture.md, G5b-1a). An attendee whose address
+// (docs/Groupware.md, G5b-1a). An attendee whose address
 // resolves to a mailbox of the organiser's organisation is not mailed: the
 // server keeps a copy of the event in the attendee's calendar in step with
 // the organiser's (deliver jobs), and the attendee's answer goes straight

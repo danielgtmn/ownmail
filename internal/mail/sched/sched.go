@@ -1,4 +1,4 @@
-// Package sched is the scheduling of calendars (wiki/Groupware-Architecture.md,
+// Package sched is the scheduling of calendars (docs/Groupware.md,
 // G5a): what the server sends when an organiser or an attendee changes an
 // event (RFC 6638 implicit scheduling, carried out by iMIP, RFC 6047, with
 // the messages of iTIP, RFC 5546), what an attendee's reply changes in the

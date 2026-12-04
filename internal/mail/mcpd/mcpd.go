@@ -1,5 +1,5 @@
 // Package mcpd is the MCP endpoint of every mailbox: https://<mail host>/mcp
-// (wiki/Groupware-Architecture.md, G7). Caddy passes /mcp of the mail host
+// (docs/Groupware.md, G7). Caddy passes /mcp of the mail host
 // to the mail service's web socket (package web), which hands it to this
 // handler. The panel's own MCP (internal/mcp) never reaches mail content.
 //

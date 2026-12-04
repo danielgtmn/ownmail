@@ -1,5 +1,5 @@
 // Package sieve is the mail filter language of the mail service (RFC 5228)
-// with exactly the extensions wiki/Groupware-Architecture.md (G2) lists:
+// with exactly the extensions docs/Groupware.md (G2) lists:
 // fileinto, mailbox, envelope, imap4flags, body, copy, variables,
 // relational, date, vacation, vacation-seconds, include (personal scripts
 // only), duplicate, spamtest, spamtestplus and regex. reject and ereject are

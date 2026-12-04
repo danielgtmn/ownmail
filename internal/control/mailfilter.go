@@ -15,7 +15,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 )
 
-// Spam check settings of the mail service (wiki/E-Mail-Architecture.md,
+// Spam check settings of the mail service (docs/Architecture.md,
 // "Filtering"): the blocklists incoming mail is checked against, the score
 // from which it goes to Junk, and greylisting. Admins change them; OwnMail
 // pushes them in config.Filter.
