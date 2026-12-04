@@ -18,6 +18,7 @@ import {
 } from './rules.ts'
 import type { MailRecord, MailRecords } from './types.ts'
 import { t } from '../../shared/i18n/index.ts'
+import { wordsText } from '../../shared/servertexts/index.ts'
 
 function CopyButton({ text, what }: { text: string; what: string }) {
   return (
@@ -79,7 +80,7 @@ function RecordRow({ record }: { record: MailRecord }) {
           </div>
         ) : null}
       </dl>
-      {record.note ? <p className="muted mail-record-note">{record.note}</p> : null}
+      {record.note ? <p className="muted mail-record-note">{wordsText(record.note_words, record.note)}</p> : null}
     </li>
   )
 }
@@ -211,7 +212,7 @@ export function RecordsSection({ domain }: { domain: string }) {
               <StatusBadge tone={ptr.tone}>{ptr.badge}</StatusBadge>
             </div>
             {ptr.hint ? <p className="muted">{ptr.hint}</p> : null}
-            {data && data.ptr.detail && data.ptr.state !== 'ok' && !ptr.ownDetail ? <p className="muted">{data.ptr.detail}</p> : null}
+            {data && data.ptr.detail && data.ptr.state !== 'ok' && !ptr.ownDetail ? <p className="muted">{wordsText(data.ptr.detail_words, data.ptr.detail)}</p> : null}
           </div>
         </Section>
       ) : null}

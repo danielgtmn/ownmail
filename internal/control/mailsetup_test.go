@@ -16,12 +16,12 @@ func TestMergeHostSPF(t *testing.T) {
 	} {
 		m := mergeSPF(c.in, "a")
 		if c.conflict != "" {
-			if !strings.Contains(m.conflict, c.conflict) {
+			if !strings.Contains(m.conflict.en, c.conflict) {
 				t.Errorf("%q: want conflict %q, got %+v", c.in, c.conflict, m)
 			}
 			continue
 		}
-		if m.conflict != "" || m.value != c.want || m.ok != (c.in == c.want) {
+		if m.conflict.en != "" || m.value != c.want || m.ok != (c.in == c.want) {
 			t.Errorf("%q: %+v, want %q", c.in, m, c.want)
 		}
 	}

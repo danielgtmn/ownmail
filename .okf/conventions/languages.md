@@ -3,7 +3,7 @@ type: Convention
 title: Languages of the web interface
 description: Texts are written in English in t()/FormattedMessage calls (react-intl, ids from the build), German is a hand-kept catalog in du form; the language follows the browser unless chosen with the switch; texts from the server come with codes the web words.
 tags: [ui, text, web, i18n]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T21:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T22:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -88,9 +88,16 @@ values (#111): codes from the server, words in the web.[^issue-111]
   (MCP, scripts) keep reading `error`.[^servertexts]
 - Problems with a backup target share the code `backup_target`; the value
   `problem` names which one, worded as `backup_target.<problem>`.
+- Notes on DNS records and details of health checks are texts of one or
+  more parts: `say(code, text, …)` makes one, `also` adds a part, and the
+  answer has `note_words` / `detail_words` beside the English `note` /
+  `detail`. The web's `wordsText` words all parts, or keeps the whole
+  English text when one part is unknown. A value named `date` is a day
+  (`YYYY-MM-DD`) the web writes in the chosen language. The MCP tools keep
+  the English texts.
 
-Still English: health checks, notes on DNS records and the mails the
-server sends.
+Still English: the mails the server sends, a domain's stored check problem
+and the free-text details of activity entries.
 
 [^web-agents]: web/AGENTS.md, Languages
 [^i18n]: web/src/shared/i18n

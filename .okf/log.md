@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: notes on DNS records and details of health checks carry codes (`note_words`, `detail_words`) the web words in the chosen language (#111, second part) — [Languages of the web interface](/conventions/languages.md).
 * **Update**: error answers of the API and the mailbox area's API carry a stable `code` and `params`, and the web words them in the chosen language (#111, first part); `internal/textcode`, `web/src/shared/servertexts` — [Languages of the web interface](/conventions/languages.md).
 * **Update**: backups, administrators, access tokens and the activity log speak German (#26, last part); the whole web interface is translated, only texts from the server stay English — [Languages of the web interface](/conventions/languages.md).
 * **Update**: the domains, mailboxes, forwarding and organisations pages speak German (#26, third part); words for screen readers and whole sentences as messages — [Languages of the web interface](/conventions/languages.md).

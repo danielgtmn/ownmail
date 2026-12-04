@@ -370,15 +370,15 @@ func (s *Service) healthListed(ctx context.Context) MailHealthCheck {
 	addrs := s.listedAddresses()
 	switch {
 	case len(addrs) == 0 && len(s.effectiveServerIPs()) == 0:
-		return check("", HealthUnknown, "The server's public addresses are not set, so they cannot be looked up in blocklists. Enter them in the settings.")
+		return check("", HealthUnknown, say("listed_addresses_unset", "The server's public addresses are not set, so they cannot be looked up in blocklists. Enter them in the settings."))
 	case len(addrs) == 0:
-		return check("", HealthUnknown, "The server's addresses are not public ones, so blocklists have nothing to say about them.")
+		return check("", HealthUnknown, say("listed_private", "The server's addresses are not public ones, so blocklists have nothing to say about them."))
 	}
 	list, err := s.listed(ctx, addrs)
 	if err != nil {
-		return check("", HealthUnknown, "The mail service could not look the server's addresses up in blocklists; try again in a moment.")
+		return check("", HealthUnknown, say("listed_lookup_failed", "The mail service could not look the server's addresses up in blocklists; try again in a moment."))
 	}
-	c := check("", HealthOK, "")
+	c := check("", HealthOK, text{})
 	var zones, listed, unanswered []string
 	pbl := false
 	for _, r := range list {
@@ -400,20 +400,21 @@ func (s *Service) healthListed(ctx context.Context) MailHealthCheck {
 	relay := s.state().relay != nil
 	switch {
 	case len(listed) > 0 && relay:
-		c.Detail = fmt.Sprintf("The server's address is listed: %s. Mail to other servers goes through the relay, so receivers do not see this address.", strings.Join(listed, "; "))
+		c.setDetail(say("listed_relay", "The server's address is listed: {listings}. Mail to other servers goes through the relay, so receivers do not see this address.", "listings", strings.Join(listed, "; ")))
 	case len(listed) > 0:
 		c.State = HealthError
-		c.Detail = fmt.Sprintf("The server's address is listed: %s. Many receivers refuse mail from listed addresses. The website of each list tells why an address is listed and how to have it removed.", strings.Join(listed, "; "))
+		c.setDetail(say("listed", "The server's address is listed: {listings}. Many receivers refuse mail from listed addresses. The website of each list tells why an address is listed and how to have it removed.", "listings", strings.Join(listed, "; ")))
 		if pbl {
-			c.Detail += " Spamhaus lists the address as one its provider does not mean to send mail from: ask your hosting provider, or remove it from that list on the Spamhaus website."
+			c.setDetail(c.detail().also(say("listed_pbl", "Spamhaus lists the address as one its provider does not mean to send mail from: ask your hosting provider, or remove it from that list on the Spamhaus website.")))
 		}
 	case len(unanswered) == len(zones):
 		c.State = HealthUnknown
-		c.Detail = "The blocklists did not answer this server's queries; try again later."
+		c.setDetail(say("listed_unanswered", "The blocklists did not answer this server's queries; try again later."))
 	default:
-		c.Detail = "The server's addresses are not listed in " + strings.Join(slices.DeleteFunc(slices.Clone(zones), func(z string) bool { return slices.Contains(unanswered, z) }), ", ") + "."
+		answered := slices.DeleteFunc(slices.Clone(zones), func(z string) bool { return slices.Contains(unanswered, z) })
+		c.setDetail(say("listed_none", "The server's addresses are not listed in {lists}.", "lists", strings.Join(answered, ", ")))
 		if len(unanswered) > 0 {
-			c.Detail += " " + strings.Join(unanswered, ", ") + " did not answer this server's queries."
+			c.setDetail(c.detail().also(say("listed_some_unanswered", "{lists} did not answer this server's queries.", "lists", strings.Join(unanswered, ", "))))
 		}
 	}
 	return c

@@ -4,6 +4,7 @@ import { useQuery } from '../query/index.ts'
 import { StatusBadge } from '../ui/index.ts'
 import { getMailHealth, healthLine, mailHealthKey } from './mailHealth.ts'
 import { t } from '../i18n/index.ts'
+import { wordsText } from '../servertexts/index.ts'
 
 // How the mail server is doing: its service, name, certificate, reverse name, outgoing mail and spam lists.
 // `version` names what the checks depend on (the settings), so a change checks again.
@@ -34,7 +35,7 @@ export function MailHealthList({ version }: { version: string }) {
                 <StatusBadge tone={line.tone}>{line.badge}</StatusBadge>
               </div>
               {line.hint ? <p className="muted">{line.hint}</p> : null}
-              {check.detail && check.state !== 'ok' && !line.ownDetail ? <p className="muted">{check.detail}</p> : null}
+              {check.detail && check.state !== 'ok' && !line.ownDetail ? <p className="muted">{wordsText(check.detail_words, check.detail)}</p> : null}
             </li>
           )
         })}

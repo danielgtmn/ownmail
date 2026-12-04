@@ -24,6 +24,14 @@ func TestServerTexts(t *testing.T) {
 	if err := textcode.Sync("../../web/src/shared/servertexts/api.json", texts, *updateTexts); err != nil {
 		t.Fatal(err)
 	}
+	// The notes on DNS records and the details of health checks.
+	notes, err := textcode.Collect(".", textcode.Call{Func: "say", Code: 0, Text: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := textcode.Sync("../../web/src/shared/servertexts/notes.json", notes, *updateTexts); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestCodedFillsValues(t *testing.T) {

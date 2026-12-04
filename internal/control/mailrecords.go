@@ -7,8 +7,10 @@ import (
 	"net"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/ownlabs-dev/ownmail/internal/dns"
 	"github.com/ownlabs-dev/ownmail/internal/mailsetup"
@@ -129,6 +131,8 @@ type MailRecord struct {
 	// Status is ok, missing, different or unknown (the lookup failed).
 	Status string `json:"status"`
 	Note   string `json:"note"`
+	// NoteWords is Note as codes with values, for the web to word it.
+	NoteWords []Words `json:"note_words,omitempty"`
 	// Optional records are recommended, not needed for mail to work.
 	Optional bool `json:"optional"`
 }
@@ -168,7 +172,7 @@ type mailRecordSpec struct {
 	target string
 	// note replaces the note of the judgement when set (for the old and
 	// the new DKIM key).
-	note string
+	note text
 	// onlyIfFound: the row is left out when the record is not there (the
 	// record of a replaced key, once it may go).
 	onlyIfFound bool
@@ -203,15 +207,15 @@ func (s *Service) mailRecordSpecs(ctx context.Context, md store.MailDomain, host
 		switch {
 		case k.State == store.DKIMPending:
 			specs = append(specs, mailRecordSpec{kind: MailRecordDKIMNext, typ: "TXT", sub: k.Selector + "._domainkey", want: dkimRecord(k),
-				note: "The new signature key. Once this record is visible, it signs the domain's mail instead of the current one; nothing else needs to be done."})
+				note: say("dkim_next", "The new signature key. Once this record is visible, it signs the domain's mail instead of the current one; nothing else needs to be done.")})
 		case k.State == store.DKIMRetired && k.RetiredAt != nil:
 			until := k.RetiredAt.Add(dkimKeepOld)
 			if now.Before(until) {
 				specs = append(specs, mailRecordSpec{kind: MailRecordDKIMOld, typ: "TXT", sub: k.Selector + "._domainkey", want: dkimRecord(k), optional: true,
-					note: "The previous signature key. Keep this record until " + until.UTC().Format("2 January 2006") + ", so mail signed with it before the change still checks out."})
+					note: say("dkim_old_keep", "The previous signature key. Keep this record until {date}, so mail signed with it before the change still checks out.", "date", until.UTC().Format(time.DateOnly))})
 			} else {
 				specs = append(specs, mailRecordSpec{kind: MailRecordDKIMOld, typ: "TXT", sub: k.Selector + "._domainkey", want: dkimRecord(k), optional: true, onlyIfFound: true,
-					note: "No longer used since " + k.RetiredAt.UTC().Format("2 January 2006") + ". You can remove this record."})
+					note: say("dkim_old_remove", "No longer used since {date}. You can remove this record.", "date", k.RetiredAt.UTC().Format(time.DateOnly))})
 			}
 		}
 	}
@@ -293,7 +297,7 @@ func isDMARC(v string) bool {
 type spfMerge struct {
 	value    string // the record to publish
 	ok       bool   // the record already allows the domain's MX hosts
-	conflict string // why the record is not changed automatically
+	conflict text   // why the record is not changed automatically
 }
 
 // mergeSPF inserts mech ("mx" for a mail domain, "a" for the mail host)
@@ -304,7 +308,7 @@ type spfMerge struct {
 func mergeSPF(existing, mech string) spfMerge {
 	terms := strings.Fields(existing)
 	if len(terms) == 0 || !strings.EqualFold(terms[0], "v=spf1") {
-		return spfMerge{value: existing, conflict: "The entry that lists who may send for this name is not valid. Correct it at your DNS provider so it starts with the value shown here."}
+		return spfMerge{value: existing, conflict: say("spf_invalid", "The entry that lists who may send for this name is not valid. Correct it at your DNS provider so it starts with the value shown here.")}
 	}
 	rest := terms[1:]
 	lookups := 0
@@ -326,20 +330,19 @@ func mergeSPF(existing, mech string) spfMerge {
 			lookups++
 		case isModifier:
 		case name == "all" && q == '+':
-			return spfMerge{value: existing, conflict: "The entry that lists who may send for this name allows every server on the internet, so it protects nothing. At your DNS provider, change its end from +all to -all or ~all."}
+			return spfMerge{value: existing, conflict: say("spf_plus_all", "The entry that lists who may send for this name allows every server on the internet, so it protects nothing. At your DNS provider, change its end from +all to -all or ~all.")}
 		case name == "all" && q == '?':
-			return spfMerge{value: existing, conflict: "The entry that lists who may send for this name says nothing about other servers, so it protects nothing. At your DNS provider, change its end from ?all to -all or ~all."}
+			return spfMerge{value: existing, conflict: say("spf_neutral_all", "The entry that lists who may send for this name says nothing about other servers, so it protects nothing. At your DNS provider, change its end from ?all to -all or ~all.")}
 		case name == mech:
 			lookups++
 			bare := l == mech || strings.HasPrefix(l, mech+"/")
 			if bare && q == '+' {
 				has = true
 			} else if bare {
-				who := "the domain's own mail servers"
 				if mech == "a" {
-					who = "the mail server itself"
+					return spfMerge{value: existing, conflict: say("spf_forbids_server", "The entry that lists who may send for this name forbids the mail server itself ({part}). At your DNS provider, remove that part and use the value shown here.", "part", t)}
 				}
-				return spfMerge{value: existing, conflict: "The entry that lists who may send for this name forbids " + who + " (" + t + "). At your DNS provider, remove that part and use the value shown here."}
+				return spfMerge{value: existing, conflict: say("spf_forbids_mx", "The entry that lists who may send for this name forbids the domain's own mail servers ({part}). At your DNS provider, remove that part and use the value shown here.", "part", t)}
 			}
 		case name == "include" || name == "a" || name == "mx" || name == "ptr" || name == "exists":
 			lookups++
@@ -349,7 +352,8 @@ func mergeSPF(existing, mech string) spfMerge {
 		return spfMerge{value: existing, ok: true}
 	}
 	if lookups+1 > maxSPFLookups {
-		return spfMerge{value: existing, conflict: fmt.Sprintf("The entry that lists who may send for this name is too long for receivers to follow once this server is added (%d look-ups, at most %d are allowed). At your DNS provider, remove some include: parts and add %s.", lookups+1, maxSPFLookups, mech)}
+		return spfMerge{value: existing, conflict: say("spf_too_many_lookups", "The entry that lists who may send for this name is too long for receivers to follow once this server is added ({count} look-ups, at most {max} are allowed). At your DNS provider, remove some include: parts and add {mechanism}.",
+			"count", strconv.Itoa(lookups+1), "max", strconv.Itoa(maxSPFLookups), "mechanism", mech)}
 	}
 	return spfMerge{value: strings.Join(append([]string{"v=spf1", mech}, rest...), " ")}
 }
@@ -384,7 +388,7 @@ func srvPointsHere(values []string, host string, port string) bool {
 type judgement struct {
 	status string
 	want   string
-	note   string
+	note   text
 	// values is the full record set to write for a change (only for
 	// missing and different), others are the values that stay (TXT).
 	values []string
@@ -411,22 +415,22 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 				return j
 			}
 			if h == "" {
-				j.status, j.note = RecordDifferent, "The domain says it receives no e-mail at all. At your DNS provider, replace this record with the value shown here so mail for the domain comes to this server."
+				j.status, j.note = RecordDifferent, say("mx_null", "The domain says it receives no e-mail at all. At your DNS provider, replace this record with the value shown here so mail for the domain comes to this server.")
 				j.values = []string{spec.want}
 				return j
 			}
 			targets = append(targets, h)
 		}
 		if len(found) == 0 {
-			j.status, j.note = RecordMissing, "Other servers do not know yet that this server receives the domain's mail. Add this record at your DNS provider."
+			j.status, j.note = RecordMissing, say("mx_missing", "Other servers do not know yet that this server receives the domain's mail. Add this record at your DNS provider.")
 		} else {
-			j.status, j.note = RecordDifferent, fmt.Sprintf("Mail for this domain goes to %s now. At your DNS provider, replace those records with the value shown here to move the domain's mail to this server.", strings.Join(targets, ", "))
+			j.status, j.note = RecordDifferent, say("mx_elsewhere", "Mail for this domain goes to {hosts} now. At your DNS provider, replace those records with the value shown here to move the domain's mail to this server.", "hosts", strings.Join(targets, ", "))
 		}
 		j.values = []string{spec.want}
 	case MailRecordSPF, MailRecordHostSPF:
-		mech, missing := "mx", "Receivers cannot tell yet that this server may send for the domain, so its mail may land in spam. Add this record at your DNS provider."
+		mech, missing := "mx", say("spf_missing", "Receivers cannot tell yet that this server may send for the domain, so its mail may land in spam. Add this record at your DNS provider.")
 		if spec.kind == MailRecordHostSPF {
-			mech, missing = "a", "Receivers cannot tell yet that bounces and forwarded mail from this server are genuine. Add this record at your DNS provider."
+			mech, missing = "a", say("host_spf_missing", "Receivers cannot tell yet that bounces and forwarded mail from this server are genuine. Add this record at your DNS provider.")
 		}
 		var spfs []string
 		for _, v := range found {
@@ -443,28 +447,28 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 			m := mergeSPF(spfs[0], mech)
 			j.want = m.value
 			switch {
-			case m.conflict != "":
+			case m.conflict.en != "":
 				j.status, j.note = RecordConflict, m.conflict
 			case m.ok:
 				j.status = RecordOK
 			default:
-				j.status, j.note = RecordDifferent, "The entry that lists who may send for this name does not include this server yet. At your DNS provider, change it to the value shown here (only "+mech+" is added after v=spf1)."
+				j.status, j.note = RecordDifferent, say("spf_without_server", "The entry that lists who may send for this name does not include this server yet. At your DNS provider, change it to the value shown here (only {mechanism} is added after v=spf1).", "mechanism", mech)
 				j.values = []string{m.value}
 			}
 		default:
 			j.want = ""
-			j.status, j.note = RecordConflict, "There are several entries that list who may send for this name, so receivers ignore them all. At your DNS provider, merge them into one and include "+mech+"."
+			j.status, j.note = RecordConflict, say("spf_several", "There are several entries that list who may send for this name, so receivers ignore them all. At your DNS provider, merge them into one and include {mechanism}.", "mechanism", mech)
 		}
 	case MailRecordDKIM, MailRecordDKIMNext, MailRecordDKIMOld:
 		switch {
 		case len(found) == 1 && dkimEqual(found[0], spec.want):
 			j.status = RecordOK
 		case len(found) == 0:
-			j.status, j.note = RecordMissing, "Receivers cannot check the signature of mail sent from this domain yet. Add this record at your DNS provider."
+			j.status, j.note = RecordMissing, say("dkim_missing", "Receivers cannot check the signature of mail sent from this domain yet. Add this record at your DNS provider.")
 		case len(found) > 1:
-			j.status, j.note = RecordDifferent, "There are several values at this name. At your DNS provider, keep only the value shown here."
+			j.status, j.note = RecordDifferent, say("dkim_several", "There are several values at this name. At your DNS provider, keep only the value shown here.")
 		default:
-			j.status, j.note = RecordDifferent, "A different signature key is published at this name. At your DNS provider, replace it with the value shown here."
+			j.status, j.note = RecordDifferent, say("dkim_different", "A different signature key is published at this name. At your DNS provider, replace it with the value shown here.")
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -481,9 +485,9 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		case len(sts) == 1 && dkimEqual(sts[0], spec.want):
 			j.status = RecordOK
 		case len(sts) == 0:
-			j.status, j.note = RecordMissing, "Tells sending servers that the domain's mail must arrive encrypted. Add this record, together with the name for the policy, at your DNS provider."
+			j.status, j.note = RecordMissing, say("mta_sts_txt_missing", "Tells sending servers that the domain's mail must arrive encrypted. Add this record, together with the name for the policy, at your DNS provider.")
 		default:
-			j.status, j.note = RecordDifferent, "The policy changed, so its id did too: replace the value at your DNS provider, so senders fetch the new policy."
+			j.status, j.note = RecordDifferent, say("mta_sts_txt_changed", "The policy changed, so its id did too: replace the value at your DNS provider, so senders fetch the new policy.")
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -501,11 +505,11 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		case len(rpt) == 1 && strings.Contains(strings.ToLower(rpt[0]), ours):
 			j.status = RecordOK
 		case len(rpt) == 0:
-			j.status, j.note = RecordMissing, "Recommended: sending servers report to this server when they cannot deliver encrypted, so you hear about it. Add this record at your DNS provider."
+			j.status, j.note = RecordMissing, say("tls_rpt_missing", "Recommended: sending servers report to this server when they cannot deliver encrypted, so you hear about it. Add this record at your DNS provider.")
 		case len(rpt) > 1:
-			j.status, j.note = RecordDifferent, "There are several report records at this name; senders ignore them all. At your DNS provider, keep only the value shown here."
+			j.status, j.note = RecordDifferent, say("tls_rpt_several", "There are several report records at this name; senders ignore them all. At your DNS provider, keep only the value shown here.")
 		default:
-			j.status, j.note = RecordDifferent, "Reports go somewhere else, so this server does not see them. Replace the value at your DNS provider, or add "+ours+" to its list of addresses."
+			j.status, j.note = RecordDifferent, say("tls_rpt_elsewhere", "Reports go somewhere else, so this server does not see them. Replace the value at your DNS provider, or add {address} to its list of addresses.", "address", ours)
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -520,33 +524,37 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		j.keepOthers = true
 		switch len(dmarcs) {
 		case 0:
-			j.status, j.note = RecordMissing, "Receivers have no instructions for mail that fails the checks. The suggested value only asks them to report and changes nothing about delivery. Add it at your DNS provider."
+			j.status, j.note = RecordMissing, say("dmarc_missing", "Receivers have no instructions for mail that fails the checks. The suggested value only asks them to report and changes nothing about delivery. Add it at your DNS provider.")
 			j.values = []string{spec.want}
 		case 1:
 			j.want = dmarcs[0]
 			j.status = RecordOK
 			if !strings.EqualFold(strings.TrimSpace(dmarcs[0]), defaultDMARC) {
-				j.note = "Instructions for receivers are already published; keep them as they are."
+				j.note = say("dmarc_own", "Instructions for receivers are already published; keep them as they are.")
 			}
 		default:
 			j.want = ""
-			j.status, j.note = RecordConflict, "There are several sets of instructions for receivers, so they ignore all of them. At your DNS provider, keep only one."
+			j.status, j.note = RecordConflict, say("dmarc_several", "There are several sets of instructions for receivers, so they ignore all of them. At your DNS provider, keep only one.")
 		}
 	case MailRecordSRVSubmissions, MailRecordSRVIMAPS, MailRecordSRVCalDAV, MailRecordSRVCardDAV:
-		port, who := "465", "Mail programs"
+		port := "465"
+		missing := say("srv_mail_missing", "Mail programs use this record to find the server by themselves. Add it at your DNS provider.")
+		elsewhere := say("srv_mail_elsewhere", "This record points mail programs to another server. At your DNS provider, change it to the value shown here.")
 		switch spec.kind {
 		case MailRecordSRVIMAPS:
 			port = "993"
 		case MailRecordSRVCalDAV, MailRecordSRVCardDAV:
-			port, who = "443", "Calendar and contacts programs"
+			port = "443"
+			missing = say("srv_dav_missing", "Calendar and contacts programs use this record to find the server by themselves. Add it at your DNS provider.")
+			elsewhere = say("srv_dav_elsewhere", "This record points calendar and contacts programs to another server. At your DNS provider, change it to the value shown here.")
 		}
 		switch {
 		case srvPointsHere(found, host, port) || (spec.target != "" && srvPointsHere(found, spec.target, port)):
 			j.status = RecordOK
 		case len(found) == 0:
-			j.status, j.note = RecordMissing, who+" use this record to find the server by themselves. Add it at your DNS provider."
+			j.status, j.note = RecordMissing, missing
 		default:
-			j.status, j.note = RecordDifferent, "This record points "+strings.ToLower(who[:1])+who[1:]+" to another server. At your DNS provider, change it to the value shown here."
+			j.status, j.note = RecordDifferent, elsewhere
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -556,9 +564,9 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		case len(found) == 1 && strings.TrimSpace(found[0]) == spec.want:
 			j.status = RecordOK
 		case len(found) == 0:
-			j.status, j.note = RecordMissing, "Calendar and contacts programs read here where on the server to start."
+			j.status, j.note = RecordMissing, say("dav_txt_missing", "Calendar and contacts programs read here where on the server to start.")
 		default:
-			j.status, j.note = RecordDifferent, "This record sends calendar and contacts programs elsewhere on the server. At your DNS provider, change it to the value shown here."
+			j.status, j.note = RecordDifferent, say("dav_txt_different", "This record sends calendar and contacts programs elsewhere on the server. At your DNS provider, change it to the value shown here.")
 		}
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
@@ -728,21 +736,23 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 		r := MailRecord{Kind: spec.kind, Type: spec.typ, Name: spec.sub, FQDN: full, Want: spec.want, TTL: recordTTL, Found: []string{}, Optional: spec.optional}
 		if spec.typ == "CNAME" {
 			c := res[i].check
-			r.Status, r.Note = judgeSetupName(c, len(setupTarget) > 0, hostErr)
+			status, note := judgeSetupName(c, len(setupTarget) > 0, hostErr)
+			r.Status = status
+			r.setNote(note)
 			if spec.kind == MailRecordMTASTS {
 				switch {
 				case r.Status == RecordMissing:
-					r.Note = "Recommended: sending servers fetch the domain's encryption policy from this name. Add it together with the policy's id below."
-				case r.Status == RecordDifferent && r.Note != cloudflareSetupNote:
-					r.Note = "This name points to another server, so senders cannot fetch the domain's policy from this one. Point it to the mail server's name."
+					r.setNote(say("mta_sts_name_missing", "Recommended: sending servers fetch the domain's encryption policy from this name. Add it together with the policy's id below."))
+				case r.Status == RecordDifferent && r.Note != cloudflareSetupNote.en:
+					r.setNote(say("mta_sts_name_elsewhere", "This name points to another server, so senders cannot fetch the domain's policy from this one. Point it to the mail server's name."))
 				}
 			}
 			if spec.kind == MailRecordClientHost {
 				switch {
 				case r.Status == RecordMissing:
-					r.Note = "The domain's mail programs will connect to this name. Add this record at your DNS provider."
-				case r.Status == RecordDifferent && r.Note != cloudflareSetupNote:
-					r.Note = "This name points to another server. Point it to the mail server's name."
+					r.setNote(say("client_host_missing", "The domain's mail programs will connect to this name. Add this record at your DNS provider."))
+				case r.Status == RecordDifferent && r.Note != cloudflareSetupNote.en:
+					r.setNote(say("client_host_elsewhere", "This name points to another server. Point it to the mail server's name."))
 				}
 			}
 			r.Found = nonNil(c.Found)
@@ -750,23 +760,25 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 			continue
 		}
 		if res[i].err != nil {
-			r.Status, r.Note = RecordUnknown, "The record could not be looked up at the domain's nameservers; try again in a moment."
+			r.Status = RecordUnknown
+			r.setNote(say("lookup_failed", "The record could not be looked up at the domain's nameservers; try again in a moment."))
 		} else {
 			j := judge(spec, host, res[i].found)
 			// Other values at the same name (site verifications and the
 			// like) do not concern this row.
 			r.Found = keptValues(spec, res[i].found)
-			r.Status, r.Want, r.Note = j.status, j.want, j.note
+			r.Status, r.Want = j.status, j.want
+			r.setNote(j.note)
 		}
 		if spec.onlyIfFound && r.Status == RecordMissing {
 			continue
 		}
-		if spec.note != "" {
-			r.Note = spec.note
+		if spec.note.en != "" {
+			r.setNote(spec.note)
 		}
 		r.Status = answeredStatus(r.Status)
 		if spec.typ == "TXT" && len(r.Want) > maxTXTString && r.Status != RecordOK {
-			r.Note = strings.TrimSpace(r.Note + fmt.Sprintf(" The value is longer than %d characters; if your DNS provider asks for it, split it into several quoted parts of at most %d characters each, written one after the other.", maxTXTString, maxTXTString))
+			r.setNote(text{en: r.Note, words: r.NoteWords}.also(say("txt_split", "The value is longer than {max} characters; if your DNS provider asks for it, split it into several quoted parts of at most {max} characters each, written one after the other.", "max", strconv.Itoa(maxTXTString))))
 		}
 		out.Records = append(out.Records, r)
 	}
@@ -820,7 +832,8 @@ func (s *Service) mailHostRecords(ctx context.Context, host string, ips []netip.
 			Found: nonNil(found), Optional: !required && !stray}
 		switch {
 		case addrErr != nil && !notFound:
-			r.Status, r.Note = RecordUnknown, "The address of the mail server could not be looked up; try again in a moment."
+			r.Status = RecordUnknown
+			r.setNote(say("host_lookup_failed", "The address of the mail server could not be looked up; try again in a moment."))
 		case dns.AnyCloudflareProxy(found):
 			// Known wrong even without the server's addresses.
 			if len(ips) == 0 {
@@ -828,26 +841,29 @@ func (s *Service) mailHostRecords(ctx context.Context, host string, ips []netip.
 			} else {
 				r.Status = RecordDifferent
 			}
-			r.Note = cloudflareMailHostNote
+			r.setNote(cloudflareMailHostNote)
 			if stray {
-				r.Note = cloudflareStrayNote
+				r.setNote(cloudflareStrayNote)
 			}
 		case len(ips) == 0:
 			r.Status = RecordUnknown
-			r.Note = "The server's public addresses are not set, so it cannot be told what to enter here. Enter them in the settings."
+			r.setNote(say("host_addresses_unset", "The server's public addresses are not set, so it cannot be told what to enter here. Enter them in the settings."))
 			if len(found) > 0 {
-				r.Note = "The mail server's name points to " + strings.Join(found, ", ") + ". Enter the server's public addresses in the settings to check that this is right."
+				r.setNote(say("host_points_unchecked", "The mail server's name points to {addresses}. Enter the server's public addresses in the settings to check that this is right.", "addresses", strings.Join(found, ", ")))
 			}
 		case len(want) == 0 && len(found) == 0:
 			r.Status = RecordOK
 		case len(want) == 0:
-			r.Status, r.Note = RecordDifferent, "The server has no address of this kind; remove this record so mail programs do not try an address that does not lead here."
+			r.Status = RecordDifferent
+			r.setNote(say("address_kind_stray", "The server has no address of this kind; remove this record so mail programs do not try an address that does not lead here."))
 		case slices.Equal(want, found):
 			r.Status = RecordOK
 		case len(found) == 0:
-			r.Status, r.Note = RecordMissing, "Mail programs and other mail servers find this server by this name."
+			r.Status = RecordMissing
+			r.setNote(say("host_address_missing", "Mail programs and other mail servers find this server by this name."))
 		default:
-			r.Status, r.Note = RecordDifferent, "The mail server's name points to "+strings.Join(found, ", ")+"; it must point to this server."
+			r.Status = RecordDifferent
+			r.setNote(say("host_points_elsewhere", "The mail server's name points to {addresses}; it must point to this server.", "addresses", strings.Join(found, ", ")))
 		}
 		return r
 	}
@@ -864,11 +880,13 @@ func (s *Service) mailHostRecords(ctx context.Context, host string, ips []netip.
 	spf := MailRecord{Kind: MailRecordHostSPF, Type: "TXT", Name: host, FQDN: host, Want: hostSPFSpec.want, TTL: recordTTL, Found: []string{}}
 	found, err := s.lookupRecord(ctx, hostSPFSpec, host)
 	if err != nil {
-		spf.Status, spf.Note = RecordUnknown, "The record could not be looked up at the nameservers; try again in a moment."
+		spf.Status = RecordUnknown
+		spf.setNote(say("host_spf_lookup_failed", "The record could not be looked up at the nameservers; try again in a moment."))
 	} else {
 		j := judge(hostSPFSpec, host, found)
 		spf.Found = keptValues(hostSPFSpec, found)
-		spf.Status, spf.Want, spf.Note = answeredStatus(j.status), j.want, j.note
+		spf.Status, spf.Want = answeredStatus(j.status), j.want
+		spf.setNote(j.note)
 	}
 	return append(out, spf)
 }
@@ -883,32 +901,32 @@ func appendNew(list []string, v string) []string {
 // Notes for names that answer with the addresses of Cloudflare's proxy
 // ("Proxied", the orange cloud): it passes only web pages, so mail and mail
 // programs never reach the server, and where the name leads cannot be seen.
-const (
-	cloudflareMailHostNote = "This name goes through Cloudflare's proxy, which passes only web pages, not mail: other mail servers and mail programs cannot reach this server. At Cloudflare, set this record to \"DNS only\" (grey cloud) with the server's address."
-	cloudflareStrayNote    = "This name goes through Cloudflare's proxy, which passes only web pages, not mail. The server has no address of this kind: at Cloudflare, remove this record so other mail servers and mail programs use the server's other address."
-	cloudflareSetupNote    = "This name goes through Cloudflare's proxy, so it cannot be checked where it leads, and mail programs may not find their settings. At Cloudflare, set this record to \"DNS only\" (grey cloud)."
+var (
+	cloudflareMailHostNote = say("cloudflare_mail_host", "This name goes through Cloudflare's proxy, which passes only web pages, not mail: other mail servers and mail programs cannot reach this server. At Cloudflare, set this record to \"DNS only\" (grey cloud) with the server's address.")
+	cloudflareStrayNote    = say("cloudflare_stray", "This name goes through Cloudflare's proxy, which passes only web pages, not mail. The server has no address of this kind: at Cloudflare, remove this record so other mail servers and mail programs use the server's other address.")
+	cloudflareSetupNote    = say("cloudflare_setup", "This name goes through Cloudflare's proxy, so it cannot be checked where it leads, and mail programs may not find their settings. At Cloudflare, set this record to \"DNS only\" (grey cloud).")
 )
 
 // judgeSetupName judges an optional name for setting up mail programs by
 // where it leads: a CNAME to the mail host and A/AAAA records with the
 // server's addresses both end at this server.
-func judgeSetupName(c dns.Check, haveTarget bool, hostErr error) (status, note string) {
+func judgeSetupName(c dns.Check, haveTarget bool, hostErr error) (string, text) {
 	switch {
 	case !haveTarget:
 		if hostErr != nil {
-			return RecordUnknown, "The mail server's name has no address yet, so it cannot be checked where this name points."
+			return RecordUnknown, say("setup_name_host_unknown", "The mail server's name has no address yet, so it cannot be checked where this name points.")
 		}
-		return RecordUnknown, "The server's addresses are not set in the settings, so it cannot be checked where this name points."
+		return RecordUnknown, say("setup_name_addresses_unset", "The server's addresses are not set in the settings, so it cannot be checked where this name points.")
 	case c.State == dns.PointsHere:
-		return RecordOK, ""
+		return RecordOK, text{}
 	case c.State == dns.NoRecord:
-		return RecordMissing, "Recommended: mail programs such as Thunderbird and Outlook look up this name to set themselves up with just the address and password."
+		return RecordMissing, say("setup_name_missing", "Recommended: mail programs such as Thunderbird and Outlook look up this name to set themselves up with just the address and password.")
 	case c.State == dns.PointsElsewhere && dns.AnyCloudflareProxy(c.Found):
 		return RecordDifferent, cloudflareSetupNote
 	case c.State == dns.PointsElsewhere:
-		return RecordDifferent, "This name points to another server, so mail programs that look here are not set up for this one. Point it to the mail server's name."
+		return RecordDifferent, say("setup_name_elsewhere", "This name points to another server, so mail programs that look here are not set up for this one. Point it to the mail server's name.")
 	}
-	return RecordUnknown, "The record could not be looked up at the domain's nameservers; try again in a moment."
+	return RecordUnknown, say("lookup_failed", "The record could not be looked up at the domain's nameservers; try again in a moment.")
 }
 
 // keptValues are the values of a record set that concern the record (for
@@ -971,21 +989,27 @@ func (s *Service) clientHostAddrRecords(ctx context.Context, md store.MailDomain
 			Found: nonNil(found), Optional: true}
 		switch {
 		case failed:
-			r.Status, r.Note = RecordUnknown, "The name could not be looked up; try again in a moment."
+			r.Status = RecordUnknown
+			r.setNote(say("name_lookup_failed", "The name could not be looked up; try again in a moment."))
 		case dns.AnyCloudflareProxy(found):
-			r.Status, r.Note = RecordDifferent, cloudflareSetupNote
+			r.Status = RecordDifferent
+			r.setNote(cloudflareSetupNote)
 		case len(ips) == 0:
-			r.Status, r.Note = RecordUnknown, "The server's addresses are not set in the settings, so it cannot be told what to enter here."
+			r.Status = RecordUnknown
+			r.setNote(say("client_host_addresses_unset", "The server's addresses are not set in the settings, so it cannot be told what to enter here."))
 		case len(want) == 0 && len(found) == 0:
 			return r, false // nothing of this kind on either side
 		case len(want) == 0:
-			r.Status, r.Note = RecordDifferent, "The server has no address of this kind; remove this record so mail programs do not try an address that does not lead here."
+			r.Status = RecordDifferent
+			r.setNote(say("address_kind_stray", "The server has no address of this kind; remove this record so mail programs do not try an address that does not lead here."))
 		case slices.Equal(want, found):
 			r.Status = RecordOK
 		case len(found) == 0:
-			r.Status, r.Note = RecordMissing, "The domain's mail programs will connect to this name. Add this record at your DNS provider."
+			r.Status = RecordMissing
+			r.setNote(say("client_host_missing", "The domain's mail programs will connect to this name. Add this record at your DNS provider."))
 		default:
-			r.Status, r.Note = RecordDifferent, "This name points to "+strings.Join(found, ", ")+", not to the server's addresses. Change it at your DNS provider; it needs changing whenever the server's addresses change."
+			r.Status = RecordDifferent
+			r.setNote(say("client_host_points_elsewhere", "This name points to {addresses}, not to the server's addresses. Change it at your DNS provider; it needs changing whenever the server's addresses change.", "addresses", strings.Join(found, ", ")))
 		}
 		return r, true
 	}
