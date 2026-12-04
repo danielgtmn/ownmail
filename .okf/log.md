@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 * **Update**: sending through a relay (#19) — one relay for the whole server, TLS with a checked certificate, sign-in, password sealed under the new purpose `ownmail relay password`, set and tested only with a password session — [Mail service](/subsystems/mail-service.md), [Sealed secrets](/concepts/secrets.md).
+* **Update**: DKIM keys can be changed (#18) — a new key waits for its record, signs once it is visible, the old record is kept 7 days — [DNS records to enter](/concepts/dns-records-to-enter.md).
 * **Update**: write tokens may point forwarding and aliases outside this server's domains only when made with that allowed (#22); tokens from before keep it — [Administration for AI programs](/subsystems/admin-mcp.md).
 * **Update**: what 1.0 promises — stored data, backups, flags, the administration API and MCP tools stay compatible within a first number; 1.0.0 is computed from a breaking `docs!:` commit — [Releases by hand](/decisions/releases-by-hand.md).
 * **Update**: the names people see in mail, filters and calendar data say OwnMail — headers `X-Ownmail-Score` and `X-Ownmail-Loop`, the generated Sieve script `ownmail` (`# ownmail:settings `) and the calendar values `X-OWNMAIL-*`; the old names are still read (forged old score headers removed, old loop marks counted, old calendar values read and written back under the new name) and `ownpanel` scripts are renamed at start; `docs/` names only the new ones — [Stored-format names](/concepts/stored-format-names.md), [Own Sieve interpreter](/decisions/own-sieve-interpreter.md).

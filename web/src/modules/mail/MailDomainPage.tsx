@@ -45,6 +45,7 @@ import { OrganisationSection } from './OrganisationSection.tsx'
 import { connectHref, forwardingHref, importHref, mailboxHref, newForwardingHref } from './links.ts'
 import { mailKeys } from './queries.ts'
 import { RecordsSection } from './RecordsSection.tsx'
+import { SignatureKeySection } from './SignatureKeySection.tsx'
 import {
   aliasTitle,
   domainState,
@@ -530,7 +531,10 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
       ) : null}
       {tab === 'dns' ? (
         serverNamed ? (
-          <RecordsSection domain={mail.domain} />
+          <>
+            <RecordsSection domain={mail.domain} />
+            <SignatureKeySection mail={mail} />
+          </>
         ) : (
           <EmptyState
             title="No records yet"
