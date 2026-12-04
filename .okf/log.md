@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Update**: the update from the previous release is proven (#81) — workflow `upgrade` (pull requests on stored data, by hand, and before every release in `release.yml`), `scripts/upgrade-test.sh`, `internal/upgradetest` — [Testing](/conventions/testing.md).
 * **Update**: `-tls auto` (#78) — the certificate files while they are usable, a certificate from them kept while valid, ACME after 10 minutes without usable files, back to the files once usable; shown on Server status. The Coolify compose files stay as they are (Traefik answers the challenges itself; the helper needs Traefik's store) — [Control plane](/subsystems/control-plane.md).
 * **Update**: `-hostname` / `OWNMAIL_HOSTNAME` takes a URL (`https://mail.example.com/`) and refuses ports, paths and addresses at start (#79); the Coolify certificate helper strips the same — [Control plane](/subsystems/control-plane.md).
 * **Creation**: mails to administrators, first part of #24 — `RunNotifications` mails admins of the whole server about the certificate, a nearly full disk, failed and overdue backups; new table `notices`; the mail service's `POST /send` accepts `no-reply@<mail host>` and `/status` reports free disk space — [Mails to administrators](/concepts/notifications.md), [Mail service](/subsystems/mail-service.md), [Backups](/subsystems/backups.md).

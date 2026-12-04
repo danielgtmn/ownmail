@@ -123,6 +123,7 @@ make build                     # web build, then bin/ownmail with -tags webui
 uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict  # the .okf bundle (Python 3.11+, uv)
 scripts/commit-type_test.sh && scripts/next-version_test.sh  # the release scripts
 scripts/next-version.sh notes.md   # the next version and its notes (what a release would publish)
+docker build -t ownmail:test . && scripts/upgrade-test.sh ghcr.io/ownlabs-dev/ownmail:<previous> ownmail:test  # the update from the previous release
 ```
 
 Node comes from nvm on the maintainer's machine: load it first
