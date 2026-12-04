@@ -1,6 +1,6 @@
 # Versions and releases
 
-OwnMail has numbered releases (`0.1.0`, `0.2.0`, …) and a rolling
+OwnMail has numbered releases (`1.0.0`, `1.1.0`, …) and a rolling
 development build.
 
 ## Which image to run
@@ -51,6 +51,27 @@ counts the commits since the previous release:
 
 Other commits (`docs:`, `chore:`, `ci:`, …) release nothing on their own.
 The first release is `0.1.0`.
+
+## What 1.0 promises
+
+From `1.0.0` on, a release that keeps the first number does not make you
+change anything:
+
+- **Your data stays readable.** The database, the mail data, the
+  certificates and the backups are kept in formats every later release of
+  the same first number reads; new releases only add to them. A backup
+  made by one release can be restored by every later one.
+- **Updates are proven.** Before a release is published, the update from
+  the previous release is run and checked, including restoring a backup the
+  previous release made (see [Proving the update](#proving-the-update)).
+- **What you set up keeps working**: the flags and `OWNMAIL_*` variables,
+  the administration API and its MCP tools, the addresses mail programs
+  connect to.
+
+A release that has to break one of these raises the first number and its
+notes say what to do. Before `1.0.0` the names people saw in mail headers,
+the filter script and calendar data changed to OwnMail (the old names are
+still read); see the notes of `1.0.0`.
 
 ## Making a release (maintainers)
 
