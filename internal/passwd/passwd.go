@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"fmt"
 	"strings"
+	"testing"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -23,6 +24,18 @@ const (
 	argonKeyLen  = 32
 )
 
+// params returns the argon2id parameters for a new hash. Test binaries
+// (go test) get the smallest ones Verify accepts: under the race detector
+// one hash with the real parameters takes seconds, and the tests of
+// internal/control and the mail service hash hundreds of passwords. A
+// program built with go build never takes this branch.
+func params() (time, memory uint32, threads uint8) {
+	if testing.Testing() {
+		return 1, 8, 1
+	}
+	return argonTime, argonMemory, argonThreads
+}
+
 // Slots bounds concurrent hashing in one process: each hash takes 64 MiB.
 type Slots chan struct{}
 
@@ -35,12 +48,13 @@ func (s Slots) Hash(pw string) (string, error) {
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
+	time, memory, threads := params()
 	s <- struct{}{}
-	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemory, argonThreads, argonKeyLen)
+	key := argon2.IDKey([]byte(pw), salt, time, memory, threads, argonKeyLen)
 	<-s
 	b64 := base64.RawStdEncoding
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s",
-		argon2.Version, argonMemory, argonTime, argonThreads, b64.EncodeToString(salt), b64.EncodeToString(key)), nil
+		argon2.Version, memory, time, threads, b64.EncodeToString(salt), b64.EncodeToString(key)), nil
 }
 
 // Verify compares pw with an encoded argon2id hash in constant time.
