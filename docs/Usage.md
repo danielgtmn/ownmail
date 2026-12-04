@@ -192,6 +192,20 @@ the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
    changes the policy's id: enter the new `_mta-sts` value shown in the
    list. With the API: `PUT /api/mail/domains/{domain}/mta-sts`
    (`{"mode": "enforce"}`).
+   **Changing the signature key.** Below the records, **Signature key** shows
+   the key that signs the domain's mail. **Change the key** makes a new
+   one; nothing changes yet. A new record "New signature key for sent mail"
+   appears in the list: enter it at your DNS provider. As soon as it is
+   visible at the domain's nameservers (OwnMail looks every few minutes,
+   and every time the page opens), the new key signs the mail and the old
+   one is replaced. The old key's record is then listed as "Previous
+   signature key": keep it for 7 more days, so mail signed with it before
+   the change still checks out; after that the list says it can be removed,
+   and the row disappears once it is gone. **Drop the new key** stops a
+   change that waits. Administrators get a mail when the new record is
+   still missing after two checks of the DNS records (see
+   [Mails to administrators](#mails-to-administrators)). With the API:
+   `POST` and `DELETE /api/mail/domains/{domain}/dkim-change`.
 
    **Reports about encrypted delivery (TLS-RPT).**
    With the `_smtp._tls` record, sending servers that support it (Google,

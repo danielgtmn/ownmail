@@ -255,6 +255,8 @@ const KIND_LABEL: Record<string, string> = {
   'mta-sts': 'Where senders fetch the encryption policy',
   'mta-sts-txt': 'Tells senders the domain wants encrypted delivery',
   'tls-rpt': 'Lets senders report problems with encrypted delivery',
+  'dkim-next': 'New signature key for sent mail',
+  'dkim-old': 'Previous signature key for sent mail',
   dmarc: 'What receivers do with forged mail',
   'srv-submissions': 'Lets mail programs find the server for sending',
   'srv-imaps': 'Lets mail programs find the server for receiving',

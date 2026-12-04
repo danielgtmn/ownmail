@@ -251,6 +251,10 @@ func recordPurposeText(kind string) string {
 		return "SPF: which servers may send mail for the domain"
 	case MailRecordDKIM:
 		return "DKIM: the key that signs mail from the domain"
+	case MailRecordDKIMNext:
+		return "DKIM: the new key that will sign mail from the domain"
+	case MailRecordDKIMOld:
+		return "DKIM: the previous key, still needed for a few days"
 	case MailRecordDMARC:
 		return "DMARC: what receivers do with mail that fails the checks"
 	case MailRecordMTASTS:

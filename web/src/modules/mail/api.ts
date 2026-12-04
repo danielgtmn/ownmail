@@ -52,6 +52,10 @@ export async function getMailTLSReports(domain: string): Promise<MailTLSReports>
     failures: (data.failures ?? []).map((failure) => ({ ...failure, orgs: failure.orgs ?? [] })),
   }
 }
+export const startDKIMKeyChange = async (domain: string) =>
+  withDomainLists(await request<MailDomain>(`${domainPath(domain)}/dkim-change`, { method: 'POST' }))
+export const cancelDKIMKeyChange = async (domain: string) =>
+  withDomainLists(await request<MailDomain>(`${domainPath(domain)}/dkim-change`, { method: 'DELETE' }))
 export const deleteMailDomain = (domain: string, confirm: string) =>
   request<void>(domainPath(domain), { method: 'DELETE', body: { confirm } })
 

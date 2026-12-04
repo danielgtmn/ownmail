@@ -108,7 +108,7 @@ func newMailEnvWith(t *testing.T, mail control.MailService) *env {
 }
 
 var (
-	mailDomainKeys = []string{"domain", "active", "activated_at", "checked_at", "problem", "mailboxes", "aliases", "dkim_selector", "dkim_record", "mta_sts", "created_at", "organisation", "may_use_ai", "client_host"}
+	mailDomainKeys = []string{"domain", "active", "activated_at", "checked_at", "problem", "mailboxes", "aliases", "dkim_selector", "dkim_record", "mta_sts", "dkim_change", "created_at", "organisation", "may_use_ai", "client_host"}
 	mailboxKeys    = []string{"id", "address", "domain", "local_part", "quota_bytes", "send_per_hour", "send_per_day", "created_at", "usage", "display_name", "app_passwords_only", "kind", "keep_sent_copy", "booking", "shared_with", "access_to", "backup_excluded", "backup_exclusion_offered", "may_use_ai"}
 	aliasKeys      = []string{"id", "address", "domain", "local_part", "catch_all", "targets", "created_at", "sender_policy", "hide_from_directory"}
 )
@@ -135,6 +135,19 @@ func TestMailRoutes(t *testing.T) {
 		t.Fatalf("enabled %s", rec.Body)
 	}
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 409, "already enabled")
+	// Changing the DKIM key: a new key waits; once; it can be dropped once.
+	rec = e.as("POST", "/api/mail/domains/example.com/dkim-change", "")
+	wantStatus(t, rec, 200, "")
+	if d := decode[control.MailDomain](t, rec); d.DKIMChange == nil || d.DKIMChange.Selector == d.DKIMSelector {
+		t.Fatalf("change %s", rec.Body)
+	}
+	wantStatus(t, e.as("POST", "/api/mail/domains/example.com/dkim-change", ""), 409, "waits")
+	rec = e.as("DELETE", "/api/mail/domains/example.com/dkim-change", "")
+	wantStatus(t, rec, 200, "")
+	if d := decode[control.MailDomain](t, rec); d.DKIMChange != nil {
+		t.Fatalf("cancel %s", rec.Body)
+	}
+	wantStatus(t, e.as("DELETE", "/api/mail/domains/example.com/dkim-change", ""), 404, "")
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":5}`), 400, "JSON")
 	rec = e.as("GET", "/api/mail/domains", "")
 	if list := decode[[]json.RawMessage](t, rec); rec.Code != 200 || len(list) != 1 {
