@@ -8,6 +8,7 @@
 
 ## 2026-12-04
 * **Update**: fuzz tests for the parsers of network input and uploads (header and attachment scan of incoming mail, TLS reports, check answers, invitation replies, OAuth return addresses, CalDAV/CardDAV objects, uploads and request bodies, mail import), the list of fuzzed parsers and how to run them; recurrence rules starting before the year 2 are no longer expanded (the recurrence library fails there), and the mbox export keeps a CR before a line ending — [Testing](/conventions/testing.md).
+* **Update**: CI tests the S3 and SFTP backup targets against real servers (job `backup-targets`, depot's test services) — [Testing](/conventions/testing.md).
 * **Update**: CI on pull requests skips the Go or web checks a change cannot affect (`scripts/ci-changes.sh`, the jobs still report), stops runs for older commits, and checks `go mod tidy` and govulncheck; password hashes are cheap in test binaries — [Git and pull requests](/conventions/git-and-prs.md), [Testing](/conventions/testing.md).
 * **Update**: the update container's Docker Engine client is tested against a fake engine on a unix socket, and its waiting, heartbeat and going back with a fake clock — [Testing](/conventions/testing.md).
 * **Update**: `docs/` is copied to the GitHub wiki by the `wiki` workflow (`scripts/wiki.sh`), and the web interface links its guides there — [Documentation](/conventions/documentation.md).
