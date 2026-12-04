@@ -173,7 +173,8 @@ jobs:
         id: depot
         run: |
           set -euo pipefail
-          dir=$(go list -m -f '{{.Dir}}' github.com/ownlabs-dev/depot)
+          dir=$(go mod download -json github.com/ownlabs-dev/depot | jq -r .Dir)
+          [ -f "$dir/scripts/test-services.sh" ] || { echo "::error::depot's scripts/test-services.sh not found in '$dir'."; exit 1; }
           echo "script=$dir/scripts/test-services.sh" >> "$GITHUB_OUTPUT"
           echo "hash=$(sha256sum "$dir/scripts/test-services.sh" | cut -c1-16)" >> "$GITHUB_OUTPUT"
       # MinIO is built from source once per pinned version.
