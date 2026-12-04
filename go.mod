@@ -2,6 +2,8 @@ module github.com/ownlabs-dev/ownmail
 
 go 1.26.0
 
+toolchain go1.26.11
+
 require (
 	blitiri.com.ar/go/spf v1.6.0
 	github.com/emersion/go-ical v0.0.0-20261112170022-46c5b53a1723
@@ -15,7 +17,7 @@ require (
 	github.com/ownlabs-dev/ablage v0.5.0
 	github.com/ownlabs-dev/depot v0.3.0
 	github.com/ownlabs-dev/panzerschrank v0.2.0
-	github.com/ownlabs-dev/sesam/v2 v2.5.0
+	github.com/ownlabs-dev/sesam/v2 v2.5.1
 	github.com/teambition/rrule-go v1.8.2
 	golang.org/x/crypto v0.59.0
 	golang.org/x/net v0.63.0

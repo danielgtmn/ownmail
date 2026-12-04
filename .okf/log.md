@@ -7,6 +7,7 @@
 * **Creation**: languages of the web interface (#26, first part) — react-intl with ids from the build, English source, German catalog by hand (du), the switch and the browser's language, the mailbox area translated — [Languages of the web interface](/conventions/languages.md).
 
 ## 2026-12-04
+* **Update**: CI on pull requests skips the Go or web checks a change cannot affect (`scripts/ci-changes.sh`, the jobs still report), stops runs for older commits, and checks `go mod tidy` and govulncheck; password hashes are cheap in test binaries — [Git and pull requests](/conventions/git-and-prs.md), [Testing](/conventions/testing.md).
 * **Update**: the update container's Docker Engine client is tested against a fake engine on a unix socket, and its waiting, heartbeat and going back with a fake clock — [Testing](/conventions/testing.md).
 * **Update**: `docs/` is copied to the GitHub wiki by the `wiki` workflow (`scripts/wiki.sh`), and the web interface links its guides there — [Documentation](/conventions/documentation.md).
 * **Update**: send limits fit chat programs over e-mail (#100) — every message counts against `all:` at 10 times the mailbox's limits (refuses for now, never blocks), only messages with a recipient on another server against `send:`/`domain:` and the block; calendar invitations within the organisation count like mail within the server — [Mail service](/subsystems/mail-service.md).

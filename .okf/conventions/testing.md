@@ -67,6 +67,12 @@ that every release has.[^upgrade-yml]
 
 * Parsers of untrusted input get fuzz tests (for example Sieve scripts and
   ManageSieve commands).[^sieve-test]
+* Password hashes stay cheap in tests. Under the race detector one argon2id
+  hash with the real parameters (64 MiB) takes seconds; `internal/passwd`
+  uses the smallest parameters in test binaries (`testing.Testing()`), and
+  fixtures use `mailtest.Hash` or `mailtest.CheapHash`. Never write a
+  fixture hash with `m=65536` that a test verifies. sesam does the same
+  for admin passwords since v2.5.1.
 * A client of a local API is tested as it is, against a fake server: the
   Docker Engine client (`updater.NewEngine`) talks to an `httptest` server
   on a unix socket that records method, path, query and body, so the
