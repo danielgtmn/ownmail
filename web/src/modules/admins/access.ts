@@ -1,5 +1,6 @@
 import type { Admin } from '../../shared/session/index.ts'
 import type { AdminAccess } from './api.ts'
+import { validateEmail, validatePassword } from '../../shared/session/index.ts'
 import { currentIntl, t } from '../../shared/i18n/index.ts'
 
 // What the row of an administrator says they manage.
@@ -18,4 +19,18 @@ export function accessProblem(access: AdminAccess): string | null {
 export function toggleDomain(domains: string[], domain: string, on: boolean): string[] {
   const rest = domains.filter((name) => name !== domain)
   return on ? [...rest, domain].sort() : rest
+}
+
+export type NewAdminErrors = { email?: string; password?: string; access?: string }
+
+// What is wrong with a new administrator before it is sent; empty when nothing is.
+export function newAdminErrors(email: string, password: string, access: AdminAccess): NewAdminErrors {
+  const found: NewAdminErrors = {}
+  const emailError = validateEmail(email)
+  if (emailError) found.email = emailError
+  const passwordError = validatePassword(password)
+  if (passwordError) found.password = passwordError
+  const problem = accessProblem(access)
+  if (problem) found.access = problem
+  return found
 }
