@@ -591,9 +591,6 @@ func TestBounceOfRemoteRefusal(t *testing.T) {
 	}
 }
 
-// remote is a recipient outside this server.
-const remote = "x@remote.test"
-
 func TestRateLimitsAndBlock(t *testing.T) {
 	e := start(t)
 	cfg := testConfig(t)
@@ -605,20 +602,16 @@ func TestRateLimitsAndBlock(t *testing.T) {
 
 	hit := func() {
 		t.Helper()
-		if err := send(c, alice, []string{remote}, message(alice, remote, "ok")); err != nil {
+		if err := send(c, alice, []string{bob}, message(alice, bob, "ok")); err != nil {
 			t.Fatal(err)
 		}
-		// Mail within the server is not held up by the hourly limit.
-		if err := send(c, alice, []string{bob}, message(alice, bob, "inside")); err != nil {
-			t.Fatalf("mail within the server: %v", err)
-		}
-		err := send(c, alice, []string{remote}, message(alice, remote, "over"))
+		err := send(c, alice, []string{bob}, message(alice, bob, "over"))
 		if code(err) != 451 {
 			t.Fatalf("over the limit: %v", err)
 		}
 		c.Reset()
 		// Retrying in the same hour counts once.
-		send(c, alice, []string{remote}, message(alice, remote, "over"))
+		send(c, alice, []string{bob}, message(alice, bob, "over"))
 		c.Reset()
 	}
 	hit()
@@ -646,7 +639,7 @@ func TestRateLimitsAndBlock(t *testing.T) {
 	if _, err := e.store.Unblock(ctx, idAlice); err != nil {
 		t.Fatal(err)
 	}
-	if err := send(c, alice, []string{remote}, message(alice, remote, "again")); err != nil {
+	if err := send(c, alice, []string{bob}, message(alice, bob, "again")); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := e.store.Blocked(ctx, idAlice); b.Blocked {
@@ -662,82 +655,23 @@ func TestDailyAndDomainLimits(t *testing.T) {
 	e.dir.Store(directory.New(cfg))
 	ca, cb := e.client(alice), e.client(bob)
 	for i := 0; i < 2; i++ {
-		if err := send(ca, alice, []string{remote}, message(alice, remote, "x")); err != nil {
+		if err := send(ca, alice, []string{bob}, message(alice, bob, "x")); err != nil {
 			t.Fatal(err)
 		}
 		e.clock.Add(2 * time.Hour)
 	}
-	if err := send(ca, alice, []string{remote}, message(alice, remote, "x")); code(err) != 451 {
+	if err := send(ca, alice, []string{bob}, message(alice, bob, "x")); code(err) != 451 {
 		t.Fatalf("daily: %v", err)
 	}
 	ca.Reset()
 	// The domain: alice's two sends are older than an hour; bob sends 3.
 	for i := 0; i < 3; i++ {
-		if err := send(cb, bob, []string{remote}, message(bob, remote, "x")); err != nil {
+		if err := send(cb, bob, []string{alice}, message(bob, alice, "x")); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := send(cb, bob, []string{remote}, message(bob, remote, "x")); code(err) != 451 {
+	if err := send(cb, bob, []string{alice}, message(bob, alice, "x")); code(err) != 451 {
 		t.Fatalf("domain: %v", err)
-	}
-}
-
-// TestInServerLimits: mail that stays on the server (chat programs such as
-// Delta Chat send a lot of it) counts against limits InServerFactor times
-// the mailbox's, is refused for now when they are reached, and never
-// blocks the mailbox.
-func TestInServerLimits(t *testing.T) {
-	e := start(t)
-	cfg := testConfig(t)
-	cfg.Mailboxes[0].SendPerHour = 1
-	cfg.Mailboxes[0].SendPerDay = 1000
-	e.dir.Store(directory.New(cfg))
-	c := e.client(alice)
-	ctx := context.Background()
-	for hour := 1; hour <= HitsToBlock+1; hour++ {
-		for i := 0; i < InServerFactor; i++ {
-			if err := send(c, alice, []string{bob}, message(alice, bob, "inside")); err != nil {
-				t.Fatalf("hour %d, message %d: %v", hour, i, err)
-			}
-		}
-		// Refused at MAIL FROM: nothing is counted for a retry.
-		if err := c.Mail(alice, nil); code(err) != 451 {
-			t.Fatalf("hour %d: over the in-server limit: %v", hour, err)
-		}
-		c.Reset()
-		e.clock.Add(61 * time.Minute)
-	}
-	if b, _ := e.store.Blocked(ctx, idAlice); b.Blocked {
-		t.Fatalf("blocked: %q", b.Reason)
-	}
-	if k := e.eventKinds(); len(k) != HitsToBlock+1 || k[0] != config.EventSendLimit {
-		t.Fatalf("events %v", k)
-	}
-	if got, _ := e.store.CountMarks(ctx, storage.KeySends+idAlice, e.clock.Now().Add(-24*time.Hour)); got != 0 {
-		t.Fatalf("counted as leaving the server: %d", got)
-	}
-	// A message with one recipient outside counts against both: the
-	// outside limit is checked at that recipient.
-	if err := send(c, alice, []string{bob, remote}, message(alice, bob+", "+remote, "mixed")); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.Mail(alice, nil); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.Rcpt(bob, nil); err != nil {
-		t.Fatal(err)
-	}
-	if err := c.Rcpt(remote, nil); code(err) != 451 {
-		t.Fatalf("outside recipient over the limit: %v", err)
-	}
-	c.Reset()
-	for _, k := range []struct {
-		key  string
-		want int
-	}{{storage.KeySends + idAlice, 1}, {storage.KeyAllSends + idAlice, 1}} {
-		if got, _ := e.store.CountMarks(ctx, k.key, e.clock.Now().Add(-time.Hour)); got != k.want {
-			t.Errorf("%s: %d, want %d", k.key, got, k.want)
-		}
 	}
 }
 
@@ -755,13 +689,13 @@ func TestLimitsSurviveRestart(t *testing.T) {
 		return st, NewLimiter(st, cl.Now, nil, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	}
 	st, l := open()
-	if err := l.Reserve(context.Background(), d, true, box); err != nil {
+	if err := l.Reserve(context.Background(), d, box); err != nil {
 		t.Fatal(err)
 	}
 	st.Close()
 	st, l = open()
 	defer st.Close()
-	if err := l.Reserve(context.Background(), d, true, box); code(err) != 451 {
+	if err := l.Reserve(context.Background(), d, box); code(err) != 451 {
 		t.Fatalf("after restart: %v", err)
 	}
 }

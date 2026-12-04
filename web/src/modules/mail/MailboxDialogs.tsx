@@ -24,16 +24,23 @@ import {
   validateDisplayName,
   validateLocalPart,
   type LimitsErrors,
+  displayNameHint,
 } from './rules.ts'
 import type { LimitsChange, Mailbox, MailboxKind, NewMailbox } from './types.ts'
+import { t, inSentence } from '../../shared/i18n/index.ts'
 
-const SHARED_HINT =
-  'For a team, like info@ or support@. Several people of the organisation read it and send from it with their own sign-in; nobody signs in to it directly.'
+const sharedHint = () =>
+  t({
+    defaultMessage:
+      'For a team, like info@ or support@. Several people of the organisation read it and send from it with their own sign-in; nobody signs in to it directly.',
+  })
 
-const RESOURCE_HINT =
-  'A meeting room or equipment, like a projector. People book it by inviting it to an event, and its calendar answers by itself; nobody signs in to it.'
+const resourceHint = () =>
+  t({
+    defaultMessage:
+      'A meeting room or equipment, like a projector. People book it by inviting it to an event, and its calendar answers by itself; nobody signs in to it.',
+  })
 
-export const DISPLAY_NAME_HINT = 'Shown as the sender’s name next to the address, for example “Anna Muster”.'
 function DisplayNameField({
   value,
   error,
@@ -49,7 +56,7 @@ function DisplayNameField({
 }) {
   return (
     <Field name="display_name" invalid={error ? true : undefined}>
-      <FieldLabel>Display name</FieldLabel>
+      <FieldLabel>{t({ defaultMessage: 'Display name' })}</FieldLabel>
       <Input
         value={value}
         maxLength={DISPLAY_NAME_MAX}
@@ -92,17 +99,17 @@ function PasswordPair({
     <>
       <PasswordField
         name="password"
-        label="Password"
+        label={t({ defaultMessage: 'Password' })}
         autoComplete="new-password"
         value={password}
-        description={`At least ${PASSWORD_MIN} characters. It goes into the mail program together with the address.`}
+        description={t({ defaultMessage: 'At least {PASSWORD_MIN} characters. It goes into the mail program together with the address.' }, { PASSWORD_MIN })}
         error={errors.password}
         autoFocus={autoFocus}
         onValueChange={onPassword}
       />
       <PasswordField
         name="repeat"
-        label="Repeat password"
+        label={t({ defaultMessage: 'Repeat password' })}
         autoComplete="new-password"
         value={repeat}
         error={errors.repeat}
@@ -166,7 +173,7 @@ function CreateMailboxForm({
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field>
-        <FieldLabel>Kind of mailbox</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Kind of mailbox' })}</FieldLabel>
         <RadioGroup
           value={kind}
           onValueChange={(value) => {
@@ -180,8 +187,8 @@ function CreateMailboxForm({
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Personal mailbox</FieldLabel>
-              <FieldDescription>For one person, who signs in to it with its password.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Personal mailbox' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'For one person, who signs in to it with its password.' })}</FieldDescription>
             </div>
           </Field>
           <Field>
@@ -189,8 +196,8 @@ function CreateMailboxForm({
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Shared mailbox</FieldLabel>
-              <FieldDescription>{SHARED_HINT}</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Shared mailbox' })}</FieldLabel>
+              <FieldDescription>{sharedHint()}</FieldDescription>
             </div>
           </Field>
           {offerResource ? (
@@ -199,19 +206,19 @@ function CreateMailboxForm({
                 <RadioIndicator />
               </Radio>
               <div className="choice-text">
-                <FieldLabel>Room or equipment</FieldLabel>
-                <FieldDescription>{RESOURCE_HINT}</FieldDescription>
+                <FieldLabel>{t({ defaultMessage: 'Room or equipment' })}</FieldLabel>
+                <FieldDescription>{resourceHint()}</FieldDescription>
               </div>
             </Field>
           ) : null}
         </RadioGroup>
       </Field>
       <Field name="local_part" invalid={errors.local ? true : undefined}>
-        <FieldLabel>Address</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Address' })}</FieldLabel>
         <InputGroup className="address-input">
           <Input
             value={local}
-            placeholder="info"
+            placeholder={t({ defaultMessage: 'info' })}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -225,7 +232,7 @@ function CreateMailboxForm({
             @{domain}
           </span>
         </InputGroup>
-        <FieldDescription>The part before @{domain}. Letters, digits and . - _ +</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'The part before @{domain}. Letters, digits and . - _ +' }, { domain })}</FieldDescription>
         {errors.local ? <FieldError match>{errors.local}</FieldError> : null}
       </Field>
       <DisplayNameField
@@ -233,10 +240,10 @@ function CreateMailboxForm({
         error={errors.name}
         description={
           kind === 'resource'
-            ? 'Optional. The name people see when they invite it, for example “Meeting room 2”.'
+            ? t({ defaultMessage: 'Optional. The name people see when they invite it, for example “Meeting room 2”.' })
             : shared
-              ? 'Optional. Shown as the sender’s name, for example “Support team”.'
-              : `Optional. ${DISPLAY_NAME_HINT}`
+              ? t({ defaultMessage: 'Optional. Shown as the sender’s name, for example “Support team”.' })
+              : t({ defaultMessage: 'Optional. {hint}' }, { hint: displayNameHint() })
         }
         onValueChange={(value) => {
           setName(value)
@@ -262,9 +269,9 @@ function CreateMailboxForm({
       )}
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Adding…' : 'Add mailbox'}
+          {busy ? t({ defaultMessage: 'Adding…' }) : t({ defaultMessage: 'Add mailbox' })}
         </Button>
       </div>
     </form>
@@ -284,8 +291,8 @@ function KeepSentCopyField({
         <CheckboxIndicator />
       </Checkbox>
       <div className="choice-text">
-        <FieldLabel>Keep a copy of mail sent for this mailbox in its Sent folder</FieldLabel>
-        <FieldDescription>So everyone with access sees what was sent from it, whoever sent it.</FieldDescription>
+        <FieldLabel>{t({ defaultMessage: 'Keep a copy of mail sent for this mailbox in its Sent folder' })}</FieldLabel>
+        <FieldDescription>{t({ defaultMessage: 'So everyone with access sees what was sent from it, whoever sent it.' })}</FieldDescription>
       </div>
     </Field>
   )
@@ -309,8 +316,8 @@ export function CreateMailboxDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add mailbox"
-      description={`A mailbox stores the mail for one address on ${domain} and can send from it.`}
+      title={t({ defaultMessage: 'Add mailbox' })}
+      description={t({ defaultMessage: 'A mailbox stores the mail for one address on {domain} and can send from it.' }, { domain })}
     >
       <CreateMailboxForm domain={domain} offerResource={offerResource} onSubmit={onSubmit} />
     </FormDialog>
@@ -336,10 +343,10 @@ export function MakePersonalDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Make it a personal mailbox"
-      description={`Someone can then sign in to ${shown?.address ?? 'the mailbox'} directly with this password. The mail stays.`}
+      title={t({ defaultMessage: 'Make it a personal mailbox' })}
+      description={t({ defaultMessage: 'Someone can then sign in to {address} directly with this password. The mail stays.' }, { address: shown?.address ?? t({ defaultMessage: 'the mailbox' }) })}
     >
-      <PasswordForm submitLabel="Make personal" onSubmit={onSubmit} />
+      <PasswordForm submitLabel={t({ defaultMessage: 'Make personal' })} onSubmit={onSubmit} />
     </FormDialog>
   )
 }
@@ -347,7 +354,7 @@ export function MakePersonalDialog({
 // ---- password ----
 
 function PasswordForm({
-  submitLabel = 'Set password',
+  submitLabel = t({ defaultMessage: 'Set password' }),
   onSubmit,
 }: {
   submitLabel?: string
@@ -393,9 +400,9 @@ function PasswordForm({
       />
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : submitLabel}
+          {busy ? t({ defaultMessage: 'Saving…' }) : submitLabel}
         </Button>
       </div>
     </form>
@@ -419,8 +426,8 @@ export function MailboxPasswordDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Set a new password"
-      description={`Mail programs signed in to ${shown?.address ?? 'this mailbox'} have to sign in again with the new password.`}
+      title={t({ defaultMessage: 'Set a new password' })}
+      description={t({ defaultMessage: 'Mail programs signed in to {address} have to sign in again with the new password.' }, { address: shown?.address ?? t({ defaultMessage: 'this mailbox' }) })}
     >
       <PasswordForm onSubmit={onSubmit} />
     </FormDialog>
@@ -449,9 +456,25 @@ function CountField({
       <FieldLabel>{label}</FieldLabel>
       <NumberInput name={name} value={value} min={1} format={{ useGrouping: false }} onValueChange={onValueChange}>
         <NumberInputGroup>
-          <NumberInputDecrement aria-label={`Fewer ${label.toLowerCase()}`} />
+          <NumberInputDecrement
+            aria-label={t(
+              {
+                defaultMessage: 'Fewer {field}',
+                description: 'Button that lowers a number',
+              },
+              { field: inSentence(label) },
+            )}
+          />
           <NumberInputControl />
-          <NumberInputIncrement aria-label={`More ${label.toLowerCase()}`} />
+          <NumberInputIncrement
+            aria-label={t(
+              {
+                defaultMessage: 'More {field}',
+                description: 'Button that raises a number',
+              },
+              { field: inSentence(label) },
+            )}
+          />
         </NumberInputGroup>
       </NumberInput>
       <FieldDescription>{description}</FieldDescription>
@@ -474,7 +497,7 @@ function LimitsForm({
   const [perDay, setPerDay] = useState<number | null>(mailbox.send_per_day)
   const [errors, setErrors] = useState<LimitsErrors & { form?: string }>({})
   const [busy, setBusy] = useState(false)
-  const lowerOnly = isAdmin ? '' : ' You can lower it; an administrator of the whole server can raise it.'
+  const lowerOnly = isAdmin ? '' : ' ' + t({ defaultMessage: 'You can lower it; an administrator of the whole server can raise it.' })
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -496,40 +519,40 @@ function LimitsForm({
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="quota" invalid={errors.quota ? true : undefined}>
-        <FieldLabel>Storage (GB)</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Storage (GB)' })}</FieldLabel>
         <Input
           value={quotaGb}
           inputMode="decimal"
           autoComplete="off"
-          placeholder={isAdmin ? 'No limit' : undefined}
+          placeholder={isAdmin ? t({ defaultMessage: 'No limit' }) : undefined}
           onValueChange={(value) => {
             setQuotaGb(value)
             setErrors((current) => ({ ...current, quota: undefined, form: undefined }))
           }}
         />
         <FieldDescription>
-          How much mail the mailbox may keep. When it is full, new mail is turned away.
-          {isAdmin ? ' Leave empty for no limit.' : lowerOnly}
+          {t({ defaultMessage: 'How much mail the mailbox may keep. When it is full, new mail is turned away.' })}
+          {isAdmin ? ' ' + t({ defaultMessage: 'Leave empty for no limit.' }) : lowerOnly}
         </FieldDescription>
         {errors.quota ? <FieldError match>{errors.quota}</FieldError> : null}
       </Field>
       <CountField
-        label="Messages per hour"
+        label={t({ defaultMessage: 'Messages per hour' })}
         name="send_per_hour"
         value={perHour}
         error={errors.perHour}
-        description={`How many messages the mailbox may send to other servers in an hour. Mail within this server may be ten times as much, and reaching that never stops the mailbox from sending.${lowerOnly}`}
+        description={t({ defaultMessage: 'How many messages the mailbox may send in an hour.{lowerOnly}' }, { lowerOnly })}
         onValueChange={(value) => {
           setPerHour(value)
           setErrors((current) => ({ ...current, perHour: undefined, form: undefined }))
         }}
       />
       <CountField
-        label="Messages per day"
+        label={t({ defaultMessage: 'Messages per day' })}
         name="send_per_day"
         value={perDay}
         error={errors.perDay}
-        description={`How many messages the mailbox may send to other servers in a day; ten times as much within this server.${lowerOnly}`}
+        description={t({ defaultMessage: 'How many messages the mailbox may send in a day.{lowerOnly}' }, { lowerOnly })}
         onValueChange={(value) => {
           setPerDay(value)
           setErrors((current) => ({ ...current, perDay: undefined, form: undefined }))
@@ -537,9 +560,9 @@ function LimitsForm({
       />
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save limits'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save limits' })}
         </Button>
       </div>
     </form>
@@ -565,8 +588,8 @@ export function MailboxLimitsDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Change limits"
-      description={`Storage and sending limits of ${shown?.address ?? 'the mailbox'}.`}
+      title={t({ defaultMessage: 'Change limits' })}
+      description={t({ defaultMessage: 'Storage and sending limits of {address}.' }, { address: shown?.address ?? t({ defaultMessage: 'the mailbox' }) })}
     >
       {shown ? <LimitsForm mailbox={shown} isAdmin={isAdmin} onSubmit={onSubmit} /> : null}
     </FormDialog>
@@ -600,10 +623,10 @@ function AppPasswordForm({ onSubmit }: { onSubmit: (name: string) => Promise<voi
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="name" invalid={errors.name ? true : undefined}>
-        <FieldLabel>Device or program</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Device or program' })}</FieldLabel>
         <Input
           value={name}
-          placeholder="Phone"
+          placeholder={t({ defaultMessage: 'Phone' })}
           maxLength={APP_PASSWORD_NAME_MAX}
           autoComplete="off"
           autoFocus
@@ -612,14 +635,14 @@ function AppPasswordForm({ onSubmit }: { onSubmit: (name: string) => Promise<voi
             setErrors({})
           }}
         />
-        <FieldDescription>Where you will use it, so you can tell the app passwords apart later.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'Where you will use it, so you can tell the app passwords apart later.' })}</FieldDescription>
         {errors.name ? <FieldError match>{errors.name}</FieldError> : null}
       </Field>
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Adding…' : 'Add app password'}
+          {busy ? t({ defaultMessage: 'Adding…' }) : t({ defaultMessage: 'Add app password' })}
         </Button>
       </div>
     </form>
@@ -643,8 +666,8 @@ export function CreateAppPasswordDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title="Add app password"
-      description={`A password of its own for one device or mail program, used with the address ${shown?.address ?? ''}. If the device is lost, delete just this one.`}
+      title={t({ defaultMessage: 'Add app password' })}
+      description={t({ defaultMessage: 'A password of its own for one device or mail program, used with the address {address}. If the device is lost, delete just this one.' }, { address: shown?.address ?? '' })}
     >
       <AppPasswordForm onSubmit={onSubmit} />
     </FormDialog>
@@ -676,15 +699,17 @@ export function NewAppPasswordDialog({
       <DialogBackdrop />
       <DialogContent>
         <div className="dialog-head">
-          <DialogTitle>Your new app password</DialogTitle>
+          <DialogTitle>{t({ defaultMessage: 'Your new app password' })}</DialogTitle>
           <DialogDescription>
-            Enter it in “{shown?.name}” as the password for {shown?.address}. Copy it now: it will not be shown again. If
-            you lose it, delete it and add a new one.
+            {t(
+              { defaultMessage: 'Enter it in “{name}” as the password for {address}. Copy it now: it will not be shown again. If you lose it, delete it and add a new one.' },
+              { name: shown?.name, address: shown?.address },
+            )}
           </DialogDescription>
         </div>
         <div className="form">
           <Field name="app_password">
-            <FieldLabel>App password</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'App password' })}</FieldLabel>
             <Input
               readOnly
               value={shown?.password ?? ''}
@@ -695,8 +720,8 @@ export function NewAppPasswordDialog({
             />
           </Field>
           <div className="form-actions">
-            <Button onClick={() => (shown ? copyText(shown.password) : undefined)}>Copy password</Button>
-            <DialogClose data-variant="solid">I’ve entered it</DialogClose>
+            <Button onClick={() => (shown ? copyText(shown.password) : undefined)}>{t({ defaultMessage: 'Copy password' })}</Button>
+            <DialogClose data-variant="solid">{t({ defaultMessage: 'I’ve entered it' })}</DialogClose>
           </div>
         </div>
       </DialogContent>

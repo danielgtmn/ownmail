@@ -3,7 +3,7 @@ type: Convention
 title: Languages of the web interface
 description: Texts are written in English in t()/FormattedMessage calls (react-intl, ids from the build), German is a hand-kept catalog in du form; the language follows the browser unless chosen with the switch.
 tags: [ui, text, web, i18n]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T08:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T12:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -50,8 +50,12 @@ without one, the first of `navigator.languages` OwnMail has (German, else
 English). Dates and numbers keep following the browser's locale through
 `shared/format`. Texts the server sends (errors, health checks, DNS notes,
 mails) stay English. Translated so far: the mailbox area, and of the
-administration the sign-in, setup, start page, sidebar, settings, updates
-and server status; the rest follows in later pull requests. In the
+administration the sign-in, setup, start page, sidebar, settings, updates,
+server status and the domains, mailboxes, forwarding and organisations
+pages; backups, administrators, access tokens and the activity log follow.
+Words read only by screen readers after a button label are messages of
+their own, and sentences are never assembled from phrases of other
+messages, as German needs the whole sentence to agree. In the
 administration the language is chosen in the account menu.[^i18n]
 
 [^web-agents]: web/AGENTS.md, Languages

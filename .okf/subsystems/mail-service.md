@@ -4,7 +4,7 @@ title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T02:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T01:00:00Z }
 sources:
   - id: config-api
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
@@ -15,9 +15,6 @@ sources:
   - id: docs-arch
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Architecture.md
     title: docs/Architecture.md
-  - id: limits-go
-    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/submission/limits.go
-    title: internal/mail/submission/limits.go
   - id: traffic-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/traffic.go
     title: internal/mail/storage/traffic.go
@@ -142,16 +139,6 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   send log keys `autosend:` and `autodomain:`, apart from `send:` and
   `domain:` of the mailbox's own sending, so it can neither refuse that
   nor count towards a block.[^forward-go]
-* Own sending has two tiers (#100): `send:` and `domain:` count only
-  messages with a recipient on another server, against the mailbox's and
-  the domain's limits, and their hourly hits lead to a block; `all:`
-  counts every message, mail that stays on the server and calendar
-  invitations within the organisation included, against
-  `submission.InServerFactor` (10) times the mailbox's limits, and only
-  refuses for now. Chat programs over e-mail (Delta Chat) send a message
-  per chat message, reaction and device sync, mostly within the server.
-  MAIL FROM checks only `all:`; the first recipient outside checks the
-  rest.[^limits-go]
 
 # History
 
@@ -167,7 +154,6 @@ moved here unchanged. Webmail (G6) is next; in OwnMail it will live at
 [^signin-go]: internal/mail/signin/signin.go
 [^greylist-go]: internal/mail/storage/greylist.go
 [^forward-go]: internal/mail/deliver/forward.go
-[^limits-go]: internal/mail/submission/limits.go
 [^mcpauth-go]: internal/mail/storage/mcpauth.go
 [^smtpd-session]: internal/mail/smtpd/session.go
 [^dkim-go]: internal/mail/auth/dkim.go

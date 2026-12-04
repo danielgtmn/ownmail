@@ -125,7 +125,7 @@ func (p *Pipeline) Send(ctx context.Context, me config.Mailbox, env Envelope, ms
 		return errTooManyRcpts
 	}
 	for _, to := range env.To {
-		if err := tx.rcpt(ctx, to); err != nil {
+		if err := tx.rcpt(to); err != nil {
 			return err
 		}
 	}
@@ -170,7 +170,6 @@ type transaction struct {
 	// the signed-in one (send as or on behalf of a shared or delegated
 	// mailbox): its limits count too and it gets the bounces.
 	owner    *config.Mailbox
-	boxes    []config.Mailbox // whose limits count at MAIL FROM: me, owner
 	local    []*config.Mailbox
 	rcptOf   map[string]string // storage id → the first recipient address that reached it
 	external []string
@@ -217,35 +216,17 @@ func (tx *transaction) mail(ctx context.Context, from string) error {
 		boxes = append(boxes, *owner)
 		tx.owner = owner
 	}
-	// Only the in-server limits here: whether the message leaves the
-	// server is known at the first recipient outside it (addExternal).
 	if tx.p.o.Limits != nil {
-		if err := tx.p.o.Limits.Check(ctx, tx.dir, false, boxes...); err != nil {
+		if err := tx.p.o.Limits.Check(ctx, tx.dir, boxes...); err != nil {
 			return err
 		}
 	}
 	tx.from = addr
-	tx.boxes = boxes
-	return nil
-}
-
-// addExternal adds a recipient outside this server. The first one checks
-// the limits for mail leaving the server, so a client learns early.
-func (tx *transaction) addExternal(ctx context.Context, addr string) error {
-	if slices.Contains(tx.external, addr) {
-		return nil
-	}
-	if len(tx.external) == 0 && tx.p.o.Limits != nil {
-		if err := tx.p.o.Limits.Check(ctx, tx.dir, true, tx.boxes...); err != nil {
-			return err
-		}
-	}
-	tx.external = append(tx.external, addr)
 	return nil
 }
 
 // rcpt checks and adds one recipient.
-func (tx *transaction) rcpt(ctx context.Context, to string) error {
+func (tx *transaction) rcpt(to string) error {
 	addr := directory.Normalize(to)
 	local, dom, ok := config.SplitAddress(addr)
 	if !ok || !config.ValidDomain(dom) || len(addr) > 254 || !validLocal(local) {
@@ -253,7 +234,10 @@ func (tx *transaction) rcpt(ctx context.Context, to string) error {
 	}
 	_, isLocal := tx.dir.Domain(dom)
 	if !isLocal && dom != tx.dir.Hostname() {
-		return tx.addExternal(ctx, addr)
+		if !slices.Contains(tx.external, addr) {
+			tx.external = append(tx.external, addr)
+		}
+		return nil
 	}
 	route, out := tx.dir.Resolve(addr)
 	switch out {
@@ -281,8 +265,8 @@ func (tx *transaction) rcpt(ctx context.Context, to string) error {
 	// is a mailbox of ours, so no SRS is needed, and the message counts
 	// once against the mailbox's and its domain's limits like any other.
 	for _, t := range route.External {
-		if err := tx.addExternal(ctx, t); err != nil {
-			return err
+		if !slices.Contains(tx.external, t) {
+			tx.external = append(tx.external, t)
 		}
 	}
 	return nil
@@ -340,7 +324,7 @@ func (tx *transaction) data(ctx context.Context, f *os.File, via Via) error {
 		boxes = append(boxes, *o)
 	}
 	if p.o.Limits != nil {
-		if err := p.o.Limits.Reserve(ctx, tx.dir, len(tx.external) > 0, boxes...); err != nil {
+		if err := p.o.Limits.Reserve(ctx, tx.dir, boxes...); err != nil {
 			return err
 		}
 	}

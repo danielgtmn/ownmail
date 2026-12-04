@@ -526,24 +526,18 @@ a daily blocklist check: not built.
 
 ## Limits and abuse
 
-- Per mailbox: messages to other servers per hour and per day (defaults 100
-  and 500, at most 10 000 and 100 000), and all messages, those within this
-  server included, at 10 times that. One accepted message counts once,
-  whatever the number of recipients; recipients per message are capped
-  separately. A message with a recipient elsewhere counts against both,
-  one that stays on the server only against the second, which refuses for
-  now but never counts towards a block (chat programs over e-mail, such as
-  Delta Chat, send a message per chat message and device sync). Calendar
-  invitations within the organisation count like mail that stays on the
-  server. The windows slide and are stored, so a restart does not reset
-  them. Per domain: 300 messages to other servers per hour. Mail that
-  outside mail makes a mailbox send (redirects, out-of-office replies) has
-  the same limits on counters of its own: it never refuses the mailbox's
-  own mail and never counts towards a block.
-- The service blocks sending for a mailbox that hits its hourly limit for
-  other servers three times within a day or signs in successfully from
-  more than 10 networks in an hour (IPv6 counted per /64, so phones are
-  not mistaken for attackers); receiving goes on. The block is an event: activity log, a mark in the web
+- Per mailbox: messages per hour and per day (defaults 100 and 500, at most
+  10 000 and 100 000). One accepted message counts once, whatever the
+  number of recipients; recipients per message are capped separately. The
+  windows slide and are stored, so a restart does not reset them. Per
+  domain: 300 messages per hour. Mail that outside mail makes a mailbox
+  send (redirects, out-of-office replies) has the same limits on counters
+  of its own: it never refuses the mailbox's own mail and never counts
+  towards a block.
+- The service blocks sending for a mailbox that hits its hourly limit three
+  times within a day or signs in successfully from more than 10 networks in
+  an hour (IPv6 counted per /64, so phones are not mistaken for attackers);
+  receiving goes on. The block is an event: activity log, a mark in the web
   interface. Only administrators unblock.
 - Free disk below 1 GB: incoming mail, APPEND, COPY and MOVE answer
   temporary failures.

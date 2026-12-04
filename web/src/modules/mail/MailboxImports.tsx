@@ -12,6 +12,7 @@ import { cancelImport, continueImport, getImport, listImports } from './api.ts'
 import { mailKeys } from './queries.ts'
 import { isActive, isFinished, jobCounts, jobShare, jobSource, jobState, needsPassword } from './transfer.ts'
 import type { MailImport, Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type Target = Pick<Mailbox, 'domain' | 'local_part' | 'address'>
 
@@ -26,7 +27,7 @@ function ContinueForm({ job, onSubmit }: { job: MailImport; onSubmit: (password:
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!password) {
-      setError('Enter the password of the other account.')
+      setError(t({ defaultMessage: 'Enter the password of the other account.' }))
       return
     }
     setBusy(true)
@@ -42,11 +43,11 @@ function ContinueForm({ job, onSubmit }: { job: MailImport; onSubmit: (password:
     <form className="form" onSubmit={submit} noValidate>
       <PasswordField
         name="password"
-        label={`Password of ${job.username ?? 'the other account'}`}
+        label={t({ defaultMessage: 'Password of {account}' }, { account: job.username ?? t({ defaultMessage: 'the other account' }) })}
         value={password}
         autoComplete="current-password"
         autoFocus
-        description="It isn't saved; that's why it is needed again."
+        description={t({ defaultMessage: "It isn't saved; that's why it is needed again." })}
         error={error}
         onValueChange={(value) => {
           setPassword(value)
@@ -54,9 +55,9 @@ function ContinueForm({ job, onSubmit }: { job: MailImport; onSubmit: (password:
         }}
       />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Continuing…' : 'Continue'}
+          {busy ? t({ defaultMessage: 'Continuing…' }) : t({ defaultMessage: 'Continue' })}
         </Button>
       </div>
     </form>
@@ -68,15 +69,15 @@ function Failures({ target, job }: { target: Target; job: MailImport }) {
     queryKey: mailKeys.import(target, job.id),
     queryFn: () => getImport(target.domain, target.local_part, job.id),
   })
-  if (detail.status === 'pending') return <p className="muted">Loading…</p>
+  if (detail.status === 'pending') return <p className="muted">{t({ defaultMessage: 'Loading…' })}</p>
   if (detail.status === 'error') return <p className="form-error">{errorMessage(detail.error)}</p>
   const failures = detail.data.failures ?? []
-  if (failures.length === 0) return <p className="muted">No messages were left out.</p>
+  if (failures.length === 0) return <p className="muted">{t({ defaultMessage: 'No messages were left out.' })}</p>
   return (
     <ul className="import-failures">
       {failures.map((failure, index) => (
         <li key={index}>
-          <span>{failure.subject || '(no subject)'}</span>
+          <span>{failure.subject || t({ defaultMessage: '(no subject)' })}</span>
           <span className="muted">
             {failure.folder}
             {failure.date ? ` · ${formatDateTime(failure.date)}` : ''} · {failure.reason}
@@ -106,11 +107,11 @@ function ImportRow({
   return (
     <li className="import-job">
       <div className="import-job-head">
-        <span className="import-job-source">From {jobSource(job)}</span>
+        <span className="import-job-source">{t({ defaultMessage: 'From {source}' }, { source: jobSource(job) })}</span>
         <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
       </div>
       {share !== null && !isFinished(job) ? (
-        <Meter value={share} aria-label={`Progress of the import from ${jobSource(job)}`}>
+        <Meter value={share} aria-label={t({ defaultMessage: 'Progress of the import from {value}' }, { value: jobSource(job) })}>
           <MeterTrack>
             <MeterIndicator />
           </MeterTrack>
@@ -118,26 +119,29 @@ function ImportRow({
       ) : null}
       <p className="muted import-job-counts">
         {job.state === 'uploading' ? state.sentence : jobCounts(job)}
-        {job.finished ? ` · ended ${formatDateTime(job.finished)}` : ` · started ${formatDateTime(job.started || job.created)}`}
+        {' · '}
+        {job.finished
+          ? t({ defaultMessage: 'ended {when}' }, { when: formatDateTime(job.finished) })
+          : t({ defaultMessage: 'started {when}' }, { when: formatDateTime(job.started || job.created) })}
       </p>
       {job.error ? <p className="notice import-job-error">{job.error}</p> : null}
       {!job.error && (job.state === 'paused' || job.state === 'interrupted' || job.state === 'waiting') ? (
         <p className="muted import-job-error">{state.sentence}</p>
       ) : null}
       <div className="record-actions">
-        {needsPassword(job) ? <Button onClick={() => onContinue(job)}>Continue</Button> : null}
-        {job.state === 'ready' ? <Button onClick={() => onChoose(job)}>Choose folders and start</Button> : null}
+        {needsPassword(job) ? <Button onClick={() => onContinue(job)}>{t({ defaultMessage: 'Continue' })}</Button> : null}
+        {job.state === 'ready' ? <Button onClick={() => onChoose(job)}>{t({ defaultMessage: 'Choose folders and start' })}</Button> : null}
         {job.failed > 0 ? (
           <Button onClick={() => setShowFailures((open) => !open)} aria-expanded={showFailures}>
-            {showFailures ? 'Hide messages not copied' : 'Show messages not copied'}
+            {showFailures ? t({ defaultMessage: 'Hide messages not copied' }) : t({ defaultMessage: 'Show messages not copied' })}
           </Button>
         ) : null}
         <Button
           data-variant={isFinished(job) ? undefined : 'destructive'}
-          pendingAnnouncement={isFinished(job) ? 'Removing' : 'Cancelling'}
+          pendingAnnouncement={isFinished(job) ? t({ defaultMessage: 'Removing' }) : t({ defaultMessage: 'Cancelling' })}
           onClick={() => onCancel(job)}
         >
-          {isFinished(job) ? 'Remove from list' : 'Cancel import'}
+          {isFinished(job) ? t({ defaultMessage: 'Remove from list' }) : t({ defaultMessage: 'Cancel import' })}
         </Button>
       </div>
       {showFailures ? <Failures target={target} job={job} /> : null}
@@ -184,28 +188,28 @@ export function MailboxImports({
   async function cancel(job: MailImport) {
     if (!isFinished(job)) {
       const yes = await confirm({
-        title: 'Cancel this import?',
-        description: 'Copying stops. Mail copied until now stays in the mailbox.',
-        confirmLabel: 'Cancel import',
-        cancelLabel: 'Keep going',
+        title: t({ defaultMessage: 'Cancel this import?' }),
+        description: t({ defaultMessage: 'Copying stops. Mail copied until now stays in the mailbox.' }),
+        confirmLabel: t({ defaultMessage: 'Cancel import' }),
+        cancelLabel: t({ defaultMessage: 'Keep going' }),
       })
       if (!yes) return
     }
-    if ((await wentThrough(stopImport.mutateAsync(job.id))) && !isFinished(job)) toast.success('The import was cancelled.')
+    if ((await wentThrough(stopImport.mutateAsync(job.id))) && !isFinished(job)) toast.success(t({ defaultMessage: 'The import was cancelled.' }))
   }
 
   async function resume(password: string) {
     if (!continuing) return
     await resumeImport.mutateAsync({ id: continuing.id, password })
-    toast.success('The import goes on where it stopped.')
+    toast.success(t({ defaultMessage: 'The import goes on where it stopped.' }))
     setContinuing(null)
   }
 
   if (list.length === 0) return null
   return (
     <div className="import-jobs">
-      <h4>Imports</h4>
-      <ul aria-label={`Imports into ${target.address}`}>
+      <h4>{t({ defaultMessage: 'Imports' })}</h4>
+      <ul aria-label={t({ defaultMessage: 'Imports into {address}' }, { address: target.address })}>
         {list.map((job) => (
           <ImportRow key={job.id} target={target} job={job} onCancel={cancel} onContinue={setContinuing} onChoose={onChoose} />
         ))}
@@ -215,9 +219,9 @@ export function MailboxImports({
         onOpenChange={(open) => {
           if (!open) setContinuing(null)
         }}
-        title="Continue the import"
+        title={t({ defaultMessage: 'Continue the import' })}
         description={
-          continuing ? `Copying from ${jobSource(continuing)} goes on where it stopped. Mail that arrived meanwhile is copied too.` : ''
+          continuing ? t({ defaultMessage: 'Copying from {value} goes on where it stopped. Mail that arrived meanwhile is copied too.' }, { value: jobSource(continuing) }) : ''
         }
       >
         {continuing ? <ContinueForm job={continuing} onSubmit={resume} /> : <span />}

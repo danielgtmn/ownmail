@@ -1,5 +1,6 @@
 import { formatBytes } from './rules.ts'
 import type { MailboxBackup, MailRestore } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 export const RESTORE_FOLDER_MAX = 100
 // Folders from the backup go below the new folder, within 255 bytes in all.
@@ -8,19 +9,27 @@ const RESTORE_FOLDER_MAX_BYTES = 200
 // The new folder is named after today's date in the person's own time zone.
 export function defaultRestoreFolder(now: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `Restored ${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return t(
+    {
+      defaultMessage: 'Restored {date}',
+      description: 'Name of a new folder; date is like 2026-12-24',
+    },
+    {
+      date: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+    },
+  )
 }
 
 export function validateRestoreFolder(name: string): string | null {
   const value = name.trim()
-  if (!value) return 'Enter a name for the new folder.'
-  if (value.includes('/')) return 'The name can’t contain “/”.'
+  if (!value) return t({ defaultMessage: 'Enter a name for the new folder.' })
+  if (value.includes('/')) return t({ defaultMessage: 'The name can’t contain “/”.' })
   if (/[*%]/.test(value) || [...value].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)) {
-    return 'The name can’t contain “*”, “%” or control characters.'
+    return t({ defaultMessage: 'The name can’t contain “*”, “%” or control characters.' })
   }
-  if (value.toUpperCase() === 'INBOX') return 'Choose another name than INBOX.'
-  if ([...value].length > RESTORE_FOLDER_MAX) return `Use at most ${RESTORE_FOLDER_MAX} characters.`
-  if (new TextEncoder().encode(value).length > RESTORE_FOLDER_MAX_BYTES) return 'Use a shorter name.'
+  if (value.toUpperCase() === 'INBOX') return t({ defaultMessage: 'Choose another name than INBOX.' })
+  if ([...value].length > RESTORE_FOLDER_MAX) return t({ defaultMessage: 'Use at most {RESTORE_FOLDER_MAX} characters.' }, { RESTORE_FOLDER_MAX })
+  if (new TextEncoder().encode(value).length > RESTORE_FOLDER_MAX_BYTES) return t({ defaultMessage: 'Use a shorter name.' })
 
   return null
 }
@@ -37,42 +46,38 @@ export function restoreState(restore: Pick<MailRestore, 'state' | 'folder'>): {
 } {
   switch (restore.state) {
     case 'fetching':
-      return { label: 'Fetching from the backup', tone: 'neutral' }
+      return { label: t({ defaultMessage: 'Fetching from the backup' }), tone: 'neutral' }
     case 'handover':
-      return { label: 'Handing over to the mail server', tone: 'neutral' }
+      return { label: t({ defaultMessage: 'Handing over to the mail server' }), tone: 'neutral' }
     case 'importing':
-      return { label: 'Putting the mail back', tone: 'neutral' }
+      return { label: t({ defaultMessage: 'Putting the mail back' }), tone: 'neutral' }
     case 'done':
-      return { label: 'Restored', tone: 'positive' }
+      return { label: t({ defaultMessage: 'Restored' }), tone: 'positive' }
     case 'failed':
-      return { label: 'Failed', tone: 'warning' }
+      return { label: t({ defaultMessage: 'Failed' }), tone: 'warning' }
     case 'cancelled':
-      return { label: 'Cancelled', tone: 'neutral' }
+      return { label: t({ defaultMessage: 'Cancelled' }), tone: 'neutral' }
   }
   return { label: restore.state, tone: 'neutral' }
-}
-
-function count(n: number, one: string, many: string): string {
-  return `${n.toLocaleString('en')} ${n === 1 ? one : many}`
 }
 
 export function restoreSentence(r: MailRestore): string {
   switch (r.state) {
     case 'fetching':
       return r.fetched
-        ? `${count(r.fetched, 'message', 'messages')} fetched (${formatBytes(r.fetched_bytes)}).`
-        : 'Reading the backup…'
+        ? t({ defaultMessage: '{count, plural, one {# message} other {# messages}} fetched ({size}).' }, { count: r.fetched, size: formatBytes(r.fetched_bytes) })
+        : t({ defaultMessage: 'Reading the backup…' })
     case 'handover':
-      return `${formatBytes(r.sent)} of ${formatBytes(r.size)} handed over.`
+      return t({ defaultMessage: '{done} of {size} handed over.' }, { done: formatBytes(r.sent), size: formatBytes(r.size) })
     case 'importing':
       return r.messages
-        ? `${(r.copied + r.skipped + r.failed).toLocaleString('en')} of ${count(r.messages, 'message', 'messages')} put into “${r.folder}”.`
-        : 'The mail server is reading the mail.'
+        ? t({ defaultMessage: '{done, number} of {count, plural, one {# message} other {# messages}} put into “{folder}”.' }, { done: r.copied + r.skipped + r.failed, count: r.messages, folder: r.folder })
+        : t({ defaultMessage: 'The mail server is reading the mail.' })
   }
   const parts: string[] = []
-  if (r.copied || r.state === 'done') parts.push(`${count(r.copied, 'message', 'messages')} put into “${r.folder}”`)
-  if (r.skipped) parts.push(`${r.skipped.toLocaleString('en')} already there`)
-  if (r.failed) parts.push(`${r.failed.toLocaleString('en')} could not be restored`)
+  if (r.copied || r.state === 'done') parts.push(t({ defaultMessage: '{count, plural, one {# message} other {# messages}} put into “{folder}”' }, { count: r.copied, folder: r.folder }))
+  if (r.skipped) parts.push(t({ defaultMessage: '{count, number} already there' }, { count: r.skipped }))
+  if (r.failed) parts.push(t({ defaultMessage: '{count, number} could not be restored' }, { count: r.failed }))
   return parts.length ? `${parts.join(' · ')}.` : ''
 }
 
@@ -90,6 +95,6 @@ export function restoreShare(r: MailRestore): number | null {
 export function backupSource(backup: MailboxBackup, several: boolean): string {
   const parts: string[] = []
   if (several) parts.push(backup.target_name)
-  if (backup.other_server) parts.push("From another server's backups")
+  if (backup.other_server) parts.push(t({ defaultMessage: "From another server's backups" }))
   return parts.join(' · ')
 }

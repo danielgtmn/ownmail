@@ -457,7 +457,7 @@ function LargestMailboxes({ query }: { query: UseQueryResult<Mailbox[]> }) {
                 </a>
                 <span className="start-usage-size">
                   {formatBytes(bytes)}
-                  {mailbox.quota_bytes > 0 ? <span className="muted"> of {formatBytes(mailbox.quota_bytes)}</span> : null}
+                  {mailbox.quota_bytes > 0 ? <span className="muted"> {t({ defaultMessage: 'of {quota}', description: 'After the used storage, like 2 GB of 5 GB' }, { quota: formatBytes(mailbox.quota_bytes) })}</span> : null}
                 </span>
                 <span className="start-usage-bar" aria-hidden="true">
                   <span style={{ inlineSize: `${Math.max(2, share(bytes, top) * 100)}%` }} />

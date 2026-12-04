@@ -7,6 +7,7 @@ import { errorMessage } from '../../shared/api/index.ts'
 import { ADD } from '../../shared/areas/index.ts'
 import { FormDialog } from '../../shared/ui/index.ts'
 import { validateMailDomain } from './rules.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 function AddDomainForm({ initial, onSubmit }: { initial: string; onSubmit: (domain: string) => Promise<void> }) {
   const [domain, setDomain] = useState(initial)
@@ -32,10 +33,10 @@ function AddDomainForm({ initial, onSubmit }: { initial: string; onSubmit: (doma
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="domain" invalid={error ? true : undefined}>
-        <FieldLabel>Domain</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Domain' })}</FieldLabel>
         <Input
           value={domain}
-          placeholder="example.com"
+          placeholder={t({ defaultMessage: 'example.com' })}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
@@ -46,15 +47,14 @@ function AddDomainForm({ initial, onSubmit }: { initial: string; onSubmit: (doma
           }}
         />
         <FieldDescription>
-          The part after the @. Afterwards you get the records to enter at the provider where the domain's DNS is
-          managed; mail arrives here once they are in place.
+          {t({ defaultMessage: "The part after the @. Afterwards you get the records to enter at the provider where the domain's DNS is managed; mail arrives here once they are in place." })}
         </FieldDescription>
         {error ? <FieldError match>{error}</FieldError> : null}
       </Field>
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Adding…' : ADD.domain}
+          {busy ? t({ defaultMessage: 'Adding…' }) : ADD.domain}
         </Button>
       </div>
     </form>
@@ -77,7 +77,7 @@ export function AddDomainDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={ADD.domain}
-      description="Receive and send mail for addresses on a domain of yours."
+      description={t({ defaultMessage: 'Receive and send mail for addresses on a domain of yours.' })}
     >
       <AddDomainForm initial={initialDomain} onSubmit={onSubmit} />
     </FormDialog>

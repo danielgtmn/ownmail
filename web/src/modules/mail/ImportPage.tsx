@@ -44,6 +44,7 @@ import {
   type SourceErrors,
 } from './transfer.ts'
 import type { ImportCheck, ImportChoices, ImportSource, MailImport, Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type Target = Pick<Mailbox, 'domain' | 'local_part' | 'address'>
 type Way = 'account' | 'file'
@@ -83,10 +84,10 @@ function FolderChoice({
   return (
     <form className="form" onSubmit={submit} noValidate>
       {check.folders.length === 0 ? (
-        <p className="notice">No mail was found to copy.</p>
+        <p className="notice">{t({ defaultMessage: 'No mail was found to copy.' })}</p>
       ) : (
         <fieldset className="import-folders">
-          <legend>Folders to copy</legend>
+          <legend>{t({ defaultMessage: 'Folders to copy' })}</legend>
           <ul>
             {check.folders.map((folder) => (
               <li key={folder.remote}>
@@ -100,8 +101,13 @@ function FolderChoice({
                   </Checkbox>
                   <span className="import-folder-name">{folder.remote}</span>
                   <span className="muted import-folder-size">
-                    {folder.messages === 1 ? '1 message' : `${folder.messages.toLocaleString('en')} messages`} ·{' '}
-                    {formatBytes(folder.bytes)}
+                    {t(
+                      {
+                        defaultMessage: '{count, plural, one {# message} other {# messages}}',
+                      },
+                      { count: folder.messages },
+                    )}{' '}
+                    · {formatBytes(folder.bytes)}
                   </span>
                 </label>
                 {folderNote(folder) ? <p className="muted import-folder-note">{folderNote(folder)}</p> : null}
@@ -120,8 +126,8 @@ function FolderChoice({
             <SwitchThumb />
           </Switch>
           <div className="choice-text">
-            <FieldLabel>Include junk mail</FieldLabel>
-            <FieldDescription>Mail the other account sorted out as spam.</FieldDescription>
+            <FieldLabel>{t({ defaultMessage: 'Include junk mail' })}</FieldLabel>
+            <FieldDescription>{t({ defaultMessage: 'Mail the other account sorted out as spam.' })}</FieldDescription>
           </div>
         </Field>
       ) : null}
@@ -135,22 +141,31 @@ function FolderChoice({
             <SwitchThumb />
           </Switch>
           <div className="choice-text">
-            <FieldLabel>Include deleted mail</FieldLabel>
-            <FieldDescription>Mail in the other account's trash.</FieldDescription>
+            <FieldLabel>{t({ defaultMessage: 'Include deleted mail' })}</FieldLabel>
+            <FieldDescription>{t({ defaultMessage: "Mail in the other account's trash." })}</FieldDescription>
           </div>
         </Field>
       ) : null}
       <p className="import-total">
-        <strong>{totals.messages.toLocaleString('en')} messages</strong> · {quotaText(check, totals.bytes)}
+        <strong>
+          {t(
+            {
+              defaultMessage: '{count, plural, one {# message} other {# messages}}',
+            },
+            { count: totals.messages },
+          )}
+        </strong>{' '}
+        · {quotaText(check, totals.bytes)}
       </p>
       {check.skipped_entries ? (
         <p className="muted import-note">
-          {check.skipped_entries === 1
-            ? '1 item in the file isn’t mail and is left out.'
-            : `${check.skipped_entries} items in the file aren’t mail and are left out.`}
+          {t(
+            { defaultMessage: '{count, plural, one {# item in the file isn’t mail and is left out.} other {# items in the file aren’t mail and are left out.}}' },
+            { count: check.skipped_entries },
+          )}
         </p>
       ) : null}
-      <p className="muted import-note">Messages that are in the mailbox already are skipped, so you can run the same import again later.</p>
+      <p className="muted import-note">{t({ defaultMessage: 'Messages that are in the mailbox already are skipped, so you can run the same import again later.' })}</p>
       {error ? (
         <p className="form-error" role="alert">
           {error}
@@ -159,15 +174,15 @@ function FolderChoice({
       <div className="form-actions">
         {onBack ? (
           <Button disabled={busy} onClick={onBack}>
-            Back
+            {t({ defaultMessage: 'Back' })}
           </Button>
         ) : (
           <Button disabled={busy} onClick={onCancel}>
-            Cancel
+            {t({ defaultMessage: 'Cancel' })}
           </Button>
         )}
         <Button type="submit" data-variant="solid" disabled={busy || selected.length === 0}>
-          {busy ? 'Starting…' : startLabel}
+          {busy ? t({ defaultMessage: 'Starting…' }) : startLabel}
         </Button>
       </div>
     </form>
@@ -237,7 +252,7 @@ function AccountForm({
         check={check}
         busy={busy}
         error={errors.form ?? null}
-        startLabel="Start copying"
+        startLabel={t({ defaultMessage: 'Start copying' })}
         onBack={() => {
           setCheck(null)
           setErrors({})
@@ -253,13 +268,13 @@ function AccountForm({
   return (
     <form className="form" onSubmit={runCheck} noValidate>
       <Field name="username" invalid={errors.username ? true : undefined}>
-        <FieldLabel>User name</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'User name' })}</FieldLabel>
         <Input
           value={username}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="you@example.org"
+          placeholder={t({ defaultMessage: 'you@example.org' })}
           onValueChange={(value) => {
             setUsername(value)
             clear('username')
@@ -268,15 +283,15 @@ function AccountForm({
             if (!host.trim()) setHost(suggestServer(username))
           }}
         />
-        <FieldDescription>Usually the full e-mail address of the other account.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'Usually the full e-mail address of the other account.' })}</FieldDescription>
         {errors.username ? <FieldError match>{errors.username}</FieldError> : null}
       </Field>
       <PasswordField
         name="password"
-        label="Password"
+        label={t({ defaultMessage: 'Password' })}
         value={password}
         autoComplete="current-password"
-        description="Used only while mail is copied; it isn't saved."
+        description={t({ defaultMessage: "Used only while mail is copied; it isn't saved." })}
         error={errors.password}
         onValueChange={(value) => {
           setPassword(value)
@@ -285,31 +300,31 @@ function AccountForm({
       />
       {hint ? <p className="notice">{hint}</p> : null}
       <Field name="host" invalid={errors.host ? true : undefined}>
-        <FieldLabel>Server</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Server' })}</FieldLabel>
         <Input
           value={host}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="imap.example.org"
+          placeholder={t({ defaultMessage: 'imap.example.org' })}
           onValueChange={(value) => {
             setHost(value)
             clear('host')
           }}
         />
-        <FieldDescription>The incoming mail server your provider names for mail programs.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'The incoming mail server your provider names for mail programs.' })}</FieldDescription>
         {errors.host ? <FieldError match>{errors.host}</FieldError> : null}
       </Field>
       <Field>
-        <FieldLabel>Connection</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Connection' })}</FieldLabel>
         <RadioGroup value={String(port)} onValueChange={(value) => value && setPort(Number(value))}>
           <Field>
             <Radio value={String(SECURE_PORT)}>
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Encrypted from the start (port 993)</FieldLabel>
-              <FieldDescription>What almost every provider offers.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Encrypted from the start (port 993)' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'What almost every provider offers.' })}</FieldDescription>
             </div>
           </Field>
           <Field>
@@ -317,8 +332,8 @@ function AccountForm({
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Encrypted after connecting (port 143)</FieldLabel>
-              <FieldDescription>Only if the provider says so. Signing in still happens encrypted.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Encrypted after connecting (port 143)' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'Only if the provider says so. Signing in still happens encrypted.' })}</FieldDescription>
             </div>
           </Field>
         </RadioGroup>
@@ -330,10 +345,10 @@ function AccountForm({
       ) : null}
       <div className="form-actions">
         <Button disabled={busy} onClick={onCancel}>
-          Cancel
+          {t({ defaultMessage: 'Cancel' })}
         </Button>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Signing in…' : 'Check the account'}
+          {busy ? t({ defaultMessage: 'Signing in…' }) : t({ defaultMessage: 'Check the account' })}
         </Button>
       </div>
     </form>
@@ -445,7 +460,7 @@ function FileForm({
       const read = await waitUntilRead(target, created.id, controller.signal)
       jobRef.current = read
       if (read.state !== 'ready' || !read.check) {
-        throw new Error(read.error || 'The file could not be read.')
+        throw new Error(read.error || t({ defaultMessage: 'The file could not be read.' }))
       }
       setJob(read)
       setPhase('choose')
@@ -477,7 +492,7 @@ function FileForm({
         check={job.check}
         busy={busy}
         error={problem}
-        startLabel="Start copying"
+        startLabel={t({ defaultMessage: 'Start copying' })}
         onBack={null}
         onCancel={onCancel}
         onStart={start}
@@ -491,7 +506,7 @@ function FileForm({
     return (
       <div className="form">
         <Progress value={share}>
-          <ProgressLabel>{phase === 'read' ? 'Reading the file…' : `Uploading ${file?.name ?? ''}`}</ProgressLabel>
+          <ProgressLabel>{phase === 'read' ? t({ defaultMessage: 'Reading the file…' }) : `Uploading ${file?.name ?? ''}`}</ProgressLabel>
           <ProgressValue />
           <ProgressTrack>
             <ProgressIndicator />
@@ -499,11 +514,11 @@ function FileForm({
         </Progress>
         <p className="muted">
           {phase === 'read'
-            ? 'Looking at what the file holds. Nothing is copied yet.'
-            : `${formatFileSize(sent)} of ${formatFileSize(size)}. If the connection breaks, the upload goes on where it stopped. Stay on this page until it is done.`}
+            ? t({ defaultMessage: 'Looking at what the file holds. Nothing is copied yet.' })
+            : t({ defaultMessage: '{value} of {value2}. If the connection breaks, the upload goes on where it stopped. Stay on this page until it is done.' }, { value: formatFileSize(sent), value2: formatFileSize(size) })}
         </p>
         <div className="form-actions">
-          <Button onClick={onCancel}>Stop</Button>
+          <Button onClick={onCancel}>{t({ defaultMessage: 'Stop' })}</Button>
         </div>
       </div>
     )
@@ -520,11 +535,11 @@ function FileForm({
       >
         <FileInputDropzone>
           <UploadIcon />
-          <p>Drop the file here</p>
-          <p className="muted">.mbox, .eml or .zip, up to 20 GB</p>
-          <FileInputTrigger>{file ? 'Choose a different file' : 'Choose a file'}</FileInputTrigger>
+          <p>{t({ defaultMessage: 'Drop the file here' })}</p>
+          <p className="muted">{t({ defaultMessage: '.mbox, .eml or .zip, up to 20 GB' })}</p>
+          <FileInputTrigger>{file ? t({ defaultMessage: 'Choose a different file' }) : t({ defaultMessage: 'Choose a file' })}</FileInputTrigger>
         </FileInputDropzone>
-        <FileInputList aria-label="Selected file">
+        <FileInputList aria-label={t({ defaultMessage: 'Selected file' })}>
           <FileInputItem>
             {({ file: item }) => (
               <>
@@ -536,10 +551,10 @@ function FileForm({
         </FileInputList>
       </FileInput>
       <ul className="muted import-hints">
-        <li>Google: export your mail with Google Takeout and choose the .zip format.</li>
-        <li>Thunderbird: export a folder as .mbox, or put the profile's mail folders into a .zip.</li>
-        <li>Apple Mail: Mailbox › Export Mailbox, then put the folder into a .zip.</li>
-        <li>A file from “Download all mail” here brings back every folder as it was.</li>
+        <li>{t({ defaultMessage: 'Google: export your mail with Google Takeout and choose the .zip format.' })}</li>
+        <li>{t({ defaultMessage: "Thunderbird: export a folder as .mbox, or put the profile's mail folders into a .zip." })}</li>
+        <li>{t({ defaultMessage: 'Apple Mail: Mailbox › Export Mailbox, then put the folder into a .zip.' })}</li>
+        <li>{t({ defaultMessage: 'A file from “Download all mail” here brings back every folder as it was.' })}</li>
       </ul>
       {problem ? (
         <p className="form-error" role="alert">
@@ -547,9 +562,9 @@ function FileForm({
         </p>
       ) : null}
       <div className="form-actions">
-        <Button onClick={onCancel}>Cancel</Button>
+        <Button onClick={onCancel}>{t({ defaultMessage: 'Cancel' })}</Button>
         <Button data-variant="solid" disabled={!file || fileProblem(file) !== null} onClick={upload}>
-          Upload and check
+          {t({ defaultMessage: 'Upload and check' })}
         </Button>
       </div>
     </div>
@@ -563,7 +578,7 @@ function ImportForms({ target, ready, onDone }: { target: Target; ready: MailImp
   const [uploading, setUploading] = useState(false)
 
   function started() {
-    toast.success(`Copying mail into ${target.address} started. You can leave this page; it goes on.`)
+    toast.success(t({ defaultMessage: 'Copying mail into {address} started. You can leave this page; it goes on.' }, { address: target.address }))
     onDone()
   }
 
@@ -577,8 +592,8 @@ function ImportForms({ target, ready, onDone }: { target: Target; ready: MailImp
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>From another mail account</FieldLabel>
-              <FieldDescription>Signs in to your old provider and copies the folders you choose.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'From another mail account' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'Signs in to your old provider and copies the folders you choose.' })}</FieldDescription>
             </div>
           </Field>
           <Field>
@@ -586,8 +601,8 @@ function ImportForms({ target, ready, onDone }: { target: Target; ready: MailImp
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>From a file</FieldLabel>
-              <FieldDescription>Mail you exported from a mail program or provider.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'From a file' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'Mail you exported from a mail program or provider.' })}</FieldDescription>
             </div>
           </Field>
         </RadioGroup>
@@ -607,14 +622,14 @@ function ReadyImport({ target, id, onDone }: { target: Target; id: string; onDon
     queryKey: mailKeys.import(target, id),
     queryFn: () => getImport(target.domain, target.local_part, id),
   })
-  if (job.status === 'pending') return <LoadingState label="Loading the file…" />
+  if (job.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Loading the file…' })} />
   if (job.status === 'success' && job.data.state === 'ready' && job.data.check) {
     return <ImportForms target={target} ready={job.data} onDone={onDone} />
   }
   return (
     <>
       <p className="notice">
-        {job.status === 'error' ? errorMessage(job.error) : 'This file has no folders to choose any more.'} Start a new
+        {job.status === 'error' ? errorMessage(job.error) : t({ defaultMessage: 'This file has no folders to choose any more.' })} Start a new
         import instead.
       </p>
       <ImportForms target={target} ready={null} onDone={onDone} />
@@ -628,9 +643,9 @@ export function ImportPage({ domain, localPart, upload }: { domain: string; loca
     <MailboxFormPage
       domain={domain}
       localPart={localPart}
-      title={() => 'Import mail'}
+      title={() => t({ defaultMessage: 'Import mail' })}
       description={(mailbox) =>
-        `Copies mail from another account or a file into ${mailbox.address}. Mail that is there already stays.`
+        t({ defaultMessage: 'Copies mail from another account or a file into {address}. Mail that is there already stays.' }, { address: mailbox.address })
       }
     >
       {({ mailbox }) => {
