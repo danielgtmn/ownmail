@@ -155,16 +155,16 @@ func TestSharedMailboxLimits(t *testing.T) {
 		}
 	})
 	a := e.client(alice)
-	if err := send(a, team, []string{bob}, message(team, bob, "one")); err != nil {
+	if err := send(a, team, []string{remote}, message(team, remote, "one")); err != nil {
 		t.Fatal(err)
 	}
 	// The shared mailbox's limit counts for everyone sending for it...
 	b := e.client(bob)
-	if err := send(b, team, []string{alice}, withSender(message(team, alice, "two"), bob)); code(err) != 451 {
+	if err := send(b, team, []string{remote}, withSender(message(team, remote, "two"), bob)); code(err) != 451 {
 		t.Errorf("over the shared mailbox's limit: %v", err)
 	}
 	// ...and not for their own mail.
-	if err := send(b, bob, []string{alice}, message(bob, alice, "own")); err != nil {
+	if err := send(b, bob, []string{remote}, message(bob, remote, "own")); err != nil {
 		t.Errorf("own mail: %v", err)
 	}
 }
