@@ -20,6 +20,8 @@ func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/mail/domains/{domain}/activate", s.activateMailDomain)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/records", s.mailRecords)
 	mux.HandleFunc("PUT /api/mail/domains/{domain}/mta-sts", s.setMailDomainMTASTS)
+	mux.HandleFunc("POST /api/mail/domains/{domain}/dkim-change", s.startDKIMKeyChange)
+	mux.HandleFunc("DELETE /api/mail/domains/{domain}/dkim-change", s.cancelDKIMKeyChange)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/mailboxes", s.listMailboxes)
 	mux.HandleFunc("POST /api/mail/domains/{domain}/mailboxes", s.createMailbox)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/aliases", s.listMailAliases)
@@ -417,5 +419,18 @@ func (s *Server) setMailDomainMTASTS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := s.Control.SetMailDomainMTASTS(r.Context(), actorOf(r), r.PathValue("domain"), body.Mode)
+	answer(w, http.StatusOK, v, err)
+}
+
+// startDKIMKeyChange makes a new DKIM key that waits for its DNS record.
+func (s *Server) startDKIMKeyChange(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.StartDKIMKeyChange(r.Context(), actorOf(r), r.PathValue("domain"))
+	answer(w, http.StatusOK, v, err)
+}
+
+// cancelDKIMKeyChange drops the new key that waits; the current one keeps
+// signing.
+func (s *Server) cancelDKIMKeyChange(w http.ResponseWriter, r *http.Request) {
+	v, err := s.Control.CancelDKIMKeyChange(r.Context(), actorOf(r), r.PathValue("domain"))
 	answer(w, http.StatusOK, v, err)
 }

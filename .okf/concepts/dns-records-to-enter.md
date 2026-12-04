@@ -59,6 +59,16 @@ mail host, `max_age: 604800`) is served at
 `https://mta-sts.<domain>/.well-known/mta-sts.txt` through the proxy, which
 gets the name's certificate after `ProxyCertificateAllowed` confirms it,
 like `autoconfig.`. `enforce` is refused with `-tls internal`.[^mailrecords]
+A **DKIM key change** (#18, `internal/control/dkim.go`): an admin starts it
+(`StartDKIMKeyChange`, `POST …/dkim-change`); a new key is stored as
+`pending` (pushed, never signing; selector `op` + date, a letter added
+when taken; one at a time) and listed as `dkim-next`, needed. Once its TXT
+is visible at the authoritative nameservers (the background loop every 5
+minutes, or at once when an admin who may change things opens the list),
+`ActivateDKIMKey` makes it active and retires the old one with
+`RetiredAt`. The old record is listed as `dkim-old`, optional, "keep until"
+for 7 days, then "can be removed" only while it is still found.
+`CancelDKIMKeyChange` drops a waiting key.[^mailrecords]
 
 # Needed or optional
 

@@ -129,8 +129,11 @@ type MailDomain struct {
 	DKIMRecord   string `json:"dkim_record"`
 	// MTASTS is the mode of the domain's MTA-STS policy: "testing" or
 	// "enforce".
-	MTASTS    string    `json:"mta_sts"`
-	CreatedAt time.Time `json:"created_at"`
+	MTASTS string `json:"mta_sts"`
+	// DKIMChange is a new key that waits for its DNS record; null when
+	// none does.
+	DKIMChange *MailDomainKeyChange `json:"dkim_change"`
+	CreatedAt  time.Time            `json:"created_at"`
 	// Organisation the domain belongs to; nil when it stands alone.
 	Organisation *MailDomainOrganisation `json:"organisation"`
 	// MayUseAI: the domain's mailboxes may be used from AI programs (with
@@ -156,9 +159,10 @@ func (s *Service) mailDomainView(ctx context.Context, d store.MailDomain) (MailD
 	}
 	for _, k := range keys {
 		if k.State == store.DKIMActive {
-			v.DKIMSelector, v.DKIMRecord = k.Selector, "v=DKIM1; k=rsa; p="+k.PublicKey
+			v.DKIMSelector, v.DKIMRecord = k.Selector, dkimRecord(k)
 		}
 	}
+	v.DKIMChange = keyChangeView(keys)
 	return v, nil
 }
 

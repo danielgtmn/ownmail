@@ -443,6 +443,7 @@ func (s *Service) runMail(ctx context.Context, interval time.Duration) {
 	healthy := true
 	for {
 		s.activateMailDomains(ctx)
+		s.finishDKIMKeyChanges(ctx)
 		err := s.mailSync(ctx)
 		switch {
 		case err != nil && ctx.Err() == nil:
