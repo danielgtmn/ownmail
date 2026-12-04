@@ -1,4 +1,3 @@
-import { confirm } from '@ui-sdk/react/alert-dialog'
 import { Button } from '@ui-sdk/react/button'
 import { toast } from '@ui-sdk/react/toast'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -16,6 +15,7 @@ import {
   type BackupPart,
   type BackupTarget,
 } from './api.ts'
+import { removePlace } from './actions.ts'
 import { BackToBackups } from './NewTargetPage.tsx'
 import { BACKUPS_HREF } from './links.ts'
 import { PartsChoice } from './PartsChoice.tsx'
@@ -102,7 +102,7 @@ export function TargetPage({ id }: { id: string }) {
         error instanceof ApiError && error.status === 409 ? t({ defaultMessage: 'A backup to this place is already running.' }) : undefined,
     },
   })
-  const removePlace = useMutation({ mutationFn: removeTarget, meta: { errorToast: true } })
+  const removeOne = useMutation({ mutationFn: removeTarget, meta: { errorToast: true } })
 
   const ready = target !== null
   useEffect(() => {
@@ -155,14 +155,8 @@ export function TargetPage({ id }: { id: string }) {
   }
 
   async function remove() {
-    const text = removeText(current)
-    const yes = await confirm({ ...text, confirmLabel: t({ defaultMessage: 'Remove place' }), cancelLabel: t({ defaultMessage: 'Cancel' }) })
-    if (!yes) return
-    if (await wentThrough(removePlace.mutateAsync(current.id))) {
-      toast.success(t({ defaultMessage: '{name} was removed.' }, { name: current.name }))
-      // In place of this page: going back must not lead to the place that is gone.
-      replaceHash(BACKUPS_HREF)
-    }
+    // In place of this page: going back must not lead to the place that is gone.
+    if (await removePlace(current, (id) => removeOne.mutateAsync(id))) replaceHash(BACKUPS_HREF)
   }
 
   return (

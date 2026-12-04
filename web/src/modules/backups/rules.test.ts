@@ -11,6 +11,7 @@ import {
   formatDuration,
   formatSize,
   groupRunParts,
+  hasErrors,
   initialParts,
   isBusy,
   normalParts,
@@ -421,5 +422,75 @@ describe('scheduleSavedText', () => {
       'Box is backed up every day at 03:00 and 18:00, and keeps one a day for 7 days.',
     )
     expect(scheduleSavedText('Box', { schedule: null, retention: null })).toBeNull()
+  })
+})
+
+describe('checking the form of a place', () => {
+  const server = { ...draftFromTarget(targetFixture()), password: 'secret' }
+
+  it('wants a name of at most 100 characters', () => {
+    expect(validateDraft({ ...server, name: '  ' }, null).name).toBe('Give this place a name.')
+    expect(validateDraft({ ...server, name: 'x'.repeat(101) }, null).name).toBe('Use at most 100 characters.')
+    expect(validateDraft({ ...server, name: 'x'.repeat(100) }, null).name).toBeUndefined()
+  })
+
+  it('wants the server name alone, without a port or path', () => {
+    for (const host of ['u12345.your-storagebox.de:23', 'sftp://u12345.your-storagebox.de', 'my server']) {
+      expect(validateDraft({ ...server, host }, null).host).toMatch(/name only/)
+    }
+  })
+
+  it('wants a port from 1 to 65535, and takes 22 when left empty', () => {
+    for (const port of ['0', '65536', 'ssh', '2.5']) expect(validateDraft({ ...server, port }, null).port).toMatch(/1 to 65535/)
+    expect(validateDraft({ ...server, port: '' }, null)).toEqual({})
+    expect(settingsFromDraft({ ...server, port: '' }).addr).toBe('u12345.your-storagebox.de:22')
+  })
+
+  it('wants the password or the whole private key of a new place', () => {
+    expect(validateDraft({ ...server, password: '' }, null).password).toBe('Enter the password.')
+    const key = { ...server, auth: 'key' as const, password: '' }
+    expect(validateDraft(key, null).privateKey).toBe('Paste the private key.')
+    expect(validateDraft({ ...key, privateKey: 'AAAAC3NzaC1lZDI1NTE5' }, null).privateKey).toMatch(/from the line with BEGIN/)
+    const whole = '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXk\n-----END OPENSSH PRIVATE KEY-----'
+    expect(validateDraft({ ...key, privateKey: whole }, null)).toEqual({})
+    // A key saved before is kept when the field stays empty; a stored password does not count for a key.
+    expect(validateDraft(key, ['private_key'])).toEqual({})
+    expect(validateDraft(key, ['password']).privateKey).toBe('Paste the private key.')
+  })
+
+  it('takes the lines that identify the server without comments, at most 32', () => {
+    expect(validateDraft({ ...server, hostKeys: `# from ssh-keyscan\n\n${HOST_KEY}\n` }, null).hostKeys).toBeUndefined()
+    expect(validateDraft({ ...server, hostKeys: '# only a comment' }, null).hostKeys).toMatch(/Paste the lines that identify the server/)
+    expect(validateDraft({ ...server, hostKeys: Array(33).fill(HOST_KEY).join('\n') }, null).hostKeys).toBe('Paste at most 32 lines.')
+  })
+
+  it('wants what cloud storage needs, and its secret key only for a new place', () => {
+    const errors = validateDraft({ ...emptyDraft('s3'), name: 'Cloud' }, null)
+    expect(Object.keys(errors).sort()).toEqual(['accessKeyId', 'bucket', 'region', 'secretAccessKey'])
+    expect(validateDraft({ ...emptyDraft('s3'), name: 'Cloud' }, ['secret_access_key']).secretAccessKey).toBeUndefined()
+  })
+
+  it('wants the address of cloud storage alone, encrypted unless on this computer', () => {
+    const cloud = { ...emptyDraft('s3'), name: 'Cloud', region: 'fsn1', bucket: 'backups', accessKeyId: 'AK', secretAccessKey: 'SK' }
+    expect(validateDraft({ ...cloud, endpoint: 'https://s3.example.com/bucket' }, null).endpoint).toMatch(/address only/)
+    expect(validateDraft({ ...cloud, endpoint: 'http://s3.example.com' }, null).endpoint).toMatch(/https/)
+    expect(validateDraft({ ...cloud, endpoint: 'http://localhost:9000' }, null).endpoint).toBeUndefined()
+    expect(validateDraft({ ...cloud, endpoint: 'http://127.0.0.1:9000/' }, null).endpoint).toBeUndefined()
+    expect(validateDraft({ ...cloud, endpoint: '' }, null)).toEqual({})
+    expect(validateDraft({ ...cloud, bucket: 'My_Backups' }, null).bucket).toMatch(/3 to 63/)
+    expect(validateDraft({ ...cloud, prefix: 'my backups' }, null).prefix).toMatch(/letters, digits/)
+  })
+
+  it('tells whether anything is wrong', () => {
+    expect(hasErrors({})).toBe(false)
+    expect(hasErrors({ name: undefined })).toBe(false)
+    expect(hasErrors({ name: 'Give this place a name.' })).toBe(true)
+  })
+
+  it('reads the server and its port back from a saved place, also an address in brackets', () => {
+    const target = targetFixture({ settings: { type: 'sftp', addr: '[2001:db8::5]:2222', user: 'backup', host_keys: [HOST_KEY], root: '' } })
+    expect(draftFromTarget(target)).toMatchObject({ provider: 'sftp', host: '2001:db8::5', port: '2222', auth: 'password' })
+    expect(settingsFromDraft({ ...draftFromTarget(target), password: '' }).addr).toBe('[2001:db8::5]:2222')
+    expect(draftFromTarget(targetFixture({ credentials_set: ['private_key'] })).auth).toBe('key')
   })
 })
