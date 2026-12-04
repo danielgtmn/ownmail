@@ -1,4 +1,5 @@
 import { Button } from '@ui-sdk/react/button'
+import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
 import { DialogClose } from '@ui-sdk/react/dialog'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
@@ -17,12 +18,13 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
   const [name, setName] = useState('')
   const [access, setAccess] = useState<TokenAccess>('read')
   const [expiry, setExpiry] = useState<TokenExpiry>(DEFAULT_EXPIRY)
+  const [forwardOutside, setForwardOutside] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
   const [busy, setBusy] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const draft = { name, access, expiry }
+    const draft = { name, access, expiry, forwardOutside }
     const found = validateTokenDraft(draft)
     if (found.name) {
       setErrors(found)
@@ -83,6 +85,21 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
           </Field>
         </RadioGroup>
       </Field>
+
+      {access === 'write' ? (
+        <Field className="token-outside">
+          <Checkbox checked={forwardOutside} onCheckedChange={(next) => setForwardOutside(next === true)}>
+            <CheckboxIndicator />
+          </Checkbox>
+          <div className="choice-text">
+            <FieldLabel>May forward mail to outside addresses</FieldLabel>
+            <FieldDescription>
+              Lets it make mailboxes and forwarding addresses send mail on to addresses outside this server. Leave this off unless
+              the program needs it: someone who gets hold of the token could otherwise redirect mail to themselves.
+            </FieldDescription>
+          </div>
+        </Field>
+      ) : null}
 
       <Field name="expiry">
         <FieldLabel>Stops working after</FieldLabel>

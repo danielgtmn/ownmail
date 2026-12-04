@@ -189,7 +189,10 @@ func newEnvWith(t *testing.T, cfg control.Config) *env {
 
 func (e *env) token(t *testing.T, access string) string {
 	t.Helper()
-	tok, err := e.svc.CreateToken(context.Background(), e.admin, access+" token", access, 0)
+	// Write tokens here may forward outside: the tools are tested, not
+	// that restriction (internal/control tests it).
+	tok, err := e.svc.CreateToken(context.Background(), e.admin, access+" token", access, 0,
+		control.TokenOptions{MayForwardOutside: access == "write"})
 	if err != nil {
 		t.Fatal(err)
 	}

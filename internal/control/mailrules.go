@@ -268,6 +268,22 @@ func (s *Service) SetMailboxForwarding(ctx context.Context, a Actor, id string, 
 	if err != nil {
 		return MailboxRules{}, err
 	}
+	if in.Enabled && a.noOutsideForwarding {
+		// Forwarding that is on already to the same address may stay.
+		var before []string
+		cctx, ccancel := context.WithTimeout(ctx, mailTimeout)
+		cur, err := mr.MailRules(cctx, m.StorageID)
+		ccancel()
+		if err != nil {
+			return MailboxRules{}, rulesError(err)
+		}
+		if cur.Forwarding.Enabled {
+			before = []string{strings.ToLower(cur.Forwarding.To)}
+		}
+		if err := s.needInside(ctx, a, []string{strings.ToLower(f.To)}, before); err != nil {
+			return MailboxRules{}, err
+		}
+	}
 	ctx2, cancel := context.WithTimeout(ctx, mailTimeout)
 	defer cancel()
 	r, err := mr.SetForwarding(ctx2, m.StorageID, config.ForwardingChange{Forwarding: f, Replace: in.Replace})
