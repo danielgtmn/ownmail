@@ -108,7 +108,7 @@ the domain).
 
    | Variable | |
    |----------|---|
-   | `OWNMAIL_HOSTNAME` | the mail server's name, e.g. `mail.example.com` (required) |
+   | `OWNMAIL_HOSTNAME` | the mail server's name, e.g. `mail.example.com` (required; the domain as Coolify shows it, `https://mail.example.com`, works too) |
    | `OWNMAIL_ACME_EMAIL` | contact for Let's Encrypt (Caddy variant only; optional) |
    | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail asks the internet |
    | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/ownlabs-dev/ownmail:latest` (the newest release, so a redeploy updates); `…:X.Y.Z` stays on one version |
@@ -259,6 +259,12 @@ the mail server's name.
   and remove the `certs` service.
 - **`OWNMAIL_TLS=files`** with your own certificate: mount it and set
   `OWNMAIL_TLS_CERT`/`OWNMAIL_TLS_KEY`; remove the `certs` service.
+- **`OWNMAIL_TLS=auto`** uses the files while they are there and valid,
+  and gets OwnMail's own certificate from Let's Encrypt otherwise. It
+  helps where something else provides the files only sometimes; it does
+  not let the Traefik file work behind Caddy (the `certs` service needs
+  Traefik's store) and gives nothing behind Traefik (whose own challenge
+  handling keeps Let's Encrypt from reaching OwnMail, see above).
 - **`OWNMAIL_TLS=internal`** makes a self-signed certificate; for tests
   only, mail programs and other servers will warn or refuse.
 

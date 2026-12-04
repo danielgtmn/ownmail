@@ -16,6 +16,9 @@ export const createAdmin = (email: string, password: string, access: AdminAccess
 export const setAdminAccess = (id: string, access: AdminAccess) =>
   request<Admin>(`/admins/${encodeSegment(id)}/access`, { method: 'PUT', body: access })
 
+// Turns the mails about problems on or off for the signed-in administrator.
+export const setNotices = (on: boolean) => request<Admin>('/session/notices', { method: 'PUT', body: { on } })
+
 export const deleteAdmin = (id: string) => request<void>(`/admins/${encodeSegment(id)}`, { method: 'DELETE' })
 
 // The domains to choose from, loaded here: modules never import from each other.

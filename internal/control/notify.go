@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
@@ -16,8 +17,9 @@ import (
 // Notifications by mail (issue #24): when something needs an admin,
 // OwnMail mails them instead of waiting until someone opens the
 // administration. A round looks at what is wrong now (the mail host's
-// certificate, the disk, backups) and compares it with what was reported
-// before (store.Notice):
+// certificate, the disk, backups, blocked mailboxes, the domains' DNS
+// records and the certificates of their own names) and compares it with
+// what was reported before (store.Notice):
 //
 //   - a problem that is new is mailed at once;
 //   - one that lasts is mailed again after noticeRemindAfter;
@@ -27,13 +29,19 @@ import (
 // What one round finds for one admin goes out as one mail, from
 // no-reply@<mail host> (the mail service accepts that sender; the mail
 // host's SPF record covers it). Problems of the whole server go to the
-// admins who manage the whole server. A problem stays unreported (and is
-// tried again next round) while there is no mail host name, no mail
-// service or no admin could be mailed.
+// admins who manage the whole server, problems of a domain also to the
+// admins of that domain; an admin who turned the mails off gets none. A
+// problem stays unreported (and is tried again next round) while there is
+// no mail host name or no mail service, or while sending failed to
+// everyone it was for.
 
-// noticeTick is how often RunNotifications looks; a backup that ended
-// makes it look at once. A variable for tests.
-var noticeTick = time.Hour
+// noticeTick is how often RunNotifications looks; a backup that ended or
+// a mailbox that was blocked makes it look at once. noticeDNSEvery is how
+// often a domain's DNS records are looked up. Variables for tests.
+var (
+	noticeTick     = time.Hour
+	noticeDNSEvery = 6 * time.Hour
+)
 
 const (
 	// noticeRemindAfter: a problem that lasts is mailed again after this.
@@ -43,14 +51,23 @@ const (
 	// noticeDiskMargin: the disk counts as nearly full below this many
 	// times the free space the mail service needs to accept mail.
 	noticeDiskMargin = 2
+	// noticeDNSBadChecks: DNS records are reported once this many checks
+	// in a row found some missing or wrong, so a change on its way through
+	// the nameservers is not.
+	noticeDNSBadChecks = 2
 )
 
-// IDs of notices; backups add ":<target id>".
+// IDs of notices; backups add ":<target id>", blocked mailboxes
+// ":<storage id>", the DNS records and the own name's certificate of a
+// domain ":<domain>".
 const (
-	noticeCertificate   = "certificate"
-	noticeDisk          = "disk"
-	noticeBackupFailed  = "backup-failed"
-	noticeBackupOverdue = "backup-overdue"
+	noticeCertificate    = "certificate"
+	noticeDisk           = "disk"
+	noticeBackupFailed   = "backup-failed"
+	noticeBackupOverdue  = "backup-overdue"
+	noticeBlocked        = "blocked"
+	noticeDNS            = "dns"
+	noticeOwnCertificate = "own-certificate"
 )
 
 // MailSender is the part of the mail service's admin socket that sends a
@@ -59,15 +76,32 @@ type MailSender interface {
 	Send(ctx context.Context, m config.OutgoingMail) error
 }
 
-// notifier wakes RunNotifications.
+// notifier wakes RunNotifications and keeps what the DNS checks found.
 type notifier struct {
 	wake chan struct{}
+	// mu serializes rounds and guards dns.
+	mu sync.Mutex
+	// dns is the newest DNS check of each active domain.
+	dns map[string]*dnsWatch
 }
 
-func newNotifier() *notifier { return &notifier{wake: make(chan struct{}, 1)} }
+// dnsWatch is what the DNS checks of a domain found: bad counts the checks
+// in a row that found records missing or wrong, wrong lists them.
+type dnsWatch struct {
+	checkedAt time.Time
+	bad       int
+	wrong     []string
+}
+
+func newNotifier() *notifier {
+	return &notifier{wake: make(chan struct{}, 1), dns: map[string]*dnsWatch{}}
+}
 
 // poke makes RunNotifications look at once (one pending wake-up is enough).
 func (n *notifier) poke() {
+	if n == nil {
+		return
+	}
 	select {
 	case n.wake <- struct{}{}:
 	default:
@@ -77,6 +111,8 @@ func (n *notifier) poke() {
 // notice is one problem as an admin reads it.
 type notice struct {
 	id string
+	// domain is the mail domain it is about; "" for the whole server.
+	domain string
 	// title is one line; alone in a mail it is the subject.
 	title string
 	// text says what it means and what to do.
@@ -104,16 +140,20 @@ func (s *Service) RunNotifications(ctx context.Context) {
 
 // notifyRound looks at what is wrong now and mails what is due.
 func (s *Service) notifyRound(ctx context.Context) error {
+	s.notices.mu.Lock()
+	defer s.notices.mu.Unlock()
 	now := s.now()
-	current, checked := s.currentProblems(ctx, now)
 	reported, err := s.store.Notices(ctx)
 	if err != nil {
 		return err
 	}
 	byID := map[string]store.Notice{}
-	var over []string
 	for _, n := range reported {
 		byID[n.ID] = n
+	}
+	current, checked := s.currentProblems(ctx, now, byID)
+	var over []string
+	for _, n := range reported {
 		if !slices.ContainsFunc(current, func(c notice) bool { return c.id == n.ID }) && checked[noticeKind(n.ID)] {
 			over = append(over, n.ID)
 		}
@@ -134,11 +174,14 @@ func (s *Service) notifyRound(ctx context.Context) error {
 	if len(due) == 0 {
 		return nil
 	}
-	sent, err := s.mailNotices(ctx, due)
-	if err != nil || !sent {
+	done, err := s.mailNotices(ctx, due)
+	if err != nil {
 		return err
 	}
 	for _, c := range due {
+		if !done[c.id] {
+			continue
+		}
 		since := now
 		if n, ok := byID[c.id]; ok {
 			since = n.Since
@@ -159,7 +202,7 @@ func noticeKind(id string) string {
 // currentProblems lists what is wrong now. checked tells which kinds could
 // be looked at: a notice of a kind that could not (the mail service did
 // not answer) is not over just because it is missing.
-func (s *Service) currentProblems(ctx context.Context, now time.Time) (list []notice, checked map[string]bool) {
+func (s *Service) currentProblems(ctx context.Context, now time.Time, reported map[string]store.Notice) (list []notice, checked map[string]bool) {
 	checked = map[string]bool{}
 	if s.mail != nil {
 		sctx, cancel := context.WithTimeout(ctx, mailTimeout)
@@ -173,9 +216,27 @@ func (s *Service) currentProblems(ctx context.Context, now time.Time) (list []no
 			if n, ok := diskNotice(st); ok {
 				list = append(list, n)
 			}
+			blocked, err := s.blockedProblems(ctx, st)
+			if err == nil {
+				checked[noticeBlocked] = true
+				list = append(list, blocked...)
+			} else if ctx.Err() == nil {
+				slog.Warn("notifications: the mailboxes could not be read", "err", err)
+			}
 		} else if ctx.Err() == nil {
 			slog.Warn("notifications: the mail service could not be asked about its state", "err", err)
 		}
+	}
+	domains, err := s.store.MailDomains(ctx)
+	if err == nil {
+		checked[noticeOwnCertificate] = true
+		list = append(list, s.ownCertificateProblems(domains, now)...)
+		if dns, ok := s.dnsProblems(ctx, now, domains, reported); ok {
+			checked[noticeDNS] = true
+			list = append(list, dns...)
+		}
+	} else if ctx.Err() == nil {
+		slog.Warn("notifications: the mail domains could not be read", "err", err)
 	}
 	backups, err := s.backupProblems(ctx, now)
 	if err == nil {
@@ -287,26 +348,201 @@ func (s *Service) backupProblems(ctx context.Context, now time.Time) ([]notice, 
 	return list, nil
 }
 
-// mailNotices mails the notices to every admin who manages the whole
-// server. sent is false when nobody could be mailed, so the notices stay
-// due; an admin who could not be mailed is only logged.
-func (s *Service) mailNotices(ctx context.Context, due []notice) (sent bool, err error) {
+// blockedProblems: mailboxes the mail service stopped from sending (it
+// does so when a mailbox behaves as if its password was stolen).
+func (s *Service) blockedProblems(ctx context.Context, st config.Status) ([]notice, error) {
+	if !slices.ContainsFunc(st.Mailboxes, func(m config.MailboxStatus) bool { return m.Blocked }) {
+		return nil, nil
+	}
+	boxes, err := s.store.Mailboxes(ctx, "")
+	if err != nil {
+		return nil, err
+	}
+	byStorage := map[string]store.Mailbox{}
+	for _, b := range boxes {
+		byStorage[b.StorageID] = b
+	}
+	var list []notice
+	for _, m := range st.Mailboxes {
+		b, ok := byStorage[m.StorageID]
+		if !m.Blocked || !ok {
+			continue
+		}
+		addr := b.LocalPart + "@" + b.Domain
+		text := "OwnMail stopped it from sending"
+		if r := strings.TrimSpace(m.BlockedReason); r != "" {
+			text += ": it " + r
+		}
+		text += ". Mail to it still arrives. If its password may have been stolen, change it; " +
+			"then allow sending again on the mailbox's page."
+		list = append(list, notice{id: noticeBlocked + ":" + m.StorageID, domain: b.Domain,
+			title: "Sending from " + addr + " was blocked", text: text,
+			page: "#/domains/" + b.Domain + "/mailboxes/" + b.LocalPart})
+	}
+	return list, nil
+}
+
+// ownCertificateProblems: the certificate of a domain's own name for mail
+// programs expires within certWarnBefore (renewing it failed). None for a
+// name that never had one: the DNS records say what is missing.
+func (s *Service) ownCertificateProblems(domains []store.MailDomain, now time.Time) []notice {
+	var list []notice
+	for _, d := range domains {
+		if !d.Active || d.ClientHost == "" {
+			continue
+		}
+		end := s.ownCertNotAfter(d.ClientHost)
+		if end.IsZero() || end.Sub(now) >= certWarnBefore {
+			continue
+		}
+		n := notice{id: noticeOwnCertificate + ":" + d.Domain, domain: d.Domain, page: "#/domains/" + d.Domain + "/settings"}
+		if left := end.Sub(now); left <= 0 {
+			n.title = "The certificate of " + d.ClientHost + " has expired"
+			n.text = "Mail programs of " + d.Domain + " are told to use " + s.MailHost() + " until there is a new one; " +
+				"programs set up with " + d.ClientHost + " cannot connect securely."
+		} else {
+			n.title = fmt.Sprintf("The certificate of %s expires in %s", d.ClientHost, plural(int(left.Hours()/24), "day"))
+			n.text = "It should have been renewed already. Check that " + d.ClientHost + " still points to this server; " +
+				"once the certificate expires, programs set up with that name cannot connect securely."
+		}
+		list = append(list, n)
+	}
+	return list
+}
+
+// dnsProblems: active domains whose DNS records were missing or wrong in
+// noticeDNSBadChecks checks in a row (each domain is looked up every
+// noticeDNSEvery). A domain reported before stays reported until a check
+// finds its records right, also while the first checks after a start have
+// not settled yet. ok is false while there is no mail host name.
+func (s *Service) dnsProblems(ctx context.Context, now time.Time, domains []store.MailDomain, reported map[string]store.Notice) (list []notice, ok bool) {
+	if s.MailHost() == "" {
+		return nil, false
+	}
+	watches := s.notices.dns
+	active := map[string]bool{}
+	for _, d := range domains {
+		if !d.Active {
+			continue
+		}
+		active[d.Domain] = true
+		w := watches[d.Domain]
+		if w == nil {
+			w = &dnsWatch{}
+			watches[d.Domain] = w
+		}
+		if w.checkedAt.IsZero() || now.Sub(w.checkedAt) >= noticeDNSEvery {
+			recs, err := s.MailRecords(ctx, System, d.Domain)
+			switch {
+			case err == nil:
+				w.checkedAt = now
+				// A check whose lookups failed tells nothing unless it
+				// found something wrong anyway.
+				switch wrong, unknown := wrongRecords(recs); {
+				case len(wrong) > 0:
+					w.bad, w.wrong = w.bad+1, wrong
+				case !unknown:
+					w.bad, w.wrong = 0, nil
+				}
+			case ctx.Err() != nil:
+				return nil, false
+			default:
+				slog.Warn("notifications: the DNS records of a domain could not be checked", "domain", d.Domain, "err", err)
+			}
+		}
+		_, was := reported[noticeDNS+":"+d.Domain]
+		if w.bad < noticeDNSBadChecks && !(was && (w.bad > 0 || w.checkedAt.IsZero())) {
+			continue
+		}
+		text := "Some records at the domain's DNS provider are missing or have another value than this server needs"
+		if len(w.wrong) > 0 {
+			text += ":\n"
+			for _, r := range w.wrong {
+				text += "  - " + r + "\n"
+			}
+		} else {
+			text += ".\n"
+		}
+		text += "Until they are right, mail to or from the domain may not arrive or may be taken for spam. " +
+			"The domain's page lists the values to enter."
+		list = append(list, notice{id: noticeDNS + ":" + d.Domain, domain: d.Domain,
+			title: "DNS records of " + d.Domain + " need attention", text: text, page: "#/domains/" + d.Domain + "/dns"})
+	}
+	for d := range watches {
+		if !active[d] {
+			delete(watches, d)
+		}
+	}
+	return list, true
+}
+
+// wrongRecords names the records a domain needs that are missing or
+// different; unknown tells whether a lookup failed. Optional records do
+// not count, nor those of the mail host itself (the status page shows
+// them).
+func wrongRecords(recs MailRecords) (wrong []string, unknown bool) {
+	for _, r := range recs.Records {
+		if r.Optional || strings.HasPrefix(r.Kind, "mail-host") {
+			continue
+		}
+		switch r.Status {
+		case RecordMissing:
+			wrong = append(wrong, r.Type+" record "+r.FQDN+": missing")
+		case RecordDifferent:
+			wrong = append(wrong, r.Type+" record "+r.FQDN+": another value")
+		case RecordUnknown:
+			unknown = true
+		}
+	}
+	return wrong, unknown
+}
+
+// mailNotices mails each admin the notices that concern them: all to the
+// admins of the whole server, those of their domains to the admins of
+// some domains; none to an admin who turned the mails off. done tells for
+// each notice whether it counts as mailed: someone got it, or there was
+// nobody to send it to. A notice whose every mail failed is tried again
+// next round; nothing counts as mailed while there is no mail host name or
+// no mail service.
+func (s *Service) mailNotices(ctx context.Context, due []notice) (done map[string]bool, err error) {
+	done = map[string]bool{}
 	sender, ok := s.mail.(MailSender)
 	host := s.MailHost()
 	if !ok || host == "" {
-		return false, nil
+		return done, nil
 	}
 	admins, err := s.store.Admins(ctx)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	m := noticeMail(host, due)
-	var errs []error
+	var some []string
 	for _, a := range admins {
 		if a.DomainsOnly {
+			some = append(some, a.ID)
+		}
+	}
+	domainsOf, err := s.store.AdminDomains(ctx, some...)
+	if err != nil {
+		return nil, err
+	}
+	meant := map[string]int{} // notice id → admins it is for
+	sent := map[string]bool{}
+	var errs []error
+	for _, a := range admins {
+		if a.NoNotices {
 			continue
 		}
-		m.To = a.Email
+		var mine []notice
+		for _, n := range due {
+			if !a.DomainsOnly || n.domain != "" && slices.Contains(domainsOf[a.ID], n.domain) {
+				mine = append(mine, n)
+				meant[n.id]++
+			}
+		}
+		if len(mine) == 0 {
+			continue
+		}
+		m := noticeMail(host, a, mine)
 		sctx, cancel := context.WithTimeout(ctx, mailTimeout)
 		err := sender.Send(sctx, m)
 		cancel()
@@ -314,21 +550,24 @@ func (s *Service) mailNotices(ctx context.Context, due []notice) (sent bool, err
 			errs = append(errs, fmt.Errorf("to %s: %w", a.Email, err))
 			continue
 		}
-		sent = true
-		titles := make([]string, len(due))
-		for i, n := range due {
+		titles := make([]string, len(mine))
+		for i, n := range mine {
 			titles[i] = n.title
+			sent[n.id] = true
 		}
 		s.record(ctx, System, "notice.sent", a.Email, strings.Join(titles, "; "))
 	}
 	if err := errors.Join(errs...); err != nil {
 		slog.Warn("a notice could not be mailed to every admin", "err", err)
 	}
-	return sent, nil
+	for _, n := range due {
+		done[n.id] = sent[n.id] || meant[n.id] == 0
+	}
+	return done, nil
 }
 
-// noticeMail is the mail of the notices (without the recipient).
-func noticeMail(host string, due []notice) config.OutgoingMail {
+// noticeMail is the mail of the notices to admin a.
+func noticeMail(host string, a store.Admin, due []notice) config.OutgoingMail {
 	subject := due[0].title
 	if len(due) > 1 {
 		subject = fmt.Sprintf("%d things on %s need your attention", len(due), host)
@@ -340,6 +579,7 @@ func noticeMail(host string, due []notice) config.OutgoingMail {
 	} else {
 		b.WriteString("some things on " + host + " need your attention.\n\n")
 	}
+	var domains []string
 	for _, n := range due {
 		b.WriteString(n.title + "\n" + strings.Repeat("-", len([]rune(n.title))) + "\n")
 		b.WriteString(n.text + "\n")
@@ -347,11 +587,23 @@ func noticeMail(host string, due []notice) config.OutgoingMail {
 			b.WriteString("https://" + host + "/admin/" + n.page + "\n")
 		}
 		b.WriteString("\n")
+		if n.domain != "" && !slices.Contains(domains, n.domain) {
+			domains = append(domains, n.domain)
+		}
 	}
-	b.WriteString("You get this mail because you manage " + host + ". " +
-		"While a problem lasts, you are reminded once a week.\n")
-	return config.OutgoingMail{From: noticeSender + "@" + host, FromName: "OwnMail", Subject: subject, Text: b.String()}
+	what := host
+	if a.DomainsOnly {
+		what = strings.Join(domains, ", ") + " on " + host
+	}
+	b.WriteString("You get this mail because you manage " + what + ". " +
+		"While a problem lasts, you are reminded once a week. " +
+		"To get no more of these mails, turn them off here:\n" +
+		"https://" + host + "/admin/" + noticesPage + "\n")
+	return config.OutgoingMail{From: noticeSender + "@" + host, To: a.Email, FromName: "OwnMail", Subject: subject, Text: b.String()}
 }
+
+// noticesPage is where an admin turns the mails off (after /admin/).
+const noticesPage = "#/admins/notices"
 
 // plural is "1 day" or "3 days".
 func plural(n int, word string) string {

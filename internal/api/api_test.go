@@ -273,10 +273,33 @@ func TestSetupAndSession(t *testing.T) {
 	wantStatus(t, e.do(req{method: "GET", path: "/api/settings", cookie: other}), 401, "")
 	wantStatus(t, e.as("GET", "/api/settings", ""), 200, "")
 
+	// Mails about problems: on by default; the admin turns them off and on,
+	// never with an access token.
+	if me := decode[struct{ Admin control.Admin }](t, e.as("GET", "/api/session", "")); !me.Admin.Notices {
+		t.Fatalf("mails off by default: %+v", me.Admin)
+	}
+	wantStatus(t, e.as("PUT", "/api/session/notices", `{}`), 400, "Say whether")
+	rec = e.as("PUT", "/api/session/notices", jsonOf("on", false))
+	wantStatus(t, rec, 200, "")
+	if decode[control.Admin](t, rec).Notices {
+		t.Fatal("mails still on")
+	}
+	self, err := e.svc.SessionActor(context.Background(), e.cookie)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tok, err := e.svc.CreateToken(context.Background(), self, "writer", "write", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantStatus(t, e.do(req{method: "PUT", path: "/api/session/notices", body: jsonOf("on", true),
+		headers: map[string]string{"Authorization": "Bearer " + tok.Secret}}), 403, "signed in with a password")
+	wantStatus(t, e.as("PUT", "/api/session/notices", jsonOf("on", true)), 200, "")
+
 	// More admins.
 	rec = e.as("POST", "/api/admins", jsonOf("email", "second@example.org", "password", newPassword()))
 	wantStatus(t, rec, 201, "")
-	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor")
+	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor", "notices")
 	added := decode[control.Admin](t, rec)
 	id := added.ID
 	if !added.AllDomains {
@@ -289,7 +312,7 @@ func TestSetupAndSession(t *testing.T) {
 	wantStatus(t, e.as("PUT", "/api/admins/missing/access", `{"all_domains": true}`), 404, "")
 	rec = e.as("PUT", "/api/admins/"+id+"/access", `{"all_domains": true}`)
 	wantStatus(t, rec, 200, "")
-	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor")
+	wantKeys(t, rec.Body.Bytes(), "id", "email", "created_at", "all_domains", "domains", "two_factor", "notices")
 	if list := decode[[]control.Admin](t, e.as("GET", "/api/admins", "")); len(list) != 2 {
 		t.Fatalf("admins %v", list)
 	}

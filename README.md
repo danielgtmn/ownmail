@@ -49,7 +49,8 @@ with a mailbox.
 - **You see what happens.** The start page shows what stands between
   your server and good delivery and how much mail came in, went out and
   was turned away. Administrators get a mail when the certificate is about
-  to expire, the disk is nearly full or a backup fails.
+  to expire, the disk is nearly full, a backup fails, a mailbox is stopped
+  from sending or a domain's DNS records are wrong.
 
 ## What it does not do (yet)
 

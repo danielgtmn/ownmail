@@ -15,11 +15,13 @@ import { AccessDialog } from './AccessDialog.tsx'
 import { AddAdminDialog, type NewAdmin } from './AddAdminDialog.tsx'
 import { accessText } from './access.ts'
 import { adminsKey, createAdmin, deleteAdmin, listAdmins, setAdminAccess, type AdminAccess } from './api.ts'
-import { TWO_FACTOR_HREF } from './twoFactor.ts'
+import { NOTICES_HREF, TWO_FACTOR_HREF } from './twoFactor.ts'
 import { TwoFactorPage } from './TwoFactorPage.tsx'
+import { NoticesPage } from './NoticesPage.tsx'
 
 export function AdminsPage({ segments }: ModuleProps) {
   if (segments[0] === 'two-factor') return <TwoFactorPage />
+  if (segments[0] === 'notices') return <NoticesPage />
   return <AdminsList />
 }
 
@@ -88,11 +90,13 @@ function AdminsList() {
                         Since <time dateTime={isoTimestamp(admin.created_at)}>{formatDate(admin.created_at)}</time>
                       </li>
                       <li>{admin.two_factor ? 'Signs in with a code from an app' : 'Signs in with the password alone'}</li>
+                      <li>{admin.notices ? 'Gets mails about problems' : 'No mails about problems'}</li>
                     </ul>
                   </div>
                   {self ? (
                     <div className="record-actions">
                       <Button render={<a href={TWO_FACTOR_HREF} />}>Two-factor sign-in</Button>
+                      <Button render={<a href={NOTICES_HREF} />}>Mails about problems</Button>
                     </div>
                   ) : (
                     <div className="record-actions">

@@ -276,6 +276,8 @@ export function describeActivity({ actor, action, target }: Entry): string {
       return `${who} turned off two-factor sign-in`
     case 'admin.backup-codes':
       return `${who} made new backup codes for two-factor sign-in`
+    case 'admin.notices':
+      return `${who} changed whether they get mails about problems`
     case 'settings.update':
       return `${who} changed the settings`
     case 'settings.updates':

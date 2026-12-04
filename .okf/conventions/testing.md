@@ -3,7 +3,7 @@ type: Convention
 title: Testing and "done means tested"
 description: What has to run before a change counts as done, what CI runs, and the habits for tests.
 tags: [testing, ci, process]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T22:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T20:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -18,6 +18,9 @@ sources:
   - id: certs-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/deploy/traefik-certs_test.sh
     title: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
+  - id: upgrade-yml
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/upgrade.yml
+    title: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)
   - id: sieve-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sieve/sieve_test.go
     title: internal/mail/sieve/sieve_test.go (fuzz test)
@@ -47,6 +50,15 @@ desktop and 375 px. Say explicitly what could not be tested end to end.[^agents]
 
 Jobs `go`, `web` and `okf` in `ci.yml`; the image workflow also runs the
 Coolify certificate helper's test against broken and good stores.[^ci-yml] [^certs-test]
+The workflow `upgrade` proves the update from the previous release with
+Docker (#81): the previous release's image by digest gets data through
+its real interfaces, this build runs on the same data and checks it, and a
+backup of the previous release is restored with this build and checked
+(`scripts/upgrade-test.sh`, `internal/upgradetest` with build tag
+`upgrade`). It runs on pull requests that touch stored data or the start,
+and the release workflow runs it before anything is published, in both
+modes. Its first phase talks to the previous release: it may only use API
+that every release has.[^upgrade-yml]
 
 # Habits
 
@@ -58,3 +70,4 @@ Coolify certificate helper's test against broken and good stores.[^ci-yml] [^cer
 [^ci-yml]: .github/workflows/ci.yml
 [^certs-test]: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
 [^sieve-test]: internal/mail/sieve/sieve_test.go (fuzz test)
+[^upgrade-yml]: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)

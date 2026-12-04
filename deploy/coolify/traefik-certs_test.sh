@@ -57,11 +57,12 @@ echo 'not json' > broken.json
 EOF
 
 # run CASE: the helper once against $work/CASE.json; prints its exit code.
+# HOST is OWNMAIL_HOSTNAME (default MAIL.example.test).
 run() {
 	set +e
 	docker run --rm --user 0:0 --network none --read-only --cap-drop ALL --cap-add CHOWN \
 		--security-opt no-new-privileges:true --entrypoint /usr/local/bin/ownmail-traefik-certs \
-		-e OWNMAIL_HOSTNAME=MAIL.example.test -e INTERVAL=0 \
+		-e OWNMAIL_HOSTNAME="${HOST:-MAIL.example.test}" -e INTERVAL=0 \
 		-v "$work/$1.json:/traefik/acme.json:ro" -v "$vol:/certs" "$image" 2>"$work/log"
 	rc=$?
 	set -e
@@ -104,6 +105,8 @@ for c in nokey nullkey notb64 notpem mismatch expired wronghost broken; do
 	check "$c" 1 "$GOOD"
 done
 check newest 0 "$LATER"
+# The name given as a URL, as Coolify shows it: the same certificate.
+HOST=https://Mail.example.test/ check newest 0 "$LATER"
 check mainfirst 0 "$GOOD"
 check sanfallback 0 "$SAN"
 
