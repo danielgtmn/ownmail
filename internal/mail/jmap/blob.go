@@ -249,6 +249,13 @@ func (h *Handler) readBlob(ctx context.Context, a account, id string, max int64)
 var errTooBig = errors.New("blob too large")
 
 func (h *Handler) download(w http.ResponseWriter, r *http.Request, s *session) {
+	// Downloads are read into memory: they count as requests.
+	if !h.acquire(s.me.StorageID) {
+		w.Header().Set("Retry-After", "5")
+		problem(w, http.StatusTooManyRequests, "urn:ietf:params:jmap:error:limit", "Too many requests at the same time.", "limit", "maxConcurrentRequests")
+		return
+	}
+	defer h.release(s.me.StorageID)
 	parts := strings.SplitN(strings.TrimPrefix(r.URL.Path, downloadPrefix), "/", 3)
 	if len(parts) < 2 {
 		problem(w, http.StatusNotFound, "about:blank", "Not found.")

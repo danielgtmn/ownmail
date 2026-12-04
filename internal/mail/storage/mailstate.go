@@ -39,6 +39,9 @@ import (
 const (
 	goneEmail  = "email"
 	goneFolder = "folder"
+	// goneThread: a conversation ended while its messages stay (they were
+	// shown alone until their header fields were read).
+	goneThread = "thread"
 )
 
 // GoneRetention is how long deletions are remembered; a mail program that
@@ -58,6 +61,7 @@ type stamps struct {
 	folders, newFolders map[string]bool
 	goneMsgs            map[string]string // id → thread
 	goneFolders         map[string]bool
+	goneThreads         []string // conversations that ended without a message going
 }
 
 func (ch *changes) stampsOf(sid string) *stamps {
@@ -101,6 +105,9 @@ func (ch *changes) newFolder(sid, id string) {
 }
 
 func (ch *changes) goneMsg(sid, id, thread string) {
+	if thread == "" {
+		thread = "M" + id // as MailItem shows it
+	}
 	st := ch.stampsOf(sid)
 	delete(st.msgs, id)
 	if st.newMsgs[id] {
@@ -126,7 +133,7 @@ func (ch *changes) goneFolderRow(sid, id string) {
 func (s *Store) applyStamps(ctx context.Context, tx *repos, ch *changes) error {
 	for _, sid := range slices.Sorted(maps.Keys(ch.stamps)) {
 		st := ch.stamps[sid]
-		if len(st.msgs)+len(st.folders)+len(st.goneMsgs)+len(st.goneFolders) == 0 {
+		if len(st.msgs)+len(st.folders)+len(st.goneMsgs)+len(st.goneFolders)+len(st.goneThreads) == 0 {
 			continue
 		}
 		box, err := tx.mailboxes.Get(ctx, sid)
@@ -134,6 +141,14 @@ func (s *Store) applyStamps(ctx context.Context, tx *repos, ch *changes) error {
 			continue // the mailbox was deleted in this write
 		} else if err != nil {
 			return err
+		}
+		if !slices.ContainsFunc(ch.list, func(c struct {
+			storageID string
+			Change
+		}) bool {
+			return c.storageID == sid
+		}) {
+			ch.add(sid, Change{Kind: StateChanged})
 		}
 		seq := box.ModSeq + 1
 		if err := tx.mailboxes.Patch(ctx, sid, ablage.Row{"modseq": seq}); err != nil {
@@ -149,6 +164,11 @@ func (s *Store) applyStamps(ctx context.Context, tx *repos, ch *changes) error {
 		for _, id := range slices.Sorted(maps.Keys(st.goneMsgs)) {
 			if err := tx.mailGone.Create(ctx, &mailGoneRec{StorageID: sid, Kind: goneEmail, ItemID: id,
 				Thread: st.goneMsgs[id], ModSeq: seq, At: at}); err != nil {
+				return err
+			}
+		}
+		for _, t := range st.goneThreads {
+			if err := tx.mailGone.Create(ctx, &mailGoneRec{StorageID: sid, Kind: goneThread, Thread: t, ModSeq: seq, At: at}); err != nil {
 				return err
 			}
 		}
@@ -349,11 +369,13 @@ func (s *Store) FillHeaders(ctx context.Context, max int) (int, error) {
 			if err != nil {
 				return err
 			}
-			// Copies of a message (same file) share its conversation.
 			if err := tx.messages.Patch(ctx, d.id, h.row()); err != nil {
 				return err
 			}
 			ch.changedMsgs(d.sid, d.id)
+			// The conversation it was shown in until now ends.
+			st := ch.stampsOf(d.sid)
+			st.goneThreads = append(st.goneThreads, "M"+d.id)
 		}
 		return nil
 	})
@@ -651,6 +673,8 @@ type MailChange struct {
 	ModSeq  int64
 	Created bool // made after the ModSeq asked about
 	Gone    bool
+	// ThreadOnly: no message changed, only Thread ended (Gone).
+	ThreadOnly bool
 }
 
 // MailChanges returns the messages and the folders of a mailbox changed
@@ -691,7 +715,7 @@ func (s *Store) MailChanges(ctx context.Context, sid string, since int64) (msgs,
 			return err
 		}
 		for _, g := range gone {
-			c := MailChange{ID: g.ItemID, Thread: g.Thread, ModSeq: g.ModSeq, Gone: true}
+			c := MailChange{ID: g.ItemID, Thread: g.Thread, ModSeq: g.ModSeq, Gone: true, ThreadOnly: g.Kind == goneThread}
 			if g.Kind == goneFolder {
 				folders = append(folders, c)
 			} else {

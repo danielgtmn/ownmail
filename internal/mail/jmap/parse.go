@@ -107,7 +107,7 @@ func parseMessage(r io.Reader, o parseOpts) *parsedMsg {
 		pm.read = cr.n
 		return pm
 	}
-	w := &partWalker{o: o, pm: pm}
+	w := &partWalker{o: o, pm: pm, left: max(o.valueLimit, maxHTMLPreview)}
 	e, err := gomessage.New(gomessage.Header{Header: h}, br)
 	var root *bodyPart
 	if e != nil {
@@ -134,6 +134,8 @@ type partWalker struct {
 	o     parseOpts
 	pm    *parsedMsg
 	parts int
+	// left is how much text of the message may still be kept.
+	left int
 }
 
 // part reads one part (and those inside it); e's body is decoded already.
@@ -200,6 +202,7 @@ func (w *partWalker) part(e *gomessage.Entity, encProblem bool, id string, depth
 		if p.Type == "text/html" {
 			keep = max(keep, maxHTMLPreview)
 		}
+		keep = min(keep, w.left)
 	}
 	var dst io.Writer = io.Discard
 	var buf bytes.Buffer
@@ -244,6 +247,7 @@ func (w *partWalker) part(e *gomessage.Entity, encProblem bool, id string, depth
 		}
 		p.value = v
 		p.encProb = encProblem
+		w.left -= len(v)
 	}
 	return p
 }

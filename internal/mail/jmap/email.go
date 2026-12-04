@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/msgtext"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
@@ -160,6 +162,8 @@ func emailGet(c *call, raw json.RawMessage) (any, error) {
 		if slices.Contains(properties, "preview") {
 			valueLimit = max(valueLimit, 16<<10)
 		}
+		// All messages of one answer together keep at most about 16 MB.
+		valueLimit = min(valueLimit, max((16<<20)/max(len(*args.IDs), 1), 16<<10))
 	}
 	list := []any{}
 	for _, id := range *args.IDs {
@@ -440,9 +444,11 @@ func threadGet(c *call, raw json.RawMessage) (any, error) {
 			ids = append(ids, id)
 		}
 	}
-	items, err := c.h.o.Backend.Store().QueryMail(c.ctx, a.sid(), storage.MailFilter{Threads: ids}, a.reader)
-	if err != nil {
-		return nil, err
+	var items []storage.MailItem
+	if len(ids) > 0 {
+		if items, err = c.h.o.Backend.Store().QueryMail(c.ctx, a.sid(), storage.MailFilter{Threads: ids}, a.reader); err != nil {
+			return nil, err
+		}
 	}
 	members := map[string][]storage.MailItem{}
 	for _, it := range items {
@@ -486,6 +492,11 @@ func threadChanges(c *call, raw json.RawMessage) (any, error) {
 	touched := map[string]bool{}
 	allNew := map[string]bool{}
 	for _, m := range msgs {
+		if m.ThreadOnly {
+			touched[m.Thread] = true
+			allNew[m.Thread] = false
+			continue
+		}
 		if _, seen := touched[m.Thread]; !seen {
 			allNew[m.Thread] = true
 		}
@@ -499,9 +510,11 @@ func threadChanges(c *call, raw json.RawMessage) (any, error) {
 		threads = append(threads, t)
 	}
 	slices.Sort(threads)
-	items, err := c.h.o.Backend.Store().QueryMail(c.ctx, a.sid(), storage.MailFilter{Threads: threads}, a.reader)
-	if err != nil {
-		return nil, err
+	var items []storage.MailItem
+	if len(threads) > 0 {
+		if items, err = c.h.o.Backend.Store().QueryMail(c.ctx, a.sid(), storage.MailFilter{Threads: threads}, a.reader); err != nil {
+			return nil, err
+		}
 	}
 	exists := map[string]bool{}
 	for _, it := range items {
@@ -1048,27 +1061,48 @@ func (f *emailFilter) terms() []string {
 	return out
 }
 
+// foldIndex finds t in s from byte from on, ignoring case, and returns
+// where the match starts and ends in s (-1 when there is none). Case
+// folding may change byte lengths, so the match is measured in s itself.
+func foldIndex(s, t string, from int) (int, int) {
+	if t == "" {
+		return -1, -1
+	}
+	for i := from; i < len(s); {
+		j, k := i, 0
+		for k < len(t) && j < len(s) {
+			r1, n1 := utf8.DecodeRuneInString(s[j:])
+			r2, n2 := utf8.DecodeRuneInString(t[k:])
+			if !equalFold(r1, r2) {
+				break
+			}
+			j, k = j+n1, k+n2
+		}
+		if k == len(t) {
+			return i, j
+		}
+		_, n := utf8.DecodeRuneInString(s[i:])
+		i += n
+	}
+	return -1, -1
+}
+
 // highlight marks the terms in s (HTML-escaped) with <mark>; "" when none
 // is in it.
 func highlight(s string, terms []string) string {
 	if len(terms) == 0 || s == "" {
 		return ""
 	}
-	low := strings.ToLower(s)
 	type span struct{ a, b int }
 	var spans []span
 	for _, t := range terms {
-		lt := strings.ToLower(t)
-		if lt == "" || len(lt) != len(t) {
-			continue
-		}
 		for i := 0; ; {
-			j := strings.Index(low[i:], lt)
-			if j < 0 {
+			a, b := foldIndex(s, t, i)
+			if a < 0 {
 				break
 			}
-			spans = append(spans, span{i + j, i + j + len(lt)})
-			i += j + len(lt)
+			spans = append(spans, span{a, b})
+			i = b
 		}
 	}
 	if len(spans) == 0 {
@@ -1098,14 +1132,13 @@ func highlightPreview(pm *parsedMsg, terms []string) string {
 		text.WriteByte(' ')
 	}
 	s := strings.Join(strings.Fields(text.String()), " ")
-	low := strings.ToLower(s)
 	for _, t := range terms {
-		if i := strings.Index(low, strings.ToLower(t)); i >= 0 && len(t) == len(strings.ToLower(t)) {
+		if i, j := foldIndex(s, t, 0); i >= 0 {
 			start := max(i-60, 0)
 			for start > 0 && !utf8RuneStart(s[start]) {
 				start--
 			}
-			end := min(i+len(t)+140, len(s))
+			end := min(j+140, len(s))
 			for end < len(s) && !utf8RuneStart(s[end]) {
 				end++
 			}
@@ -1113,6 +1146,18 @@ func highlightPreview(pm *parsedMsg, terms []string) string {
 		}
 	}
 	return ""
+}
+
+func equalFold(a, b rune) bool {
+	if a == b {
+		return true
+	}
+	for f := unicode.SimpleFold(a); f != a; f = unicode.SimpleFold(f) {
+		if f == b {
+			return true
+		}
+	}
+	return false
 }
 
 func utf8RuneStart(b byte) bool { return b&0xC0 != 0x80 }

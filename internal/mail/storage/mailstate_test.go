@@ -227,8 +227,10 @@ func TestFillHeadersAndCopyAcross(t *testing.T) {
 	if !it.HeaderKnown || it.Subject != "Old" || it.Thread == "" || it.Thread[0] != 'T' {
 		t.Fatalf("after %+v", it)
 	}
-	if msgs, _, _, _ := s.MailChanges(ctx, idA, before.ModSeq); len(msgs) != 1 {
-		t.Fatalf("fill not reported: %v", msgs)
+	// The message changed, and the conversation it was shown in ended.
+	msgs, _, _, _ := s.MailChanges(ctx, idA, before.ModSeq)
+	if len(msgs) != 2 || !msgs[0].ThreadOnly || msgs[0].Thread != "M"+m.ID || msgs[1].ID != m.ID || msgs[1].Gone {
+		t.Fatalf("fill not reported: %+v", msgs)
 	}
 
 	if _, err := s.CopyAcross(ctx, idA, "INBOX", []uint32{r.UID}, idB, "INBOX", CrossOptions{}); err != nil {

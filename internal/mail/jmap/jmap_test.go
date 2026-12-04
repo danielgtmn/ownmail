@@ -526,3 +526,34 @@ func TestPushAndVacation(t *testing.T) {
 		t.Fatalf("other %v", r)
 	}
 }
+
+// Case folding that changes byte lengths never cuts a match wrongly.
+func TestHighlightFolding(t *testing.T) {
+	t.Parallel()
+	if got := highlight("ȺȺȺȺȺȺx", []string{"x"}); got != "ȺȺȺȺȺȺ<mark>x</mark>" {
+		t.Fatalf("got %q", got)
+	}
+	if got := highlight("Straße <b>", []string{"STRASSE", "straße"}); got != "<mark>Straße</mark> &lt;b&gt;" {
+		t.Fatalf("got %q", got)
+	}
+	if got := highlight("ⱥbc", []string{"Ⱥ"}); got != "<mark>ⱥ</mark>bc" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+// A back-reference names the response by call id and name: the implicit
+// Email/set of a submission can be referred to.
+func TestResultReferenceByName(t *testing.T) {
+	t.Parallel()
+	responses := []invocation{
+		{Name: "EmailSubmission/set", Args: json.RawMessage(`{"created":{}}`), ID: "c"},
+		{Name: "Email/set", Args: json.RawMessage(`{"updated":{"e1":null},"destroyed":["e2"]}`), ID: "c"},
+	}
+	out, err := resolveRefs(json.RawMessage(`{"#ids":{"resultOf":"c","name":"Email/set","path":"/destroyed"}}`), responses)
+	if err != nil || string(out) != `{"ids":["e2"]}` {
+		t.Fatalf("%s %v", out, err)
+	}
+	if _, err := resolveRefs(json.RawMessage(`{"#ids":{"resultOf":"c","name":"Email/get","path":"/list"}}`), responses); err == nil {
+		t.Fatal("unknown response accepted")
+	}
+}

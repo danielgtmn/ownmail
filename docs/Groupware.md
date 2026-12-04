@@ -701,7 +701,9 @@ password or an app password, with the same limits as IMAP.
   SMTP, filters or the MCP endpoint show in `Email/changes` too. Deletions
   are remembered for 60 days; a program that asks about an older state
   starts over (`cannotCalculateChanges`), as after a restore.
-  `*/queryChanges` always starts over.
+  `*/queryChanges` always starts over, and so does a program whose
+  `maxChanges` is smaller than one single change (moving many messages
+  at once counts as one).
 - **Searching** in bodies (`text`, `body`, `hasAttachment`) reads the
   messages, at most 512 MB or 20 seconds per query; beyond that the query
   is refused and asks to narrow it down by mailbox or date. Sender,

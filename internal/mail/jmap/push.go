@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
@@ -92,8 +93,20 @@ func (h *Handler) eventSource(w http.ResponseWriter, r *http.Request, s *session
 		return rc.Flush() == nil
 	}
 	stateChange := func() (bool, bool) {
+		// Rights may have changed since the connection was made.
+		dir := h.o.Backend.Directory()
+		if !signin.Valid(dir, s.g) {
+			return false, false
+		}
+		reach := map[string]bool{}
+		for _, a := range h.accounts(&session{g: s.g, dir: dir, me: s.me}) {
+			reach[a.id()] = true
+		}
 		changed := map[string]map[string]string{}
 		for _, a := range accounts {
+			if !reach[a.id()] {
+				continue
+			}
 			st, err := store.MailStateOf(r.Context(), a.sid())
 			if err != nil {
 				continue

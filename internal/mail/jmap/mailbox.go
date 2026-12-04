@@ -222,10 +222,19 @@ func mailboxChanges(c *call, raw json.RawMessage) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	folders, more, seq, err := limitChanges(folders, args.MaxChanges)
+	if err != nil {
+		return nil, err
+	}
+	if more {
+		st, _ := c.mailStateOf(a)
+		st.ModSeq = seq
+		res.NewState = mailState(st)
+	}
 	created, updated, destroyed := splitChanges(folders, folderJID)
 	res.Created, res.Updated, res.Destroyed = created, updated, destroyed
 	return map[string]any{"accountId": res.AccountID, "oldState": res.OldState, "newState": res.NewState,
-		"hasMoreChanges": false, "created": created, "updated": updated, "destroyed": destroyed,
+		"hasMoreChanges": more, "created": created, "updated": updated, "destroyed": destroyed,
 		"updatedProperties": nil}, nil
 }
 
@@ -255,6 +264,7 @@ func splitChanges(list []storage.MailChange, jid func(string) string) (created, 
 	created, updated, destroyed = []string{}, []string{}, []string{}
 	for _, ch := range list {
 		switch {
+		case ch.ThreadOnly:
 		case ch.Gone:
 			destroyed = append(destroyed, jid(ch.ID))
 		case ch.Created:

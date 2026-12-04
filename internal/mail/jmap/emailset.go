@@ -665,7 +665,7 @@ func emailCopy(c *call, raw json.RawMessage) (any, error) {
 	var destroyed []string
 	for _, cid := range slices.Sorted(maps.Keys(args.Create)) {
 		e := args.Create[cid]
-		row, ok := emailRow(e.ID)
+		row, ok := emailRow(c.resolveID(e.ID))
 		var items []storage.MailItem
 		if ok {
 			items, err = store.MailItems(c.ctx, src.sid(), []string{row}, src.reader)

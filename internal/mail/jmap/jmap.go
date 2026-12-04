@@ -606,12 +606,12 @@ func resolveRefs(args json.RawMessage, responses []invocation) (json.RawMessage,
 		}
 		var found *invocation
 		for i := range responses {
-			if responses[i].ID == ref.ResultOf {
+			if responses[i].ID == ref.ResultOf && responses[i].Name == ref.Name {
 				found = &responses[i]
 				break
 			}
 		}
-		if found == nil || found.Name != ref.Name {
+		if found == nil {
 			return nil, &methodError{Type: "invalidResultReference", Description: "no response " + ref.Name + " for " + ref.ResultOf}
 		}
 		var doc any

@@ -19,6 +19,9 @@ const (
 	FoldersChanged
 	// MailboxDeleted: all data of the mailbox is gone.
 	MailboxDeleted
+	// StateChanged: only the mailbox's change counter moved (a folder's
+	// subscription, header fields read later): nothing IMAP shows.
+	StateChanged
 )
 
 // Change is one committed change of a mailbox, for IMAP IDLE and for
