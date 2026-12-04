@@ -72,7 +72,7 @@ func testConfig(t testing.TB) *config.Config {
 	}
 }
 
-func start(t *testing.T) *env {
+func start(t *testing.T, change ...func(*Options)) *env {
 	t.Helper()
 	e := &env{t: t}
 	e.free.Store(10 << 30)
@@ -88,14 +88,18 @@ func start(t *testing.T) *env {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.srv = New(Options{
+	opts := Options{
 		Store:     st,
 		Directory: e.dir.Load,
 		SignIn:    signin.New(signin.Options{Slots: slots}),
 		TLSConfig: &tls.Config{Certificates: []tls.Certificate{kp}},
 		Logger:    slog.New(slog.NewTextHandler(io.Discard, nil)),
 		FreeBytes: func() (int64, error) { return e.free.Load(), nil },
-	})
+	}
+	for _, f := range change {
+		f(&opts)
+	}
+	e.srv = New(opts)
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

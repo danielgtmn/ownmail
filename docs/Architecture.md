@@ -230,8 +230,16 @@ says so.
 Built in [ownpanel#23](https://github.com/danielgtmn/ownpanel/issues/23).
 
 - STARTTLS offered; plain allowed (server-to-server). No AUTH on port 25.
-- Own listener wrapper: connections per IP and in total; command and idle
-  timeouts; message size limit (50 MB); at most 100 recipients.
+- Own listener wrapper (`internal/mail/smtpd/listener.go`, also used by
+  submission, IMAP and ManageSieve): connections per client and in total,
+  where a client is one IPv4 address or one IPv6 /64 (one network should
+  not take every slot by using many addresses). 5 minutes idle per read;
+  after connecting and after each message a client has 5 minutes to start
+  the next one (`MAIL`), and a connection lasts at most an hour. Sending a
+  byte now and then extends neither, so a slow client cannot hold its slot
+  for ever; a 50 MB message fits in the hour at about 120 kbit/s. The same
+  limits apply to submission on 587 and 465. Message size limit (50 MB);
+  at most 100 recipients.
 - `RCPT TO` is accepted only for a mailbox, a forwarding address or the
   catch-all of an active domain, `postmaster@`/`abuse@` of every domain
   and of `mail_host`, and `SRS0=` addresses whose signature checks out and
@@ -284,7 +292,9 @@ Built in [ownpanel#24](https://github.com/danielgtmn/ownpanel/issues/24).
   Folders of mailboxes shared with the signed-in mailbox appear under
   `Shared/<address>/…` (see [Groupware.md](Groupware.md#shared-mailboxes-delegation-distribution-groups)).
   LITERAL+ is not offered, so an oversized APPEND is refused before the
-  client sends it. Quota is enforced on delivery and APPEND
+  client sends it. A client has 30 s for the TLS handshake and 2 minutes
+  from connecting to sign in; commands do not extend that, so connections
+  that never sign in cannot hold the slots of others. Quota is enforced on delivery and APPEND
   (`NO [OVERQUOTA]`); the IMAP QUOTA command is not offered.
 - Submission on 587 (STARTTLS required before AUTH) and 465 (TLS); AUTH
   PLAIN and LOGIN.

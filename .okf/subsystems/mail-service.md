@@ -4,7 +4,7 @@ title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T15:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: config-api
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
@@ -21,6 +21,12 @@ sources:
   - id: docs-groupware
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Groupware.md
     title: docs/Groupware.md
+  - id: listener-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/smtpd/listener.go
+    title: internal/mail/smtpd/listener.go
+  - id: imapd-server
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/imapd/server.go
+    title: internal/mail/imapd/server.go
   - id: commit-move
     resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
     title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
@@ -97,6 +103,16 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   per recipient a bounce is made for, rejected per permanent (5xx) answer
   to a recipient or message; greylisting answers are a counter of their
   own, not "turned away", since most senders retry.[^traffic-go]
+* Connection slots: one listener wrapper (`smtpd/listener.go`) limits
+  connections per client and in total for SMTP, submission, IMAP and
+  ManageSieve. A client is an IPv4 address or an IPv6 /64, so one network
+  cannot take every slot with many addresses. Reads never extend how long
+  a connection may hold its slot: SMTP and submission give 5 minutes to
+  start each message (`MAIL`) and one hour per connection; IMAP gives 30 s
+  for the TLS handshake and 2 minutes to sign in. Only the protocol code
+  moves that limit (`SetLifetime`: at `MAIL`, at sign-in), never the read
+  deadlines the libraries set per command, which a client sending a byte
+  now and then would otherwise renew for ever.[^listener-go] [^imapd-server]
 * Scheduling writes into other mailboxes only through jobs that re-check
   the organisation at run time.[^op-pr-225]
 * `Mailbox.NoSignIn()` (shared mailboxes and resources), not `Shared()`, is

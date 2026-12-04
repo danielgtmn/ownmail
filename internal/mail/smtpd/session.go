@@ -124,6 +124,9 @@ func (s *Server) newSession(c *smtp.Conn) (smtp.Session, error) {
 }
 
 func (ss *session) Reset() {
+	if ss.dir != nil {
+		ss.s.TransactionEnded(ss.conn)
+	}
 	ss.dir = nil
 	ss.from = ""
 	ss.spfDone = false
@@ -148,6 +151,7 @@ func (ss *session) Mail(from string, opts *smtp.MailOptions) error {
 	// One configuration for the whole transaction.
 	ss.dir = ss.s.opts.Directory()
 	ss.from = from
+	TransactionStarted(ss.conn)
 	ss.blocklists()
 	return nil
 }

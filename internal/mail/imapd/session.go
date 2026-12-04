@@ -15,6 +15,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
 	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/smtpd"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
@@ -113,6 +114,8 @@ func (s *session) Login(username, password string) error {
 	s.mu.Lock()
 	s.box, s.authed = m, true
 	s.mu.Unlock()
+	smtpd.SetLifetime(s.conn.NetConn(), 0) // signed in: the library's timeouts apply
+
 	s.syncWatches(s.srv.opts.Directory())
 	return nil
 }

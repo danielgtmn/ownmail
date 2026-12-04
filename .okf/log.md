@@ -1,5 +1,8 @@
 # Update Log
 
+## 2026-12-04
+* **Update**: connection slots of the mail ports are counted per IPv4 address or IPv6 /64, and reads no longer extend how long a connection holds one: SMTP and submission 5 minutes to start each message and an hour per connection, IMAP 30 s for the TLS handshake and 2 minutes to sign in — [Mail service](/subsystems/mail-service.md).
+
 ## 2026-12-03
 * **Update**: the libraries ablage, depot, panzerschrank and sesam moved to the `ownlabs-dev` organisation; OwnMail requires them from their new paths (ablage v0.5.0, depot v0.3.0, panzerschrank v0.2.0, sesam/v2 v2.5.0) and the links follow — [Sealed secrets](/concepts/secrets.md), [Store](/subsystems/store-ablage.md), [Backups](/subsystems/backups.md), [Sign-in with sesam](/decisions/sesam-sign-in.md).
 * **Update**: the new product mark (rounded square with two server slots) in the web interface, the favicon and the README; the wordmark in Manrope ExtraBold, served locally — [Web UI](/subsystems/web-ui.md).

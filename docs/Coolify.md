@@ -299,7 +299,7 @@ Every flag of `ownmail serve` can be set as `OWNMAIL_<FLAG>` (see the
 
 - **Client addresses.** OwnMail checks the sending server's address
   against SPF, blocklists and its reverse name, and limits connections
-  per address; it must see the real address. Docker keeps it for IPv4 on
+  per address (IPv6 per /64); it must see the real address. Docker keeps it for IPv4 on
   published ports. Coolify's networks normally have no IPv6, so Docker forwards
   IPv6 connections through a proxy and OwnMail sees the network's IPv4
   gateway instead: SPF is then checked against that address and fails, so

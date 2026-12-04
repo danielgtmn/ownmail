@@ -39,6 +39,14 @@ const (
 	DefaultIdleTimeout    = 5 * time.Minute
 	DefaultWriteTimeout   = time.Minute
 	DefaultMaxConnections = 1000
+	// DefaultTransactionWait is how long a client has, after connecting
+	// and after each message, to start the next one (MAIL); sending a
+	// byte now and then does not extend it.
+	DefaultTransactionWait = 5 * time.Minute
+	// DefaultSessionLifetime is how long a connection may last at all. A
+	// message of the default maximum size (50 MiB) fits at about 120
+	// kbit/s; senders with more mail connect again.
+	DefaultSessionLifetime = time.Hour
 	// DefaultMinFreeBytes: below this much free disk, mail is refused with
 	// a temporary error.
 	DefaultMinFreeBytes = 1 << 30
@@ -54,10 +62,14 @@ type Options struct {
 	TLSConfig *tls.Config
 	Logger    *slog.Logger
 
-	IdleTimeout    time.Duration
-	WriteTimeout   time.Duration
-	MaxConnections int
-	MinFreeBytes   int64
+	IdleTimeout  time.Duration
+	WriteTimeout time.Duration
+	// TransactionWait and SessionLifetime bound how long a connection
+	// holds its slot (see the defaults); reads do not extend them.
+	TransactionWait time.Duration
+	SessionLifetime time.Duration
+	MaxConnections  int
+	MinFreeBytes    int64
 	// FreeBytes reports free disk space (tests); nil means Store.FreeBytes.
 	FreeBytes func() (int64, error)
 
@@ -119,6 +131,12 @@ func New(opts Options) *Server {
 	if opts.WriteTimeout <= 0 {
 		opts.WriteTimeout = DefaultWriteTimeout
 	}
+	if opts.TransactionWait <= 0 {
+		opts.TransactionWait = DefaultTransactionWait
+	}
+	if opts.SessionLifetime <= 0 {
+		opts.SessionLifetime = DefaultSessionLifetime
+	}
 	if opts.MaxConnections <= 0 {
 		opts.MaxConnections = DefaultMaxConnections
 	}
@@ -175,6 +193,7 @@ func (s *Server) Serve(l net.Listener) error {
 	default:
 	}
 	s.ln = newLimitListener(l, d.Limits().ConnectionsPerIP, s.opts.MaxConnections, s.opts.IdleTimeout)
+	s.ln.setLifetimes(s.opts.TransactionWait, s.opts.SessionLifetime)
 	refusal := func(line string) string { return line }
 	if s.opts.ImplicitTLS {
 		s.ln.refusal = ""
@@ -284,6 +303,16 @@ func (s *Server) retire(g *generation, ctx context.Context) {
 	g.ln.Close()
 	g.run.Wait()
 }
+
+// TransactionStarted lifts the wait for a transaction on c once MAIL is
+// accepted: the message may take until the end of the session lifetime.
+// Sessions call it (also the submission server's).
+func TransactionStarted(c *smtp.Conn) { SetLifetime(c.Conn(), 0) }
+
+// TransactionEnded gives the client on c TransactionWait to start the
+// next one. Call it only when a transaction was running, or every RSET
+// would extend the wait.
+func (s *Server) TransactionEnded(c *smtp.Conn) { SetLifetime(c.Conn(), s.opts.TransactionWait) }
 
 // Stopping tells whether Shutdown or Close was called; sessions refuse
 // new transactions then.

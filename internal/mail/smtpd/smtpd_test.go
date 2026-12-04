@@ -85,7 +85,7 @@ func testConfig(t *testing.T) *config.Config {
 	}
 }
 
-func start(t *testing.T, cfg *config.Config) *env {
+func start(t *testing.T, cfg *config.Config, change ...func(*Options)) *env {
 	t.Helper()
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
@@ -132,7 +132,7 @@ func start(t *testing.T, cfg *config.Config) *env {
 			return orig, err == nil
 		},
 	})
-	e.srv = New(Options{
+	opts := Options{
 		Store:     st,
 		Directory: e.dir.Load,
 		TLSConfig: &tls.Config{Certificates: []tls.Certificate{kp}},
@@ -149,7 +149,11 @@ func start(t *testing.T, cfg *config.Config) *env {
 			ap, _ := netip.ParseAddrPort(a.String())
 			return ap.Addr().Unmap()
 		},
-	})
+	}
+	for _, f := range change {
+		f(&opts)
+	}
+	e.srv = New(opts)
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

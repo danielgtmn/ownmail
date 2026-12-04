@@ -214,8 +214,8 @@ names above.
 ## IPv6
 
 OwnMail checks each sending server's address against SPF, blocklists and
-its reverse name, and limits connections per address, so it must see the
-real address. For IPv4, Docker keeps it on published ports. For IPv6 it
+its reverse name, and limits connections per address (IPv6 per /64), so it
+must see the real address. For IPv4, Docker keeps it on published ports. For IPv6 it
 depends on Docker:
 
 - The compose file gives its network IPv6 (`enable_ipv6`, a private
