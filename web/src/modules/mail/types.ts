@@ -10,6 +10,9 @@ export type MailDomain = {
   aliases: number
   dkim_selector: string
   dkim_record: string
+  // The domain's MTA-STS policy: "testing" (senders report) or "enforce" (they refuse unencrypted delivery);
+  // missing from an older server.
+  mta_sts?: 'testing' | 'enforce'
   // A new signature key that waits for its DNS record; null (or missing from an older server): none.
   dkim_change?: MailDomainKeyChange | null
   created_at: string
@@ -246,6 +249,8 @@ export type MailRecordKind =
   | 'mx'
   | 'spf'
   | 'dkim'
+  | 'mta-sts'
+  | 'mta-sts-txt'
   | 'dkim-next'
   | 'dkim-old'
   | 'dmarc'

@@ -73,7 +73,7 @@ OwnMail over HTTPS, and over plain HTTP only on `localhost` or with
   was turned away over the last 24 hours or 7 days.
 
 Not there yet: a webmail in the browser, virus scanning, reports from receivers about your mail, and
-outgoing encryption policies (MTA-STS, DANE).
+outgoing encryption policies (DANE).
 
 ## Running it
 
@@ -165,6 +165,8 @@ the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
    | CNAME | `autodiscover` | `mail.example.com.` (recommended) |
    | SRV | `_caldavs._tcp`, `_carddavs._tcp` | `0 1 443 mail.example.com.` (recommended) |
    | TXT | `_caldavs._tcp`, `_carddavs._tcp` | `path=/dav/` (recommended) |
+   | CNAME | `mta-sts` | `mail.example.com.` (recommended, see below) |
+   | TXT | `_mta-sts` | `v=STSv1; id=…` (recommended, shown on the page) |
 
    The mail server name itself needs records too, listed with every domain:
    A and AAAA with the server's addresses, and an SPF record
@@ -173,6 +175,22 @@ the rest) are listed in the [Reference.md](Reference.md#flags-of-ownmail-serve).
    **reverse name of the server** fits; only your hosting provider can set
    that. The records are checked again every time the page is opened.
 
+   **Encrypted delivery (MTA-STS).**
+   <a id="encrypted-delivery-mta-sts"></a>
+   With the two MTA-STS records, a domain tells sending servers that its
+   mail goes only to the mail server, over an encrypted connection with a
+   valid certificate, so nobody in between can quietly read or redirect it.
+   OwnMail serves the policy at `https://mta-sts.<domain>/.well-known/mta-sts.txt`
+   (the web server in front must pass that name on, as for `autoconfig.`).
+   A domain starts in **testing**: senders that follow the policy report
+   problems but still deliver. Once the records are in place and mail
+   arrives as it should, switch the domain to **enforce** under its
+   **Settings** → **Encrypted delivery**; senders then refuse to deliver
+   when the connection is not encrypted. That needs a certificate other
+   servers trust (not the server's own, `-tls internal`). Changing the mode
+   changes the policy's id: enter the new `_mta-sts` value shown in the
+   list. With the API: `PUT /api/mail/domains/{domain}/mta-sts`
+   (`{"mode": "enforce"}`).
    **Changing the signature key.** Below the records, **Signature key** shows
    the key that signs the domain's mail. **Change the key** makes a new
    one; nothing changes yet. A new record "New signature key for sent mail"

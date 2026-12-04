@@ -19,6 +19,7 @@ func (s *Server) mailRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/mail/domains/{domain}/check", s.checkMailDomain)
 	mux.HandleFunc("POST /api/mail/domains/{domain}/activate", s.activateMailDomain)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/records", s.mailRecords)
+	mux.HandleFunc("PUT /api/mail/domains/{domain}/mta-sts", s.setMailDomainMTASTS)
 	mux.HandleFunc("POST /api/mail/domains/{domain}/dkim-change", s.startDKIMKeyChange)
 	mux.HandleFunc("DELETE /api/mail/domains/{domain}/dkim-change", s.cancelDKIMKeyChange)
 	mux.HandleFunc("GET /api/mail/domains/{domain}/mailboxes", s.listMailboxes)
@@ -405,6 +406,19 @@ func (s *Server) setMailboxBackup(w http.ResponseWriter, r *http.Request) {
 // mailbox area (lost phone and backup codes).
 func (s *Server) turnOffMailboxTwoFactor(w http.ResponseWriter, r *http.Request) {
 	v, err := s.Control.TurnOffMailboxTwoFactor(r.Context(), actorOf(r), r.PathValue("id"))
+	answer(w, http.StatusOK, v, err)
+}
+
+// setMailDomainMTASTS sets the mode of the domain's MTA-STS policy:
+// {"mode": "testing"} or {"mode": "enforce"}.
+func (s *Server) setMailDomainMTASTS(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Mode string `json:"mode"`
+	}
+	if !decodeJSON(w, r, &body, `{"mode": "enforce"}`) {
+		return
+	}
+	v, err := s.Control.SetMailDomainMTASTS(r.Context(), actorOf(r), r.PathValue("domain"), body.Mode)
 	answer(w, http.StatusOK, v, err)
 }
 

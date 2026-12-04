@@ -72,6 +72,8 @@ func (s *Server) MailSetupHandler(next http.Handler) http.Handler {
 		case strings.EqualFold(p, MailAutodiscoverPath):
 			domain, ok := strings.CutPrefix(requestHost(r), "autodiscover.")
 			s.autodiscover(w, r, domain, ok)
+		case p == control.MTASTSPath && strings.HasPrefix(requestHost(r), "mta-sts."):
+			s.mtaSTSPolicy(w, r)
 		default:
 			next.ServeHTTP(w, r)
 		}
@@ -333,4 +335,28 @@ func (s *Server) appleMailProfile(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(body)
+}
+
+// mtaSTSPolicy answers a sender's fetch of a domain's MTA-STS policy at
+// https://mta-sts.<domain>/.well-known/mta-sts.txt.
+func (s *Server) mtaSTSPolicy(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	policy, ok, err := s.Control.MTASTSPolicyFor(r.Context(), requestHost(r))
+	if err != nil {
+		writeFailure(w, err)
+		return
+	}
+	if !ok {
+		notFoundText(w)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "text/plain; charset=utf-8")
+	h.Set("Cache-Control", "public, max-age=300")
+	h.Set("X-Content-Type-Options", "nosniff")
+	_, _ = io.WriteString(w, policy)
 }

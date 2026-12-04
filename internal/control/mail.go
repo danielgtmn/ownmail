@@ -127,6 +127,9 @@ type MailDomain struct {
 	// at <selector>._domainkey.<domain>.
 	DKIMSelector string `json:"dkim_selector"`
 	DKIMRecord   string `json:"dkim_record"`
+	// MTASTS is the mode of the domain's MTA-STS policy: "testing" or
+	// "enforce".
+	MTASTS string `json:"mta_sts"`
 	// DKIMChange is a new key that waits for its DNS record; null when
 	// none does.
 	DKIMChange *MailDomainKeyChange `json:"dkim_change"`
@@ -145,7 +148,7 @@ func (s *Service) mailDomainView(ctx context.Context, d store.MailDomain) (MailD
 	v := MailDomain{
 		Domain: d.Domain, Active: d.Active, ActivatedAt: d.ActivatedAt, CheckedAt: d.CheckedAt,
 		Problem: d.CheckError, Mailboxes: d.Mailboxes, Aliases: d.Aliases, CreatedAt: d.CreatedAt,
-		MayUseAI: !d.NoMCP, ClientHost: s.clientHostView(d),
+		MayUseAI: !d.NoMCP, ClientHost: s.clientHostView(d), MTASTS: mtaSTSMode(d),
 	}
 	if d.Active {
 		v.Problem = ""

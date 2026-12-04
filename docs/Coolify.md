@@ -224,12 +224,14 @@ the path of `acme.json` on the server.
 
 Thunderbird and Outlook fetch their settings over HTTPS from
 `autoconfig.<domain>` and `autodiscover.<domain>` (the recommended CNAME
-records of each domain). Coolify's proxy serves and gets certificates only
-for the names set as the service's domains, so add those two names of each
-mail domain there, after the mail server's name, and redeploy:
+records of each domain), and sending servers fetch a domain's MTA-STS
+policy from `mta-sts.<domain>`. Coolify's proxy serves and gets
+certificates only for the names set as the service's domains, so add
+those three names of each mail domain there, after the mail server's
+name, and redeploy:
 
 ```
-https://mail.example.com,https://autoconfig.example.com,https://autodiscover.example.com
+https://mail.example.com,https://autoconfig.example.com,https://autodiscover.example.com,https://mta-sts.example.com
 ```
 
 The proxy (Traefik or Caddy) then gets a certificate for each name once
