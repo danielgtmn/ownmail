@@ -232,16 +232,20 @@ const (
 	// last message.
 	GreylistValid = 30 * 24 * time.Hour
 	// GreylistPerNetwork bounds the waiting triplets of one network (IPv4
-	// /24, IPv6 /48), GreylistMax all triplets, so a flood of made-up
-	// senders cannot grow the table without end. New triplets beyond
-	// either are refused for now.
-	GreylistPerNetwork = 1000
-	GreylistMax        = 200_000
+	// /24, IPv6 /48), GreylistPerNetworkAll all triplets of one network
+	// and GreylistMax all triplets, so a flood of made-up senders cannot
+	// grow the table without end. New waiting triplets beyond
+	// GreylistPerNetwork are refused for now; beyond the other two, the
+	// oldest passed triplets make room (storage.Greylist), so one network
+	// cannot fill the table for everyone with triplets that passed.
+	GreylistPerNetwork    = 1000
+	GreylistPerNetworkAll = 5000
+	GreylistMax           = 200_000
 )
 
 var greylistRules = storage.Greylist{
 	Delay: GreylistDelay, Retry: GreylistRetry, Valid: GreylistValid,
-	PerNetwork: GreylistPerNetwork, Max: GreylistMax,
+	PerNetwork: GreylistPerNetwork, PerNetworkAll: GreylistPerNetworkAll, Max: GreylistMax,
 }
 
 // Greylist tells whether a message from ip (counted per /24 or /64) with

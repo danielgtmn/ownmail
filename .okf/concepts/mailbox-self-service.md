@@ -110,7 +110,10 @@ password key. With app-passwords-only, mail programs must use them.[^docs-usage]
 
 MCP per mailbox at `https://<mail host>/mcp` (`internal/mail/mcpd`) with its
 own OAuth 2.1 server (`internal/mail/oauth`); rights read, organise, send
-inside the organisation, send to anyone. An app password works as a bearer
+inside the organisation, send to anyone. Turning an out-of-office reply on
+through `set_out_of_office` needs send to anyone as well as organise, since
+the reply answers every sender with text the program chose; turning it off
+needs only organise. An app password works as a bearer
 token. Grants are bound to the password hash and end on a password change,
 a conversion to shared or deletion. Admins switch AI access per mailbox or
 per domain (`may-use-ai`).[^mailai] [^docs-groupware]

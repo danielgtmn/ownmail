@@ -442,6 +442,16 @@ func (s *Service) UpdateUpdateSettings(ctx context.Context, a Actor, u UpdateSet
 			changed = append(changed, "deploy hook token changed")
 		}
 	}
+	// The saved token was meant for the site of the saved address: it is
+	// never sent to another one. A new site needs the token entered again
+	// (or removed); removing the address removes the token with it.
+	if m[keyUpdateHookToken] != "" && u.HookToken == nil && hookSite(hookURL) != hookSite(m[keyUpdateHookURL]) {
+		if hookURL != "" {
+			return UpdateInfo{}, errorf(Invalid, "the deploy hook's address goes to another site now: enter the token for it again, or remove the saved token")
+		}
+		values[keyUpdateHookToken] = ""
+		changed = append(changed, "deploy hook token removed")
+	}
 	if u.Method != nil {
 		method := *u.Method
 		switch method {

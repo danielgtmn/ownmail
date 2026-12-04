@@ -305,7 +305,7 @@ describe('the pages of places', () => {
     expect(headings).toEqual(['Connection'])
     expect(html).not.toContain('Cancel')
     expect(html).not.toContain('What this place is for')
-    expect(html).toContain('Leave empty to keep the saved password.')
+    expect(html).toContain('Leave empty to keep the saved password. Enter it again when you change the server')
   })
 })
 

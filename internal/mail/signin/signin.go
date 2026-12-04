@@ -4,8 +4,10 @@
 //
 //   - Failures are counted per (IP, address) and per IP before any hashing,
 //     never per address alone: that would let anyone lock a person out.
-//     IPv6 addresses count per /48. When a table is full, a new IP or pair
-//     is refused (fail closed) until expired entries have been swept.
+//     IPv6 addresses count per /48. When the IP table is full, a new IP is
+//     refused (fail closed) until expired entries have been swept; when
+//     only the pairs table is full, a new pair is not recorded, and the IP
+//     limit alone bounds it, so filling it cannot lock everyone out.
 //   - A successful sign-in is cached in memory for CacheTTL under an HMAC of
 //     address, password and the stored hash, so mail clients that open many
 //     connections do not cost an argon2id hash each. A new hash in a new
@@ -235,11 +237,17 @@ func (c *Checker) begin(ip netip.Addr, address string, now time.Time) (pairKey, 
 	defer c.mu.Unlock()
 	c.sweepLocked(now)
 	if over(c.ips, ipk, now, IPLimit) || over(c.pairs, pk, now, PairLimit) ||
-		full(c.ips, ipk, c.max) || full(c.pairs, pk, c.max) {
+		full(c.ips, ipk, c.max) {
 		return pk, nil, ErrThrottled
 	}
 	ipw := charge(c.ips, ipk, now)
-	charge(c.pairs, pk, now)
+	// A full pairs table must not refuse everyone: the IP limit above
+	// already bounds guessing (IPLimit per IP), so a new pair is then only
+	// not recorded. Otherwise addresses that do not exist, tried from many
+	// IPs, would lock every mailbox out, cached passwords included.
+	if !full(c.pairs, pk, c.max) {
+		charge(c.pairs, pk, now)
+	}
 	return pk, ipw, nil
 }
 

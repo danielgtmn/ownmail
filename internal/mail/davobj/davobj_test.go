@@ -98,6 +98,18 @@ func TestInvalid(t *testing.T) {
 	}
 }
 
+// A second master is refused before its recurrence is read: an object
+// with thousands of recurring masters costs no more than one. The second
+// master's rule is broken, so reading it would answer with that instead.
+func TestSecondMasterRefusedFirst(t *testing.T) {
+	daily := ev("DTSTART:20240101T000000Z\r\nRRULE:FREQ=DAILY;COUNT=10\r\n")
+	broken := ev("DTSTART:20240102T000000Z\r\nRRULE:FREQ=SOMETIMES\r\n")
+	_, _, err := ParseCalendar(cal(daily+broken), nil)
+	if err == nil || !IsInvalid(err) || !strings.Contains(err.Error(), "one event or task") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 // TestBoundedExpansion: rules that never produce an occurrence, or produce
 // very many, finish quickly.
 func TestBoundedExpansion(t *testing.T) {

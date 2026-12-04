@@ -15,6 +15,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/directory"
 	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/smtpd"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
@@ -72,6 +73,18 @@ func (s *session) end() {
 	}
 }
 
+// stopped tells whether the session was ended (its sign-in is no longer
+// valid, its access was removed, its mailbox is gone) or the server is
+// stopping; long commands check it to stop early.
+func (s *session) stopped() bool {
+	s.mu.Lock()
+	done := s.ended || s.gone
+	s.mu.Unlock()
+	s.srv.mu.Lock()
+	defer s.srv.mu.Unlock()
+	return done || s.srv.stopping
+}
+
 var errEnded = &imap.Error{Type: imap.StatusResponseTypeNo, Text: "Sign-in no longer valid"}
 
 // check ends the session if its mailbox was removed or its password
@@ -113,6 +126,8 @@ func (s *session) Login(username, password string) error {
 	s.mu.Lock()
 	s.box, s.authed = m, true
 	s.mu.Unlock()
+	smtpd.SetLifetime(s.conn.NetConn(), 0) // signed in: the library's timeouts apply
+
 	s.syncWatches(s.srv.opts.Directory())
 	return nil
 }

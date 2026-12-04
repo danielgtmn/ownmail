@@ -386,7 +386,7 @@ func newRepos(st ablage.Store) (*repos, error) {
 		queue:          mk[queueRec](st, &err, "queue"),
 		queueRcpts:     mk[queueRcptRec](st, &err, "queue_rcpts", ablage.WithIndex("state", "next_try"), ablage.WithIndex("message_id", "pos")),
 		sendLog:        mk[sendLogRec](st, &err, "send_log", ablage.WithIndex("key", "at")),
-		greylist:       mk[greylistRec](st, &err, "greylist", ablage.WithIndex("net", "passed")),
+		greylist:       mk[greylistRec](st, &err, "greylist", ablage.WithIndex("net", "passed"), ablage.WithIndex("passed")),
 		imports:        mk[importRec](st, &err, "imports", ablage.WithIndex("storage_id", "created")),
 		importFailures: mk[importFailureRec](st, &err, "import_failures", ablage.WithIndex("import_id", "n")),
 		importSeen: mk[importSeenRec](st, &err, "import_seen", ablage.WithUniqueIndex("storage_id", "folder", "key"),

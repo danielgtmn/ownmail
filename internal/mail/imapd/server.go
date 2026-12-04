@@ -20,6 +20,7 @@ import (
 	"net"
 	"net/netip"
 	"sync"
+	"time"
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapserver"
@@ -32,6 +33,17 @@ import (
 
 // DefaultMaxConnections bounds the connections of all clients together.
 const DefaultMaxConnections = 2000
+
+// Defaults for the time before sign-in. The library's own timeout (30 s
+// per command line) starts anew with every command, so without these a
+// client could hold its connection without ever signing in.
+const (
+	// DefaultHandshakeTimeout bounds the TLS handshake.
+	DefaultHandshakeTimeout = 30 * time.Second
+	// DefaultSignInWait is how long after connecting a client has to sign
+	// in, the handshake included; commands do not extend it.
+	DefaultSignInWait = 2 * time.Minute
+)
 
 // Options configure a Server.
 type Options struct {
@@ -51,12 +63,17 @@ type Options struct {
 	MinFreeBytes int64
 
 	MaxConnections int
+	// HandshakeTimeout and SignInWait: 0 means the defaults (tests set
+	// shorter ones).
+	HandshakeTimeout time.Duration
+	SignInWait       time.Duration
 }
 
 // Server serves IMAP over TLS.
 //
-// Timeouts come from the library: 30 s for a command line before sign-in,
-// 35 minutes without a command afterwards and in IDLE (RFC 9051: at least
+// A client has 30 s for the TLS handshake and 2 minutes from connecting to
+// sign in. Other timeouts come from the library: 30 s for a command line
+// before sign-in, 35 minutes without a command afterwards and in IDLE (RFC 9051: at least
 // 30), 5 minutes per literal. Literals other than APPEND are limited to 4
 // KiB, APPEND to the configured message size.
 type Server struct {
@@ -106,6 +123,12 @@ func New(opts Options) *Server {
 	if opts.MinFreeBytes == 0 {
 		opts.MinFreeBytes = smtpd.DefaultMinFreeBytes
 	}
+	if opts.HandshakeTimeout <= 0 {
+		opts.HandshakeTimeout = DefaultHandshakeTimeout
+	}
+	if opts.SignInWait <= 0 {
+		opts.SignInWait = DefaultSignInWait
+	}
 	if opts.FreeBytes == nil {
 		opts.FreeBytes = opts.Store.FreeBytes
 	}
@@ -133,6 +156,7 @@ func (s *Server) Serve(l net.Listener) error {
 		return nil
 	}
 	lim := smtpd.NewLimitListener(l, s.opts.Directory().Limits().ConnectionsPerIP, s.opts.MaxConnections, 0, "")
+	lim.SetLifetimes(s.opts.SignInWait, 0) // lifted at sign-in
 	s.ln = &lim
 	served := make(chan struct{})
 	s.served = served
@@ -235,6 +259,16 @@ func (s *Server) Close() error {
 }
 
 func (s *Server) newSession(c *imapserver.Conn) (imapserver.Session, *imapserver.GreetingData, error) {
+	// The library would handshake on writing the greeting, without a
+	// time limit of its own; do it here with one.
+	if tc, ok := c.NetConn().(*tls.Conn); ok {
+		tc.SetDeadline(time.Now().Add(s.opts.HandshakeTimeout))
+		err := tc.Handshake()
+		tc.SetDeadline(time.Time{})
+		if err != nil {
+			return nil, nil, err
+		}
+	}
 	ip, _ := netip.ParseAddrPort(c.NetConn().RemoteAddr().String())
 	sess := &session{srv: s, conn: c, ip: ip.Addr().Unmap(), wake: make(chan struct{}, 1)}
 	sess.ctx = storage.WithOrigin(context.Background(), sess)

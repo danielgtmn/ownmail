@@ -335,6 +335,55 @@ func TestUpdateWithHook(t *testing.T) {
 	}
 }
 
+// TestUpdateHookTokenStaysWithItsSite: the saved token is never sent to
+// another site than the one it was saved for.
+func TestUpdateHookTokenStaysWithItsSite(t *testing.T) {
+	ctx := context.Background()
+	w := newUpdateWorld(t, "0.1.0", false)
+	sp := func(v string) *string { return &v }
+	hasToken := func() bool {
+		t.Helper()
+		m, err := w.svc.store.Settings(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m[keyUpdateHookToken] != ""
+	}
+	if _, err := w.svc.UpdateUpdateSettings(ctx, admin, UpdateSettingsUpdate{HookURL: sp("https://coolify.example.com/api/v1/deploy?uuid=a"),
+		HookToken: sp("tok1")}); err != nil {
+		t.Fatal(err)
+	}
+	// Same site, another path: the token stays.
+	if info, err := w.svc.UpdateUpdateSettings(ctx, admin, UpdateSettingsUpdate{HookURL: sp("https://coolify.example.com/api/v1/deploy?uuid=b")}); err != nil || !info.HookToken {
+		t.Fatalf("same site: %+v %v", info, err)
+	}
+	// Another site without a token: refused, nothing changes.
+	for _, other := range []string{"https://evil.example/hook", "http://coolify.example.com/api/v1/deploy?uuid=b", "https://coolify.example.com:8443/x"} {
+		_, err := w.svc.UpdateUpdateSettings(ctx, admin, UpdateSettingsUpdate{HookURL: sp(other)})
+		wantKind(t, err, Invalid)
+		if !strings.Contains(err.Error(), "token") {
+			t.Fatalf("message %q", err)
+		}
+	}
+	if seen, _ := w.svc.Updates(ctx, admin); seen.HookURL != "https://coolify.example.com/api/v1/deploy?uuid=b" || !seen.HookToken {
+		t.Fatalf("changed after a refusal: %+v", seen)
+	}
+	// With a new token, or removing it, the site may change.
+	if info, err := w.svc.UpdateUpdateSettings(ctx, admin, UpdateSettingsUpdate{HookURL: sp("https://other.example/hook"), HookToken: sp("tok2")}); err != nil || !info.HookToken {
+		t.Fatalf("new site with a token: %+v %v", info, err)
+	}
+	if info, err := w.svc.UpdateUpdateSettings(ctx, admin, UpdateSettingsUpdate{HookURL: sp("https://third.example/hook"), HookToken: sp("")}); err != nil || info.HookToken || hasToken() {
+		t.Fatalf("new site, token removed: %+v %v", info, err)
+	}
+	// Removing the address removes the token with it.
+	if _, err := w.svc.UpdateUpdateSettings(ctx, admin, UpdateSettingsUpdate{HookToken: sp("tok3")}); err != nil || !hasToken() {
+		t.Fatal(err)
+	}
+	if info, err := w.svc.UpdateUpdateSettings(ctx, admin, UpdateSettingsUpdate{HookURL: sp("")}); err != nil || info.HookURL != "" || info.HookToken || hasToken() {
+		t.Fatalf("address removed: %+v %v", info, err)
+	}
+}
+
 // TestUpdateHookDone: once the new version runs, the hook's request shows
 // as done.
 func TestUpdateHookDone(t *testing.T) {

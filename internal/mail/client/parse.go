@@ -20,10 +20,11 @@ import (
 // bounded, nesting is bounded, broken parts are skipped.
 
 const (
-	// maxDepth bounds the nesting of MIME parts looked at.
-	maxDepth = 20
+	// maxDepth bounds the nesting of MIME parts looked at, as for
+	// searching (msgtext.MatchEntity).
+	maxDepth = msgtext.MaxDepth
 	// maxParts bounds the parts of one message looked at.
-	maxParts = 500
+	maxParts = msgtext.MaxParts
 	// maxHTMLBytes is the most HTML read to turn into text, and at most
 	// htmlPerText times the text wanted (a snippet needs only the start).
 	maxHTMLBytes = 4 << 20

@@ -241,6 +241,7 @@ func TestDomainAdminPermissionMatrix(t *testing.T) {
 		_, err := w.svc.MailReadiness(ctx, a, testMailHost)
 		return err
 	})
+	server("traffic", func(w *domWorld, a Actor) error { _, err := w.svc.MailTraffic(ctx, a, ""); return err })
 	server("outbound check", func(w *domWorld, a Actor) error { _, err := w.svc.CheckMailOutbound(ctx, a); return err })
 	server("sync mail", func(w *domWorld, a Actor) error { return w.svc.SyncMail(ctx, a) })
 	server("updates", func(w *domWorld, a Actor) error { _, err := w.svc.Updates(ctx, a); return err })

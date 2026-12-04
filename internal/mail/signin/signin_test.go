@@ -148,6 +148,51 @@ func TestThrottleFull(t *testing.T) {
 	}
 }
 
+// Filling the pairs table with made-up addresses from a few IPs must not
+// lock everyone out: correct sign-ins, cached or not, from a known and from
+// a new IP still work, and the flooding IPs stay limited by IPLimit.
+func TestPairsFullKeepsSignIn(t *testing.T) {
+	t.Parallel()
+	clk := &clock{t: time.Unix(1_800_000_000, 0)}
+	c := New(Options{Slots: slots, Now: clk.now})
+	c.max = 3 * IPLimit
+	dir := dirWith(t, "pw")
+	known := ip("203.0.113.7")
+	if _, err := c.Check(dir, known, "alice@example.org", "pw"); err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Repeat("x", MaxPasswordBytes+1)
+	for i := 0; i < 3; i++ {
+		a := netip.AddrFrom4([4]byte{192, 0, 2, byte(10 + i)})
+		for j := 0; j < IPLimit; j++ {
+			c.Check(dir, a, fmt.Sprintf("n%d-%d@nowhere.invalid", i, j), long)
+		}
+	}
+	if len(c.pairs) < c.max {
+		t.Fatalf("pairs = %d, want a full table", len(c.pairs))
+	}
+	if _, err := c.Check(dir, known, "alice@example.org", "pw"); err != nil {
+		t.Fatalf("known IP, cached password: %v", err)
+	}
+	if _, err := c.Check(dir, ip("198.51.100.1"), "alice@example.org", "pw"); err != nil {
+		t.Fatalf("new IP: %v", err)
+	}
+	// A flooding IP still hits its own limit.
+	if _, err := c.Check(dir, ip("192.0.2.10"), "other@nowhere.invalid", long); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("flooding IP: %v", err)
+	}
+	// A new IP guessing new pairs is still bounded by IPLimit.
+	g := ip("198.51.100.2")
+	for j := 0; j < IPLimit; j++ {
+		if _, err := c.Check(dir, g, fmt.Sprintf("g%d@nowhere.invalid", j), "wrong"); !errors.Is(err, ErrFailed) {
+			t.Fatalf("guess %d: %v", j, err)
+		}
+	}
+	if _, err := c.Check(dir, g, "alice@example.org", "wrong"); !errors.Is(err, ErrThrottled) {
+		t.Fatalf("over IPLimit: %v", err)
+	}
+}
+
 func TestEvent(t *testing.T) {
 	t.Parallel()
 	clk := &clock{t: time.Unix(1_800_000_000, 0)}

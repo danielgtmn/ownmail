@@ -151,7 +151,10 @@ func ResourceCopy(cal *ical.Calendar) *ical.Calendar {
 // time properties as written and, since the same text means other times
 // under another zone definition, every VTIMEZONE they name (its offsets,
 // rules, X-LIC-LOCATION, a Windows name: all of it), so a change of only
-// a zone books again.
+// a zone books again. Zones are kept in the order they are written, as
+// their children and the values of each property: which definition of a
+// TZID, which STANDARD and which offset a zone is read from depends on
+// their order (davobj), so reordering them can change the times.
 func timeData(cal *ical.Calendar) string {
 	var keys []string
 	tzids := map[string]bool{}
@@ -175,26 +178,30 @@ func timeData(cal *ical.Calendar) string {
 			zones = append(zones, compKey(c))
 		}
 	}
-	sort.Strings(zones)
 	return strings.Join(keys, "\n") + "\n--\n" + strings.Join(zones, "\n")
 }
 
-// compKey is a component with its properties, parameters and children in
-// a fixed order.
+// compKey is a component with its properties (by name, the values of one
+// name in their order), their parameters and its children (in their
+// order).
 func compKey(c *ical.Component) string {
-	var lines []string
+	names := make([]string, 0, len(c.Props))
 	for name := range c.Props {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	var b strings.Builder
+	b.WriteString("BEGIN:" + c.Name + "\n")
+	for _, name := range names {
 		for _, p := range c.Props.Values(name) {
-			lines = append(lines, name+";"+paramsKey(p.Params)+":"+strings.TrimSpace(p.Value))
+			b.WriteString(name + ";" + paramsKey(p.Params) + ":" + strings.TrimSpace(p.Value) + "\n")
 		}
 	}
-	sort.Strings(lines)
-	var kids []string
 	for _, ch := range c.Children {
-		kids = append(kids, compKey(ch))
+		b.WriteString(compKey(ch))
 	}
-	sort.Strings(kids)
-	return "BEGIN:" + c.Name + "\n" + strings.Join(lines, "\n") + "\n" + strings.Join(kids, "") + "END:" + c.Name + "\n"
+	b.WriteString("END:" + c.Name + "\n")
+	return b.String()
 }
 
 // setPartStat sets addr's PARTSTAT in every component that lists them

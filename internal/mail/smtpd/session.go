@@ -43,6 +43,8 @@ var (
 	errForwardLimited = &smtp.SMTPError{Code: 451, EnhancedCode: smtp.EnhancedCode{4, 7, 1}, Message: "Forwarding limit reached, try again later"}
 	errOwnDomain      = &smtp.SMTPError{Code: 550, EnhancedCode: smtp.EnhancedCode{5, 7, 1}, Message: "Sender address of a domain hosted here, but not sent by its servers"}
 	errBadFrom        = &smtp.SMTPError{Code: 550, EnhancedCode: smtp.EnhancedCode{5, 6, 0}, Message: "The message has no readable From header"}
+	errManyFrom       = &smtp.SMTPError{Code: 550, EnhancedCode: smtp.EnhancedCode{5, 6, 0}, Message: "The message must have exactly one From header"}
+	errManySender     = &smtp.SMTPError{Code: 550, EnhancedCode: smtp.EnhancedCode{5, 6, 0}, Message: "The message must have at most one Sender header"}
 )
 
 func errListed(zone string) error {
@@ -124,6 +126,9 @@ func (s *Server) newSession(c *smtp.Conn) (smtp.Session, error) {
 }
 
 func (ss *session) Reset() {
+	if ss.dir != nil {
+		ss.s.TransactionEnded(ss.conn)
+	}
 	ss.dir = nil
 	ss.from = ""
 	ss.spfDone = false
@@ -148,6 +153,7 @@ func (ss *session) Mail(from string, opts *smtp.MailOptions) error {
 	// One configuration for the whole transaction.
 	ss.dir = ss.s.opts.Directory()
 	ss.from = from
+	TransactionStarted(ss.conn)
 	ss.blocklists()
 	return nil
 }
@@ -642,6 +648,21 @@ func (ss *session) check(ctx context.Context, f *os.File, fields []field) (verdi
 		ss.s.log.Info("smtp: refused unreadable From", "remote", ss.remote)
 		return v, errBadFrom
 	}
+	// RFC 5322 3.6 allows one From and one Sender field. A second From
+	// added above a message we once DKIM-signed keeps the signature valid
+	// for the bottom one while mail clients show the top one, and DMARC
+	// would pass (RFC 7489 6.6.1: such mail is typically rejected). The
+	// submission service refuses the same; loopback keeps the score only.
+	if !ss.ip.IsLoopback() {
+		if len(hdr.Values("From")) > 1 {
+			ss.s.log.Info("smtp: refused several From fields", "remote", ss.remote)
+			return v, errManyFrom
+		}
+		if len(hdr.Values("Sender")) > 1 {
+			ss.s.log.Info("smtp: refused several Sender fields", "remote", ss.remote)
+			return v, errManySender
+		}
+	}
 	quarantine := ""
 	for i, d := range fromDomains {
 		if i >= 5 {
@@ -877,7 +898,8 @@ func (ss *session) reserveReports(ctx context.Context) *reservation {
 }
 
 // reserveDomains counts one message against the hourly sending limit of
-// every domain in doms, all or nothing, and returns the reservation (nil
+// every domain in doms for mail that outside mail triggers
+// (storage.KeyAutoDomainSends), all or nothing, and returns the reservation (nil
 // when counting failed and the message goes anyway). When a limit is
 // reached it returns false, that domain and its limit.
 func (ss *session) reserveDomains(ctx context.Context, doms []string) (*reservation, bool, string, int) {
@@ -888,7 +910,9 @@ func (ss *session) reserveDomains(ctx context.Context, doms []string) (*reservat
 		if d, ok := ss.dir.Domain(dom); ok && d.SendPerHour > 0 {
 			max = d.SendPerHour
 		}
-		limits = append(limits, storage.SendLimit{Key: storage.KeyDomainSends + dom, Since: now.Add(-time.Hour), Max: max})
+		// Counted apart from what the domain's mailboxes send themselves:
+		// outside mail must not use that up.
+		limits = append(limits, storage.SendLimit{Key: storage.KeyAutoDomainSends + dom, Since: now.Add(-time.Hour), Max: max})
 	}
 	i, err := ss.s.opts.Store.ReserveSend(ctx, limits, now)
 	if err != nil {

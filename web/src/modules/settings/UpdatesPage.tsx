@@ -260,7 +260,10 @@ function MethodForm({ info }: { info: UpdateInfo }) {
               autoComplete="off"
               onValueChange={(value) => update({ token: value, removeToken: false })}
             />
-            <FieldDescription>Sent along so the platform knows the call is allowed. It is kept secret and never shown again.</FieldDescription>
+            <FieldDescription>
+              Sent along so the platform knows the call is allowed. It is kept secret and never shown again, and goes only to
+              the place it was saved for: when the address goes somewhere else, enter the token again or remove it.
+            </FieldDescription>
           </Field>
           {info.hook_token && !draft.token ? (
             <Field className="setting-switch">

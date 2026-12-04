@@ -16,11 +16,16 @@ type Greylist struct {
 	Retry time.Duration
 	Valid time.Duration
 	// PerNetwork bounds the triplets of one network that have not passed
-	// yet, Max all triplets; 0 means no bound. A new triplet beyond either
-	// is not recorded and does not pass (fail closed) until pruning makes
-	// room again.
-	PerNetwork int
-	Max        int
+	// yet; a new one beyond it is not recorded and does not pass (fail
+	// closed) until pruning makes room again. PerNetworkAll bounds all
+	// triplets of one network, passed ones included, and Max all triplets:
+	// beyond either, the oldest passed triplets (of that network, or of
+	// all) make room, so passed triplets kept for Valid never lock new
+	// senders out; only a table of nothing but waiting triplets refuses.
+	// An evicted sender is greylisted once more. 0 means no bound.
+	PerNetwork    int
+	PerNetworkAll int
+	Max           int
 }
 
 // greylistRefresh: a passing triplet's last pass is written at most this
@@ -100,6 +105,8 @@ func (s *Store) GreylistCheck(ctx context.Context, key, network string, now time
 }
 
 // greyFull tells whether a new triplet of network would exceed g's bounds.
+// It makes room by deleting the oldest passed triplets (of network for
+// PerNetworkAll, of all for Max) where it can.
 func greyFull(ctx context.Context, tx *repos, network string, g Greylist) (bool, error) {
 	if g.PerNetwork > 0 {
 		n, err := tx.greylist.Count(ctx, ablage.And(ablage.Eq("net", network), ablage.Null("passed")))
@@ -110,16 +117,46 @@ func greyFull(ctx context.Context, tx *repos, network string, g Greylist) (bool,
 			return true, nil
 		}
 	}
-	if g.Max > 0 {
-		n, err := tx.greylist.Count(ctx, ablage.All)
-		if err != nil {
-			return false, err
-		}
-		if n >= int64(g.Max) {
-			return true, nil
+	if g.PerNetworkAll > 0 {
+		if full, err := greyMakeRoom(ctx, tx, ablage.Eq("net", network), g.PerNetworkAll); err != nil || full {
+			return full, err
 		}
 	}
+	if g.Max > 0 {
+		return greyMakeRoom(ctx, tx, ablage.All, g.Max)
+	}
 	return false, nil
+}
+
+// greyMakeRoom deletes the oldest passed triplets among those matching
+// where so that one more fits below limit, and tells whether that was not
+// possible (only waiting triplets left).
+func greyMakeRoom(ctx context.Context, tx *repos, where ablage.Cond, limit int) (bool, error) {
+	n, err := tx.greylist.Count(ctx, where)
+	if err != nil {
+		return false, err
+	}
+	over := n - int64(limit) + 1
+	if over <= 0 {
+		return false, nil
+	}
+	old, err := tx.greylist.Find(ctx, ablage.Query{
+		Where:   ablage.And(where, ablage.NotNull("passed")),
+		OrderBy: []ablage.Order{ablage.Asc("passed")},
+		Limit:   int(over),
+	})
+	if err != nil {
+		return false, err
+	}
+	if int64(len(old)) < over {
+		return true, nil
+	}
+	ids := make([]string, len(old))
+	for i, r := range old {
+		ids[i] = r.ID
+	}
+	_, err = tx.greylist.DeleteWhere(ctx, ablage.In("id", ids...))
+	return false, err
 }
 
 // PruneGreylist deletes triplets that never passed within g.Retry and

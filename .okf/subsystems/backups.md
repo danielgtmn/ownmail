@@ -73,7 +73,11 @@ mailbox restore works in `<data>/tmp-restore`.[^control-run]
 One recovery key per server, made with the first target, shown until an
 admin confirms it (only to a password sign-in), kept sealed with
 `secret.key`. Credentials are sealed too and never come back in answers,
-logs or errors (`scrubBackupError`). A target with **another server's**
+logs or errors (`scrubBackupError`). When a target's settings change with
+a secret left empty, the saved one is kept only while it signs in to the
+same place (`sameS3Destination`: endpoint, region, bucket, access key id;
+`sameSFTPDestination`: address, user, host keys, root); otherwise the
+change is refused until the secret is entered again. A target with **another server's**
 backups (`restore_only`) has its own sealed key and is only read.[^control-backups]
 
 # Permissions

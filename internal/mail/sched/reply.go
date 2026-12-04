@@ -54,14 +54,15 @@ func ApplyReply(stored, reply *ical.Calendar, from string, now time.Time) bool {
 // applyReply is ApplyReply; applied are the components of stored the
 // reply changed; refused tells that an answer to an occurrence was not
 // applied because the event has MaxReplyOverrides overrides the server
-// made already or would grow past MaxCopyBytes.
+// made already or would grow past MaxCopyBytes, or because the reply
+// asked for more than MaxReplyOverrides occurrences without an override.
 func applyReply(stored, reply *ical.Calendar, from string, now time.Time) (applied []*ical.Component, refused bool) {
 	if !strings.EqualFold(propText(reply.Component, ical.PropMethod), MethodReply) || UID(reply) == "" || UID(reply) != UID(stored) {
 		return nil, false
 	}
 	size := -1
 	byKey := map[string]*ical.Component{}
-	made := 0
+	made, looked := 0, 0
 	for _, c := range events(stored) {
 		byKey[davobj.RecurrenceKey(stored, c)] = c
 		if marked(c) {
@@ -117,10 +118,14 @@ func applyReply(stored, reply *ical.Calendar, from string, now time.Time) (appli
 				// The same answer as for the series: nothing to keep apart.
 				continue
 			}
-			if made >= MaxReplyOverrides {
+			if made >= MaxReplyOverrides || looked >= MaxReplyOverrides {
 				refused = true
 				continue
 			}
+			// Every lookup expands the series (up to davobj.MaxInstances
+			// occurrences): one reply gets as many as it could make
+			// overrides, found or not.
+			looked++
 			start, dur, ok := davobj.Occurrence(stored, base, key)
 			if !ok {
 				continue

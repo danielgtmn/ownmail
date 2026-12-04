@@ -21,9 +21,33 @@ sources:
   - id: docs-groupware
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Groupware.md
     title: docs/Groupware.md
+  - id: listener-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/smtpd/listener.go
+    title: internal/mail/smtpd/listener.go
+  - id: imapd-server
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/imapd/server.go
+    title: internal/mail/imapd/server.go
   - id: commit-move
     resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
     title: "Commit 6bba17a: the mail service moves into this repository"
+  - id: signin-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/signin/signin.go
+    title: internal/mail/signin/signin.go
+  - id: greylist-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/greylist.go
+    title: internal/mail/storage/greylist.go
+  - id: forward-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/deliver/forward.go
+    title: internal/mail/deliver/forward.go
+  - id: mcpauth-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/mcpauth.go
+    title: internal/mail/storage/mcpauth.go
+  - id: smtpd-session
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/smtpd/session.go
+    title: internal/mail/smtpd/session.go
+  - id: dkim-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/auth/dkim.go
+    title: internal/mail/auth/dkim.go
 ---
 
 # Boundary
@@ -76,10 +100,41 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   per recipient a bounce is made for, rejected per permanent (5xx) answer
   to a recipient or message; greylisting answers are a counter of their
   own, not "turned away", since most senders retry.[^traffic-go]
+* Connection slots: one listener wrapper (`smtpd/listener.go`) limits
+  connections per client and in total for SMTP, submission, IMAP and
+  ManageSieve. A client is an IPv4 address or an IPv6 /64, so one network
+  cannot take every slot with many addresses. Reads never extend how long
+  a connection may hold its slot: SMTP and submission give 5 minutes to
+  start each message (`MAIL`) and one hour per connection; IMAP gives 30 s
+  for the TLS handshake and 2 minutes to sign in. Only the protocol code
+  moves that limit (`SetLifetime`: at `MAIL`, at sign-in), never the read
+  deadlines the libraries set per command, which a client sending a byte
+  now and then would otherwise renew for ever.[^listener-go] [^imapd-server]
+* One `From`, at most one `Sender`: port 25 refuses mail from the internet
+  with a second `From` or `Sender` field (`550 5.6.0`, loopback keeps only
+  the points), like submission does. A message once signed for one of our
+  domains could otherwise be replayed with a forged `From` put in front:
+  DKIM and DMARC pass on the signed field below, while mail programs show
+  the top one. For the same reason the signer oversigns `From`,
+  `Reply-To`, `Subject` and `Sender` (RFC 6376 8.15).[^smtpd-session] [^dkim-go]
 * Scheduling writes into other mailboxes only through jobs that re-check
   the organisation at run time.
 * `Mailbox.NoSignIn()` (shared mailboxes and resources), not `Shared()`, is
   the question for sign-in, grants and per-reader read state.
+  the question for sign-in, grants and per-reader read state.
+* Bounded shared tables must not fail closed for everyone because of
+  entries that no longer matter: a full table of sign-in (IP, address)
+  pairs stops recording new pairs but the per-IP limit still
+  counts;[^signin-go] a full greylist drops the oldest triplets that passed,
+  and each network holds at most 5000;[^greylist-go] a full program table
+  of the OAuth server evicts programs without any grant, and only the
+  newest pending authorization requests (2 per network, 250 in all)
+  protect theirs.[^mcpauth-go]
+* Mail that outside mail makes the server send (redirects, out-of-office
+  replies, alias forwards, delivery reports passed on) is limited on the
+  send log keys `autosend:` and `autodomain:`, apart from `send:` and
+  `domain:` of the mailbox's own sending, so it can neither refuse that
+  nor count towards a block.[^forward-go]
 
 # History
 
@@ -92,3 +147,9 @@ moved here unchanged. Webmail (G6) is next; in OwnMail it will live at
 [^commit-move]: "Commit 6bba17a: the mail service moves into this repository"
 [^docs-arch]: docs/Architecture.md
 [^docs-groupware]: docs/Groupware.md
+[^signin-go]: internal/mail/signin/signin.go
+[^greylist-go]: internal/mail/storage/greylist.go
+[^forward-go]: internal/mail/deliver/forward.go
+[^mcpauth-go]: internal/mail/storage/mcpauth.go
+[^smtpd-session]: internal/mail/smtpd/session.go
+[^dkim-go]: internal/mail/auth/dkim.go

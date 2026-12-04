@@ -114,6 +114,12 @@ func register[In, Out any](t *tools, s *sdk.Server, tool *sdk.Tool, fn func(ctx 
 	})
 }
 
+// errOOONeedsOutside: an out-of-office reply answers senders outside the
+// organisation, so turning it on needs the right to send to anyone.
+var errOOONeedsOutside = plainError("Turning the out-of-office reply on needs the right to send mail to anyone, " +
+	"because it answers every sender, also outside the organisation. This program may only turn it off; " +
+	"the person can connect it again with more rights")
+
 // errBusy: the mailbox runs as many tool calls as it may at once.
 var errBusy = errors.New("Too many requests for this mailbox at once; wait a moment and try again.")
 
@@ -665,9 +671,15 @@ func (t *tools) register(s *sdk.Server) {
 	}
 	add(t, s, &sdk.Tool{
 		Name:        "set_out_of_office",
-		Description: "Turn the out-of-office reply of your mailbox, or of one you manage, on (with text and optional days) or off.",
+		Description: "Turn the out-of-office reply of your mailbox, or of one you manage, on (with text and optional days) or off. Turning it on needs the right to send mail to anyone, since it answers every sender.",
 		Annotations: annotations("Set out-of-office reply", false, false, true),
 	}, func(ctx context.Context, c call, in setOOOInput) (oooOut, error) {
+		// The reply goes to every sender, also outside the organisation:
+		// with the text chosen here, that is sending outside. Turning it
+		// off sends nothing and stays with organise.
+		if in.Enabled && !c.rights.Has(oauth.RightSendOutside) {
+			return oooOut{}, errOOONeedsOutside
+		}
 		o, err := c.c.SetOutOfOffice(ctx, in.Mailbox, client.OutOfOffice{Enabled: in.Enabled, Subject: in.Subject, Text: in.Text,
 			Start: in.Start, End: in.End, Zone: in.Zone, Days: in.Days})
 		return view(o), err

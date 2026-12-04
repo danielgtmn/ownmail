@@ -15,6 +15,7 @@ import (
 	"github.com/emersion/go-smtp"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/signin"
+	"github.com/ownlabs-dev/ownmail/internal/mail/smtpd"
 )
 
 // Answers. They go to the person's mail client, which may show them.
@@ -62,7 +63,12 @@ func newSession(s *Server, c *smtp.Conn) *session {
 	return &session{s: s, conn: c, ip: ap.Addr().Unmap()}
 }
 
-func (ss *session) Reset() { ss.tx = nil }
+func (ss *session) Reset() {
+	if ss.tx != nil {
+		ss.s.smtp.TransactionEnded(ss.conn)
+	}
+	ss.tx = nil
+}
 
 func (ss *session) Logout() error { return nil }
 
@@ -118,6 +124,7 @@ func (ss *session) Mail(from string, _ *smtp.MailOptions) error {
 		return err
 	}
 	ss.tx = tx
+	smtpd.TransactionStarted(ss.conn)
 	return nil
 }
 

@@ -62,11 +62,11 @@ func (s *Server) notice(ctx context.Context, m *config.Mailbox, g storage.MCPGra
 	var can []string
 	can = append(can, "search and read your mail")
 	if rights.Has(RightOrganise) {
-		can = append(can, "mark, move and delete messages, manage folders and drafts, and set your out-of-office reply")
+		can = append(can, "mark, move and delete messages, manage folders and drafts, and turn your out-of-office reply off")
 	}
 	switch {
 	case rights.Has(RightSendOutside):
-		can = append(can, "send mail in your name to anyone")
+		can = append(can, "send mail in your name to anyone and turn on your out-of-office reply")
 	case rights.Has(RightSendInside):
 		can = append(can, "send mail in your name within your organisation")
 	}

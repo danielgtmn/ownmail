@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -235,12 +236,33 @@ func (s *Server) dropOldestLocked(keys []string) {
 }
 
 // pendingClients are the programs with an authorization request waiting
-// (not to be evicted from the program table meanwhile).
+// (not to be evicted from the program table meanwhile): those of the
+// newest requests, at most maxProtectedPerNetwork per network and
+// maxProtected in all. Requests need no sign-in, so without these bounds
+// anyone could keep every program in the table protected.
 func (s *Server) pendingClients() []string {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-	var out []string
+	list := make([]*pending, 0, len(s.pending))
+	now := s.o.Now()
 	for _, p := range s.pending {
+		if now.Before(p.expires) {
+			list = append(list, p)
+		}
+	}
+	s.mu.Unlock()
+	slices.SortFunc(list, func(a, b *pending) int { return b.created.Compare(a.created) })
+	seen := map[string]bool{}
+	perNet := map[string]int{}
+	var out []string
+	for _, p := range list {
+		if len(out) >= maxProtected {
+			break
+		}
+		if seen[p.client.ID] || perNet[p.network] >= maxProtectedPerNetwork {
+			continue
+		}
+		seen[p.client.ID] = true
+		perNet[p.network]++
 		out = append(out, p.client.ID)
 	}
 	return out

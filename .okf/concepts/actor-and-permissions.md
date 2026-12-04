@@ -38,7 +38,8 @@ handler "already checked".[^agents] [^control-go]
 
 The zero `Actor` may do nothing. Helpers: `needAuth`, `needAdmin` and
 `needAdminRead` (admins of the whole server; the latter also read-only
-tokens), `needMailWrite` (refuses read-only tokens), `needPerson` (refuses
+tokens; also for numbers that span every domain, such as the mail
+traffic), `needMailWrite` (refuses read-only tokens), `needPerson` (refuses
 every token: passwords, app passwords, import and export), `needSession` for
 what only a person signed in with a password may do (tokens, the password)
 and `needAdminsManager` (a session of an admin of the whole server: adding,

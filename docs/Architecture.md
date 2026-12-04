@@ -229,8 +229,16 @@ says so.
 ## Receiving (port 25)
 
 - STARTTLS offered; plain allowed (server-to-server). No AUTH on port 25.
-- Own listener wrapper: connections per IP and in total; command and idle
-  timeouts; message size limit (50 MB); at most 100 recipients.
+- Own listener wrapper (`internal/mail/smtpd/listener.go`, also used by
+  submission, IMAP and ManageSieve): connections per client and in total,
+  where a client is one IPv4 address or one IPv6 /64 (one network should
+  not take every slot by using many addresses). 5 minutes idle per read;
+  after connecting and after each message a client has 5 minutes to start
+  the next one (`MAIL`), and a connection lasts at most an hour. Sending a
+  byte now and then extends neither, so a slow client cannot hold its slot
+  for ever; a 50 MB message fits in the hour at about 120 kbit/s. The same
+  limits apply to submission on 587 and 465. Message size limit (50 MB);
+  at most 100 recipients.
 - `RCPT TO` is accepted only for a mailbox, a forwarding address or the
   catch-all of an active domain, `postmaster@`/`abuse@` of every domain
   and of `mail_host`, and `SRS0=` addresses whose signature checks out and
@@ -281,15 +289,19 @@ says so.
   Folders of mailboxes shared with the signed-in mailbox appear under
   `Shared/<address>/…` (see [Groupware.md](Groupware.md#shared-mailboxes-delegation-distribution-groups)).
   LITERAL+ is not offered, so an oversized APPEND is refused before the
-  client sends it. Quota is enforced on delivery and APPEND
+  client sends it. A client has 30 s for the TLS handshake and 2 minutes
+  from connecting to sign in; commands do not extend that, so connections
+  that never sign in cannot hold the slots of others. Quota is enforced on delivery and APPEND
   (`NO [OVERQUOTA]`); the IMAP QUOTA command is not offered.
 - Submission on 587 (STARTTLS required before AUTH) and 465 (TLS); AUTH
   PLAIN and LOGIN.
 - Sign-in: the IP throttle runs before any hashing; failures are limited
   per (IP, address) and per IP, never per address alone (that would let
-  anyone lock a person out); IPv6 counts per /48. When the throttle's
-  tables are full, sign-ins from new IPs are refused until old entries
-  expire (never let through uncounted). A successful sign-in is cached in
+  anyone lock a person out); IPv6 counts per /48. When the table of IPs is
+  full, sign-ins from new IPs are refused until old entries expire (never
+  let through uncounted). When only the table of (IP, address) pairs is
+  full, a new pair is not recorded and the per-IP limit alone counts, so
+  filling it cannot lock every mailbox out. A successful sign-in is cached in
   memory for 15 minutes under an HMAC of address, password and hash, so
   mail programs that open many connections do not cost an argon2id hash
   each. Unknown addresses take as long as wrong passwords.
@@ -320,7 +332,10 @@ duplicates.
   local copies go to Junk and an event `delivery.not-forwarded` names the
   address and targets.
 - **Limits:** forwarded mail counts once per message against the
-  **forwarding domain's** hourly limit. When it is reached, the forward is
+  **forwarding domain's** hourly limit, on a counter of its own for mail
+  that outside mail makes the server send (forwards, delivery reports
+  passed on, redirects, out-of-office replies), so it never uses up what
+  the domain's mailboxes may send themselves. When it is reached, the forward is
   dropped with an event if the message also reached a local mailbox, and
   refused with `451 4.7.1` if it had nowhere else to go.
 - **Bounces of forwards:** when the outside server refuses a forwarded
@@ -340,7 +355,9 @@ duplicates.
   header `From`. The message needs exactly one `From` field; several
   addresses in it need a `Sender` with one address, which the mailbox must
   also be allowed to send as. A header section over 1 MB is refused.
-- DKIM signature (RSA 2048) with the domain's active key.
+- DKIM signature (RSA 2048) with the domain's active key. `From`,
+  `Reply-To`, `Subject` and `Sender` are signed once more than the message
+  has them, so a copy added on the way breaks the signature.
 - Queue on disk, delivery to MX hosts by preference (implicit MX fallback to
   A/AAAA, null MX `0 .` refuses at once), STARTTLS whenever offered; an
   unverifiable certificate is accepted (opportunistic TLS); when the TLS
@@ -447,7 +464,9 @@ Details:
   `pct` below 100 lowers the policy one step for all mail instead of
   sampling. Lookup errors give `temperror` and never a refusal.
 - **Answers:** DMARC `p=reject` failure `550 5.7.1`; a `From` field that
-  cannot be read `550 5.6.0` (except from loopback clients); Spamhaus
+  cannot be read, more than one `From` field or more than one `Sender`
+  field `550 5.6.0` (except from loopback clients, which get the
+  `multiple-from` points instead); Spamhaus
   SBL/CSS/XBL/DROP listings `554 5.7.1` for every recipient; dangerous
   attachment `554 5.7.1`; greylisted `451 4.7.1`; header over 1 MB
   `552 5.3.4`.
@@ -473,8 +492,11 @@ Details:
   pass. Triplet: network (/24, /64), envelope sender, recipient. The first
   attempt and retries within 5 minutes get `451 4.7.1`; a retry after 5
   minutes (within 24 hours) passes, and the triplet then passes for 30 days
-  after its last message. At most 1000 waiting triplets per network and
-  200 000 in total.
+  after its last message. At most 1000 waiting triplets per network, 5000
+  triplets per network in all and 200 000 in total. Beyond the last two,
+  the oldest triplets that passed make room (that sender is greylisted
+  once more); only a table of nothing but waiting triplets refuses new
+  ones until they expire after 24 hours.
 - **Blocklist refusals** record the event `blocklist.refused` at most once
   a day per zone.
 
@@ -503,7 +525,10 @@ a daily blocklist check: not built.
   10 000 and 100 000). One accepted message counts once, whatever the
   number of recipients; recipients per message are capped separately. The
   windows slide and are stored, so a restart does not reset them. Per
-  domain: 300 messages per hour.
+  domain: 300 messages per hour. Mail that outside mail makes a mailbox
+  send (redirects, out-of-office replies) has the same limits on counters
+  of its own: it never refuses the mailbox's own mail and never counts
+  towards a block.
 - The service blocks sending for a mailbox that hits its hourly limit three
   times within a day or signs in successfully from more than 10 networks in
   an hour (IPv6 counted per /64, so phones are not mistaken for attackers);

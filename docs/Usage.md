@@ -1075,6 +1075,11 @@ the catch-all.
 Administrators change the limits of a mailbox with **Limits** on it. One
 message counts once, whatever the number of recipients.
 
+A message nested more than 20 levels deep (attachments inside attachments)
+or with more than 500 parts is delivered whole, but mail programs see
+everything below that as one attachment, and searching on the server does
+not look into it.
+
 When a mailbox hits its hourly limit three times in a day, or signs in from
 more than ten different networks in an hour, the mail server stops it from
 sending (receiving goes on) and the activity log says so. Only an
@@ -1106,7 +1111,8 @@ other mail servers see it:
 
 The **Overview** shows under **Mail traffic** how much mail flowed in the
 last **24 hours** or **7 days**, with a chart of received and sent mail per
-hour:
+hour. The counts are the whole server's, so only administrators of the
+whole server see them:
 
 - **Received:** messages from other servers that were accepted, counted
   once per message however many mailboxes got it.
@@ -1270,8 +1276,8 @@ There are two kinds of administrators:
   domains, turning on receiving before the domain's mail points here,
   raising limits or removing the quota, letting a blocked mailbox send
   again, restoring from backups, and everything about the server itself
-  (other administrators, settings, server status, spam checks, backups,
-  updates, the activity log). The sidebar shows them only their domains.
+  (other administrators, settings, server status, mail traffic, spam
+  checks, backups, updates, the activity log). The sidebar shows them only their domains.
 
 Some details for administrators of some domains:
 

@@ -21,6 +21,15 @@ sources:
   - id: commit-sessions
     resource: https://github.com/ownlabs-dev/ownmail/commit/bfeb417
     title: "Commit bfeb417: fix: secure sessions and fair sign-in limits behind a reverse proxy"
+  - id: msgtext-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/msgtext/msgtext.go
+    title: internal/mail/msgtext/msgtext.go (MaxDepth, MaxParts)
+  - id: imapd-structure-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/imapd/structure.go
+    title: internal/mail/imapd/structure.go (bounded BODYSTRUCTURE)
+  - id: sched-reply-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sched/reply.go
+    title: internal/mail/sched/reply.go (occurrence lookups per reply)
 ---
 
 # Untrusted input
@@ -30,6 +39,30 @@ sessions, imports from foreign IMAP servers, mbox/eml/zip uploads, DNS
 answers, calendar data. Keep size limits, strict parsing and `os.Root`;
 never shell out with user input. Bound every loop a remote side controls
 (bytes, entries, time, depth).[^agents]
+
+## MIME nesting and recurrence
+
+A stored message is someone else's input, also long after delivery. Every
+walk over its MIME structure stops at `msgtext.MaxDepth` (20) levels and
+`msgtext.MaxParts` (500) parts: IMAP SEARCH TEXT/BODY, the mail operations
+of `internal/mail/client`, and IMAP BODYSTRUCTURE, which is built here in
+one streaming pass instead of go-imap's `ExtractBodyStructure` (that one
+follows every level and reads each `message/rfc822` part into memory once
+per level above it). Deeper containers are answered as an opaque
+`application/octet-stream` leaf, and BODY[…]/BINARY[…] with a longer part
+path answer empty. Nested readers cost the square of the depth, so the
+bound is what keeps one message linear.[^msgtext-go] [^imapd-structure-go]
+
+Recurrence expansion (`davobj.MaxInstances`) is bounded per question, so
+what matters is how many questions one input can ask: a calendar object
+is refused at its second master before that master is expanded (overrides
+never expand), and one iTIP REPLY looks up at most `MaxReplyOverrides`
+occurrences without an override, found or not.[^sched-reply-go]
+
+When a check is skipped because "nothing changed", compare what the data
+means, not a normalised text that drops meaning: booking's `timeData`
+keeps VTIMEZONE definitions, their children and property values in their
+written order, because zone resolution depends on that order.
 
 # Secrets
 
@@ -63,4 +96,7 @@ setup that is done answers "sign in instead".[^auth-go]
 [^http-go]: cmd/ownmail/http.go (forwardedFor)
 [^api-go]: internal/api/api.go (trusted proxies, cookie, CSRF)
 [^commit-sessions]: "Commit bfeb417: fix: secure sessions and fair sign-in limits behind a reverse proxy"
+[^msgtext-go]: internal/mail/msgtext/msgtext.go (MaxDepth, MaxParts)
+[^imapd-structure-go]: internal/mail/imapd/structure.go (bounded BODYSTRUCTURE)
+[^sched-reply-go]: internal/mail/sched/reply.go (occurrence lookups per reply)
 [^auth-go]: internal/control/auth.go

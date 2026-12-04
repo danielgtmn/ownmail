@@ -100,7 +100,7 @@ func TestSieveSideEffectsAfterAllStores(t *testing.T) {
 		t.Fatalf("sink: %d", len(got))
 	}
 	// The forward counted once against alice's limit.
-	n, _ := e.store.CountMarks(context.Background(), storage.KeySends+idAlice, e.clock.Now().Add(-24*3600e9))
+	n, _ := e.store.CountMarks(context.Background(), storage.KeyAutoSends+idAlice, e.clock.Now().Add(-24*3600e9))
 	if n != 2 {
 		t.Fatalf("counted %d", n)
 	}
