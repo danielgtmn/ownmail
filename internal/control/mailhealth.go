@@ -489,6 +489,12 @@ func (s *Service) healthCertificate(st *config.Status) MailHealthCheck {
 	default:
 		c.Detail = "The mail server's certificate is valid until " + exp.UTC().Format("2006-01-02") + "."
 	}
+	switch s.MailCertSource() {
+	case certSourceFiles:
+		c.Detail += " It comes from the certificate files."
+	case certSourceACME:
+		c.Detail += " The certificate files are missing or not usable, so it was requested from the certificate authority."
+	}
 	return c
 }
 
