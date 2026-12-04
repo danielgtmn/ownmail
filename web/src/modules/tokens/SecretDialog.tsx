@@ -6,6 +6,7 @@ import { toast } from '@ui-sdk/react/toast'
 import { guideHref } from '../../shared/routing/index.ts'
 import { copyText } from '../../shared/ui/index.ts'
 import { aiAddress } from './rules.ts'
+import { FormattedMessage, t } from '../../shared/i18n/index.ts'
 
 const SCRIPTS_GUIDE = guideHref('MCP')
 
@@ -21,9 +22,9 @@ export function SecretDialog({ name, secret, onClose }: SecretDialogProps) {
     if (!secret) return
     try {
       await navigator.clipboard.writeText(secret)
-      toast.success('Token copied.')
+      toast.success(t({ defaultMessage: 'Token copied.' }))
     } catch {
-      toast.error("Couldn't copy. Select the token and copy it yourself.")
+      toast.error(t({ defaultMessage: "Couldn't copy. Select the token and copy it yourself." }))
     }
   }
 
@@ -42,39 +43,50 @@ export function SecretDialog({ name, secret, onClose }: SecretDialogProps) {
       <DialogBackdrop />
       <DialogContent>
         <div className="dialog-head">
-          <DialogTitle>Your new token</DialogTitle>
+          <DialogTitle>{t({ defaultMessage: 'Your new token' })}</DialogTitle>
           <DialogDescription>
-            Copy the token for "{name}" now and keep it somewhere safe. It will not be shown again. If you lose it,
-            delete the token and add a new one.
+            {t(
+              { defaultMessage: 'Copy the token for “{name}” now and keep it somewhere safe. It will not be shown again. If you lose it, delete the token and add a new one.' },
+              { name },
+            )}
           </DialogDescription>
         </div>
         <div className="form">
           <Field name="secret">
-            <FieldLabel>Access token</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Access token' })}</FieldLabel>
             <Input readOnly value={secret ?? ''} spellCheck={false} autoComplete="off" onFocus={(event) => event.currentTarget.select()} />
           </Field>
           <div className="token-uses">
-            <h3>Where to use it</h3>
+            <h3>{t({ defaultMessage: 'Where to use it' })}</h3>
             <ul>
               <li>
-                <strong>AI assistants:</strong> add this server with this address and the token:{' '}
-                <code className="token-address">{address}</code>{' '}
+                <FormattedMessage
+                  defaultMessage="<b>AI assistants:</b> add this server with this address and the token: <code>{address}</code>"
+                  values={{ address, b: (c) => <strong>{c}</strong>, code: (c) => <code className="token-address">{c}</code> }}
+                />{' '}
                 <Button onClick={() => copyText(address)}>
-                  Copy<span className="visually-hidden"> address for AI assistants</span>
+                  {t({ defaultMessage: 'Copy' })}<span className="visually-hidden"> {t({ defaultMessage: 'address for AI assistants' })}</span>
                 </Button>
               </li>
               <li>
-                <strong>Your own scripts:</strong> send it with each request, see{' '}
-                <a href={SCRIPTS_GUIDE} target="_blank" rel="noreferrer noopener">
-                  the guide<span className="visually-hidden"> (opens in a new tab)</span>
-                </a>
-                .
+                <FormattedMessage
+                  defaultMessage="<b>Your own scripts:</b> send it with each request, see <a>the guide<hidden> (opens in a new tab)</hidden></a>."
+                  values={{
+                    b: (c) => <strong>{c}</strong>,
+                    a: (c) => (
+                      <a href={SCRIPTS_GUIDE} target="_blank" rel="noreferrer noopener">
+                        {c}
+                      </a>
+                    ),
+                    hidden: (c) => <span className="visually-hidden">{c}</span>,
+                  }}
+                />
               </li>
             </ul>
           </div>
           <div className="form-actions">
-            <Button onClick={copy}>Copy token</Button>
-            <DialogClose data-variant="solid">I've saved it</DialogClose>
+            <Button onClick={copy}>{t({ defaultMessage: 'Copy token' })}</Button>
+            <DialogClose data-variant="solid">{t({ defaultMessage: "I've saved it" })}</DialogClose>
           </div>
         </div>
       </DialogContent>

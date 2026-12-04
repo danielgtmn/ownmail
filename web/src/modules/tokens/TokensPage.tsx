@@ -14,6 +14,7 @@ import { accessLabel, aiAddress, expiryLabel, forwardingLabel, lastUsedLabel } f
 import { SecretDialog } from './SecretDialog.tsx'
 import { TokenFormDialog } from './TokenFormDialog.tsx'
 import type { NewToken, Token } from './types.ts'
+import { FormattedMessage, t } from '../../shared/i18n/index.ts'
 
 function TokenRow({ token, onDelete }: { token: Token; onDelete: (token: Token) => Promise<void> }) {
   return (
@@ -23,21 +24,24 @@ function TokenRow({ token, onDelete }: { token: Token; onDelete: (token: Token) 
         <ul className="record-facts">
           {token.expired ? (
             <li>
-              <StatusBadge tone="warning">No longer works</StatusBadge>
+              <StatusBadge tone="warning">{t({ defaultMessage: 'No longer works' })}</StatusBadge>
             </li>
           ) : null}
           <li>{accessLabel(token.access)}</li>
           {forwardingLabel(token) ? <li>{forwardingLabel(token)}</li> : null}
           <li>
-            Created <time dateTime={isoTimestamp(token.created_at)}>{formatDateTime(token.created_at)}</time>
+            <FormattedMessage
+              defaultMessage="Created <time>{when}</time>"
+              values={{ when: formatDateTime(token.created_at), time: (c) => <time dateTime={isoTimestamp(token.created_at)}>{c}</time> }}
+            />
           </li>
           <li>{lastUsedLabel(token)}</li>
           <li>{expiryLabel(token)}</li>
         </ul>
       </div>
       <div className="record-actions">
-        <Button data-variant="destructive" pendingAnnouncement="Deleting" onClick={() => onDelete(token)}>
-          Delete<span className="visually-hidden"> token {token.name}</span>
+        <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Deleting' })} onClick={() => onDelete(token)}>
+          {t({ defaultMessage: 'Delete' })}<span className="visually-hidden"> {t({ defaultMessage: 'token {name}', description: 'Hidden words after a button label, for screen readers' }, { name: token.name })}</span>
         </Button>
       </div>
     </li>
@@ -51,32 +55,34 @@ function ConnectedPrograms() {
 
   async function remove(item: ConnectedProgram) {
     const yes = await confirm({
-      title: `Disconnect ${item.program.name}?`,
-      description: 'The program is turned away right away. To use it again, connect it again from the program.',
-      confirmLabel: 'Disconnect',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Disconnect {name}?' }, { name: item.program.name }),
+      description: t({ defaultMessage: 'The program is turned away right away. To use it again, connect it again from the program.' }),
+      confirmLabel: t({ defaultMessage: 'Disconnect' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
-    if (await wentThrough(disconnect.mutateAsync(item.program.id))) toast.success(`${item.program.name} was disconnected.`)
+    if (await wentThrough(disconnect.mutateAsync(item.program.id))) toast.success(t({ defaultMessage: '{name} was disconnected.' }, { name: item.program.name }))
   }
 
   return (
     <Section
-      title="Connected programs"
-      description="Programs such as Claude or ChatGPT that you connected by signing in here, instead of with a token."
+      title={t({ defaultMessage: 'Connected programs' })}
+      description={t({ defaultMessage: 'Programs such as Claude or ChatGPT that you connected by signing in here, instead of with a token.' })}
     >
-      {programs.status === 'pending' ? <LoadingState label="Loading connected programs…" /> : null}
+      {programs.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading connected programs…' })} /> : null}
       {programs.status === 'error' ? (
-        <ErrorState title="Couldn't load connected programs" message={errorMessage(programs.error)} onRetry={() => programs.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load connected programs" })} message={errorMessage(programs.error)} onRetry={() => programs.refetch()} />
       ) : null}
       {programs.status === 'success' && programs.data.length === 0 ? (
         <p className="muted">
-          None yet. In the program, add <code className="token-address">{aiAddress(window.location.origin)}</code> as a
-          connector; it sends you here to sign in and agree.
+          <FormattedMessage
+            defaultMessage="None yet. In the program, add <code>{address}</code> as a connector; it sends you here to sign in and agree."
+            values={{ address: aiAddress(window.location.origin), code: (c) => <code className="token-address">{c}</code> }}
+          />
         </p>
       ) : null}
       {programs.status === 'success' && programs.data.length > 0 ? (
-        <ul className="record-list" aria-label="Connected programs">
+        <ul className="record-list" aria-label={t({ defaultMessage: 'Connected programs' })}>
           {programs.data.map((item) => (
             <li key={item.program.id} className="record-row">
               <div className="record-main">
@@ -85,14 +91,17 @@ function ConnectedPrograms() {
                   <li>{accessLabel(item.access)}</li>
                   {forwardingLabel(item) ? <li>{forwardingLabel(item)}</li> : null}
                   <li>
-                    Connected <time dateTime={isoTimestamp(item.connected_at)}>{formatDateTime(item.connected_at)}</time>
+                    <FormattedMessage
+                      defaultMessage="Connected <time>{when}</time>"
+                      values={{ when: formatDateTime(item.connected_at), time: (c) => <time dateTime={isoTimestamp(item.connected_at)}>{c}</time> }}
+                    />
                   </li>
-                  {item.program.self_registered ? <li>Name given by the program itself</li> : null}
+                  {item.program.self_registered ? <li>{t({ defaultMessage: 'Name given by the program itself' })}</li> : null}
                 </ul>
               </div>
               <div className="record-actions">
-                <Button data-variant="destructive" pendingAnnouncement="Disconnecting" onClick={() => void remove(item)}>
-                  Disconnect<span className="visually-hidden"> {item.program.name}</span>
+                <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Disconnecting' })} onClick={() => void remove(item)}>
+                  {t({ defaultMessage: 'Disconnect' })}<span className="visually-hidden"> {item.program.name}</span>
                 </Button>
               </div>
             </li>
@@ -124,13 +133,13 @@ export function TokensPage() {
 
   async function remove(token: Token) {
     const yes = await confirm({
-      title: `Delete ${token.name}?`,
-      description: "Programs that use this token are turned away right away. This can't be undone.",
-      confirmLabel: 'Delete token',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Delete {name}?' }, { name: token.name }),
+      description: t({ defaultMessage: "Programs that use this token are turned away right away. This can't be undone." }),
+      confirmLabel: t({ defaultMessage: 'Delete token' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
-    if (await wentThrough(removeToken.mutateAsync(token.id))) toast.success(`${token.name} was deleted.`)
+    if (await wentThrough(removeToken.mutateAsync(token.id))) toast.success(t({ defaultMessage: '{name} was deleted.' }, { name: token.name }))
   }
 
   const addButton = (
@@ -143,23 +152,23 @@ export function TokensPage() {
     <>
       <PageHeader
         title={AREA.tokens}
-        description="Let AI assistants and your own scripts manage this mail server for you, without your password."
+        description={t({ defaultMessage: 'Let AI assistants and your own scripts manage this mail server for you, without your password.' })}
         actions={tokens.status === 'success' && tokens.data.length > 0 ? addButton : null}
       />
-      {tokens.status === 'pending' ? <LoadingState label="Loading your tokens…" /> : null}
+      {tokens.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading your tokens…' })} /> : null}
       {tokens.status === 'error' ? (
-        <ErrorState title="Couldn't load your tokens" message={errorMessage(tokens.error)} onRetry={() => tokens.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load your tokens" })} message={errorMessage(tokens.error)} onRetry={() => tokens.refetch()} />
       ) : null}
       {tokens.status === 'success' && tokens.data.length === 0 ? (
         <EmptyState
-          title="No access tokens yet"
-          description="Add a token when an AI assistant or a script should manage domains and mailboxes for you."
+          title={t({ defaultMessage: 'No access tokens yet' })}
+          description={t({ defaultMessage: 'Add a token when an AI assistant or a script should manage domains and mailboxes for you.' })}
           action={addButton}
         />
       ) : null}
       {tokens.status === 'success' && tokens.data.length > 0 ? (
-        <Section title="Your tokens" description="Each one works until it expires or you delete it. Other administrators have their own.">
-          <ul className="record-list" aria-label="Your access tokens">
+        <Section title={t({ defaultMessage: 'Your tokens' })} description={t({ defaultMessage: 'Each one works until it expires or you delete it. Other administrators have their own.' })}>
+          <ul className="record-list" aria-label={t({ defaultMessage: 'Your access tokens' })}>
             {tokens.data.map((token) => (
               <TokenRow key={token.id} token={token} onDelete={remove} />
             ))}

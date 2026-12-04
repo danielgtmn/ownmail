@@ -116,6 +116,13 @@ describe('describeDetail', () => {
     ['token.create', 'write access, expires after 90 days', /^Read and change · Stops working after 90 days$/],
     ['token.create', 'read access, never expires', /^Read only · Never expires$/],
     [
+      'token.create',
+      'write access, expires after 1 days, may forward mail to outside addresses',
+      /^Read and change · Stops working after 1 day · May forward mail to outside addresses$/,
+    ],
+    ['admin.notices', 'off', /^Off$/],
+    ['mail.alias.update', 'was *@example.com; to b@example.org; hidden from the address book', /^Was all other addresses @example.com · To b@example.org · Hidden from the address book$/],
+    [
       'mail.delivery.not-forwarded',
       'a message to sales@example.com was not forwarded to a@example.net, b@example.net: it was judged as junk (score 6.5)',
       /^To a@example\.net, b@example\.net · It looked like spam$/,

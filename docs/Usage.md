@@ -35,8 +35,9 @@ OwnMail over HTTPS, and over plain HTTP only on `localhost` or with
 Both are in English or German. They follow the browser's language; the
 switch on the sign-in screens, at the top of the mailbox page and under
 **Language** in the administration's account menu (the round button at
-the bottom of the sidebar) changes it for that browser. Parts of the
-administration and messages from the server are still English.
+the bottom of the sidebar) changes it for that browser. Messages from
+the server (error messages, health checks, notes on DNS records) are
+still English.
 
 ## What you get
 

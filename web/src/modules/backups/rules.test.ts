@@ -40,9 +40,9 @@ import { HOST_KEY, targetFixture } from './testing.ts'
 describe('words', () => {
   it('says how long backups are kept', () => {
     expect(retentionText({ last: 0, daily: 7, weekly: 4, monthly: 6 })).toBe(
-      'Keeps one a day for 7 days, one a week for 4 weeks and one a month for 6 months.',
+      'Keeps one a day for 7 days, one a week for 4 weeks, and one a month for 6 months.',
     )
-    expect(retentionText({ last: 1, daily: 0, weekly: 0, monthly: 0 })).toBe('Keeps the newest 1 backup.')
+    expect(retentionText({ last: 1, daily: 0, weekly: 0, monthly: 0 })).toBe('Keeps the newest backup.')
   })
 
   it('says when backups run', () => {
@@ -58,9 +58,9 @@ describe('words', () => {
   })
 
   it('names what a stored backup holds in plain words, also for backups of another server', () => {
-    expect(partsText(['ownmail.db', 'secret.key', 'mail', 'tls'])).toBe('Holds server settings and accounts, mail and certificates')
+    expect(partsText(['ownmail.db', 'secret.key', 'mail', 'tls'])).toBe('Holds server settings and accounts, mail, and certificates')
     expect(partsText(['ownpanel.db', 'secret.key', 'sites', 'caddy', 'mail-tls', 'mail'])).toBe(
-      'Holds settings, sites, certificates and mail',
+      'Holds settings, sites, certificates, and mail',
     )
   })
 

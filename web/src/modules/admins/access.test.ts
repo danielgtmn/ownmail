@@ -6,7 +6,7 @@ describe('accessText', () => {
     expect(accessText({ all_domains: true, domains: [] })).toBe('Manages the whole server')
     expect(accessText({ all_domains: false, domains: ['a.example'] })).toBe('Manages a.example')
     expect(accessText({ all_domains: false, domains: ['a.example', 'b.example', 'c.example'] })).toBe(
-      'Manages a.example, b.example and c.example',
+      'Manages a.example, b.example, and c.example',
     )
     expect(accessText({ all_domains: false, domains: [] })).toBe('Manages no domain at the moment')
   })

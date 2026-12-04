@@ -35,6 +35,7 @@ import {
   type DraftErrors,
   type Provider,
 } from './rules.ts'
+import { FormattedMessage, t } from '../../shared/i18n/index.ts'
 
 type TextFieldProps = {
   name: keyof Draft
@@ -71,7 +72,7 @@ function TextField({ name, label, value, error, description, placeholder, inputM
 function SwitchMode({ to, onSwitch }: { to: Mode; onSwitch: (mode: Mode) => void }) {
   return (
     <div>
-      <Button onClick={() => onSwitch(to)}>{to === 'restore' ? 'Use it for restoring instead' : 'Use it for backing up instead'}</Button>
+      <Button onClick={() => onSwitch(to)}>{to === 'restore' ? t({ defaultMessage: 'Use it for restoring instead' }) : t({ defaultMessage: 'Use it for backing up instead' })}</Button>
     </div>
   )
 }
@@ -89,7 +90,7 @@ export function TestOutcome({
   if (!result.ok) {
     return (
       <div className="backup-test" data-tone="warning" role="status">
-        <StatusBadge tone="warning">Couldn't connect</StatusBadge>
+        <StatusBadge tone="warning">{t({ defaultMessage: "Couldn't connect" })}</StatusBadge>
         <p>{explainError(result.error ?? '')}</p>
       </div>
     )
@@ -98,35 +99,33 @@ export function TestOutcome({
     if (result.state === 'other') {
       return (
         <div className="backup-test" data-tone="positive" role="status">
-          <StatusBadge tone="positive">Connected</StatusBadge>
-          <p>Backups of another server are there. With its recovery key, mailboxes can be restored from them.</p>
+          <StatusBadge tone="positive">{t({ defaultMessage: 'Connected' })}</StatusBadge>
+          <p>{t({ defaultMessage: 'Backups of another server are there. With its recovery key, mailboxes can be restored from them.' })}</p>
         </div>
       )
     }
     if (result.state === 'ours') {
       return (
         <div className="backup-test" data-tone="warning" role="status">
-          <StatusBadge tone="warning">Connected, these are backups of this server</StatusBadge>
-          <p>This place holds backups of this server. To keep backing up there, set it up for backing up.</p>
+          <StatusBadge tone="warning">{t({ defaultMessage: 'Connected, these are backups of this server' })}</StatusBadge>
+          <p>{t({ defaultMessage: 'This place holds backups of this server. To keep backing up there, set it up for backing up.' })}</p>
           {onSwitch ? <SwitchMode to="backup" onSwitch={onSwitch} /> : null}
         </div>
       )
     }
     return (
       <div className="backup-test" data-tone="warning" role="status">
-        <StatusBadge tone="warning">Connected, but no backups there</StatusBadge>
-        <p>There are no backups at this place. Check the folder (or the bucket and the folder in it).</p>
+        <StatusBadge tone="warning">{t({ defaultMessage: 'Connected, but no backups there' })}</StatusBadge>
+        <p>{t({ defaultMessage: 'There are no backups at this place. Check the folder (or the bucket and the folder in it).' })}</p>
       </div>
     )
   }
   if (result.state === 'other') {
     return (
       <div className="backup-test" data-tone="warning" role="status">
-        <StatusBadge tone="warning">Connected, but already in use</StatusBadge>
+        <StatusBadge tone="warning">{t({ defaultMessage: 'Connected, but already in use' })}</StatusBadge>
         <p>
-          This place holds backups of another server. To bring back mailboxes
-          from them, use it for restoring. To back up this server, choose another folder (or another bucket or folder in
-          the bucket), so nothing gets mixed up.
+          {t({ defaultMessage: 'This place holds backups of another server. To bring back mailboxes from them, use it for restoring. To back up this server, choose another folder (or another bucket or folder in the bucket), so nothing gets mixed up.' })}
         </p>
         {onSwitch ? <SwitchMode to="restore" onSwitch={onSwitch} /> : null}
       </div>
@@ -134,11 +133,11 @@ export function TestOutcome({
   }
   return (
     <div className="backup-test" data-tone="positive" role="status">
-      <StatusBadge tone="positive">Connected</StatusBadge>
+      <StatusBadge tone="positive">{t({ defaultMessage: 'Connected' })}</StatusBadge>
       <p>
         {result.state === 'ours'
-          ? 'Backups of this server are already there. New backups will be added to them.'
-          : 'Everything works. The first backup can go here.'}
+          ? t({ defaultMessage: 'Backups of this server are already there. New backups will be added to them.' })
+          : t({ defaultMessage: 'Everything works. The first backup can go here.' })}
       </p>
     </div>
   )
@@ -157,18 +156,16 @@ function LocalFields({ draft, errors, restoring, change }: FieldsProps) {
     <>
       {restoring ? null : (
         <p className="notice">
-          Use a disk that is mounted from somewhere else, like a network drive or a second disk. A folder on the same
-          disk as OwnMail is lost together with the server. The folder must exist, and OwnMail must be allowed to write
-          to it.
+          {t({ defaultMessage: 'Use a disk that is mounted from somewhere else, like a network drive or a second disk. A folder on the same disk as OwnMail is lost together with the server. The folder must exist, and OwnMail must be allowed to write to it.' })}
         </p>
       )}
       <TextField
         name="dir"
-        label="Folder"
+        label={t({ defaultMessage: 'Folder' })}
         value={draft.dir}
         error={errors.dir}
         placeholder="/mnt/backup/ownmail"
-        description="The whole path on this server, starting with /. Not inside OwnMail's own data folder."
+        description={t({ defaultMessage: "The whole path on this server, starting with /. Not inside OwnMail's own data folder." })}
         onChange={(dir) => change({ dir })}
       />
     </>
@@ -178,18 +175,17 @@ function LocalFields({ draft, errors, restoring, change }: FieldsProps) {
 function RecoveryKeyField({ value, error, onChange }: { value: string; error?: string; onChange: (value: string) => void }) {
   return (
     <Field name="recoveryKey" invalid={error ? true : undefined}>
-      <FieldLabel>Recovery key of that server</FieldLabel>
+      <FieldLabel>{t({ defaultMessage: 'Recovery key of that server' })}</FieldLabel>
       <Input
         className="backup-mono"
         value={value}
         autoComplete="off"
         spellCheck={false}
-        placeholder="ABCDE-FGHIJ-…"
+        placeholder={t({ defaultMessage: 'ABCDE-FGHIJ-…' })}
         onValueChange={onChange}
       />
       <FieldDescription>
-        The key shown when backups were set up on that server: 11 groups of five letters and digits. Stored encrypted
-        on this server and never shown again.
+        {t({ defaultMessage: 'The key shown when backups were set up on that server: 11 groups of five letters and digits. Stored encrypted on this server and never shown again.' })}
       </FieldDescription>
       {error ? <FieldError match>{error}</FieldError> : null}
     </Field>
@@ -203,22 +199,20 @@ function HostKeyHelp({ draft }: { draft: Draft }) {
   return (
     <div className="backup-help">
       <p>
-        These lines let OwnMail make sure it talks to your storage and not to someone pretending to be it. On your
-        own computer, open a terminal, run this and paste everything it prints, the whole lines (each names the server,
-        then a kind like ssh-ed25519 and a long code):
+        {t({ defaultMessage: 'These lines let OwnMail make sure it talks to your storage and not to someone pretending to be it. On your own computer, open a terminal, run this and paste everything it prints, the whole lines (each names the server, then a kind like ssh-ed25519 and a long code):' })}
       </p>
       <div className="backup-command">
         <code>{command}</code>
-        <Button data-variant="ghost" aria-label="Copy the command" onClick={() => void copyText(command)}>
+        <Button data-variant="ghost" aria-label={t({ defaultMessage: 'Copy the command' })} onClick={() => void copyText(command)}>
           <CopyIcon />
         </Button>
       </div>
       {draft.provider === 'storagebox' ? (
         <p className="muted">
-          Compare them with the keys Hetzner lists in its Storage Box documentation before you trust them.
+          {t({ defaultMessage: 'Compare them with the keys Hetzner lists in its Storage Box documentation before you trust them.' })}
         </p>
       ) : (
-        <p className="muted">If you can, compare them with what the provider or the server itself shows.</p>
+        <p className="muted">{t({ defaultMessage: 'If you can, compare them with what the provider or the server itself shows.' })}</p>
       )}
     </div>
   )
@@ -231,48 +225,47 @@ function ServerFields({ draft, errors, editing, restoring, change }: FieldsProps
     <>
       {box && !restoring ? (
         <p className="notice">
-          In the Hetzner Console, open the Storage Box and turn on SSH support. Create a folder for the backups, for
-          example with a file manager that can connect to it, or use a sub-account that only sees one folder.
+          {t({ defaultMessage: 'In the Hetzner Console, open the Storage Box and turn on SSH support. Create a folder for the backups, for example with a file manager that can connect to it, or use a sub-account that only sees one folder.' })}
         </p>
       ) : null}
       <div className="backup-row">
         <TextField
           name="user"
-          label="User name"
+          label={t({ defaultMessage: 'User name' })}
           value={draft.user}
           error={errors.user}
           placeholder={box ? 'u12345' : 'backup'}
-          description={box ? 'Shown on the Storage Box page, like u12345 (or u12345-sub1 for a sub-account).' : undefined}
+          description={box ? t({ defaultMessage: 'Shown on the Storage Box page, like u12345 (or u12345-sub1 for a sub-account).' }) : undefined}
           onChange={(user) => change(box && (!draft.host || draft.host === storageBoxHost(draft.user)) ? { user, host: storageBoxHost(user) } : { user })}
         />
       </div>
       <div className="backup-row backup-row-host">
         <TextField
           name="host"
-          label="Server"
+          label={t({ defaultMessage: 'Server' })}
           value={draft.host}
           error={errors.host}
           placeholder={box ? 'u12345.your-storagebox.de' : 'backup.example.com'}
-          description={box ? 'Your user name followed by .your-storagebox.de.' : undefined}
+          description={box ? t({ defaultMessage: 'Your user name followed by .your-storagebox.de.' }) : undefined}
           onChange={(host) => change({ host })}
         />
         <TextField
           name="port"
-          label="Port"
+          label={t({ defaultMessage: 'Port' })}
           value={draft.port}
           error={errors.port}
           inputMode="numeric"
-          description={box ? 'Always 23 for a Storage Box.' : undefined}
+          description={box ? t({ defaultMessage: 'Always 23 for a Storage Box.' }) : undefined}
           onChange={(port) => change({ port })}
         />
       </div>
-      <RadioGroup aria-label="How OwnMail signs in" value={draft.auth} onValueChange={(value) => value && change({ auth: value as Draft['auth'] })}>
+      <RadioGroup aria-label={t({ defaultMessage: 'How OwnMail signs in' })} value={draft.auth} onValueChange={(value) => value && change({ auth: value as Draft['auth'] })}>
         <Field>
           <Radio value="password">
             <RadioIndicator />
           </Radio>
           <div className="choice-text">
-            <FieldLabel>Sign in with a password</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Sign in with a password' })}</FieldLabel>
           </div>
         </Field>
         <Field>
@@ -280,29 +273,29 @@ function ServerFields({ draft, errors, editing, restoring, change }: FieldsProps
             <RadioIndicator />
           </Radio>
           <div className="choice-text">
-            <FieldLabel>Sign in with a key</FieldLabel>
-            <FieldDescription>For when you added a key to the storage instead of using its password.</FieldDescription>
+            <FieldLabel>{t({ defaultMessage: 'Sign in with a key' })}</FieldLabel>
+            <FieldDescription>{t({ defaultMessage: 'For when you added a key to the storage instead of using its password.' })}</FieldDescription>
           </div>
         </Field>
       </RadioGroup>
       {draft.auth === 'password' ? (
         <PasswordField
           name="password"
-          label="Password"
+          label={t({ defaultMessage: 'Password' })}
           value={draft.password}
           autoComplete="new-password"
           error={errors.password}
           description={
             editing
-              ? 'Leave empty to keep the saved password. Enter it again when you change the server, the lines that identify it, the user name or the folder.'
-              : 'Stored encrypted on this server and never shown again.'
+              ? t({ defaultMessage: 'Leave empty to keep the saved password. Enter it again when you change the server, the lines that identify it, the user name or the folder.' })
+              : t({ defaultMessage: 'Stored encrypted on this server and never shown again.' })
           }
           onValueChange={(password) => change({ password })}
         />
       ) : (
         <>
           <Field name="privateKey" invalid={errors.privateKey ? true : undefined}>
-            <FieldLabel>Private key</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Private key' })}</FieldLabel>
             <Textarea
               className="backup-mono"
               value={draft.privateKey}
@@ -314,15 +307,20 @@ function ServerFields({ draft, errors, editing, restoring, change }: FieldsProps
             />
             <FieldDescription>
               {keyStored
-                ? 'Leave empty to keep the saved key. Enter it again when you change the server, the lines that identify it, the user name or the folder. '
-                : ''}The private half of the key whose public half you
-              added to the storage. Stored encrypted on this server and never shown again.
+                ? t({
+                    defaultMessage:
+                      'Leave empty to keep the saved key. Enter it again when you change the server, the lines that identify it, the user name or the folder. The private half of the key whose public half you added to the storage. Stored encrypted on this server and never shown again.',
+                  })
+                : t({
+                    defaultMessage:
+                      'The private half of the key whose public half you added to the storage. Stored encrypted on this server and never shown again.',
+                  })}
             </FieldDescription>
             {errors.privateKey ? <FieldError match>{errors.privateKey}</FieldError> : null}
           </Field>
           <PasswordField
             name="passphrase"
-            label="Key password (if it has one)"
+            label={t({ defaultMessage: 'Key password (if it has one)' })}
             value={draft.passphrase}
             autoComplete="new-password"
             onValueChange={(passphrase) => change({ passphrase })}
@@ -330,14 +328,14 @@ function ServerFields({ draft, errors, editing, restoring, change }: FieldsProps
         </>
       )}
       <Field name="hostKeys" invalid={errors.hostKeys ? true : undefined}>
-        <FieldLabel>Lines that identify the server</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Lines that identify the server' })}</FieldLabel>
         <Textarea
           className="backup-mono"
           value={draft.hostKeys}
           rows={3}
           spellCheck={false}
           autoComplete="off"
-          placeholder="[u12345.your-storagebox.de]:23 ssh-ed25519 AAAAC3Nza…"
+          placeholder={t({ defaultMessage: '[u12345.your-storagebox.de]:23 ssh-ed25519 AAAAC3Nza…' })}
           onValueChange={(hostKeys) => change({ hostKeys })}
         />
         {errors.hostKeys ? <FieldError match>{errors.hostKeys}</FieldError> : null}
@@ -345,66 +343,65 @@ function ServerFields({ draft, errors, editing, restoring, change }: FieldsProps
       <HostKeyHelp draft={draft} />
       <TextField
         name="folder"
-        label="Folder"
+        label={t({ defaultMessage: 'Folder' })}
         value={draft.folder}
         error={errors.folder}
         placeholder="ownmail"
-        description="Optional. A folder that already exists, relative to where you land after signing in. Empty: right there."
+        description={t({ defaultMessage: 'Optional. A folder that already exists, relative to where you land after signing in. Empty: right there.' })}
         onChange={(folder) => change({ folder })}
       />
     </>
   )
 }
 
-const S3_EXAMPLES: [string, string, string][] = [
-  ['Amazon S3', 'leave empty', 'the bucket’s region, like eu-central-1'],
-  ['Hetzner Object Storage', 'https://fsn1.your-objectstorage.com', 'fsn1 (or nbg1, hel1, as in the address)'],
+const S3_EXAMPLES = (): [string, string, string][] => [
+  ['Amazon S3', t({ defaultMessage: 'leave empty' }), t({ defaultMessage: 'the bucket’s region, like eu-central-1' })],
+  ['Hetzner Object Storage', 'https://fsn1.your-objectstorage.com', t({ defaultMessage: 'fsn1 (or nbg1, hel1, as in the address)' })],
   ['Backblaze B2', 'https://s3.eu-central-003.backblazeb2.com', 'eu-central-003'],
-  ['MinIO', 'its address', 'as set up, often us-east-1'],
+  ['MinIO', t({ defaultMessage: 'its address', description: 'Address of a storage' }), t({ defaultMessage: 'as set up, often us-east-1' })],
 ]
 
 function CloudFields({ draft, errors, editing, restoring, change }: FieldsProps) {
   return (
     <>
       {restoring ? (
-        <p className="notice">Use the bucket and an access key of the other server. OwnMail only reads there and never changes what is in it.</p>
+        <p className="notice">{t({ defaultMessage: 'Use the bucket and an access key of the other server. OwnMail only reads there and never changes what is in it.' })}</p>
       ) : (
         <p className="notice">
-          Create a bucket for the backups first, and an access key that may read, write, list and delete in it. Don't
-          turn on rules that delete or lock old files on their own: OwnMail removes old backups itself.
+          {t({ defaultMessage: "Create a bucket for the backups first, and an access key that may read, write, list and delete in it. Don't turn on rules that delete or lock old files on their own: OwnMail removes old backups itself." })}
         </p>
       )}
       <TextField
         name="endpoint"
-        label="Storage address"
+        label={t({ defaultMessage: 'Storage address' })}
         value={draft.endpoint}
         error={errors.endpoint}
         placeholder="https://fsn1.your-objectstorage.com"
-        description="Leave empty for Amazon S3. Other providers show it next to the bucket."
+        description={t({ defaultMessage: 'Leave empty for Amazon S3. Other providers show it next to the bucket.' })}
         onChange={(endpoint) => change({ endpoint })}
       />
       <div className="backup-row">
         <TextField
           name="region"
-          label="Region"
+          label={t({ defaultMessage: 'Region' })}
           value={draft.region}
           error={errors.region}
           placeholder="eu-central-1"
           onChange={(region) => change({ region })}
         />
-        <TextField name="bucket" label="Bucket" value={draft.bucket} error={errors.bucket} placeholder="my-backups" onChange={(bucket) => change({ bucket })} />
+        <TextField name="bucket" label={t({ defaultMessage: 'Bucket' })} value={draft.bucket} error={errors.bucket} placeholder={t({ defaultMessage: 'my-backups' })} onChange={(bucket) => change({ bucket })} />
       </div>
       <Collapsible className="backup-examples">
-        <CollapsibleTrigger>Examples for common providers</CollapsibleTrigger>
+        <CollapsibleTrigger>{t({ defaultMessage: 'Examples for common providers' })}</CollapsibleTrigger>
         <CollapsiblePanel>
           <dl className="backup-example-list">
-            {S3_EXAMPLES.map(([provider, address, region]) => (
+            {S3_EXAMPLES().map(([provider, address, region]) => (
               <div key={provider}>
                 <dt>{provider}</dt>
                 <dd>
-                  Address: <code>{address}</code>
+                  <FormattedMessage defaultMessage="Address: <code>{address}</code>" values={{ address, code: (c) => <code>{c}</code> }} />
                   <br />
-                  Region: <code>{region}</code>
+                  <FormattedMessage defaultMessage="Region: <code>{region}</code>" values={{ region, code: (c) => <code>{c}</code> }} />
                 </dd>
               </div>
             ))}
@@ -413,30 +410,30 @@ function CloudFields({ draft, errors, editing, restoring, change }: FieldsProps)
       </Collapsible>
       <TextField
         name="prefix"
-        label="Folder in the bucket"
+        label={t({ defaultMessage: 'Folder in the bucket' })}
         value={draft.prefix}
         error={errors.prefix}
         placeholder="server1"
-        description="Optional. Lets several servers share one bucket."
+        description={t({ defaultMessage: 'Optional. Lets several servers share one bucket.' })}
         onChange={(prefix) => change({ prefix })}
       />
       <TextField
         name="accessKeyId"
-        label="Access key"
+        label={t({ defaultMessage: 'Access key' })}
         value={draft.accessKeyId}
         error={errors.accessKeyId}
         onChange={(accessKeyId) => change({ accessKeyId })}
       />
       <PasswordField
         name="secretAccessKey"
-        label="Secret key"
+        label={t({ defaultMessage: 'Secret key' })}
         value={draft.secretAccessKey}
         autoComplete="new-password"
         error={errors.secretAccessKey}
         description={
           editing
-            ? 'Leave empty to keep the saved secret key. Enter it again when you change the storage address, region, bucket or access key.'
-            : 'Stored encrypted on this server and never shown again.'
+            ? t({ defaultMessage: 'Leave empty to keep the saved secret key. Enter it again when you change the storage address, region, bucket or access key.' })
+            : t({ defaultMessage: 'Stored encrypted on this server and never shown again.' })
         }
         onValueChange={(secretAccessKey) => change({ secretAccessKey })}
       />
@@ -445,8 +442,8 @@ function CloudFields({ draft, errors, editing, restoring, change }: FieldsProps)
           <SwitchThumb />
         </Switch>
         <div className="choice-text">
-          <FieldLabel>Put the bucket name after the address</FieldLabel>
-          <FieldDescription>Needed for MinIO and for bucket names with dots.</FieldDescription>
+          <FieldLabel>{t({ defaultMessage: 'Put the bucket name after the address' })}</FieldLabel>
+          <FieldDescription>{t({ defaultMessage: 'Needed for MinIO and for bucket names with dots.' })}</FieldDescription>
         </div>
       </Field>
     </>
@@ -479,17 +476,19 @@ function secretsEntered(draft: Draft): boolean {
   return draft.provider === 's3' ? draft.secretAccessKey !== '' : draft.password !== '' || draft.privateKey.trim() !== ''
 }
 
-const MODES: Record<Mode, { label: string; description: string }> = {
+const MODES = (): Record<Mode, { label: string; description: string }> => ({
   backup: {
-    label: 'Back up this server',
-    description: 'Backups of this server go there every day.',
+    label: t({ defaultMessage: 'Back up this server' }),
+    description: t({ defaultMessage: 'Backups of this server go there every day.' }),
   },
   restore: {
-    label: 'Restore from backups of another server',
-    description:
-      'A place that already holds backups of another server, for example the one you are moving from. OwnMail only reads from it, to bring back the mail of mailboxes.',
+    label: t({ defaultMessage: 'Restore from backups of another server' }),
+    description: t({
+      defaultMessage:
+        'A place that already holds backups of another server, for example the one you are moving from. OwnMail only reads from it, to bring back the mail of mailboxes.',
+    }),
   },
-}
+})
 
 function Choices<T extends string>({
   label,
@@ -589,7 +588,7 @@ export function TargetForm({ target, mode, onModeChange, onSubmit, cancelHref }:
       if (editing && !settingsChanged) {
         setResult(await testStored.mutateAsync(target.id))
       } else if (editing && !secretsEntered(draft) && draft.provider !== 'local') {
-        setErrors({ form: 'To test changed settings, enter the password or key again. Saving tests them too.' })
+        setErrors({ form: t({ defaultMessage: 'To test changed settings, enter the password or key again. Saving tests them too.' }) })
       } else {
         setResult(await testEntered.mutateAsync(settingsFromDraft(draft)))
       }
@@ -623,19 +622,19 @@ export function TargetForm({ target, mode, onModeChange, onSubmit, cancelHref }:
   }
 
   const fieldsProps: FieldsProps = { draft, errors, editing, restoring, change }
-  let saveLabel = 'Save'
-  if (busy === 'save') saveLabel = settingsChanged ? 'Connecting…' : 'Saving…'
-  else if (!editing) saveLabel = restoring ? 'Add place' : 'Set up backups'
+  let saveLabel = t({ defaultMessage: 'Save' })
+  if (busy === 'save') saveLabel = settingsChanged ? t({ defaultMessage: 'Connecting…' }) : t({ defaultMessage: 'Saving…' })
+  else if (!editing) saveLabel = restoring ? t({ defaultMessage: 'Add place' }) : t({ defaultMessage: 'Set up backups' })
 
   const connection = (
     <div className="form">
       <TextField
         name="name"
-        label="Name"
+        label={t({ defaultMessage: 'Name' })}
         value={draft.name}
         error={errors.name}
-        placeholder={restoring ? 'Backups of the old server' : draft.provider === 's3' ? 'Cloud backups' : 'Storage Box'}
-        description="Helps you recognize this place."
+        placeholder={restoring ? t({ defaultMessage: 'Backups of the old server' }) : draft.provider === 's3' ? t({ defaultMessage: 'Cloud backups' }) : t({ defaultMessage: 'Storage Box' })}
+        description={t({ defaultMessage: 'Helps you recognize this place.' })}
         onChange={(name) => change({ name })}
       />
       {draft.provider === 's3' ? (
@@ -657,10 +656,10 @@ export function TargetForm({ target, mode, onModeChange, onSubmit, cancelHref }:
   const actions = (
     <div className="form-actions">
       {cancelHref ? (
-        <Button render={<a href={cancelHref} />}>Cancel</Button>
+        <Button render={<a href={cancelHref} />}>{t({ defaultMessage: 'Cancel' })}</Button>
       ) : null}
       <Button disabled={busy !== null} onClick={() => void test()}>
-        {busy === 'test' ? 'Testing…' : 'Test connection'}
+        {busy === 'test' ? t({ defaultMessage: 'Testing…' }) : t({ defaultMessage: 'Test connection' })}
       </Button>
       <Button type="submit" data-variant="solid" disabled={busy !== null}>
         {saveLabel}
@@ -673,8 +672,8 @@ export function TargetForm({ target, mode, onModeChange, onSubmit, cancelHref }:
       <form className="backup-settings" onSubmit={submit} noValidate>
         <Section
           id="connection"
-          title="Connection"
-          description="Changes are tested before they are saved. They must lead to the same place, with the same backups."
+          title={t({ defaultMessage: 'Connection' })}
+          description={t({ defaultMessage: 'Changes are tested before they are saved. They must lead to the same place, with the same backups.' })}
         >
           <div className="form">
             {connection}
@@ -687,17 +686,17 @@ export function TargetForm({ target, mode, onModeChange, onSubmit, cancelHref }:
   }
   return (
     <form className="backup-settings" onSubmit={submit} noValidate>
-      <Section title="What it's for">
-        <Choices label="What this place is for" value={mode} options={MODES} onChange={switchMode} />
+      <Section title={t({ defaultMessage: "What it's for" })}>
+        <Choices label={t({ defaultMessage: 'What this place is for' })} value={mode} options={MODES()} onChange={switchMode} />
       </Section>
-      <Section title={restoring ? 'Where the backups are' : 'Where the backups go'}>
-        <Choices label={restoring ? 'Where the backups are' : 'Where the backups go'} value={draft.provider} options={PROVIDERS} onChange={chooseProvider} />
+      <Section title={restoring ? t({ defaultMessage: 'Where the backups are' }) : t({ defaultMessage: 'Where the backups go' })}>
+        <Choices label={restoring ? t({ defaultMessage: 'Where the backups are' }) : t({ defaultMessage: 'Where the backups go' })} value={draft.provider} options={PROVIDERS()} onChange={chooseProvider} />
       </Section>
-      <Section title="Connection" description={restoring ? undefined : 'How OwnMail reaches the storage. Test the connection before you save, if you like.'}>
+      <Section title={t({ defaultMessage: 'Connection' })} description={restoring ? undefined : 'How OwnMail reaches the storage. Test the connection before you save, if you like.'}>
         {connection}
       </Section>
       {restoring ? (
-        <Section title="Recovery key" description="Opens the backups of the other server.">
+        <Section title={t({ defaultMessage: 'Recovery key' })} description={t({ defaultMessage: 'Opens the backups of the other server.' })}>
           <RecoveryKeyField
             value={recoveryKey}
             error={errors.recoveryKey}
@@ -708,7 +707,7 @@ export function TargetForm({ target, mode, onModeChange, onSubmit, cancelHref }:
           />
         </Section>
       ) : (
-        <Section title="What is backed up">
+        <Section title={t({ defaultMessage: 'What is backed up' })}>
           <PartsChoice value={parts} disabled={busy !== null} quietLegend onChange={setParts} />
         </Section>
       )}

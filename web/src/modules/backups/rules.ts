@@ -11,6 +11,7 @@ import {
   type TargetSettings,
   type TargetType,
 } from './api.ts'
+import { currentIntl, t } from '../../shared/i18n/index.ts'
 
 export const DEFAULT_TIME = '03:00'
 export const DEFAULT_ALERT_DAYS = 3
@@ -20,28 +21,28 @@ export const DEFAULT_RETENTION: Retention = { last: 0, daily: 7, weekly: 4, mont
 
 export type Provider = 'storagebox' | 'sftp' | 's3' | 'local'
 
-export const PROVIDERS: Record<Provider, { label: string; description: string; type: TargetType }> = {
+export const PROVIDERS = (): Record<Provider, { label: string; description: string; type: TargetType }> => ({
   storagebox: {
-    label: 'Hetzner Storage Box',
-    description: 'Affordable storage space at Hetzner, separate from your server.',
+    label: t({ defaultMessage: 'Hetzner Storage Box' }),
+    description: t({ defaultMessage: 'Affordable storage space at Hetzner, separate from your server.' }),
     type: 'sftp',
   },
   sftp: {
-    label: 'Another server you can sign in to',
-    description: 'Any server or storage you reach with a user name and password or key, like a NAS.',
+    label: t({ defaultMessage: 'Another server you can sign in to' }),
+    description: t({ defaultMessage: 'Any server or storage you reach with a user name and password or key, like a NAS.' }),
     type: 'sftp',
   },
   s3: {
-    label: 'Cloud storage',
-    description: 'Amazon S3, Hetzner Object Storage, Backblaze B2, MinIO and others that work the same way.',
+    label: t({ defaultMessage: 'Cloud storage' }),
+    description: t({ defaultMessage: 'Amazon S3, Hetzner Object Storage, Backblaze B2, MinIO and others that work the same way.' }),
     type: 's3',
   },
   local: {
-    label: 'A folder on this server',
-    description: 'For a disk mounted from somewhere else. A folder on the same disk is lost together with the server.',
+    label: t({ defaultMessage: 'A folder on this server' }),
+    description: t({ defaultMessage: 'For a disk mounted from somewhere else. A folder on the same disk is lost together with the server.' }),
     type: 'local',
   },
-}
+})
 
 export type Draft = {
   provider: Provider
@@ -149,54 +150,54 @@ function cleanLines(text: string): string[] {
 export function validateDraft(draft: Draft, stored: string[] | null): DraftErrors {
   const editing = stored !== null
   const errors: DraftErrors = {}
-  if (!draft.name.trim()) errors.name = 'Give this place a name.'
-  else if (draft.name.trim().length > 100) errors.name = 'Use at most 100 characters.'
+  if (!draft.name.trim()) errors.name = t({ defaultMessage: 'Give this place a name.' })
+  else if (draft.name.trim().length > 100) errors.name = t({ defaultMessage: 'Use at most 100 characters.' })
   if (draft.provider === 'local') {
     const dir = draft.dir.trim()
-    if (!dir) errors.dir = 'Enter the folder.'
-    else if (!dir.startsWith('/')) errors.dir = 'Enter the whole path, starting with /, like /mnt/backup.'
+    if (!dir) errors.dir = t({ defaultMessage: 'Enter the folder.' })
+    else if (!dir.startsWith('/')) errors.dir = t({ defaultMessage: 'Enter the whole path, starting with /, like /mnt/backup.' })
     else if ([...dir].some((c) => c.charCodeAt(0) < 0x20) || dir.split('/').some((part) => part === '..')) {
-      errors.dir = 'Enter a plain path, like /mnt/backup.'
+      errors.dir = t({ defaultMessage: 'Enter a plain path, like /mnt/backup.' })
     }
     return errors
   }
   if (draft.provider === 's3') {
     if (draft.endpoint.trim() && !/^https?:\/\/[^\s/]+\/?$/i.test(draft.endpoint.trim())) {
-      errors.endpoint = 'Enter the address only, like https://fsn1.your-objectstorage.com.'
+      errors.endpoint = t({ defaultMessage: 'Enter the address only, like https://fsn1.your-objectstorage.com.' })
     } else if (/^http:\/\//i.test(draft.endpoint.trim()) && !/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\/?$/i.test(draft.endpoint.trim())) {
-      errors.endpoint = 'The address must start with https://.'
+      errors.endpoint = t({ defaultMessage: 'The address must start with https://.' })
     }
-    if (!draft.region.trim()) errors.region = 'Enter the region.'
-    if (!draft.bucket.trim()) errors.bucket = 'Enter the name of the bucket.'
+    if (!draft.region.trim()) errors.region = t({ defaultMessage: 'Enter the region.' })
+    if (!draft.bucket.trim()) errors.bucket = t({ defaultMessage: 'Enter the name of the bucket.' })
     else if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(draft.bucket.trim())) {
-      errors.bucket = 'Bucket names have 3 to 63 lowercase letters, digits, dots or dashes.'
+      errors.bucket = t({ defaultMessage: 'Bucket names have 3 to 63 lowercase letters, digits, dots or dashes.' })
     }
     if (draft.prefix.trim() && !/^[A-Za-z0-9._\-/]+$/.test(draft.prefix.trim())) {
-      errors.prefix = 'Use letters, digits, dots, dashes, underscores and slashes only.'
+      errors.prefix = t({ defaultMessage: 'Use letters, digits, dots, dashes, underscores and slashes only.' })
     }
-    if (!draft.accessKeyId.trim()) errors.accessKeyId = 'Enter the access key.'
-    if (!editing && !draft.secretAccessKey) errors.secretAccessKey = 'Enter the secret key.'
+    if (!draft.accessKeyId.trim()) errors.accessKeyId = t({ defaultMessage: 'Enter the access key.' })
+    if (!editing && !draft.secretAccessKey) errors.secretAccessKey = t({ defaultMessage: 'Enter the secret key.' })
     return errors
   }
-  if (!draft.host.trim()) errors.host = 'Enter the server name.'
-  else if (/\s|\/|:/.test(draft.host.trim())) errors.host = 'Enter the name only, like u12345.your-storagebox.de.'
+  if (!draft.host.trim()) errors.host = t({ defaultMessage: 'Enter the server name.' })
+  else if (/\s|\/|:/.test(draft.host.trim())) errors.host = t({ defaultMessage: 'Enter the name only, like u12345.your-storagebox.de.' })
   const port = Number(draft.port.trim() || '22')
-  if (!Number.isInteger(port) || port < 1 || port > 65535) errors.port = 'Enter a number from 1 to 65535.'
-  if (!draft.user.trim()) errors.user = 'Enter the user name.'
+  if (!Number.isInteger(port) || port < 1 || port > 65535) errors.port = t({ defaultMessage: 'Enter a number from 1 to 65535.' })
+  if (!draft.user.trim()) errors.user = t({ defaultMessage: 'Enter the user name.' })
   const needs = (secret: string) => !stored?.includes(secret)
-  if (draft.auth === 'password' && !draft.password && needs('password')) errors.password = 'Enter the password.'
-  if (draft.auth === 'key' && !draft.privateKey.trim() && needs('private_key')) errors.privateKey = 'Paste the private key.'
+  if (draft.auth === 'password' && !draft.password && needs('password')) errors.password = t({ defaultMessage: 'Enter the password.' })
+  if (draft.auth === 'key' && !draft.privateKey.trim() && needs('private_key')) errors.privateKey = t({ defaultMessage: 'Paste the private key.' })
   if (draft.auth === 'key' && draft.privateKey.trim() && !/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(draft.privateKey)) {
-    errors.privateKey = 'Paste the whole private key, from the line with BEGIN to the line with END.'
+    errors.privateKey = t({ defaultMessage: 'Paste the whole private key, from the line with BEGIN to the line with END.' })
   }
   const keys = cleanLines(draft.hostKeys)
-  if (keys.length === 0) errors.hostKeys = "Paste the lines that identify the server (run the command below on your computer) so OwnMail can recognize it."
-  else if (keys.length > 32) errors.hostKeys = 'Paste at most 32 lines.'
+  if (keys.length === 0) errors.hostKeys = t({ defaultMessage: 'Paste the lines that identify the server (run the command below on your computer) so OwnMail can recognize it.' })
+  else if (keys.length > 32) errors.hostKeys = t({ defaultMessage: 'Paste at most 32 lines.' })
   else if (!keys.every((line) => /\b(ssh-[a-z0-9-]+|ecdsa-[a-z0-9-]+|sk-[a-z0-9@.-]+)\s+[A-Za-z0-9+/=]{20,}/.test(line))) {
-    errors.hostKeys = 'Each line must hold a key type and the key, like "ssh-ed25519 AAAAC3Nza…".'
+    errors.hostKeys = t({ defaultMessage: 'Each line must hold a key type and the key, like "ssh-ed25519 AAAAC3Nza…".' })
   }
   if (draft.folder.trim() && !/^[^\s\\]+$/.test(draft.folder.trim())) {
-    errors.folder = 'Enter a folder name without spaces, like ownmail.'
+    errors.folder = t({ defaultMessage: 'Enter a folder name without spaces, like ownmail.' })
   }
   return errors
 }
@@ -264,21 +265,24 @@ export function targetChange(
 }
 
 // The parts of a backup in words, and why each one matters.
-export const PART_INFO: Record<BackupPart, { label: string; word: string; description: string }> = {
+export const PART_INFO = (): Record<BackupPart, { label: string; word: string; description: string }> => ({
   server: {
-    label: 'Server settings and accounts',
-    word: 'server settings and accounts',
-    description:
-      'Domains, mailboxes with their passwords and app passwords, administrators, and the key that unlocks stored passwords. Always included: nothing else can be brought back without them.',
+    label: t({ defaultMessage: 'Server settings and accounts' }),
+    word: t({ defaultMessage: 'server settings and accounts', description: 'Part of a backup, inside a sentence' }),
+    description: t({
+      defaultMessage:
+        'Domains, mailboxes with their passwords and app passwords, administrators, and the key that unlocks stored passwords. Always included: nothing else can be brought back without them.',
+    }),
   },
-  mail: { label: 'Mail', word: 'mail', description: 'The messages, calendars and contacts of every mailbox.' },
+  mail: { label: t({ defaultMessage: 'Mail', description: 'Part of a backup' }), word: t({ defaultMessage: 'mail', description: 'Part of a backup, inside a sentence' }), description: t({ defaultMessage: 'The messages, calendars and contacts of every mailbox.' }) },
   certificates: {
-    label: 'Certificates',
-    word: 'certificates',
-    description:
-      'What keeps connections to the mail server secure. They can be issued again if lost; keeping them saves the wait after a restore.',
+    label: t({ defaultMessage: 'Certificates' }),
+    word: t({ defaultMessage: 'certificates', description: 'Part of a backup, inside a sentence' }),
+    description: t({
+      defaultMessage: 'What keeps connections to the mail server secure. They can be issued again if lost; keeping them saves the wait after a restore.',
+    }),
   },
-}
+})
 
 export function isPart(name: string): name is BackupPart {
   return (ALL_PARTS as readonly string[]).includes(name)
@@ -306,15 +310,21 @@ export function initialParts(target: BackupTarget | null): BackupPart[] {
 
 export function partLabel(name: string): string {
   const part = choiceOf(name)
-  return isPart(part) ? PART_INFO[part].label : name
+  return isPart(part) ? PART_INFO()[part].label : name
 }
 
 // What a target backs up, in words: "Everything" or "Server settings and accounts, and mail".
 export function chosenPartsText(parts: readonly string[]): string {
   const chosen = normalParts(parts)
-  if (chosen.length === ALL_PARTS.length) return 'Everything'
-  const words = chosen.map((part) => PART_INFO[part].word)
-  const text = words.length === 2 ? `${words[0]}, and ${words[1]}` : listWords(words)
+  if (chosen.length === ALL_PARTS.length) return t({ defaultMessage: 'Everything', description: 'What is backed up' })
+  const words = chosen.map((part) => PART_INFO()[part].word)
+  const text =
+    words.length === 2
+      ? t(
+          { defaultMessage: '{first}, and {second}', description: 'Two parts of a backup; the first one already has an “and” in it' },
+          { first: words[0], second: words[1] },
+        )
+      : listWords(words)
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
@@ -347,9 +357,12 @@ export function progressShare(progress: BackupProgress | null | undefined, expec
 
 // The counts are for the whole backup so far, not for the part under way.
 export function progressCounts(progress: BackupProgress): string {
-  const files = progress.files === 1 ? '1 file' : `${progress.files.toLocaleString('en')} files`
-  const sofar = `${files} so far in this backup`
-  return progress.new_bytes > 0 ? `${sofar}, ${formatSize(progress.new_bytes)} of it new` : `${sofar}, nothing new yet`
+  return progress.new_bytes > 0
+    ? t(
+        { defaultMessage: '{count, plural, one {# file} other {# files}} so far in this backup, {size} of it new' },
+        { count: progress.files, size: formatSize(progress.new_bytes) },
+      )
+    : t({ defaultMessage: '{count, plural, one {# file} other {# files}} so far in this backup, nothing new yet' }, { count: progress.files })
 }
 
 // After about a minute without news from the backup, says how old the
@@ -360,7 +373,7 @@ export function staleText(progress: BackupProgress | null | undefined, now: numb
   if (!progress) return null
   const updated = new Date(progress.updated_at).getTime()
   if (!Number.isFinite(updated) || now - updated < STALE_AFTER_MS) return null
-  return `Last news from the backup ${formatDuration(progress.updated_at, new Date(now).toISOString())} ago.`
+  return t({ defaultMessage: 'Last news from the backup {duration} ago.' }, { duration: formatDuration(progress.updated_at, new Date(now).toISOString()) })
 }
 
 // The sizes of a run, one row per choice: the settings and their key count together.
@@ -381,17 +394,22 @@ export function groupRunParts(parts: readonly BackupRunPart[] | null | undefined
 }
 
 export function runPartText(part: BackupRunPart): string {
-  const files = part.files === 1 ? '1 file' : `${part.files.toLocaleString('en')} files`
-  const parts = [`${files}, ${formatSize(part.bytes)}`]
-  parts.push(part.new_bytes > 0 ? `${formatSize(part.new_bytes)} new` : 'nothing new')
-  return parts.join(', ')
+  return part.new_bytes > 0
+    ? t(
+        { defaultMessage: '{count, plural, one {# file} other {# files}}, {size}, {added} new' },
+        { count: part.files, size: formatSize(part.bytes), added: formatSize(part.new_bytes) },
+      )
+    : t({ defaultMessage: '{count, plural, one {# file} other {# files}}, {size}, nothing new' }, { count: part.files, size: formatSize(part.bytes) })
 }
 
 // "2 mailboxes not backed up, as set on their pages." or null.
 export function excludedText(run: BackupRun): string | null {
   const mailboxes = run.excluded_mailboxes ?? 0
   if (mailboxes <= 0) return null
-  return `${plural(mailboxes, 'mailbox', 'mailboxes')} not backed up, as set on ${mailboxes === 1 ? 'its page' : 'their pages'}.`
+  return t(
+    { defaultMessage: '{count, plural, one {# mailbox not backed up, as set on its page.} other {# mailboxes not backed up, as set on their pages.}}' },
+    { count: mailboxes },
+  )
 }
 
 // Where the backups go, in words: "u12345.your-storagebox.de, folder ownmail".
@@ -400,7 +418,7 @@ export function placeText(target: BackupTarget): string {
   if (target.type === 'local') return s.dir ?? ''
   if (target.type === 's3') {
     const where = s.prefix ? `${s.bucket}/${s.prefix}` : (s.bucket ?? '')
-    let host = 'Amazon S3'
+    let host = 'Amazon S3' // a name, the same in every language
     if (s.endpoint) {
       try {
         host = new URL(s.endpoint).host
@@ -408,67 +426,72 @@ export function placeText(target: BackupTarget): string {
         host = s.endpoint
       }
     }
-    return `Bucket ${where} at ${host}`
+    return t({ defaultMessage: 'Bucket {where} at {host}' }, { where, host })
   }
   const { host } = splitAddr(s.addr ?? '')
-  return s.root ? `${host}, folder ${s.root}` : host
+  return s.root ? t({ defaultMessage: '{host}, folder {root}' }, { host, root: s.root }) : host
 }
 
 export function providerLabel(target: BackupTarget): string {
-  if (target.type === 's3') return 'Cloud storage'
-  if (target.type === 'local') return 'Folder on this server'
-  return /\.your-storagebox\.de(:\d+)?$/i.test(target.settings.addr ?? '') ? 'Hetzner Storage Box' : 'Server'
+  if (target.type === 's3') return t({ defaultMessage: 'Cloud storage' })
+  if (target.type === 'local') return t({ defaultMessage: 'Folder on this server' })
+  return /\.your-storagebox\.de(:\d+)?$/i.test(target.settings.addr ?? '') ? t({ defaultMessage: 'Hetzner Storage Box' }) : t({ defaultMessage: 'Server' })
 }
 
-const sizeUnits = ['bytes', 'KB', 'MB', 'GB', 'TB']
+const sizeUnits = ['KB', 'MB', 'GB', 'TB']
 
 export function formatSize(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 0) return 'Unknown size'
-  if (bytes < 1000) return bytes === 1 ? '1 byte' : `${bytes} bytes`
-  let value = bytes
+  if (!Number.isFinite(bytes) || bytes < 0) return t({ defaultMessage: 'Unknown size' })
+  if (bytes < 1000) return t({ defaultMessage: '{count, plural, one {# byte} other {# bytes}}' }, { count: bytes })
+  let value = bytes / 1000
   let unit = 0
   while (value >= 1000 && unit < sizeUnits.length - 1) {
     value /= 1000
     unit++
   }
   const digits = value < 10 ? 1 : 0
-  return `${value.toFixed(digits)} ${sizeUnits[unit]}`
+  const number = value.toLocaleString(currentIntl().locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  return `${number} ${sizeUnits[unit]}`
 }
 
 export function formatDuration(from: string, to: string): string {
   const ms = new Date(to).getTime() - new Date(from).getTime()
   if (!Number.isFinite(ms) || ms < 0) return ''
   const seconds = Math.round(ms / 1000)
-  if (seconds < 60) return seconds <= 1 ? 'under a second' : `${seconds} seconds`
+  if (seconds <= 1) return t({ defaultMessage: 'under a second' })
+  if (seconds < 60) return t({ defaultMessage: '{count, plural, one {# second} other {# seconds}}' }, { count: seconds })
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return minutes === 1 ? '1 minute' : `${minutes} minutes`
+  if (minutes < 60) return t({ defaultMessage: '{count, plural, one {# minute} other {# minutes}}' }, { count: minutes })
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  const h = hours === 1 ? '1 hour' : `${hours} hours`
-  return rest ? `${h} ${rest} min` : h
+  return rest
+    ? t({ defaultMessage: '{hours, plural, one {# hour} other {# hours}} {minutes} min' }, { hours, minutes: rest })
+    : t({ defaultMessage: '{count, plural, one {# hour} other {# hours}}' }, { count: hours })
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${count.toLocaleString('en')} ${count === 1 ? one : many}`
-}
-
+// "a, b and c" in the current language.
 export function listWords(items: string[]): string {
-  if (items.length <= 1) return items.join('')
-  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+  return currentIntl().formatList(items, { type: 'conjunction' })
+}
+
+// What is kept, as a list ("the newest 3 backups, one a day for 7 days and …"), or null for every backup.
+function retentionList(r: Retention): string | null {
+  const parts: string[] = []
+  if (r.last > 0) parts.push(t({ defaultMessage: 'the newest {count, plural, one {backup} other {# backups}}' }, { count: r.last }))
+  if (r.daily > 0) parts.push(t({ defaultMessage: 'one a day for {count, plural, one {# day} other {# days}}' }, { count: r.daily }))
+  if (r.weekly > 0) parts.push(t({ defaultMessage: 'one a week for {count, plural, one {# week} other {# weeks}}' }, { count: r.weekly }))
+  if (r.monthly > 0) parts.push(t({ defaultMessage: 'one a month for {count, plural, one {# month} other {# months}}' }, { count: r.monthly }))
+  return parts.length ? listWords(parts) : null
 }
 
 export function retentionText(r: Retention): string {
-  const parts: string[] = []
-  if (r.last > 0) parts.push(`the newest ${plural(r.last, 'backup', 'backups')}`)
-  if (r.daily > 0) parts.push(`one a day for ${plural(r.daily, 'day', 'days')}`)
-  if (r.weekly > 0) parts.push(`one a week for ${plural(r.weekly, 'week', 'weeks')}`)
-  if (r.monthly > 0) parts.push(`one a month for ${plural(r.monthly, 'month', 'months')}`)
-  return parts.length ? `Keeps ${listWords(parts)}.` : 'Keeps every backup.'
+  const list = retentionList(r)
+  return list ? t({ defaultMessage: 'Keeps {list}.' }, { list }) : t({ defaultMessage: 'Keeps every backup.' })
 }
 
 export function scheduleText(s: Schedule): string {
-  if (s.times.length === 0) return 'No time set'
-  return `Every day at ${listWords([...s.times].sort())}`
+  if (s.times.length === 0) return t({ defaultMessage: 'No time set' })
+  return t({ defaultMessage: 'Every day at {times}' }, { times: listWords([...s.times].sort()) })
 }
 
 // The toast after the schedule dialog: what changed, for which place. Null when nothing did.
@@ -476,28 +499,31 @@ export function scheduleSavedText(
   place: string,
   change: { schedule: Schedule | null; retention: Retention | null },
 ): string | null {
-  const when = change.schedule ? `${place} is backed up every day at ${listWords([...change.schedule.times].sort())}` : null
-  const keeps = change.retention ? retentionText(change.retention).replace(/^Keeps/, 'keeps').replace(/\.$/, '') : null
-  if (when && keeps) return `${when}, and ${keeps}.`
-  if (when) return `${when}.`
-  if (keeps) return `${place} now ${keeps}.`
+  const times = change.schedule ? listWords([...change.schedule.times].sort()) : null
+  const keeps = change.retention ? retentionList(change.retention) : null
+  const keepsAll = change.retention !== null && keeps === null
+  if (times && keeps) return t({ defaultMessage: '{place} is backed up every day at {times}, and keeps {list}.' }, { place, times, list: keeps })
+  if (times && keepsAll) return t({ defaultMessage: '{place} is backed up every day at {times}, and keeps every backup.' }, { place, times })
+  if (times) return t({ defaultMessage: '{place} is backed up every day at {times}.' }, { place, times })
+  if (keeps) return t({ defaultMessage: '{place} now keeps {list}.' }, { place, list: keeps })
+  if (keepsAll) return t({ defaultMessage: '{place} now keeps every backup.' }, { place })
   return null
 }
 
 export function retentionProblem(r: Retention): string | null {
   const values = [r.last, r.daily, r.weekly, r.monthly]
-  if (values.some((v) => !Number.isInteger(v) || v < 0 || v > MAX_KEEP)) return `Use whole numbers from 0 to ${MAX_KEEP}.`
-  if (values.every((v) => v === 0)) return 'Keep at least one backup.'
+  if (values.some((v) => !Number.isInteger(v) || v < 0 || v > MAX_KEEP)) return t({ defaultMessage: 'Use whole numbers from 0 to {MAX_KEEP}.' }, { MAX_KEEP })
+  if (values.every((v) => v === 0)) return t({ defaultMessage: 'Keep at least one backup.' })
   return null
 }
 
 // Backups always run on a schedule here, so at least one time is needed.
 export function scheduleProblem(times: (string | null)[], alertDays: number): string | null {
-  if (times.length === 0) return 'Add at least one time.'
-  if (times.some((t) => !t || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return 'Enter every time, or remove it.'
-  if (new Set(times).size !== times.length) return 'Each time can only be there once.'
+  if (times.length === 0) return t({ defaultMessage: 'Add at least one time.' })
+  if (times.some((t) => !t || !/^([01]\d|2[0-3]):[0-5]\d$/.test(t))) return t({ defaultMessage: 'Enter every time, or remove it.' })
+  if (new Set(times).size !== times.length) return t({ defaultMessage: 'Each time can only be there once.' })
   if (!Number.isInteger(alertDays) || alertDays < 0 || alertDays > MAX_ALERT_DAYS) {
-    return `Use a whole number of days from 0 to ${MAX_ALERT_DAYS}.`
+    return t({ defaultMessage: 'Use a whole number of days from 0 to {MAX_ALERT_DAYS}.' }, { MAX_ALERT_DAYS })
   }
   return null
 }
@@ -505,29 +531,32 @@ export function scheduleProblem(times: (string | null)[], alertDays: number): st
 // What a stored backup holds, in words. Backups of another server in the same format name their parts
 // differently; they are named in the same plain words.
 export function partsText(parts: string[] | null): string {
+  const serverWord = t({ defaultMessage: 'server settings and accounts', description: 'Part of a backup, inside a sentence' })
+  const settingsWord = t({ defaultMessage: 'settings', description: 'Part of a backup, inside a sentence' })
+  const certificatesWord = t({ defaultMessage: 'certificates', description: 'Part of a backup, inside a sentence' })
   const names: Record<string, string> = {
-    server: 'server settings and accounts',
-    'ownmail.db': 'server settings and accounts',
-    'secret.key': 'server settings and accounts',
-    'ownpanel.db': 'settings',
-    panel: 'settings',
-    mail: 'mail',
-    certificates: 'certificates',
-    tls: 'certificates',
-    caddy: 'certificates',
-    'mail-tls': 'certificates',
-    sites: 'sites',
-    'app-data': 'data of apps',
-    databases: 'databases',
+    server: serverWord,
+    'ownmail.db': serverWord,
+    'secret.key': serverWord,
+    'ownpanel.db': settingsWord,
+    panel: settingsWord,
+    mail: t({ defaultMessage: 'mail', description: 'Part of a backup, inside a sentence' }),
+    certificates: certificatesWord,
+    tls: certificatesWord,
+    caddy: certificatesWord,
+    'mail-tls': certificatesWord,
+    sites: t({ defaultMessage: 'sites', description: 'Part of a backup, inside a sentence' }),
+    'app-data': t({ defaultMessage: 'data of apps', description: 'Part of a backup, inside a sentence' }),
+    databases: t({ defaultMessage: 'databases', description: 'Part of a backup, inside a sentence' }),
   }
   // In a backup of another server, the key belongs to its settings.
   const otherServer = (parts ?? []).includes('ownpanel.db')
   const words: string[] = []
   for (const part of parts ?? []) {
-    const word = otherServer && part === 'secret.key' ? 'settings' : (names[part] ?? part)
+    const word = otherServer && part === 'secret.key' ? settingsWord : (names[part] ?? part)
     if (!words.includes(word)) words.push(word)
   }
-  return words.length ? `Holds ${listWords(words)}` : ''
+  return words.length ? t({ defaultMessage: 'Holds {parts}' }, { parts: listWords(words) }) : ''
 }
 
 // The server describes problems with a target in plain words (the technical
@@ -537,29 +566,29 @@ export function explainError(message: string): string {
   const text = message.trim()
   const lower = text.toLowerCase()
   const known: [RegExp, string][] = [
-    [/does not open the backups/, "This recovery key doesn't open the backups there. Check it for typos, or use the key of the server that made them."],
-    [/another recovery key|another server/, 'This place holds backups of another server. To restore mailboxes from them, add it as a place with backups from another server. To back up this server, choose another folder.'],
-    [/no backups there|not set up/, 'There are no backups there. Check that the settings point at the right place.'],
-    [/using the target right now/, 'Another backup or clean-up was using this place. The next one will try again.'],
-    [/did not answer in time/, "The storage didn't answer in time. Check the server name and port, and that it is reachable."],
-    [/host key does not match/, "The server doesn't match the lines that identify it, which you entered. Check them again before you continue."],
-    [/refused the sign-in/, 'The storage refused the sign-in. Check the user name, password or key.'],
-    [/cannot be reached/, 'Nothing answered at this address. Check the server name and port, and that the storage is turned on.'],
-    [/broke off/, "The connection to the storage broke off. Check that it's reachable and try again."],
-    [/bucket does not exist/, "This bucket doesn't exist. Create it first, or check its name and region."],
-    [/folder on the server does not exist|folder does not exist/, "The folder doesn't exist. Create it first, or check its name."],
-    [/inside the data/, "This folder is part of OwnMail's own data. Choose a folder elsewhere, ideally on another disk."],
-    [/certificate/, "The storage's address couldn't be verified securely. Check the address."],
-    [/does not allow this/, "The storage doesn't allow this. Check the permissions of the account or key."],
-    [/no space left/, 'The storage is full.'],
-    [/damaged/, "Data on the storage is damaged or isn't a backup OwnMail can read."],
-    [/stopped before it was done/, 'The backup was stopped before it was done. The next one will try again.'],
-    [/other backups than when it was set up/, 'This place holds other backups than when it was set up. Were its settings changed?'],
+    [/does not open the backups/, t({ defaultMessage: "This recovery key doesn't open the backups there. Check it for typos, or use the key of the server that made them." })],
+    [/another recovery key|another server/, t({ defaultMessage: 'This place holds backups of another server. To restore mailboxes from them, add it as a place with backups from another server. To back up this server, choose another folder.' })],
+    [/no backups there|not set up/, t({ defaultMessage: 'There are no backups there. Check that the settings point at the right place.' })],
+    [/using the target right now/, t({ defaultMessage: 'Another backup or clean-up was using this place. The next one will try again.' })],
+    [/did not answer in time/, t({ defaultMessage: "The storage didn't answer in time. Check the server name and port, and that it is reachable." })],
+    [/host key does not match/, t({ defaultMessage: "The server doesn't match the lines that identify it, which you entered. Check them again before you continue." })],
+    [/refused the sign-in/, t({ defaultMessage: 'The storage refused the sign-in. Check the user name, password or key.' })],
+    [/cannot be reached/, t({ defaultMessage: 'Nothing answered at this address. Check the server name and port, and that the storage is turned on.' })],
+    [/broke off/, t({ defaultMessage: "The connection to the storage broke off. Check that it's reachable and try again." })],
+    [/bucket does not exist/, t({ defaultMessage: "This bucket doesn't exist. Create it first, or check its name and region." })],
+    [/folder on the server does not exist|folder does not exist/, t({ defaultMessage: "The folder doesn't exist. Create it first, or check its name." })],
+    [/inside the data/, t({ defaultMessage: "This folder is part of OwnMail's own data. Choose a folder elsewhere, ideally on another disk." })],
+    [/certificate/, t({ defaultMessage: "The storage's address couldn't be verified securely. Check the address." })],
+    [/does not allow this/, t({ defaultMessage: "The storage doesn't allow this. Check the permissions of the account or key." })],
+    [/no space left/, t({ defaultMessage: 'The storage is full.' })],
+    [/damaged/, t({ defaultMessage: "Data on the storage is damaged or isn't a backup OwnMail can read." })],
+    [/stopped before it was done/, t({ defaultMessage: 'The backup was stopped before it was done. The next one will try again.' })],
+    [/other backups than when it was set up/, t({ defaultMessage: 'This place holds other backups than when it was set up. Were its settings changed?' })],
   ]
   for (const [pattern, summary] of known) {
     if (pattern.test(lower)) return summary
   }
-  if (text === '') return 'Something went wrong.'
+  if (text === '') return t({ defaultMessage: 'Something went wrong.' })
   const sentence = text.charAt(0).toUpperCase() + text.slice(1)
   return /[.!?]$/.test(sentence) ? sentence : `${sentence}.`
 }
@@ -574,23 +603,27 @@ export function pruneProblem(message: string): string | null {
 
 export function skippedText(run: BackupRun): string | null {
   if (!run.skipped) return null
-  return run.skipped === 1
-    ? "1 file was left out: it couldn't be read or isn't an ordinary file. Everything else is saved."
-    : `${run.skipped.toLocaleString('en')} files were left out: they couldn't be read or aren't ordinary files. Everything else is saved.`
+  return t(
+    {
+      defaultMessage:
+        "{count, plural, one {# file was left out: it couldn't be read or isn't an ordinary file.} other {# files were left out: they couldn't be read or aren't ordinary files.}} Everything else is saved.",
+    },
+    { count: run.skipped },
+  )
 }
 
 export type TargetState =
-  | { tone: 'neutral'; label: 'Backing up' | 'No backup yet' | 'Backups from another server' }
-  | { tone: 'warning'; label: 'Last backup failed' | 'Overdue' }
-  | { tone: 'positive'; label: 'Backed up' }
+  | { tone: 'neutral'; label: string }
+  | { tone: 'warning'; label: string }
+  | { tone: 'positive'; label: string }
 
 export function targetState(target: BackupTarget): TargetState {
-  if (target.restore_only) return { tone: 'neutral', label: 'Backups from another server' }
-  if (target.running) return { tone: 'neutral', label: 'Backing up' }
-  if (target.last_run?.status === 'failed') return { tone: 'warning', label: 'Last backup failed' }
-  if (target.overdue) return { tone: 'warning', label: 'Overdue' }
-  if (target.last_success) return { tone: 'positive', label: 'Backed up' }
-  return { tone: 'neutral', label: 'No backup yet' }
+  if (target.restore_only) return { tone: 'neutral', label: t({ defaultMessage: 'Backups from another server' }) }
+  if (target.running) return { tone: 'neutral', label: t({ defaultMessage: 'Backing up' }) }
+  if (target.last_run?.status === 'failed') return { tone: 'warning', label: t({ defaultMessage: 'Last backup failed' }) }
+  if (target.overdue) return { tone: 'warning', label: t({ defaultMessage: 'Overdue' }) }
+  if (target.last_success) return { tone: 'positive', label: t({ defaultMessage: 'Backed up' }) }
+  return { tone: 'neutral', label: t({ defaultMessage: 'No backup yet' }) }
 }
 
 // A backup runs there now.
@@ -599,10 +632,13 @@ export function isBusy(target: BackupTarget): boolean {
 }
 
 export function runSummary(run: BackupRun): string {
-  if (run.status === 'failed') return 'Failed'
-  const parts = [`${run.files.toLocaleString('en')} files, ${formatSize(run.bytes)}`]
-  parts.push(run.uploaded > 0 ? `${formatSize(run.new_bytes)} new` : 'nothing new to send')
-  return parts.join(', ')
+  if (run.status === 'failed') return t({ defaultMessage: 'Failed' })
+  return run.uploaded > 0
+    ? t(
+        { defaultMessage: '{count, plural, one {# file} other {# files}}, {size}, {added} new' },
+        { count: run.files, size: formatSize(run.bytes), added: formatSize(run.new_bytes) },
+      )
+    : t({ defaultMessage: '{count, plural, one {# file} other {# files}}, {size}, nothing new to send' }, { count: run.files, size: formatSize(run.bytes) })
 }
 
 // The recovery key of another server, as typed: letters and digits in groups, case, spaces and
@@ -615,10 +651,10 @@ export function cleanRecoveryKey(key: string): string {
 
 export function recoveryKeyProblem(key: string): string | null {
   const clean = cleanRecoveryKey(key)
-  if (!clean) return 'Enter the recovery key of the server that made these backups.'
-  if (!/^[A-Z0-9]+$/.test(clean)) return 'The key has only letters and digits, in groups of five.'
+  if (!clean) return t({ defaultMessage: 'Enter the recovery key of the server that made these backups.' })
+  if (!/^[A-Z0-9]+$/.test(clean)) return t({ defaultMessage: 'The key has only letters and digits, in groups of five.' })
   if (clean.length !== RECOVERY_KEY_LENGTH) {
-    return `The key has ${RECOVERY_KEY_LENGTH} letters and digits (11 groups of five); this has ${clean.length}.`
+    return t({ defaultMessage: 'The key has {RECOVERY_KEY_LENGTH} letters and digits (11 groups of five); this has {count}.' }, { RECOVERY_KEY_LENGTH, count: clean.length })
   }
   return null
 }
@@ -647,14 +683,19 @@ export function modeFromQuery(query: URLSearchParams): Mode {
 export function newPageText(mode: Mode, first: boolean): { title: string; description: string } {
   if (mode === 'restore') {
     return {
-      title: 'Add backups from another server',
-      description:
-        'OwnMail opens the backups there with the recovery key of the server that made them, and only ever reads them. Nothing there is changed.',
+      title: t({ defaultMessage: 'Add backups from another server' }),
+      description: t({
+        defaultMessage: 'OwnMail opens the backups there with the recovery key of the server that made them, and only ever reads them. Nothing there is changed.',
+      }),
     }
   }
-  let description = 'Backups are encrypted on this server before they leave it. The storage only ever sees scrambled data.'
-  if (first) description += ' After setting it up you get a recovery key: keep it ready to write down.'
-  return { title: first ? 'Set up backups' : 'Add a place for backups', description }
+  const description = first
+    ? t({
+        defaultMessage:
+          'Backups are encrypted on this server before they leave it. The storage only ever sees scrambled data. After setting it up you get a recovery key: keep it ready to write down.',
+      })
+    : t({ defaultMessage: 'Backups are encrypted on this server before they leave it. The storage only ever sees scrambled data.' })
+  return { title: first ? t({ defaultMessage: 'Set up backups' }) : t({ defaultMessage: 'Add a place for backups' }), description }
 }
 
 // What adding a place sends: a place to back up to with its parts, or one with backups of another
@@ -674,14 +715,18 @@ export function newTarget(request: SaveRequest): NewTarget {
 export function removeText(target: BackupTarget): { title: string; description: string } {
   if (target.restore_only) {
     return {
-      title: `Remove ${target.name}?`,
-      description:
-        'Mailboxes can no longer be restored from the backups there. The backups themselves stay where they are. Adding the place again later, with its recovery key, brings them back here.',
+      title: t({ defaultMessage: 'Remove {name}?' }, { name: target.name }),
+      description: t({
+        defaultMessage:
+          'Mailboxes can no longer be restored from the backups there. The backups themselves stay where they are. Adding the place again later, with its recovery key, brings them back here.',
+      }),
     }
   }
   return {
-    title: `Remove ${target.name}?`,
-    description:
-      'No more backups go there. The backups already stored there stay at the provider: delete them there if you no longer need them. Adding the same place again later picks them up again.',
+    title: t({ defaultMessage: 'Remove {name}?' }, { name: target.name }),
+    description: t({
+      defaultMessage:
+        'No more backups go there. The backups already stored there stay at the provider: delete them there if you no longer need them. Adding the same place again later picks them up again.',
+    }),
   }
 }
