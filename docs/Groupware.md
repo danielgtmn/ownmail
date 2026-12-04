@@ -347,7 +347,8 @@ CardDAV payloads.
 - **Default collections** ("Calendar", "Contacts") are created on first
   use.
 - **Objects:** one VEVENT or VTODO (with its overrides) per calendar
-  resource, or one vCard; stored byte for byte. Limits: 1 MiB per object,
+  resource, or one vCard; stored byte for byte. An object with a second
+  event or task is refused before its repetitions are worked out. Limits: 1 MiB per object,
   100 collections per mailbox, 100 000 objects per collection, XML bodies
   1 MiB / depth 32 / 20 000 elements, document type declarations refused.
 - **Time ranges:** the index keeps the span of all occurrences; recurrence
@@ -487,7 +488,8 @@ server and addresses outside still get iMIP mail.
   minutes, not for more than 20 internal attendees), the other attendees'
   copies. An answer for one date of a series makes the server create an
   override in the organiser's event (at most 100 per event), which a stale
-  organiser PUT does not delete.
+  organiser PUT does not delete. One answer mail is looked at for at most
+  100 such dates; the rest of it is not applied.
 - **Cancellation** keeps the attendees' copies, marked `CANCELLED`. A copy
   the attendee deleted comes back only on a new invitation or a
   reschedule, never while they declined.
@@ -525,7 +527,9 @@ shared mailbox, and booking rules (`PUT /api/mail/mailboxes/{id}/booking`):
   (more often than hourly), dates with their own length and floating times
   are declined. A series that runs past the window is accepted with
   conflicts checked inside the window only. The decline names up to three
-  colliding dates. Not allowed to book: `3.8`, nothing written.
+  colliding dates. Not allowed to book: `3.8`, nothing written. An update
+  is checked again when its times, its status or a time zone it uses
+  changes in any way, also only in the order of the zone's definitions.
 - **The room's copy** keeps times, recurrence, title, location, organiser
   and attendees; no description, attachments, links or alarms.
 - **Holders:** Read holders see the calendar; Write holders accept,

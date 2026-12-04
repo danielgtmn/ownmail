@@ -1075,6 +1075,11 @@ the catch-all.
 Administrators change the limits of a mailbox with **Limits** on it. One
 message counts once, whatever the number of recipients.
 
+A message nested more than 20 levels deep (attachments inside attachments)
+or with more than 500 parts is delivered whole, but mail programs see
+everything below that as one attachment, and searching on the server does
+not look into it.
+
 When a mailbox hits its hourly limit three times in a day, or signs in from
 more than ten different networks in an hour, the mail server stops it from
 sending (receiving goes on) and the activity log says so. Only an

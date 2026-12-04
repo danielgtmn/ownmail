@@ -44,6 +44,11 @@ func (s *session) Search(kind imapserver.NumKind, criteria *imap.SearchCriteria,
 	var seqs imap.SeqSet
 	var uids imap.UIDSet
 	for _, e := range all {
+		// Reading many large messages takes a while: stop once the session
+		// ended or the server is stopping.
+		if s.stopped() {
+			return nil, errEnded
+		}
 		m, ok := msgs[e.uid]
 		if !ok {
 			continue

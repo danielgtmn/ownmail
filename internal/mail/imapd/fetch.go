@@ -98,13 +98,13 @@ func (s *session) fetchOne(w *imapserver.FetchWriter, seq uint32, m storage.Mess
 			envelope = &imap.Envelope{}
 		}
 	}
-	var bodyStructure imap.BodyStructure
+	var structure imap.BodyStructure
 	if options.BodyStructure != nil {
 		r, err := rewind()
 		if err != nil {
 			return err
 		}
-		bodyStructure = imapserver.ExtractBodyStructure(r)
+		structure = bodyStructure(r)
 	}
 
 	rw := w.CreateMessage(seq)
@@ -124,7 +124,7 @@ func (s *session) fetchOne(w *imapserver.FetchWriter, seq uint32, m storage.Mess
 		rw.WriteEnvelope(envelope)
 	}
 	if options.BodyStructure != nil {
-		rw.WriteBodyStructure(bodyStructure)
+		rw.WriteBodyStructure(structure)
 	}
 	for _, bs := range options.BodySection {
 		if err := writeBodySection(rw, f, m.Size, bs, rewind); err != nil {
@@ -138,7 +138,10 @@ func (s *session) fetchOne(w *imapserver.FetchWriter, seq uint32, m storage.Mess
 			rw.Close()
 			return err
 		}
-		buf := imapserver.ExtractBinarySection(r, bs)
+		var buf []byte
+		if len(bs.Part) <= maxSectionPath {
+			buf = imapserver.ExtractBinarySection(r, bs)
+		}
 		if err := writeLiteral(rw.WriteBinarySection(bs, int64(len(buf))), buf); err != nil {
 			rw.Close()
 			return err
@@ -150,7 +153,11 @@ func (s *session) fetchOne(w *imapserver.FetchWriter, seq uint32, m storage.Mess
 			rw.Close()
 			return err
 		}
-		rw.WriteBinarySectionSize(bss, imapserver.ExtractBinarySectionSize(r, bss))
+		var size uint32
+		if len(bss.Part) <= maxSectionPath {
+			size = imapserver.ExtractBinarySectionSize(r, bss)
+		}
+		rw.WriteBinarySectionSize(bss, size)
 	}
 	return rw.Close()
 }
@@ -180,7 +187,11 @@ func writeBodySection(rw *imapserver.FetchResponseWriter, f *os.File, size int64
 	if err != nil {
 		return err
 	}
-	buf := imapserver.ExtractBodySection(r, bs)
+	var buf []byte
+	if len(bs.Part) <= maxSectionPath {
+		// A longer path names no part (body structures end before).
+		buf = imapserver.ExtractBodySection(r, bs)
+	}
 	return writeLiteral(rw.WriteBodySection(bs, int64(len(buf))), buf)
 }
 

@@ -148,3 +148,35 @@ func TestReconcileServerOverrides(t *testing.T) {
 		t.Error("a program's mark kept on a new event")
 	}
 }
+
+// Every answer to an occurrence without an override expands the series to
+// find it: one reply gets at most MaxReplyOverrides such lookups, found or
+// not, so a reply with thousands of answers to occurrences that do not
+// exist costs no more than one that makes the most overrides.
+func TestReplyOccurrenceLookupBudget(t *testing.T) {
+	stored := parse(t, event("RRULE:FREQ=DAILY;COUNT=400\n"+attBob))
+	start := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	one := func(rid string) string {
+		r := occurrenceReply(rid, "DECLINED", "20261202T000000Z")
+		return r[strings.Index(r, "BEGIN:VEVENT") : strings.Index(r, "END:VEVENT")+len("END:VEVENT\n")]
+	}
+	var b strings.Builder
+	head := occurrenceReply("x", "DECLINED", "20261202T000000Z")
+	b.WriteString(head[:strings.Index(head, "BEGIN:VEVENT")])
+	// Answers to times between the occurrences: none exists.
+	for i := range MaxReplyOverrides + 50 {
+		b.WriteString(one(start.AddDate(0, 0, i).Add(30 * time.Minute).Format(stampFormat)))
+	}
+	// Then one to an occurrence that exists.
+	b.WriteString(one(start.AddDate(0, 0, 3).Format(stampFormat)))
+	b.WriteString("END:VCALENDAR\n")
+	changed, refused := applyReply(stored, parse(t, b.String()), "bob@example.org", later)
+	if len(changed) > 0 || !refused || len(events(stored)) != 1 {
+		t.Fatalf("changed %d, refused %v, components %d", len(changed), refused, len(events(stored)))
+	}
+	// Within the budget the same answer is applied.
+	if changed, refused := applyReply(stored, parse(t, occurrenceReply(start.AddDate(0, 0, 3).Format(stampFormat), "DECLINED", "20261202T000000Z")),
+		"bob@example.org", later); len(changed) == 0 || refused {
+		t.Fatal("answer within the budget not applied")
+	}
+}

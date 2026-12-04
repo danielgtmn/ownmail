@@ -75,22 +75,44 @@ func MatchHeaderFields(fields gomessage.HeaderFields, pattern string) bool {
 	return false
 }
 
+// MaxDepth and MaxParts bound how much of a message's MIME structure is
+// looked at: parts nested deeper than MaxDepth, and parts after the first
+// MaxParts, are skipped. Every part nested in another reads through the
+// readers of all its ancestors, so without a bound the cost of a deeply
+// nested message grows with the square of its nesting. The mail operations
+// of package client use the same bounds.
+const (
+	MaxDepth = 20
+	MaxParts = 500
+)
+
 // MatchEntity tells whether pattern (lowercase) is in a text part of e,
-// or with includeHeader in one of its header fields.
+// or with includeHeader in one of its header fields. Parts beyond MaxDepth
+// and MaxParts are not searched.
 func MatchEntity(e *gomessage.Entity, pattern string, includeHeader bool) bool {
+	parts := 0
+	return matchEntity(e, pattern, includeHeader, 0, &parts)
+}
+
+func matchEntity(e *gomessage.Entity, pattern string, includeHeader bool, depth int, parts *int) bool {
+	*parts++
+	if depth > MaxDepth || *parts > MaxParts {
+		return false
+	}
 	if includeHeader && MatchHeaderFields(e.Header.Fields(), pattern) {
 		return true
 	}
 	if mr := e.MultipartReader(); mr != nil {
-		for {
+		for *parts < MaxParts {
 			part, err := mr.NextPart()
 			if err != nil {
 				return false
 			}
-			if MatchEntity(part, pattern, includeHeader) {
+			if matchEntity(part, pattern, includeHeader, depth+1, parts) {
 				return true
 			}
 		}
+		return false
 	}
 	t, _, _ := e.Header.ContentType()
 	if t != "" && !strings.HasPrefix(t, "text/") && !strings.HasPrefix(t, "message/") {

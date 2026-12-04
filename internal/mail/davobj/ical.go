@@ -161,7 +161,12 @@ func ParseCalendar(data []byte, allowed []string) (Info, *ical.Calendar, error) 
 			return Info{}, nil, invalid(ValidCalendarObject, "all components of one calendar object share one UID")
 		}
 		if c.Props.Get(ical.PropRecurrenceID) == nil {
-			masters++
+			// Refused before its recurrence is expanded: only the master
+			// expands (overrides never do), so one object costs at most
+			// one expansion of MaxInstances occurrences.
+			if masters++; masters > 1 {
+				return Info{}, nil, invalid(ValidCalendarObject, "a calendar object holds one event or task (with its exceptions)")
+			}
 		}
 		if c.Props.Get(ical.PropOrganizer) != nil {
 			info.Scheduling = true
@@ -175,9 +180,6 @@ func ParseCalendar(data []byte, allowed []string) (Info, *ical.Calendar, error) 
 	}
 	if info.Component == "" {
 		return Info{}, nil, invalid(ValidCalendarObject, "the calendar object holds no event or task")
-	}
-	if masters > 1 {
-		return Info{}, nil, invalid(ValidCalendarObject, "a calendar object holds one event or task (with its exceptions)")
 	}
 	return info, cal, nil
 }

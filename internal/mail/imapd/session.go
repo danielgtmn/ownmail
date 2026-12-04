@@ -73,6 +73,18 @@ func (s *session) end() {
 	}
 }
 
+// stopped tells whether the session was ended (its sign-in is no longer
+// valid, its access was removed, its mailbox is gone) or the server is
+// stopping; long commands check it to stop early.
+func (s *session) stopped() bool {
+	s.mu.Lock()
+	done := s.ended || s.gone
+	s.mu.Unlock()
+	s.srv.mu.Lock()
+	defer s.srv.mu.Unlock()
+	return done || s.srv.stopping
+}
+
 var errEnded = &imap.Error{Type: imap.StatusResponseTypeNo, Text: "Sign-in no longer valid"}
 
 // check ends the session if its mailbox was removed or its password
