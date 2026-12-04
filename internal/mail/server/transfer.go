@@ -173,33 +173,57 @@ func (iw *idleWriter) Write(b []byte) (int, error) {
 	return iw.w.Write(b)
 }
 
+// handleUploadPart takes one part of an upload. A part it refuses is
+// read to its end and dropped before the answer (dropPart), so the
+// sender gets the answer instead of a broken pipe.
 func (s *Server) handleUploadPart(w http.ResponseWriter, r *http.Request) {
-	id, ok := jobID(w, r)
-	if !ok {
-		return
-	}
-	offset, err := strconv.ParseInt(r.URL.Query().Get("offset"), 10, 64)
-	if err != nil || offset < 0 {
-		http.Error(w, "offset must be a non-negative number", http.StatusBadRequest)
-		return
-	}
-	if r.ContentLength < 0 {
-		http.Error(w, "the length of the part is required", http.StatusLengthRequired)
-		return
-	}
 	if r.ContentLength > config.MaxUploadPart {
+		// Not read: more than a part may have. config.Client never
+		// sends such a part.
 		http.Error(w, "a part may have at most 256 MiB", http.StatusRequestEntityTooLarge)
 		return
 	}
 	rc := http.NewResponseController(w)
 	body := &idleReader{r: http.MaxBytesReader(w, r.Body, config.MaxUploadPart), rc: rc}
+	refuse := func(msg string, status int) {
+		dropPart(rc, body)
+		http.Error(w, msg, status)
+	}
+	id := r.PathValue("job")
+	if !config.ValidImportID(id) {
+		refuse("unknown import", http.StatusNotFound)
+		return
+	}
+	offset, err := strconv.ParseInt(r.URL.Query().Get("offset"), 10, 64)
+	if err != nil || offset < 0 {
+		refuse("offset must be a non-negative number", http.StatusBadRequest)
+		return
+	}
+	if r.ContentLength < 0 {
+		refuse("the length of the part is required", http.StatusLengthRequired)
+		return
+	}
 	received, err := s.imports.WritePart(r.Context(), r.PathValue("id"), id, offset, body, r.ContentLength)
-	rc.SetReadDeadline(time.Time{})
 	if err != nil {
+		dropPart(rc, body)
 		s.transferError(w, "upload", err)
 		return
 	}
+	rc.SetReadDeadline(time.Time{})
 	writeJSON(w, config.UploadProgress{Received: received})
+}
+
+// dropPart reads and drops what is left of a part the service refuses.
+// config.Client sends a part after its headers and asks for the
+// connection to be closed after the answer; net/http then neither reads
+// the rest of the body nor waits before closing, so answering at once
+// could close the connection while the part is still being written,
+// and the sender would see a broken pipe instead of the answer (#97).
+// body stops at MaxUploadPart and after StreamIdleTimeout without a
+// byte, and a read error (the sender gone, the limit hit) ends it.
+func dropPart(rc *http.ResponseController, body io.Reader) {
+	_, _ = io.Copy(io.Discard, body)
+	rc.SetReadDeadline(time.Time{})
 }
 
 func (s *Server) handleExport(w http.ResponseWriter, r *http.Request) {

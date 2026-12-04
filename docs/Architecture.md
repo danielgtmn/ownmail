@@ -601,7 +601,10 @@ before every message.
 
 **Uploads** are chunked and resumable: the client declares name and size
 (at most 20 GiB) and sends parts of at most 256 MiB with
-`PUT …/uploads/{id}?offset=`; the service answers the bytes it has.
+`PUT …/uploads/{id}?offset=`; the service answers the bytes it has. A
+part it refuses (wrong offset, beyond the declared size) is still read to
+its end and dropped before the answer, so the sender gets the answer and
+not a broken connection.
 **Zip files** are untrusted: at most 100 000 entries and 1000 folders, no
 `..`, absolute paths or backslashes, nested zips not opened.
 
