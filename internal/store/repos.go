@@ -73,6 +73,10 @@ type adminTokenRow struct {
 	CreatedAt  time.Time
 	LastUsedAt *time.Time
 	ExpiresAt  *time.Time
+	// NoOutsideForwarding: the token may not point forwarding or aliases
+	// at addresses outside this server's domains. False, what every token
+	// from before has, allows it.
+	NoOutsideForwarding bool
 }
 
 // activityRow: Seq numbers the entries in the order they were written.

@@ -755,7 +755,7 @@ func TestDomainAdminTokens(t *testing.T) {
 	if w.domToken.Admin || w.domReader.Admin {
 		t.Fatalf("a token acts as its admin: %+v %+v", w.domToken, w.domReader)
 	}
-	if _, err := w.svc.CreateMailAlias(ctx, w.domToken, domOne, "bytoken", []string{"a@example.org"}); err != nil {
+	if _, err := w.svc.CreateMailAlias(ctx, w.domToken, domOne, "bytoken", []string{"a@" + domOne}); err != nil {
 		t.Fatalf("own domain with a token: %v", err)
 	}
 	_, err := w.svc.Settings(ctx, w.domToken)

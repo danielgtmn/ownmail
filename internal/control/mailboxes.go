@@ -593,6 +593,9 @@ func (s *Service) CreateMailAlias(ctx context.Context, a Actor, domain, local st
 	if err != nil {
 		return MailAlias{}, err
 	}
+	if err := s.needInside(ctx, a, t, nil); err != nil {
+		return MailAlias{}, err
+	}
 	g := AliasGroup{}
 	if len(group) > 0 {
 		g = group[0]
@@ -629,6 +632,9 @@ func (s *Service) UpdateMailAlias(ctx context.Context, a Actor, id string, local
 	}
 	t, err := aliasTargets(targets)
 	if err != nil {
+		return MailAlias{}, err
+	}
+	if err := s.needInside(ctx, a, t, cur.Targets); err != nil {
 		return MailAlias{}, err
 	}
 	g := AliasGroup{SenderPolicy: cur.SenderPolicy, HideFromDirectory: cur.HideFromDirectory}

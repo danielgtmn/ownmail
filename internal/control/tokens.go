@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
@@ -42,6 +44,17 @@ type Token struct {
 	// ExpiresAt is when the token stops working; null means never.
 	ExpiresAt *time.Time `json:"expires_at"`
 	Expired   bool       `json:"expired"`
+	// MayForwardOutside: a token with write access may point forwarding
+	// and aliases at addresses outside this server's domains.
+	MayForwardOutside bool `json:"may_forward_outside"`
+}
+
+// TokenOptions are the choices for a new token besides name, access and
+// expiry. MayForwardOutside lets a token with write access point
+// forwarding and aliases at addresses outside this server's domains; new
+// tokens may not unless it is set.
+type TokenOptions struct {
+	MayForwardOutside bool
 }
 
 // NewToken is a freshly made token with its secret.
@@ -52,7 +65,7 @@ type NewToken struct {
 
 func (s *Service) tokenView(t store.AdminToken) Token {
 	return Token{ID: t.ID, Name: t.Name, Access: t.Access, CreatedAt: t.CreatedAt, LastUsedAt: t.LastUsedAt,
-		ExpiresAt: t.ExpiresAt, Expired: tokenExpired(t, s.now())}
+		ExpiresAt: t.ExpiresAt, Expired: tokenExpired(t, s.now()), MayForwardOutside: t.Access == "write" && !t.NoOutsideForwarding}
 }
 
 func tokenExpired(t store.AdminToken, now time.Time) bool {
@@ -76,8 +89,9 @@ func (s *Service) Tokens(ctx context.Context, a Actor) ([]Token, error) {
 }
 
 // CreateToken makes an access token for the actor. access is "read" or
-// "write"; expiresInDays 0 means the token never expires.
-func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string, expiresInDays int) (NewToken, error) {
+// "write"; expiresInDays 0 means the token never expires; opts (at most
+// one) has the other choices.
+func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string, expiresInDays int, opts ...TokenOptions) (NewToken, error) {
 	if err := needSession(a, "managing access tokens"); err != nil {
 		return NewToken{}, err
 	}
@@ -99,9 +113,16 @@ func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string,
 		at := s.now().Add(time.Duration(expiresInDays) * 24 * time.Hour)
 		expires = &at
 	}
+	var o TokenOptions
+	if len(opts) > 0 {
+		o = opts[0]
+	}
+	if o.MayForwardOutside && access != "write" {
+		return NewToken{}, errorf(Invalid, "only a token with write access can be allowed to forward mail to outside addresses")
+	}
 	secret := TokenPrefix + randomString(32)
 	t, err := s.store.CreateAdminToken(ctx, store.AdminToken{AdminID: a.UserID, Name: name, Hash: sha256Hex(secret), Access: access,
-		ExpiresAt: expires})
+		ExpiresAt: expires, NoOutsideForwarding: !o.MayForwardOutside})
 	if err != nil {
 		return NewToken{}, storeError(err)
 	}
@@ -109,7 +130,11 @@ func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string,
 	if expiresInDays > 0 {
 		lifetime = fmt.Sprintf("expires after %d days", expiresInDays)
 	}
-	s.record(ctx, a, "token.create", name, fmt.Sprintf("%s access, %s", access, lifetime))
+	detail := fmt.Sprintf("%s access, %s", access, lifetime)
+	if o.MayForwardOutside {
+		detail += ", may forward mail to outside addresses"
+	}
+	s.record(ctx, a, "token.create", name, detail)
 	return NewToken{Token: s.tokenView(t), Secret: secret}, nil
 }
 
@@ -173,6 +198,35 @@ func (s *Service) TokenActor(ctx context.Context, token string) (Actor, error) {
 	if err != nil {
 		return Actor{}, err
 	}
-	a.ReadOnly, a.tokenName = t.Access != "write", t.Name
+	a.ReadOnly, a.tokenName, a.noOutsideForwarding = t.Access != "write", t.Name, t.NoOutsideForwarding
 	return a, nil
+}
+
+// needInside refuses, for a token that may not forward outside, targets
+// outside this server's mail domains that were not there before (before:
+// the targets already set, which may stay).
+func (s *Service) needInside(ctx context.Context, a Actor, targets, before []string) error {
+	if !a.noOutsideForwarding {
+		return nil
+	}
+	var outside []string
+	for _, t := range targets {
+		if slices.Contains(before, t) {
+			continue
+		}
+		_, domain, ok := config.SplitAddress(t)
+		if !ok {
+			continue
+		}
+		if _, err := s.store.MailDomain(ctx, domain); errors.Is(err, store.ErrNotFound) {
+			outside = append(outside, t)
+		} else if err != nil {
+			return storeError(err)
+		}
+	}
+	if len(outside) == 0 {
+		return nil
+	}
+	return errorf(Forbidden, "this access token may not send mail on to addresses outside this server's domains (%s); "+
+		"an administrator signed in with a password can, or a token made with that allowed", strings.Join(outside, ", "))
 }

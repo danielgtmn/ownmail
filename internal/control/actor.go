@@ -36,6 +36,9 @@ type Actor struct {
 
 	sessionID string // hash of the session, to keep it on password change
 	tokenName string // for the activity log
+	// noOutsideForwarding: a token that may not point forwarding or
+	// aliases at addresses outside this server's domains.
+	noOutsideForwarding bool
 	// domains are the mail domains an actor without Admin manages.
 	domains []string
 }
