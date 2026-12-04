@@ -30,6 +30,8 @@ export type Me = {
   used_bytes: number
   messages: number
   quota_bytes: number
+  // At least 90 % of the quota is used (never without one); the mailbox gets one mail about it.
+  nearly_full?: boolean
   app_passwords: AppPassword[]
   app_passwords_only: boolean
   app_passwords_available: boolean

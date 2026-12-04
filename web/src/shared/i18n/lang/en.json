@@ -140,6 +140,9 @@
   "/9/gTR": {
     "defaultMessage": "No backup there has worked yet."
   },
+  "/AgDPu": {
+    "defaultMessage": "{email} manages the whole server now."
+  },
   "/BZsy6": {
     "defaultMessage": "Change its filters and its out-of-office reply."
   },
@@ -261,6 +264,9 @@
   },
   "0EzuJS": {
     "defaultMessage": "Optional, for information. Bookings are not checked against it."
+  },
+  "0HDxYm": {
+    "defaultMessage": "{email} manages no domain now."
   },
   "0HnZAt": {
     "defaultMessage": "On from {from} until {to}"
@@ -590,9 +596,6 @@
   },
   "2tuIik": {
     "defaultMessage": "Shared with {value}"
-  },
-  "2v+FXF": {
-    "defaultMessage": "Your mailbox is almost full. Delete mail you no longer need, or new mail can't be stored."
   },
   "2vf20n": {
     "defaultMessage": "the organisation {name}",
@@ -1613,6 +1616,9 @@
   "BY343C": {
     "defaultMessage": "Change"
   },
+  "BYLRhQ": {
+    "defaultMessage": "What {email} manages"
+  },
   "BegYoS": {
     "defaultMessage": "Enter the region."
   },
@@ -1765,6 +1771,10 @@
   },
   "D/Jwql": {
     "defaultMessage": "Nobody can sign in to it directly any more: its password and app passwords are removed, and every mail program and phone signed in to it is signed out at once. Its calendar then answers invitations from the organisation by itself. Afterwards, set its booking rules and who looks after its bookings."
+  },
+  "D07Ixr": {
+    "defaultMessage": "Nearly full",
+    "description": "Status of a mailbox that uses most of the storage it may"
   },
   "D19Xgi": {
     "defaultMessage": "Saved the addresses of the server."
@@ -3117,6 +3127,10 @@
   "NX7AzA": {
     "defaultMessage": "Handing over to the mail server"
   },
+  "NXzhwm": {
+    "defaultMessage": "Full",
+    "description": "Status of a mailbox that stores as much as it may"
+  },
   "NZ0MmS": {
     "defaultMessage": "{domain} now receives mail here."
   },
@@ -3176,6 +3190,9 @@
   },
   "OAUu2M": {
     "defaultMessage": "The filters written in your mail program stop working once you save here, and only what you set on this page is used. Your mail program may still show its old filters."
+  },
+  "OER+nQ": {
+    "defaultMessage": "This mailbox is full: new mail to it is refused and goes back to the sender until mail is deleted or it gets more storage."
   },
   "OG00m4": {
     "defaultMessage": "If you have a free Spamhaus key, enter your key followed by .zen.dq.spamhaus.net. The key is kept secret and shown as ••••."
@@ -3614,6 +3631,9 @@
   },
   "Rw219e": {
     "defaultMessage": "Enter the password."
+  },
+  "Rz7uYt": {
+    "defaultMessage": "This mailbox is nearly full: once it is full, new mail to it is refused and goes back to the sender. It gets one mail telling it so."
   },
   "RzqhGZ": {
     "defaultMessage": "The messages per hour must be between 1 and {max}."
@@ -4913,6 +4933,9 @@
   "cdLaTt": {
     "defaultMessage": "Sort new mail as it arrives. Rules are tried from the top; only the first rule that fits is used."
   },
+  "ce5ZKu": {
+    "defaultMessage": "Couldn't check the mail server. {reason}"
+  },
   "cfG8G4": {
     "defaultMessage": "{who} deleted an app password"
   },
@@ -5378,6 +5401,9 @@
   },
   "gRl1Vb": {
     "defaultMessage": "The rule “{name}” was added."
+  },
+  "gRz9du": {
+    "defaultMessage": "Your mailbox is nearly full. Once it is full, new mail to you is refused and goes back to the sender. Delete mail you no longer need and empty the trash to make room."
   },
   "gWBV//": {
     "defaultMessage": "A password of its own for one phone or mail program. If the device is lost, delete just this one."
@@ -7356,6 +7382,9 @@
   "w/Fm5f": {
     "defaultMessage": "Let AI assistants and your own scripts manage this mail server for you, without your password."
   },
+  "w/eSlO": {
+    "defaultMessage": "{email} manages {domains} now."
+  },
   "w9pX3z": {
     "defaultMessage": "{who} started importing mail into {target}"
   },
@@ -7574,6 +7603,9 @@
   },
   "y1Z3or": {
     "defaultMessage": "Language"
+  },
+  "y33IU6": {
+    "defaultMessage": "Your mailbox is full. New mail to you is refused and goes back to the sender until you make room: delete mail you no longer need and empty the trash."
   },
   "y5Ko3h": {
     "defaultMessage": "People with access to {address}"

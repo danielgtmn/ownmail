@@ -1,4 +1,3 @@
-import { confirm } from '@ui-sdk/react/alert-dialog'
 import { Button } from '@ui-sdk/react/button'
 import { toast } from '@ui-sdk/react/toast'
 import { useEffect, useRef, useState } from 'react'
@@ -8,11 +7,12 @@ import { fetchRecoveryKey, showRecoveryKey, usePendingRecoveryKey } from '../../
 import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, wentThrough } from '../../shared/query/index.ts'
 import { EmptyState, ErrorState, LoadingState, PageHeader } from '../../shared/ui/index.ts'
+import { removePlace } from './actions.ts'
 import { removeTarget, runNow, testTarget, type BackupTarget } from './api.ts'
 import { newPlaceHref } from './links.ts'
 import { GuideLink, LeaveOutHint, RestoreHint } from './PartsChoice.tsx'
 import { useBackups } from './queries.ts'
-import { explainError, removeText, type Mode } from './rules.ts'
+import { explainError, type Mode } from './rules.ts'
 import { TargetCard } from './TargetCard.tsx'
 import { FormattedMessage, t } from '../../shared/i18n/index.ts'
 
@@ -37,7 +37,7 @@ export function BackupsList() {
     },
   })
   const testPlace = useMutation({ mutationFn: testTarget, meta: { errorToast: true } })
-  const removePlace = useMutation({ mutationFn: removeTarget, meta: { errorToast: true } })
+  const removeOne = useMutation({ mutationFn: removeTarget, meta: { errorToast: true } })
   // The last list that loaded: a failed look again keeps it on screen (and polling going) with a notice.
   const status = backups.data ?? null
   // When it loaded: each load counts as a state of its own, even if nothing in it changed.
@@ -105,10 +105,7 @@ export function BackupsList() {
   }
 
   async function remove(target: BackupTarget) {
-    const text = removeText(target)
-    const yes = await confirm({ ...text, confirmLabel: t({ defaultMessage: 'Remove place' }), cancelLabel: t({ defaultMessage: 'Cancel' }) })
-    if (!yes) return
-    if (await wentThrough(removePlace.mutateAsync(target.id))) toast.success(t({ defaultMessage: '{name} was removed.' }, { name: target.name }))
+    await removePlace(target, (id) => removeOne.mutateAsync(id))
   }
 
   const targets = status?.targets ?? []

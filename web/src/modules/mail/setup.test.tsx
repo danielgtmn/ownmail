@@ -90,6 +90,16 @@ describe('a mailbox row', () => {
     const html = renderToStaticMarkup(withQuery(<MailboxRow mailbox={blocked} actions={{ ...actions, wholeServer: false }} />))
     expect(buttonLabels(html)).not.toContain('Allow sending')
   })
+
+  it('marks a mailbox that is nearly full, in words next to its address', () => {
+    const usage = { used_bytes: 950, messages: 3, blocked: false, blocked_reason: '', blocked_at: null }
+    const nearly = row({ ...mailbox, quota_bytes: 1000, usage: { ...usage, nearly_full: true } })
+    expect(nearly).toMatch(/<h3[^>]*>.*Nearly full.*<\/h3>/)
+    expect(nearly).toContain('data-tone="warning"')
+    expect(row({ ...mailbox, quota_bytes: 1000, usage: { ...usage, used_bytes: 1000, nearly_full: true } })).toMatch(/<h3[^>]*>.*>Full<.*<\/h3>/)
+    expect(row({ ...mailbox, quota_bytes: 1000, usage: { ...usage, used_bytes: 500, nearly_full: false } })).not.toContain('full')
+    expect(row({ ...mailbox, quota_bytes: 0, usage: { ...usage, used_bytes: 5000 } })).not.toContain('full')
+  })
 })
 
 const status: MailStatus = {

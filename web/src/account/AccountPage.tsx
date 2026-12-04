@@ -49,6 +49,7 @@ import {
   folderText,
   messagesText,
   passwordChangedNotice,
+  storageNotice,
   usageShare,
   usageText,
 } from './rules.ts'
@@ -116,6 +117,7 @@ export function AccountPage({
   // Signing out changes nothing shown: the page goes back to signing in and forgets the loaded data.
   const endSession = useMutation({ mutationFn: signOut, meta: { changesNoData: true } })
   const share = usageShare(me)
+  const storage = storageNotice(me)
   const route = useAccountRoute()
   const onAccount = route.view === 'account'
 
@@ -287,9 +289,9 @@ export function AccountPage({
               </dl>
             </div>
           </div>
-          {share !== null && share >= 0.9 ? (
-            <p className="notice account-notice">
-              {t({ defaultMessage: "Your mailbox is almost full. Delete mail you no longer need, or new mail can't be stored." })}
+          {storage ? (
+            <p className="notice account-notice account-storage-notice" role="status">
+              {storage}
             </p>
           ) : null}
         </header>
