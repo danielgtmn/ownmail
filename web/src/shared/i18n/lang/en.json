@@ -4400,6 +4400,9 @@
   "cdLaTt": {
     "defaultMessage": "Sort new mail as it arrives. Rules are tried from the top; only the first rule that fits is used."
   },
+  "ce5ZKu": {
+    "defaultMessage": "Couldn't check the mail server. {reason}"
+  },
   "cfG8G4": {
     "defaultMessage": "{who} deleted an app password"
   },

@@ -4400,6 +4400,9 @@
   "cdLaTt": {
     "defaultMessage": "Sortiere neue Mails, sobald sie ankommen. Regeln werden von oben nach unten geprüft; nur die erste passende Regel wird angewendet."
   },
+  "ce5ZKu": {
+    "defaultMessage": "Der Mailserver konnte nicht geprüft werden. {reason}"
+  },
   "cfG8G4": {
     "defaultMessage": "{who} hat ein App-Passwort gelöscht"
   },

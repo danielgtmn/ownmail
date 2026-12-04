@@ -1,7 +1,9 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../shared/api/index.ts'
+import de from '../../shared/i18n/lang/de.json'
+import { setCurrentIntl, toMessages, type Catalog } from '../../shared/i18n/messages.ts'
 import { createTestQueryClient, withQuery } from '../../shared/query/testing.tsx'
 import { mailHealthKey, settingsKey, type MailHealth } from '../../shared/settings/index.ts'
 import { settingsFixture } from '../../shared/settings/testing.ts'
@@ -189,5 +191,18 @@ describe('listenerName', () => {
 
   it('keeps a name it does not know', () => {
     expect(listenerName('caldav')).toBe('caldav')
+  })
+})
+
+describe('in German', () => {
+  afterEach(() => {
+    setCurrentIntl('en', {})
+  })
+
+  it('says in German when the checks could not be made', async () => {
+    setCurrentIntl('de', toMessages(de as Catalog))
+    const { text } = await page({ service: running, health: new ApiError(500, 'lookup failed') })
+    expect(text).not.toContain("Couldn't check the mail server")
+    expect(text).toContain('lookup failed')
   })
 })
