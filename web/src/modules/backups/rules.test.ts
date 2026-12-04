@@ -145,6 +145,18 @@ describe('the setup form', () => {
     expect(validateDraft(draft, ['password']).hostKeys).toMatch(/key type/)
   })
 
+  it('checks the folder on a server quickly, also for long odd input', () => {
+    const draft = { ...draftFromTarget(targetFixture()) }
+    for (const folder of ['ownmail', 'backups/ownmail/', '/srv/ownmail']) {
+      expect(validateDraft({ ...draft, folder }, ['password']).folder).toBeUndefined()
+    }
+    expect(validateDraft({ ...draft, folder: 'my backups' }, ['password']).folder).toMatch(/without spaces/)
+    expect(validateDraft({ ...draft, folder: 'a\\b' }, ['password']).folder).toMatch(/without spaces/)
+    const started = performance.now()
+    expect(validateDraft({ ...draft, folder: '!/'.repeat(40) + ' x' }, ['password']).folder).toMatch(/without spaces/)
+    expect(performance.now() - started).toBeLessThan(200)
+  })
+
   it('builds cloud storage settings', () => {
     const draft = {
       ...emptyDraft('s3'),

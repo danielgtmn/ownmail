@@ -68,6 +68,10 @@ describe('providers', () => {
     expect(providerHint('a@yahoo.com', '')).toMatch(/app password/)
     expect(providerHint('a@outlook.com', '')).toMatch(/can't be brought over/)
     expect(providerHint('a@example.org', 'imap.example.org')).toBe('')
+    // Only the provider's own names, not others that end the same.
+    expect(providerHint('', 'gmail.com')).toMatch(/app password/)
+    expect(providerHint('', 'notgmail.com')).toBe('')
+    expect(providerHint('', 'mail.home.com')).toBe('')
   })
 })
 

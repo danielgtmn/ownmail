@@ -78,9 +78,11 @@ function providerFor(value: string): Provider | null {
   const domain = value.trim().toLowerCase().split('@')[1] ?? ''
   if (domain) return PROVIDERS.find((p) => p.match.test(domain)) ?? null
   const host = normaliseHost(value)
-  if (host.endsWith('gmail.com') || host.endsWith('googlemail.com')) return PROVIDERS[0]
-  if (host.endsWith('yahoo.com')) return PROVIDERS[1]
-  if (host.endsWith('me.com') || host.endsWith('icloud.com')) return PROVIDERS[4]
+  // The name itself or one below it (imap.gmail.com), never one that only ends the same (notgmail.com).
+  const at = (...names: string[]) => names.some((name) => host === name || host.endsWith(`.${name}`))
+  if (at('gmail.com', 'googlemail.com')) return PROVIDERS[0]
+  if (at('yahoo.com')) return PROVIDERS[1]
+  if (at('me.com', 'icloud.com')) return PROVIDERS[4]
   return null
 }
 
