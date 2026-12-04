@@ -132,6 +132,9 @@ type Server struct {
 	// directory.Overlay). Guarded by loadMu; also kept in mail.db.
 	overlays map[string]*directory.Overlay
 
+	// quotaCheck asks Run to check the mailboxes' quotas (quotawarn.go).
+	quotaCheck chan struct{}
+
 	signIn  *signin.Checker
 	limits  *submission.Limiter
 	signer  *auth.Signer
@@ -195,7 +198,7 @@ func New(opts Options) (*Server, error) {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
 	}
-	s := &Server{opts: opts, log: opts.Logger}
+	s := &Server{opts: opts, log: opts.Logger, quotaCheck: make(chan struct{}, 1)}
 	s.smtp = listenerState{name: "smtp", label: "incoming mail", cfg: opts.SMTPAddr, start: s.startSMTP}
 	s.submission = listenerState{name: "submission", label: "sending for mail clients (STARTTLS)", cfg: opts.SubmissionAddr, start: func() service { return s.startSubmission(false) }}
 	s.submissions = listenerState{name: "submissions", label: "sending for mail clients (TLS)", cfg: opts.SubmissionsAddr, start: func() service { return s.startSubmission(true) }}
@@ -395,6 +398,7 @@ func (s *Server) Load(ctx context.Context, cfg *config.Config) error {
 		return &loadError{err}
 	}
 	s.syncListeners()
+	s.checkQuotasSoon()
 	s.log.Info("mail: configuration loaded", "domains", len(cfg.Domains), "mailboxes", len(cfg.Mailboxes), "aliases", len(cfg.Aliases))
 	return nil
 }
@@ -749,6 +753,9 @@ func (s *Server) Run(ctx context.Context) error {
 	// shutdown), so counting a message never waits for a write.
 	traffic := time.NewTicker(time.Minute)
 	defer traffic.Stop()
+	quotas := time.NewTicker(quotaCheckEvery)
+	defer quotas.Stop()
+	s.checkQuotasSoon()
 	for {
 		select {
 		case <-ctx.Done():
@@ -765,6 +772,12 @@ func (s *Server) Run(ctx context.Context) error {
 		case <-traffic.C:
 			if err := s.store.FlushTraffic(context.Background()); err != nil {
 				s.log.Error("mail: write traffic counts", "err", err)
+			}
+		case <-quotas.C:
+			s.checkQuotasSoon()
+		case <-s.quotaCheck:
+			if err := s.checkQuotas(ctx); err != nil {
+				s.log.Error("mail: check nearly full mailboxes", "err", err)
 			}
 		case <-retry.C:
 			// A port that was busy (another mail server) may be free now.

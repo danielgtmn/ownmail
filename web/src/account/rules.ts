@@ -64,6 +64,17 @@ export function usageShare(me: Pick<Me, 'used_bytes' | 'quota_bytes'>): number |
   return Math.min(1, me.used_bytes / me.quota_bytes)
 }
 
+// What the person should know when their mailbox is full or nearly full (the server's mark, 90 % of the
+// quota); null otherwise and without a quota.
+export function storageNotice(me: Pick<Me, 'used_bytes' | 'quota_bytes' | 'nearly_full'>): string | null {
+  if (me.quota_bytes <= 0) return null
+  if (me.used_bytes >= me.quota_bytes)
+    return t({ defaultMessage: 'Your mailbox is full. New mail to you is refused and goes back to the sender until you make room: delete mail you no longer need and empty the trash.' })
+  if (me.nearly_full)
+    return t({ defaultMessage: 'Your mailbox is nearly full. Once it is full, new mail to you is refused and goes back to the sender. Delete mail you no longer need and empty the trash to make room.' })
+  return null
+}
+
 export function messagesText(count: number): string {
   return t({ defaultMessage: '{count, plural, one {# message} other {# messages}}' }, { count })
 }

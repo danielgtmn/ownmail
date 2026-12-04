@@ -51,7 +51,8 @@ with a mailbox.
   your server and good delivery and how much mail came in, went out and
   was turned away. Administrators get a mail when the certificate is about
   to expire, the disk is nearly full, a backup fails, a mailbox is stopped
-  from sending or a domain's DNS records are wrong.
+  from sending or a domain's DNS records are wrong; a mailbox gets one
+  mail when it is nearly full.
 
 ## What it does not do (yet)
 

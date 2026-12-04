@@ -1,4 +1,3 @@
-import { confirm } from '@ui-sdk/react/alert-dialog'
 import { Button } from '@ui-sdk/react/button'
 import { toast } from '@ui-sdk/react/toast'
 import { useState } from 'react'
@@ -6,7 +5,7 @@ import { errorMessage } from '../../shared/api/index.ts'
 import { formatDate, isoTimestamp } from '../../shared/format/index.ts'
 import { ADD, AREA } from '../../shared/areas/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
-import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
+import { useMutation, useQuery } from '../../shared/query/index.ts'
 import { useSession, type Admin } from '../../shared/session/index.ts'
 import { ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
 import type { ModuleProps } from '../types.ts'
@@ -14,6 +13,7 @@ import './admins.css'
 import { AccessDialog } from './AccessDialog.tsx'
 import { AddAdminDialog, type NewAdmin } from './AddAdminDialog.tsx'
 import { accessText } from './access.ts'
+import { changeAccess, removeAdmin } from './actions.ts'
 import { adminsKey, createAdmin, deleteAdmin, listAdmins, setAdminAccess, type AdminAccess } from './api.ts'
 import { NOTICES_HREF, TWO_FACTOR_HREF } from './twoFactor.ts'
 import { TwoFactorPage } from './TwoFactorPage.tsx'
@@ -32,8 +32,8 @@ function AdminsList() {
   const [adding, setAdding] = useState(false)
   const [changing, setChanging] = useState<Admin | null>(null)
   const addAdmin = useMutation({ mutationFn: (input: NewAdmin) => createAdmin(input.email, input.password, input.access), gcTime: 0 })
-  const changeAccess = useMutation({ mutationFn: (input: { id: string; access: AdminAccess }) => setAdminAccess(input.id, input.access) })
-  const removeAdmin = useMutation({ mutationFn: deleteAdmin, meta: { errorToast: true } })
+  const saveAccess = useMutation({ mutationFn: (input: { id: string; access: AdminAccess }) => setAdminAccess(input.id, input.access) })
+  const deleteOne = useMutation({ mutationFn: deleteAdmin, meta: { errorToast: true } })
   usePageTitle(AREA.admins)
 
   async function add(input: NewAdmin) {
@@ -43,20 +43,12 @@ function AdminsList() {
   }
 
   async function change(admin: Admin, access: AdminAccess) {
-    const next = await changeAccess.mutateAsync({ id: admin.id, access })
+    await changeAccess(admin, () => saveAccess.mutateAsync({ id: admin.id, access }))
     setChanging(null)
-    toast.success(`${admin.email}: ${accessText(next).toLowerCase()}.`)
   }
 
   async function remove(admin: Admin) {
-    const yes = await confirm({
-      title: t({ defaultMessage: 'Remove {email}?' }, { email: admin.email }),
-      description: t({ defaultMessage: '{email} can no longer sign in here and is signed out everywhere. Mailboxes are not affected.' }, { email: admin.email }),
-      confirmLabel: t({ defaultMessage: 'Remove administrator' }),
-      cancelLabel: t({ defaultMessage: 'Cancel' }),
-    })
-    if (!yes) return
-    if (await wentThrough(removeAdmin.mutateAsync(admin.id))) toast.success(t({ defaultMessage: '{email} was removed.' }, { email: admin.email }))
+    await removeAdmin(admin, (id) => deleteOne.mutateAsync(id))
   }
 
   return (
