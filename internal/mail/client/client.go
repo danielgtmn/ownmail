@@ -1,6 +1,6 @@
 // Package client is what a mail program can do with a mailbox, for programs
 // that are not IMAP clients: the mailbox's MCP endpoint (package mcpd) now,
-// the webmail later (wiki/Groupware-Architecture.md, G7 and G6). It knows
+// the webmail later (docs/Groupware.md, G7 and G6). It knows
 // nothing about MCP or HTTP.
 //
 // A Client acts for one signed-in mailbox (a signin.Grant) and reaches the

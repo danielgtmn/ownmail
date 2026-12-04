@@ -9,7 +9,7 @@ import (
 
 // Overlay holds the changes a mailbox made to its own account in the mail
 // service (self-service) that the panel's configuration may not include
-// yet (Decision 6 in wiki/Groupware-Architecture.md).
+// yet (Decision 6 in docs/Groupware.md).
 //
 // Every change gets a revision, one higher than any the mailbox had. The
 // panel records the change from the event and from then on pushes the

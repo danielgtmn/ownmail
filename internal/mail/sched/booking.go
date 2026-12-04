@@ -19,7 +19,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
-// Booking rooms and equipment (wiki/Groupware-Architecture.md, G5b-2).
+// Booking rooms and equipment (docs/Groupware.md, G5b-2).
 //
 // An invitation from inside the organisation to a resource becomes a book
 // job (one per resource), which the request handler runs before it answers

@@ -19,7 +19,7 @@ import (
 // built on top of ApplyAccountChange) are applied at once, kept as an
 // overlay over the pushed configuration and reported to the panel as an
 // event with a revision; see directory.Overlay and Decision 6 in
-// wiki/Groupware-Architecture.md.
+// docs/Groupware.md.
 
 // Errors of ApplyAccountChange.
 var (

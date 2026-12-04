@@ -20,7 +20,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/davobj"
 )
 
-// Calendars and address books of a mailbox (wiki/Groupware-Architecture.md,
+// Calendars and address books of a mailbox (docs/Groupware.md,
 // G4a). Like messages, every object is a file, under
 // dav/<storage_id>/<collection id>/, written to a temporary name, fsynced,
 // renamed into place and its directory fsynced before the index row is

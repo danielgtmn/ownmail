@@ -1,6 +1,6 @@
 package config
 
-// Mailbox accounts (G1 in wiki/Groupware-Architecture.md): display names,
+// Mailbox accounts (G1 in docs/Groupware.md): display names,
 // organisations, app passwords and the changes a mailbox makes to its own
 // account in the mail service.
 

@@ -10,7 +10,7 @@ import (
 )
 
 // Shared mailboxes, delegation and distribution groups (G3 in
-// wiki/Groupware-Architecture.md).
+// docs/Groupware.md).
 //
 // Who may do what (the checks are all here):
 //   - Making a mailbox shared or personal, keeping copies of sent mail, and

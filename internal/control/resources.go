@@ -12,7 +12,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
-// Rooms and equipment (G5b-2 in wiki/Groupware-Architecture.md).
+// Rooms and equipment (G5b-2 in docs/Groupware.md).
 //
 // A resource is a mailbox nobody signs in to, like a shared one. Who may
 // do what (the checks are all here):

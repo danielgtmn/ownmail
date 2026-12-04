@@ -1,7 +1,7 @@
 package oauth
 
 // The authorization server follows the MCP authorization spec of
-// 2025-11-25 (wiki/Groupware-Architecture.md, G7 "Sign-in"):
+// 2025-11-25 (docs/Groupware.md, G7 "Sign-in"):
 //
 //	GET  /.well-known/oauth-protected-resource/mcp  RFC 9728, names this server
 //	GET  /.well-known/oauth-authorization-server    RFC 8414

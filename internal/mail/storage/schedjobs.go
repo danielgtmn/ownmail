@@ -9,7 +9,7 @@ import (
 	"github.com/ownlabs-dev/ablage"
 )
 
-// Scheduling jobs between mailboxes (wiki/Groupware-Architecture.md, G5b):
+// Scheduling jobs between mailboxes (docs/Groupware.md, G5b):
 // a change of an event that concerns other mailboxes of the organisation
 // (an invitation, an answer) writes a job in the same transaction as the
 // change itself (PutDAVObject, DeleteDAVObject), so the work is never lost

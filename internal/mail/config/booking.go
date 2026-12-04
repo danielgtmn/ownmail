@@ -1,6 +1,6 @@
 package config
 
-// Rooms and equipment (G5b-2 in wiki/Groupware-Architecture.md).
+// Rooms and equipment (G5b-2 in docs/Groupware.md).
 //
 // A resource is a mailbox nobody signs in to, like a shared one: it
 // receives mail, has a quota and takes grants. Read holders see its

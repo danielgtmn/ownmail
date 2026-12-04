@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Limits of the endpoint (wiki/Groupware-Architecture.md, G7 "Limits").
+// Limits of the endpoint (docs/Groupware.md, G7 "Limits").
 const (
 	// CredentialLimit requests per app password and MailboxLimit per
 	// mailbox in Window.

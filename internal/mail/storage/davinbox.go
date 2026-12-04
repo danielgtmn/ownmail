@@ -11,7 +11,7 @@ import (
 )
 
 // The scheduling inbox of a mailbox (RFC 6638 section 2.2,
-// wiki/Groupware-Architecture.md G5b-1b): a collection of its own kind
+// docs/Groupware.md G5b-1b): a collection of its own kind
 // that holds notices of what scheduling between mailboxes did (an
 // invitation, a change or a cancellation that reached the person's
 // calendar, an answer that reached the organiser's). The calendars already

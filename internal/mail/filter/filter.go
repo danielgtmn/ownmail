@@ -3,7 +3,7 @@
 // score and the attachment rules. The smtpd session decides what to do
 // with the results.
 //
-// See wiki/E-Mail-Architecture.md, "Filtering".
+// See docs/Architecture.md, "Filtering".
 package filter
 
 import (

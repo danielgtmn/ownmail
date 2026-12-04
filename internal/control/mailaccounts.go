@@ -13,7 +13,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
-// Mailbox accounts (G1 in wiki/Groupware-Architecture.md): display names,
+// Mailbox accounts (G1 in docs/Groupware.md): display names,
 // organisations and app passwords.
 //
 // Who may do what:

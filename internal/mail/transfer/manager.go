@@ -3,7 +3,7 @@
 // as a zip file. It runs in the mail service, the only process that may
 // read and write mail data; the panel checks permissions and drives it
 // through the admin socket (see config.Client). The design is "Import and
-// export" in wiki/E-Mail-Architecture.md.
+// export" in docs/Architecture.md.
 //
 // Jobs are rows in mail.db (storage). At most MaxRunning jobs run at
 // once, one per mailbox; the others wait. Scans of uploaded files are

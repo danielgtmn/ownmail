@@ -1,6 +1,6 @@
 package config
 
-// Filters and out-of-office (G2 in wiki/Groupware-Architecture.md). The
+// Filters and out-of-office (G2 in docs/Groupware.md). The
 // scripts themselves are user data of the mail service; the panel only
 // sets or clears the out-of-office reply and forwarding of a mailbox of
 // its domain (for staff who left), through these admin socket endpoints
