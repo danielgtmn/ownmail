@@ -61,3 +61,4 @@ person may use, calendars and address books (sharing, import, download), AI prog
 is where an AI program sent by address asks to be connected. Every request that changes something carries the
 `X-Ownmail-Request` header (the same as the administration's) the mail service expects (`src/account/api.ts`). The sign-in links to the
 administration.
+
