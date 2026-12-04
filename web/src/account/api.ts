@@ -1,4 +1,5 @@
 import { t } from '../shared/i18n/index.ts'
+import { ACCOUNT_ERRORS, paramsOf, serverText } from '../shared/servertexts/index.ts'
 
 // The mailbox's own API on the mail server's name (/account/api/ of the mail
 // service). It never touches the administration's API or session.
@@ -118,7 +119,11 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
     try {
       const data: unknown = await response.json()
       if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') message = data.error
-      if (data && typeof data === 'object' && 'code' in data && typeof data.code === 'string') code = data.code
+      if (data && typeof data === 'object' && 'code' in data && typeof data.code === 'string') {
+        code = data.code
+        // A code the page knows is worded in the person's language; else the server's English text stays.
+        if (message) message = serverText(ACCOUNT_ERRORS, code, paramsOf('params' in data ? data.params : null), message)
+      }
     } catch {
       // Not JSON: use the fallback.
     }

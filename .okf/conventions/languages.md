@@ -1,9 +1,9 @@
 ---
 type: Convention
 title: Languages of the web interface
-description: Texts are written in English in t()/FormattedMessage calls (react-intl, ids from the build), German is a hand-kept catalog in du form; the language follows the browser unless chosen with the switch.
+description: Texts are written in English in t()/FormattedMessage calls (react-intl, ids from the build), German is a hand-kept catalog in du form; the language follows the browser unless chosen with the switch; texts from the server come with codes the web words.
 tags: [ui, text, web, i18n]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T21:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -17,6 +17,15 @@ sources:
   - id: issue-26
     resource: https://github.com/ownlabs-dev/ownmail/issues/26
     title: "Issue #26: German user interface"
+  - id: issue-111
+    resource: https://github.com/ownlabs-dev/ownmail/issues/111
+    title: "Issue #111: Translate texts the server sends"
+  - id: textcode
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/textcode
+    title: internal/textcode
+  - id: servertexts
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/web/src/shared/servertexts
+    title: web/src/shared/servertexts
 ---
 
 # How it is built
@@ -48,8 +57,7 @@ translation, and the catalogs are bundled (German loads on demand).[^issue-26]
 The choice made with the switch is kept in the browser (`ownmail.language`);
 without one, the first of `navigator.languages` OwnMail has (German, else
 English). Dates and numbers keep following the browser's locale through
-`shared/format`. Texts the server sends (errors, health checks, DNS notes,
-mails) stay English. The whole web interface is translated: the mailbox area and every page of
+`shared/format`. The whole web interface is translated: the mailbox area and every page of
 the administration. The activity log puts the details the server records
 in a fixed shape into words itself (`modules/activity/sentences.ts`);
 lists use `formatList` and numbers the chosen language, never a fixed
@@ -59,7 +67,35 @@ their own, and sentences are never assembled from phrases of other
 messages, as German needs the whole sentence to agree. In the
 administration the language is chosen in the account menu.[^i18n]
 
+# Texts from the server
+
+The server words its texts in English and adds a stable code and the named
+values (#111): codes from the server, words in the web.[^issue-111]
+
+- An error answer of `/api/` and `/account/api/` is
+  `{"error": "…", "code": "…", "params": {…}}`. In `internal/control` an
+  error with a code is made with `coded(kind, code, text, name, value, …)`,
+  in the mailbox area's API with `writeCoded`; the text has its values as
+  `{name}` and `textcode.Fill` puts them in. Internal errors, texts handed
+  on from elsewhere and texts only programs see keep no code.[^textcode]
+- A Go test per package (`TestServerTexts`) collects every code with its
+  English text from the source and writes `web/src/shared/servertexts/*.json`
+  (`go test … -update-texts`); a code with two texts fails. The web words
+  each code in `servertexts/*.ts` (`defineMessages`), and
+  `servertexts.test.ts` checks every code is there with the same values.
+  `serverText` falls back to the server's English text for a code it does
+  not know, so a newer server never shows an empty message, and programs
+  (MCP, scripts) keep reading `error`.[^servertexts]
+- Problems with a backup target share the code `backup_target`; the value
+  `problem` names which one, worded as `backup_target.<problem>`.
+
+Still English: health checks, notes on DNS records and the mails the
+server sends.
+
 [^web-agents]: web/AGENTS.md, Languages
 [^i18n]: web/src/shared/i18n
 [^vite-config]: web/vite.config.ts
 [^issue-26]: https://github.com/ownlabs-dev/ownmail/issues/26
+[^issue-111]: https://github.com/ownlabs-dev/ownmail/issues/111
+[^textcode]: internal/textcode
+[^servertexts]: web/src/shared/servertexts

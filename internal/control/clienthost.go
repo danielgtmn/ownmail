@@ -108,18 +108,18 @@ func (s *Service) clientHostName(ctx context.Context, a Actor, domain, name stri
 	}
 	n, err := store.NormalizeDomain(name)
 	if err != nil || !config.ValidDomain(n) {
-		return "", errorf(Invalid, "%q is not a valid name; enter one like mail.%s", strings.TrimSpace(name), domain)
+		return "", coded(Invalid, "client_host_invalid", `"{name}" is not a valid name; enter one like mail.{domain}`, "name", strings.TrimSpace(name), "domain", domain)
 	}
 	sub, ok := strings.CutSuffix(n, "."+domain)
 	if !ok || sub == "" {
-		return "", errorf(Invalid, "the name must be below %s, like mail.%s", domain, domain)
+		return "", coded(Invalid, "client_host_below", "the name must be below {domain}, like mail.{domain}", "domain", domain)
 	}
 	first := strings.SplitN(sub, ".", 2)[0]
 	if first == autoconfigLabel || first == autodiscoverLabel || strings.HasPrefix(first, "_") {
-		return "", errorf(Invalid, "%s is already used for setting up mail programs; choose another name, like mail.%s", n, domain)
+		return "", coded(Invalid, "client_host_setup_name", "{name} is already used for setting up mail programs; choose another name, like mail.{domain}", "name", n, "domain", domain)
 	}
 	if n == s.MailHost() {
-		return "", errorf(Invalid, "%s is the mail server's own name; mail programs use it anyway", n)
+		return "", coded(Invalid, "client_host_server_name", "{name} is the mail server's own name; mail programs use it anyway", "name", n)
 	}
 	all, err := s.store.MailDomains(ctx)
 	if err != nil {
@@ -128,9 +128,9 @@ func (s *Service) clientHostName(ctx context.Context, a Actor, domain, name stri
 	for _, d := range all {
 		if d.Domain == n || (d.Domain != domain && d.ClientHost == n) {
 			if !a.seesDomain(d.Domain) {
-				return "", errorf(Conflict, "%s is already used on this server; choose another name", n)
+				return "", coded(Conflict, "client_host_taken", "{name} is already used on this server; choose another name", "name", n)
 			}
-			return "", errorf(Conflict, "%s is already used by the domain %s", n, d.Domain)
+			return "", coded(Conflict, "client_host_taken_by", "{name} is already used by the domain {domain}", "name", n, "domain", d.Domain)
 		}
 	}
 	return n, nil

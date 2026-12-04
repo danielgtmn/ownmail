@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -107,17 +108,17 @@ func (s *Service) MailboxByAddress(ctx context.Context, a Actor, domain, local s
 			return m.ID, nil
 		}
 	}
-	return "", errorf(NotFound, "mailbox not found")
+	return "", coded(NotFound, "mailbox_not_found", "mailbox not found")
 }
 
 // transfer returns the service's import and export side.
 func (s *Service) transfer() (MailTransfer, error) {
 	if s.mail == nil {
-		return nil, errorf(Conflict, "the mail service is not running")
+		return nil, coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	t, ok := s.mail.(MailTransfer)
 	if !ok {
-		return nil, errorf(Conflict, "this mail service cannot import or export mail")
+		return nil, coded(Conflict, "no_transfer", "this mail service cannot import or export mail")
 	}
 	return t, nil
 }
@@ -159,7 +160,7 @@ func (s *Service) transferMailbox(ctx context.Context, a Actor, id string, need 
 // beginImport counts a check, start or upload against the person's limit.
 func (s *Service) beginImport(a Actor) error {
 	if !s.importRate.allow(a.UserID, s.now()) {
-		return errorf(Throttled, "you started too many imports in the last hour; try again later")
+		return coded(Throttled, "too_many_imports", "you started too many imports in the last hour; try again later")
 	}
 	return nil
 }
@@ -175,7 +176,7 @@ func transferError(err error, what string) error {
 		if errors.Is(err, context.Canceled) {
 			return &Error{Kind: Unavailable, Msg: what + " was stopped", Err: err}
 		}
-		return &Error{Kind: Unavailable, Msg: "the mail server could not be reached; try again later", Err: err}
+		return coded(Unavailable, "mail_server_unreachable", "the mail server could not be reached; try again later").wrap(err)
 	}
 	msg := e.Msg
 	switch e.Status {
@@ -197,7 +198,7 @@ func transferError(err error, what string) error {
 	case http.StatusInsufficientStorage:
 		return &Error{Kind: NoSpace, Msg: msg, Err: err}
 	}
-	return &Error{Kind: Unavailable, Msg: "the mail server reported a problem; try again later", Err: err}
+	return coded(Unavailable, "mail_server_problem", "the mail server reported a problem; try again later").wrap(err)
 }
 
 // importSource tidies what a person entered; the service checks it.
@@ -209,13 +210,13 @@ func importSource(src config.ImportSource) (config.ImportSource, error) {
 	}
 	switch {
 	case src.Host == "":
-		return src, errorf(Invalid, "enter the name of the other mail server")
+		return src, coded(Invalid, "import_host_needed", "enter the name of the other mail server")
 	case src.Port != 993 && src.Port != 143:
-		return src, errorf(Invalid, "the other mail server must be reached on port 993 or 143")
+		return src, coded(Invalid, "import_port", "the other mail server must be reached on port 993 or 143")
 	case src.Username == "":
-		return src, errorf(Invalid, "enter the user name of the other mail account")
+		return src, coded(Invalid, "import_user_needed", "enter the user name of the other mail account")
 	case src.Password == "":
-		return src, errorf(Invalid, "enter the password of the other mail account")
+		return src, coded(Invalid, "import_password_needed", "enter the password of the other mail account")
 	}
 	return src, nil
 }
@@ -287,11 +288,11 @@ func (s *Service) CreateMailUpload(ctx context.Context, a Actor, id string, req 
 	req.Name = strings.TrimSpace(req.Name)
 	switch {
 	case req.Name == "" || len(req.Name) > 255:
-		return MailImport{}, errorf(Invalid, "the file needs a name of at most 255 characters")
+		return MailImport{}, coded(Invalid, "import_file_name", "the file needs a name of at most 255 characters")
 	case req.Size <= 0:
-		return MailImport{}, errorf(Invalid, "the file is empty")
+		return MailImport{}, coded(Invalid, "import_file_empty", "the file is empty")
 	case req.Size > config.MaxImportBytes:
-		return MailImport{}, errorf(TooLarge, "a file to import may have at most %d GB", config.MaxImportBytes>>30)
+		return MailImport{}, coded(TooLarge, "import_file_too_large", "a file to import may have at most {max} GB", "max", strconv.Itoa(config.MaxImportBytes>>30))
 	}
 	if err := s.beginImport(a); err != nil {
 		return MailImport{}, err
@@ -315,7 +316,7 @@ func (s *Service) UploadMailPart(ctx context.Context, a Actor, id, job string, o
 	}
 	switch {
 	case !config.ValidImportID(job):
-		return 0, errorf(NotFound, "import not found")
+		return 0, coded(NotFound, "import_not_found", "import not found")
 	case offset < 0:
 		return 0, errorf(Invalid, "the offset must not be negative")
 	case size <= 0:
@@ -339,7 +340,7 @@ func (s *Service) ResumeMailImport(ctx context.Context, a Actor, id, job string,
 		return MailImport{}, err
 	}
 	if !config.ValidImportID(job) {
-		return MailImport{}, errorf(NotFound, "import not found")
+		return MailImport{}, coded(NotFound, "import_not_found", "import not found")
 	}
 	if err := s.beginImport(a); err != nil {
 		return MailImport{}, err
@@ -351,7 +352,7 @@ func (s *Service) ResumeMailImport(ctx context.Context, a Actor, id, job string,
 		return MailImport{}, transferError(err, "starting the import")
 	}
 	if before.Kind == config.ImportIMAP && r.Password == "" {
-		return MailImport{}, errorf(Invalid, "enter the password of the other mail account to continue")
+		return MailImport{}, coded(Invalid, "import_password_continue", "enter the password of the other mail account to continue")
 	}
 	j, err := t.ResumeImport(ctx2, m.StorageID, job, r)
 	if err != nil {
@@ -391,7 +392,7 @@ func (s *Service) MailImportOf(ctx context.Context, a Actor, id, job string) (Ma
 		return MailImport{}, err
 	}
 	if !config.ValidImportID(job) {
-		return MailImport{}, errorf(NotFound, "import not found")
+		return MailImport{}, coded(NotFound, "import_not_found", "import not found")
 	}
 	ctx, cancel := context.WithTimeout(ctx, mailTimeout)
 	defer cancel()
@@ -410,7 +411,7 @@ func (s *Service) CancelMailImport(ctx context.Context, a Actor, id, job string)
 		return err
 	}
 	if !config.ValidImportID(job) {
-		return errorf(NotFound, "import not found")
+		return coded(NotFound, "import_not_found", "import not found")
 	}
 	ctx2, cancel := context.WithTimeout(ctx, mailTimeout)
 	defer cancel()

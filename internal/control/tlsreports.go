@@ -90,17 +90,17 @@ func (s *Service) MailTLSReports(ctx context.Context, a Actor, domain string) (M
 // tlsReports asks the mail service for the reports received since then.
 func (s *Service) tlsReports(ctx context.Context, since time.Time) ([]config.TLSReport, error) {
 	if s.mail == nil {
-		return nil, errorf(Conflict, "the mail service is not running")
+		return nil, coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	src, ok := s.mail.(MailTLSReportSource)
 	if !ok {
-		return nil, errorf(Conflict, "this mail service does not keep reports of other servers")
+		return nil, coded(Conflict, "no_tls_reports", "this mail service does not keep reports of other servers")
 	}
 	sctx, cancel := context.WithTimeout(ctx, mailStatusTimeout)
 	defer cancel()
 	list, err := src.TLSReports(sctx, since)
 	if err != nil {
-		return nil, errorf(Unavailable, "the mail service could not be reached")
+		return nil, coded(Unavailable, "mail_service_unreachable", "the mail service could not be reached")
 	}
 	return list, nil
 }

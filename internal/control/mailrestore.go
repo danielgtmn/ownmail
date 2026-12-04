@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -202,14 +203,14 @@ func (s *Service) restoreMailbox(ctx context.Context, a Actor, id string, need t
 		return store.Mailbox{}, nil, err
 	}
 	if !a.Admin {
-		return store.Mailbox{}, nil, errorf(Forbidden, "only administrators who manage the whole server can restore from backups")
+		return store.Mailbox{}, nil, coded(Forbidden, "restore_whole_server", "only administrators who manage the whole server can restore from backups")
 	}
 	m, t, err := s.transferMailbox(ctx, a, id, need)
 	if err != nil {
 		return m, t, err
 	}
 	if s.backups.dataDir == "" || s.secrets == nil {
-		return m, nil, errorf(Conflict, "restoring from backups is not available on this server")
+		return m, nil, coded(Conflict, "restore_unavailable", "restoring from backups is not available on this server")
 	}
 	return m, t, nil
 }
@@ -423,13 +424,13 @@ func (s *Service) restoreFolderName(name string) (string, error) {
 	n, err := storage.NormalizeFolderName(name)
 	switch {
 	case err != nil || n != name || strings.ContainsAny(name, "*%") || strings.IndexFunc(name, isControl) >= 0:
-		return "", errorf(Invalid, "the folder name is not valid")
+		return "", coded(Invalid, "folder_name_invalid", "the folder name is not valid")
 	case strings.Contains(name, storage.Separator):
-		return "", errorf(Invalid, "the folder name must not contain %q", storage.Separator)
+		return "", coded(Invalid, "folder_name_separator", `the folder name must not contain "{char}"`, "char", string(storage.Separator))
 	case strings.EqualFold(name, storage.Inbox):
-		return "", errorf(Invalid, "choose another name than INBOX for the new folder")
+		return "", coded(Invalid, "folder_name_inbox", "choose another name than INBOX for the new folder")
 	case len([]rune(name)) > maxRestoreFolderName || len(name) > maxRestoreFolderNameBytes:
-		return "", errorf(Invalid, "the folder name is too long (at most %d characters)", maxRestoreFolderName)
+		return "", coded(Invalid, "folder_name_too_long", "the folder name is too long (at most {max} characters)", "max", strconv.Itoa(maxRestoreFolderName))
 	}
 	return name, nil
 }
@@ -448,21 +449,21 @@ func (s *Service) RestoreMailbox(ctx context.Context, a Actor, id string, in Mai
 		return MailRestore{}, err
 	}
 	if in.Target == "" || in.Snapshot == "" {
-		return MailRestore{}, errorf(Invalid, "choose a backup to restore from")
+		return MailRestore{}, coded(Invalid, "restore_backup_needed", "choose a backup to restore from")
 	}
 	bt, err := s.store.BackupTarget(ctx, in.Target)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
-			return MailRestore{}, errorf(NotFound, "backup target not found")
+			return MailRestore{}, coded(NotFound, "target_not_found", "backup target not found")
 		}
 		return MailRestore{}, storeError(err)
 	}
 	snapTime, ok := snapshotTime(in.Snapshot)
 	if !ok {
-		return MailRestore{}, errorf(NotFound, "backup not found")
+		return MailRestore{}, coded(NotFound, "backup_not_found", "backup not found")
 	}
 	if !bt.RestoreOnly && madeBefore(snapTime, m) {
-		return MailRestore{}, errorf(Invalid, "this backup was made before the mailbox existed")
+		return MailRestore{}, coded(Invalid, "backup_before_mailbox", "this backup was made before the mailbox existed")
 	}
 	c, err := s.backupConfig(bt)
 	if err != nil {
@@ -485,12 +486,12 @@ func (s *Service) RestoreMailbox(ctx context.Context, a Actor, id string, in Mai
 			continue
 		}
 		if mid == m.ID {
-			return MailRestore{}, errorf(Conflict, "a restore of this mailbox is under way")
+			return MailRestore{}, coded(Conflict, "restore_running", "a restore of this mailbox is under way")
 		}
 		running++
 	}
 	if running >= maxMailRestores {
-		return MailRestore{}, errorf(Throttled, "other restores are under way; try again later")
+		return MailRestore{}, coded(Throttled, "restores_busy", "other restores are under way; try again later")
 	}
 	if err := s.beginImport(a); err != nil {
 		return MailRestore{}, err
@@ -558,7 +559,7 @@ func (s *Service) CancelMailRestore(ctx context.Context, a Actor, id string) err
 	job := r.jobs[m.ID]
 	r.mu.Unlock()
 	if job == nil {
-		return errorf(NotFound, "no restore of this mailbox is under way")
+		return coded(NotFound, "restore_none", "no restore of this mailbox is under way")
 	}
 	// Checked and marked at once, so a restore that just finished is not
 	// marked as cancelled.
@@ -569,7 +570,7 @@ func (s *Service) CancelMailRestore(ctx context.Context, a Actor, id string) err
 	}
 	job.mu.Unlock()
 	if !running {
-		return errorf(NotFound, "no restore of this mailbox is under way")
+		return coded(NotFound, "restore_none", "no restore of this mailbox is under way")
 	}
 	job.cancel()
 	return nil
@@ -690,7 +691,7 @@ func (s *Service) mailRestoreSteps(ctx context.Context, m store.Mailbox, t MailT
 		v.State = RestoreHandover
 	})
 	if arch.Messages == 0 {
-		return errorf(Invalid, "the backup holds no messages of this mailbox that could be restored")
+		return coded(Invalid, "backup_no_messages", "the backup holds no messages of this mailbox that could be restored")
 	}
 	f, err := openRestoreArchive(work, arch)
 	if err != nil {
@@ -723,7 +724,7 @@ func (s *Service) mailRestoreSteps(ctx context.Context, m store.Mailbox, t MailT
 		}
 		if got <= offset || got > arch.Size {
 			cancelImport()
-			return errorf(Unavailable, "the mail server took the mail in an unexpected way")
+			return coded(Unavailable, "import_unexpected", "the mail server took the mail in an unexpected way")
 		}
 		offset = got
 		job.update(func(v *MailRestore) { v.Sent = got })
@@ -754,7 +755,7 @@ func (s *Service) mailRestoreSteps(ctx context.Context, m store.Mailbox, t MailT
 	}
 	if len(folders) == 0 {
 		cancelImport()
-		return errorf(Invalid, "the backup holds no messages of this mailbox that could be restored")
+		return coded(Invalid, "backup_no_messages", "the backup holds no messages of this mailbox that could be restored")
 	}
 	cctx, ccancel = context.WithTimeout(ctx, mailTimeout)
 	ij, err = t.ResumeImport(cctx, m.StorageID, ij.ID, config.ImportResume{Choices: config.ImportChoices{Folders: folders}})
@@ -779,12 +780,12 @@ func (s *Service) mailRestoreSteps(ctx context.Context, m store.Mailbox, t MailT
 func importEnd(j config.ImportJob) error {
 	switch j.State {
 	case config.ImportCancelled:
-		return errorf(Conflict, "the import was cancelled")
+		return coded(Conflict, "import_cancelled", "the import was cancelled")
 	case config.ImportFailed:
 		if j.Error != "" {
 			return errorf(Unavailable, "the mail server could not import the mail: %s", j.Error)
 		}
-		return errorf(Unavailable, "the mail server could not import the mail")
+		return coded(Unavailable, "import_failed", "the mail server could not import the mail")
 	}
 	return errorf(Unavailable, "the import stopped (%s)", j.State)
 }
@@ -822,7 +823,7 @@ func (s *Service) waitImport(ctx context.Context, t MailTransfer, m store.Mailbo
 		} else {
 			var ce *config.Error
 			if errors.As(err, &ce) && ce.Status == 404 {
-				return j, errorf(Conflict, "the import was removed from the mailbox")
+				return j, coded(Conflict, "import_removed", "the import was removed from the mailbox")
 			}
 			if s.now().Sub(lastOK) > 30*time.Minute {
 				return j, transferError(err, "following the import")

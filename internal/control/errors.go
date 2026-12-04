@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/ownlabs-dev/ownmail/internal/store"
+	"github.com/ownlabs-dev/ownmail/internal/textcode"
 )
 
 // Kind tells callers what went wrong without string matching.
@@ -74,8 +75,11 @@ type Error struct {
 	Msg string
 	Err error // underlying cause, if any
 	// Code, when set, tells programs what happened independent of Msg
-	// (the API answers it as "code").
+	// (the API answers it as "code"). With Params, a program can put the
+	// message into words itself (the web, in the person's language).
 	Code string
+	// Params are the named values of the message ({domain} in its text).
+	Params map[string]string
 }
 
 // Error codes (Error.Code).
@@ -98,6 +102,15 @@ func CodeOf(err error) string {
 	return ""
 }
 
+// ParamsOf returns the named values of err's message, or nil.
+func ParamsOf(err error) map[string]string {
+	var e *Error
+	if errors.As(err, &e) {
+		return e.Params
+	}
+	return nil
+}
+
 func (e *Error) Error() string { return e.Msg }
 func (e *Error) Unwrap() error { return e.Err }
 
@@ -116,6 +129,21 @@ func newError(kind Kind, err error) *Error {
 
 func errorf(kind Kind, format string, args ...any) *Error {
 	return &Error{Kind: kind, Msg: fmt.Sprintf(format, args...)}
+}
+
+// coded is an error with a code: text is its English message with values
+// as {name}, params the names and values (name, value, …). The web words
+// each code in the person's language; the test TestServerTexts writes the
+// texts to the web's list (web/src/shared/servertexts/api.json).
+func coded(kind Kind, code, text string, params ...string) *Error {
+	msg, m := textcode.Fill(text, params...)
+	return &Error{Kind: kind, Msg: msg, Code: code, Params: m}
+}
+
+// wrap sets the underlying cause of e.
+func (e *Error) wrap(err error) *Error {
+	e.Err = err
+	return e
 }
 
 // storeError classifies errors of the store.

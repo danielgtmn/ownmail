@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -166,7 +167,7 @@ func (s *Service) visibleMailbox(ctx context.Context, a Actor, mailboxID string)
 		return store.Mailbox{}, storeError(err)
 	}
 	if !a.seesDomain(m.Domain) {
-		return store.Mailbox{}, errorf(NotFound, "mailbox not found")
+		return store.Mailbox{}, coded(NotFound, "mailbox_not_found", "mailbox not found")
 	}
 	return m, nil
 }
@@ -244,27 +245,27 @@ func checkLimits(a Actor, cur store.Mailbox, quota *int64, perHour, perDay *int)
 		switch {
 		case q == 0 && a.Admin:
 		case q < minQuotaBytes || q > maxQuotaBytes:
-			return cur, errorf(Invalid, "the quota must be between 1 MiB and 1 TiB")
+			return cur, coded(Invalid, "quota_range", "the quota must be between 1 MiB and 1 TiB")
 		case !a.Admin && (cur.QuotaBytes != 0 && q > cur.QuotaBytes):
-			return cur, errorf(Forbidden, "only admins can raise the quota (now %d bytes)", cur.QuotaBytes)
+			return cur, coded(Forbidden, "quota_raise", "only admins can raise the quota (now {bytes} bytes)", "bytes", strconv.FormatInt(cur.QuotaBytes, 10))
 		}
 		next.QuotaBytes = q
 	}
 	if perHour != nil {
 		switch v := *perHour; {
 		case v < 1 || v > maxSendPerHour:
-			return cur, errorf(Invalid, "the messages per hour must be between 1 and %d", maxSendPerHour)
+			return cur, coded(Invalid, "send_per_hour_range", "the messages per hour must be between 1 and {max}", "max", strconv.Itoa(maxSendPerHour))
 		case !a.Admin && v > cur.SendPerHour:
-			return cur, errorf(Forbidden, "only admins can raise the messages per hour (now %d)", cur.SendPerHour)
+			return cur, coded(Forbidden, "send_per_hour_raise", "only admins can raise the messages per hour (now {count})", "count", strconv.Itoa(cur.SendPerHour))
 		}
 		next.SendPerHour = *perHour
 	}
 	if perDay != nil {
 		switch v := *perDay; {
 		case v < 1 || v > maxSendPerDay:
-			return cur, errorf(Invalid, "the messages per day must be between 1 and %d", maxSendPerDay)
+			return cur, coded(Invalid, "send_per_day_range", "the messages per day must be between 1 and {max}", "max", strconv.Itoa(maxSendPerDay))
 		case !a.Admin && v > cur.SendPerDay:
-			return cur, errorf(Forbidden, "only admins can raise the messages per day (now %d)", cur.SendPerDay)
+			return cur, coded(Forbidden, "send_per_day_raise", "only admins can raise the messages per day (now {count})", "count", strconv.Itoa(cur.SendPerDay))
 		}
 		next.SendPerDay = *perDay
 	}
@@ -287,10 +288,10 @@ func localPart(v string, catchAll bool) (string, error) {
 		if catchAll {
 			return l, nil
 		}
-		return "", errorf(Invalid, "* stands for every address (the catch-all) and is only possible for an alias")
+		return "", coded(Invalid, "catch_all_alias_only", "* stands for every address (the catch-all) and is only possible for an alias")
 	}
 	if !config.ValidLocalPart(l) {
-		return "", errorf(Invalid, "%q is not a valid name for an address: use letters, digits and . - _ + (no spaces, at most 64 characters)", strings.TrimSpace(v))
+		return "", coded(Invalid, "local_part_invalid", `"{name}" is not a valid name for an address: use letters, digits and . - _ + (no spaces, at most 64 characters)`, "name", strings.TrimSpace(v))
 	}
 	return l, nil
 }
@@ -316,7 +317,7 @@ func (s *Service) CreateMailbox(ctx context.Context, a Actor, domain string, in 
 // can sign in until an administrator sets one. in.Password must be empty.
 func (s *Service) CreateMailboxWithRandomPassword(ctx context.Context, a Actor, domain string, in MailboxInput) (Mailbox, error) {
 	if in.Password != "" {
-		return Mailbox{}, errorf(Invalid, "the password is made here; leave it empty")
+		return Mailbox{}, coded(Invalid, "password_made_here", "the password is made here; leave it empty")
 	}
 	if k, err := mailboxKind(in.Kind); err == nil && !store.NoSignInKind(k) {
 		in.Password = NewPassword()
@@ -343,9 +344,9 @@ func (s *Service) createMailbox(ctx context.Context, a Actor, domain string, in 
 	shared := store.NoSignInKind(kind)
 	switch {
 	case shared && in.Password != "":
-		return Mailbox{}, errorf(Invalid, "a shared mailbox or a room or equipment has no password: people use it with their own mailbox")
+		return Mailbox{}, coded(Invalid, "shared_no_password", "a shared mailbox or a room or equipment has no password: people use it with their own mailbox")
 	case kind != config.KindShared && in.KeepSentCopy:
-		return Mailbox{}, errorf(Invalid, "only shared mailboxes keep copies of the mail sent for them")
+		return Mailbox{}, coded(Invalid, "sent_copy_shared_only", "only shared mailboxes keep copies of the mail sent for them")
 	case !shared:
 		if err := validatePassword(in.Password); err != nil {
 			return Mailbox{}, err
@@ -405,7 +406,7 @@ func (s *Service) SetMailboxPassword(ctx context.Context, a Actor, id string, pa
 		return err
 	}
 	if store.NoSignInKind(m.Kind) {
-		return errorf(Invalid, "a shared mailbox or a room or equipment has no password; make it personal to give it one")
+		return coded(Invalid, "shared_no_password_personal", "a shared mailbox or a room or equipment has no password; make it personal to give it one")
 	}
 	if err := validatePassword(password); err != nil {
 		return err
@@ -474,7 +475,7 @@ func (s *Service) UnblockMailbox(ctx context.Context, a Actor, id string) error 
 		return err
 	}
 	if s.mail == nil {
-		return errorf(Conflict, "the mail service is not running")
+		return coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	ctx2, cancel := context.WithTimeout(ctx, mailTimeout)
 	defer cancel()
@@ -489,9 +490,9 @@ func (s *Service) UnblockMailbox(ctx context.Context, a Actor, id string) error 
 func mailServiceError(err error) error {
 	var e *config.Error
 	if errors.As(err, &e) && e.Status == 404 {
-		return &Error{Kind: NotFound, Msg: "the mail server does not know this mailbox yet", Err: err}
+		return coded(NotFound, "mailbox_not_synced", "the mail server does not know this mailbox yet").wrap(err)
 	}
-	return &Error{Kind: Unavailable, Msg: "the mail server could not be reached or reported a problem; try again later", Err: err}
+	return coded(Unavailable, "mail_service_problem", "the mail server could not be reached or reported a problem; try again later").wrap(err)
 }
 
 // ---- aliases ----
@@ -507,7 +508,7 @@ func (s *Service) visibleAlias(ctx context.Context, a Actor, aliasID string) (st
 		return store.MailAlias{}, storeError(err)
 	}
 	if !a.seesDomain(al.Domain) {
-		return store.MailAlias{}, errorf(NotFound, "alias not found")
+		return store.MailAlias{}, coded(NotFound, "alias_not_found", "alias not found")
 	}
 	return al, nil
 }
@@ -521,17 +522,17 @@ func aliasTargets(in []string) ([]string, error) {
 			continue
 		}
 		if !config.ValidAddress(v) {
-			return nil, errorf(Invalid, "%q is not a valid e-mail address", strings.TrimSpace(t))
+			return nil, coded(Invalid, "address_invalid", `"{address}" is not a valid e-mail address`, "address", strings.TrimSpace(t))
 		}
 		if !slices.Contains(out, v) {
 			out = append(out, v)
 		}
 	}
 	if len(out) == 0 {
-		return nil, errorf(Invalid, "enter at least one address the alias delivers to")
+		return nil, coded(Invalid, "alias_target_needed", "enter at least one address the alias delivers to")
 	}
 	if len(out) > config.MaxTargets {
-		return nil, errorf(Invalid, "an alias can deliver to at most %d addresses", config.MaxTargets)
+		return nil, coded(Invalid, "alias_targets_max", "an alias can deliver to at most {max} addresses", "max", strconv.Itoa(config.MaxTargets))
 	}
 	return out, nil
 }
@@ -684,7 +685,7 @@ func aliasGroupPolicy(l, policy string) (string, error) {
 		return "", err
 	}
 	if l == "*" && p != config.SenderAnyone {
-		return "", errorf(Invalid, "the catch-all takes mail from anyone; limit who may write to a named address instead")
+		return "", coded(Invalid, "catch_all_anyone", "the catch-all takes mail from anyone; limit who may write to a named address instead")
 	}
 	return p, nil
 }

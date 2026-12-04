@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -313,9 +314,9 @@ func (s *Service) CheckForUpdates(ctx context.Context, a Actor) (UpdateInfo, err
 	}
 	switch {
 	case s.development():
-		return UpdateInfo{}, errorf(Conflict, "this is a development build; new versions are not looked for")
+		return UpdateInfo{}, coded(Conflict, "dev_build_no_updates", "this is a development build; new versions are not looked for")
 	case !s.checkEnabled(m):
-		return UpdateInfo{}, errorf(Conflict, "looking for new versions is turned off")
+		return UpdateInfo{}, coded(Conflict, "update_check_off", "looking for new versions is turned off")
 	}
 	s.updates.mu.Lock()
 	recent := s.now().Sub(s.updates.lastAsk) < manualCheckGap
@@ -430,7 +431,7 @@ func (s *Service) UpdateUpdateSettings(ctx context.Context, a Actor, u UpdateSet
 	if u.HookToken != nil {
 		t := strings.TrimSpace(*u.HookToken)
 		if len(t) > maxHookToken || strings.ContainsFunc(t, func(r rune) bool { return r < 0x21 || r == 0x7f }) {
-			return UpdateInfo{}, errorf(Invalid, "the token must be one line of at most %d characters without spaces", maxHookToken)
+			return UpdateInfo{}, coded(Invalid, "hook_token_invalid", "the token must be one line of at most {max} characters without spaces", "max", strconv.Itoa(maxHookToken))
 		}
 		if t == "" {
 			if m[keyUpdateHookToken] != "" {
@@ -447,7 +448,7 @@ func (s *Service) UpdateUpdateSettings(ctx context.Context, a Actor, u UpdateSet
 	// (or removed); removing the address removes the token with it.
 	if m[keyUpdateHookToken] != "" && u.HookToken == nil && hookSite(hookURL) != hookSite(m[keyUpdateHookURL]) {
 		if hookURL != "" {
-			return UpdateInfo{}, errorf(Invalid, "the deploy hook's address goes to another site now: enter the token for it again, or remove the saved token")
+			return UpdateInfo{}, coded(Invalid, "hook_token_again", "the deploy hook's address goes to another site now: enter the token for it again, or remove the saved token")
 		}
 		values[keyUpdateHookToken] = ""
 		changed = append(changed, "deploy hook token removed")
@@ -457,11 +458,11 @@ func (s *Service) UpdateUpdateSettings(ctx context.Context, a Actor, u UpdateSet
 		switch method {
 		case UpdateContainer:
 			if s.opts.UpdatesDir == "" {
-				return UpdateInfo{}, errorf(Conflict, "this server has no update container; see the instructions for setting one up")
+				return UpdateInfo{}, coded(Conflict, "no_update_container", "this server has no update container; see the instructions for setting one up")
 			}
 		case UpdateHook:
 			if hookURL == "" {
-				return UpdateInfo{}, errorf(Invalid, "enter the address of the deploy hook")
+				return UpdateInfo{}, coded(Invalid, "hook_address_needed", "enter the address of the deploy hook")
 			}
 		case UpdateManual:
 		default:
@@ -474,7 +475,7 @@ func (s *Service) UpdateUpdateSettings(ctx context.Context, a Actor, u UpdateSet
 			}
 		}
 	} else if s.updateMethod(m) == UpdateHook && hookURL == "" {
-		return UpdateInfo{}, errorf(Invalid, "the deploy hook is in use; choose another way of updating before removing its address")
+		return UpdateInfo{}, coded(Invalid, "hook_in_use", "the deploy hook is in use; choose another way of updating before removing its address")
 	}
 	if len(values) > 0 {
 		if err := s.store.PutSettings(ctx, values); err != nil {
@@ -504,7 +505,7 @@ func validHookURL(raw string) (string, error) {
 	u, err := url.Parse(raw)
 	if err != nil || len(raw) > maxHookURL || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.Hostname() == "" ||
 		u.User != nil || u.Fragment != "" || strings.ContainsAny(raw, " \t\r\n") {
-		return "", errorf(Invalid, "enter the deploy hook's full address, starting with https://, without a user name or password")
+		return "", coded(Invalid, "hook_address_form", "enter the deploy hook's full address, starting with https://, without a user name or password")
 	}
 	return u.String(), nil
 }
@@ -518,16 +519,16 @@ func (s *Service) UpdateNow(ctx context.Context, a Actor, version string) (Updat
 		return UpdateInfo{}, err
 	}
 	if s.development() {
-		return UpdateInfo{}, errorf(Conflict, "this is a development build; update it by hand")
+		return UpdateInfo{}, coded(Conflict, "dev_build_by_hand", "this is a development build; update it by hand")
 	}
 	if !updates.IsRelease(version) {
-		return UpdateInfo{}, errorf(Invalid, "%q is not a version like 1.2.3", version)
+		return UpdateInfo{}, coded(Invalid, "version_invalid", `"{version}" is not a version like 1.2.3`, "version", version)
 	}
 	if updates.Compare(version, s.version) <= 0 {
-		return UpdateInfo{}, errorf(Conflict, "version %s is not newer than the running %s", version, s.version)
+		return UpdateInfo{}, coded(Conflict, "version_not_newer", "version {version} is not newer than the running {running}", "version", version, "running", s.version)
 	}
 	if s.releases == nil {
-		return UpdateInfo{}, errorf(Unavailable, "this server cannot look up releases")
+		return UpdateInfo{}, coded(Unavailable, "no_release_lookup", "this server cannot look up releases")
 	}
 	s.settingsWrite.Lock()
 	defer s.settingsWrite.Unlock()
@@ -536,17 +537,17 @@ func (s *Service) UpdateNow(ctx context.Context, a Actor, version string) (Updat
 		return UpdateInfo{}, storeError(err)
 	}
 	if last := s.lastUpdate(m); s.underWay(last) {
-		return UpdateInfo{}, errorf(Conflict, "an update to version %s is already under way", last.Version)
+		return UpdateInfo{}, coded(Conflict, "update_running", "an update to version {version} is already under way", "version", last.Version)
 	}
 	method := s.updateMethod(m)
 	if method == UpdateManual {
-		return UpdateInfo{}, errorf(Conflict, "this server is updated by hand; follow the instructions on this page")
+		return UpdateInfo{}, coded(Conflict, "updated_by_hand", "this server is updated by hand; follow the instructions on this page")
 	}
 	cctx, cancel := context.WithTimeout(ctx, updateCheckTime)
 	rel, err := s.releases.Release(cctx, version)
 	cancel()
 	if errors.Is(err, updates.ErrNoRelease) {
-		return UpdateInfo{}, errorf(NotFound, "version %s is not a published release of OwnMail", version)
+		return UpdateInfo{}, coded(NotFound, "version_not_released", "version {version} is not a published release of OwnMail", "version", version)
 	} else if err != nil {
 		return UpdateInfo{}, &Error{Kind: Unavailable, Msg: "could not look up version " + version + ": " + err.Error(), Err: err}
 	}
@@ -555,7 +556,7 @@ func (s *Service) UpdateNow(ctx context.Context, a Actor, version string) (Updat
 	case UpdateContainer:
 		info := s.updateInfo(m)
 		if !info.UpdaterRunning {
-			return UpdateInfo{}, errorf(Unavailable, "the update container is not running; start it on the server (docker compose up -d)")
+			return UpdateInfo{}, coded(Unavailable, "update_container_down", "the update container is not running; start it on the server (docker compose up -d)")
 		}
 		if err := updates.WriteFile(s.opts.UpdatesDir, updates.RequestFile, updates.Request{Version: rel.Version}, 0o660); err != nil {
 			return UpdateInfo{}, fmt.Errorf("writing the update request: %w", err)
@@ -581,7 +582,7 @@ func (s *Service) UpdateNow(ctx context.Context, a Actor, version string) (Updat
 func (s *Service) callHook(ctx context.Context, m map[string]string) error {
 	raw := m[keyUpdateHookURL]
 	if raw == "" {
-		return errorf(Invalid, "enter the address of the deploy hook first")
+		return coded(Invalid, "hook_address_first", "enter the address of the deploy hook first")
 	}
 	var token string
 	if sealed := m[keyUpdateHookToken]; sealed != "" {
@@ -598,7 +599,7 @@ func (s *Service) callHook(ctx context.Context, m map[string]string) error {
 	defer cancel()
 	req, err := http.NewRequestWithContext(cctx, http.MethodPost, raw, nil)
 	if err != nil {
-		return errorf(Invalid, "the deploy hook's address is not valid")
+		return coded(Invalid, "hook_address_invalid", "the deploy hook's address is not valid")
 	}
 	req.Header.Set("User-Agent", "OwnMail")
 	if token != "" {
@@ -608,18 +609,18 @@ func (s *Service) callHook(ctx context.Context, m map[string]string) error {
 	if err != nil {
 		var ne net.Error
 		if errors.As(err, &ne) && ne.Timeout() {
-			return errorf(Unavailable, "the deploy hook did not answer within %s", hookTimeout)
+			return coded(Unavailable, "hook_timeout", "the deploy hook did not answer within {seconds} seconds", "seconds", strconv.Itoa(int(hookTimeout.Seconds())))
 		}
-		return errorf(Unavailable, "could not reach the deploy hook at %s", req.URL.Host)
+		return coded(Unavailable, "hook_unreachable", "could not reach the deploy hook at {host}", "host", req.URL.Host)
 	}
 	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 	resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		hint := ""
+		status := strconv.Itoa(resp.StatusCode)
 		if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-			hint = "; check the token"
+			return coded(Unavailable, "hook_refused", "the deploy hook answered {status}; check the token", "status", status)
 		}
-		return errorf(Unavailable, "the deploy hook answered %d%s", resp.StatusCode, hint)
+		return coded(Unavailable, "hook_status", "the deploy hook answered {status}", "status", status)
 	}
 	return nil
 }

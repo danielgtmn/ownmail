@@ -78,7 +78,7 @@ func needMailWrite(a Actor) error {
 		return err
 	}
 	if a.Via == ViaSystem || a.UserID == "" {
-		return errorf(Forbidden, "e-mail must be managed by a person")
+		return coded(Forbidden, "person_only", "e-mail must be managed by a person")
 	}
 	if a.ReadOnly {
 		return errReadOnly
@@ -93,7 +93,7 @@ func (s *Service) visibleMailDomain(ctx context.Context, a Actor, domain string)
 		return store.MailDomain{}, err
 	}
 	d := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(domain), "."))
-	notFound := errorf(NotFound, "e-mail is not enabled for %q", d)
+	notFound := coded(NotFound, "domain_not_enabled", `e-mail is not enabled for "{domain}"`, "domain", d)
 	if !a.seesDomain(d) {
 		// Answered before the lookup, so nothing tells whether it exists.
 		return store.MailDomain{}, notFound
@@ -204,16 +204,16 @@ func (s *Service) MailDomainOf(ctx context.Context, a Actor, domain string) (Mai
 func (s *Service) mailDomainName(domain string) (string, error) {
 	d, err := store.NormalizeDomain(domain)
 	if err != nil || !config.ValidDomain(d) {
-		return "", errorf(Invalid, "%q is not a valid domain name; enter one like example.com", strings.TrimSpace(domain))
+		return "", coded(Invalid, "domain_invalid", `"{domain}" is not a valid domain name; enter one like example.com`, "domain", strings.TrimSpace(domain))
 	}
 	labels := strings.Split(d, ".")
 	if strings.Trim(labels[len(labels)-1], "0123456789") == "" {
-		return "", errorf(Invalid, "e-mail needs a domain name like example.com, not an IP address")
+		return "", coded(Invalid, "domain_is_ip", "e-mail needs a domain name like example.com, not an IP address")
 	}
 	if h := s.MailHost(); h != "" && d == h {
 		// postmaster@ and abuse@ of the mail host go to the postmaster
 		// address; mailboxes there would be confusing.
-		return "", errorf(Invalid, "%s is the name of the mail server itself and cannot be a mail domain", d)
+		return "", coded(Invalid, "domain_is_server_name", "{domain} is the name of the mail server itself and cannot be a mail domain", "domain", d)
 	}
 	return d, nil
 }
@@ -255,7 +255,7 @@ func (s *Service) EnableMailDomain(ctx context.Context, a Actor, domain string) 
 	// Which domains an admin of some domains manages is decided by an
 	// admin of the whole server, so they neither add nor delete domains.
 	if !a.Admin {
-		return MailDomain{}, errorf(Forbidden, "only administrators who manage the whole server can add domains")
+		return MailDomain{}, coded(Forbidden, "add_domain_whole_server", "only administrators who manage the whole server can add domains")
 	}
 	d, err := s.mailDomainName(domain)
 	if err != nil {
@@ -321,7 +321,7 @@ func (s *Service) ActivateMailDomain(ctx context.Context, a Actor, domain string
 		return MailDomain{}, err
 	}
 	if !a.administers() {
-		return MailDomain{}, errorf(Forbidden, "only administrators who manage the whole server can turn on receiving before the domain's mail points here")
+		return MailDomain{}, coded(Forbidden, "receive_early_whole_server", "only administrators who manage the whole server can turn on receiving before the domain's mail points here")
 	}
 	if !md.Active {
 		now := s.now()
@@ -350,10 +350,10 @@ func (s *Service) DeleteMailDomain(ctx context.Context, a Actor, domain, confirm
 		return err
 	}
 	if !a.Admin {
-		return errorf(Forbidden, "only administrators who manage the whole server can delete domains")
+		return coded(Forbidden, "delete_domain_whole_server", "only administrators who manage the whole server can delete domains")
 	}
 	if strings.ToLower(strings.TrimSpace(confirm)) != md.Domain {
-		return errorf(Invalid, "to delete e-mail for %s with all its mailboxes and stored mail, repeat the domain name exactly", md.Domain)
+		return coded(Invalid, "delete_domain_confirm", "to delete e-mail for {domain} with all its mailboxes and stored mail, repeat the domain name exactly", "domain", md.Domain)
 	}
 	if _, err := s.store.DeleteMailDomain(ctx, md.Domain); err != nil {
 		return storeError(err)

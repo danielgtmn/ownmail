@@ -179,11 +179,11 @@ func (s *Service) MailReadiness(ctx context.Context, a Actor, host string) (Mail
 		host = s.MailHost()
 	} else {
 		if _, err := netip.ParseAddr(strings.Trim(strings.TrimSpace(host), "[]")); err == nil {
-			return MailHealth{}, errorf(Invalid, "the mail server needs a name like mail.example.com, not an IP address")
+			return MailHealth{}, coded(Invalid, "server_name_ip", "the mail server needs a name like mail.example.com, not an IP address")
 		}
 		d, err := store.NormalizeDomain(host)
 		if err != nil || !strings.Contains(d, ".") {
-			return MailHealth{}, errorf(Invalid, "%q is not a valid name; enter one like mail.example.com", strings.TrimSpace(host))
+			return MailHealth{}, coded(Invalid, "server_name_invalid", `"{name}" is not a valid name; enter one like mail.example.com`, "name", strings.TrimSpace(host))
 		}
 		host = d
 	}

@@ -66,7 +66,7 @@ func (h *Handler) rulesTarget(w http.ResponseWriter, r *http.Request, s *session
 	dir := h.opts.Backend.Directory()
 	m, ok := dir.Mailbox(addr)
 	if !ok || m.StorageID == s.mailbox.StorageID || !dir.Rights(m.StorageID, s.mailbox.StorageID).Has(config.Manage) {
-		writeError(w, http.StatusNotFound, "Not found.")
+		writeCoded(w, http.StatusNotFound, "not_found", "Not found.")
 		return nil, false
 	}
 	c := *m
@@ -86,7 +86,7 @@ func (h *Handler) filterRoutes(mux *http.ServeMux) {
 func (h *Handler) rulesBackend(w http.ResponseWriter) (RulesBackend, bool) {
 	rb, ok := h.opts.Backend.(RulesBackend)
 	if !ok {
-		writeError(w, http.StatusNotFound, "Not found.")
+		writeCoded(w, http.StatusNotFound, "not_found", "Not found.")
 	}
 	return rb, ok
 }
@@ -121,7 +121,7 @@ func (h *Handler) getFilters(w http.ResponseWriter, r *http.Request, s *session)
 	}
 	mr, err := rb.MailRules(r.Context(), box.StorageID)
 	if errors.Is(err, server.ErrUnknownMailbox) && delegated(s, box) {
-		writeError(w, http.StatusNotFound, "Not found.")
+		writeCoded(w, http.StatusNotFound, "not_found", "Not found.")
 		return
 	}
 	if err != nil {
@@ -150,16 +150,16 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request, s *session, box
 	var inv *server.RulesInvalid
 	switch {
 	case errors.Is(err, server.ErrNotManaged):
-		writeError(w, http.StatusConflict, "Your filters were written in a mail program. Saving here replaces them.")
+		writeCoded(w, http.StatusConflict, "hand_written_filters", "Your filters were written in a mail program. Saving here replaces them.")
 		return
 	case errors.As(err, &inv):
 		writeError(w, http.StatusBadRequest, sentence(inv.Error()))
 		return
 	case errors.Is(err, server.ErrUnknownMailbox) && delegated(s, box):
-		writeError(w, http.StatusNotFound, "Not found.")
+		writeCoded(w, http.StatusNotFound, "not_found", "Not found.")
 		return
 	case errors.Is(err, server.ErrUnknownMailbox):
-		writeError(w, http.StatusUnauthorized, errEnded)
+		writeCoded(w, http.StatusUnauthorized, "session_ended", errEnded)
 		return
 	case err != nil:
 		h.fail(w, err)
@@ -235,7 +235,7 @@ func (h *Handler) setFilters(w http.ResponseWriter, r *http.Request, s *session)
 // decodeRules is decode with the larger limit of the filter pages.
 func decodeRules(w http.ResponseWriter, r *http.Request, v any) bool {
 	if ct := r.Header.Get("Content-Type"); ct != "" && !strings.HasPrefix(ct, "application/json") {
-		writeError(w, http.StatusUnsupportedMediaType, "Send the request as JSON.")
+		writeCoded(w, http.StatusUnsupportedMediaType, "request_not_json", "Send the request as JSON.")
 		return false
 	}
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxRulesBody))
@@ -243,14 +243,14 @@ func decodeRules(w http.ResponseWriter, r *http.Request, v any) bool {
 	if err := d.Decode(v); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			writeError(w, http.StatusRequestEntityTooLarge, "The request is too large.")
+			writeCoded(w, http.StatusRequestEntityTooLarge, "request_too_large", "The request is too large.")
 		} else {
-			writeError(w, http.StatusBadRequest, "The request isn't valid.")
+			writeCoded(w, http.StatusBadRequest, "request_invalid", "The request isn't valid.")
 		}
 		return false
 	}
 	if _, err := d.Token(); !errors.Is(err, io.EOF) {
-		writeError(w, http.StatusBadRequest, "The request isn't valid.")
+		writeCoded(w, http.StatusBadRequest, "request_invalid", "The request isn't valid.")
 		return false
 	}
 	return true

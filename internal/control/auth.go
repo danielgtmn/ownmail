@@ -147,14 +147,14 @@ func (s *Service) adminDomains(ctx context.Context, access AdminAccess) ([]strin
 			continue
 		}
 		if _, err := s.store.MailDomain(ctx, d); errors.Is(err, store.ErrNotFound) {
-			return nil, errorf(Invalid, "e-mail is not enabled for %q", d)
+			return nil, coded(Invalid, "domain_not_enabled", `e-mail is not enabled for "{domain}"`, "domain", d)
 		} else if err != nil {
 			return nil, storeError(err)
 		}
 		out = append(out, d)
 	}
 	if len(out) == 0 {
-		return nil, errorf(Invalid, "choose at least one domain, or let them manage the whole server")
+		return nil, coded(Invalid, "admin_domains_needed", "choose at least one domain, or let them manage the whole server")
 	}
 	slices.Sort(out)
 	return out, nil
@@ -240,7 +240,7 @@ func (s *Service) SetupRequired(ctx context.Context) (bool, error) {
 	return n == 0, nil
 }
 
-var errThrottled = errorf(Throttled, "too many failed attempts; wait a few minutes and try again")
+var errThrottled = coded(Throttled, "too_many_attempts", "too many failed attempts; wait a few minutes and try again")
 
 // passwordCheck takes a slot for hashing; false means too many are running.
 func (s *Service) passwordCheck() (release func(), ok bool) {
@@ -256,7 +256,7 @@ func validAdminEmail(v string) (string, error) {
 	e := store.NormalizeEmail(v)
 	a, err := mail.ParseAddress(e)
 	if err != nil || a.Address != e || a.Name != "" || len(e) > 254 || !strings.Contains(e[strings.LastIndex(e, "@")+1:], ".") {
-		return "", errorf(Invalid, "%q is not a valid e-mail address", strings.TrimSpace(v))
+		return "", coded(Invalid, "address_invalid", `"{address}" is not a valid e-mail address`, "address", strings.TrimSpace(v))
 	}
 	return e, nil
 }
@@ -264,7 +264,7 @@ func validAdminEmail(v string) (string, error) {
 // Setup creates the first admin with the one-time setup code and signs
 // them in. Once an admin exists it always answers Conflict.
 func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin, string, error) {
-	alreadySetUp := errorf(Conflict, "the server is set up already; sign in instead")
+	alreadySetUp := coded(Conflict, "already_set_up", "the server is set up already; sign in instead")
 	if needed, err := s.SetupRequired(ctx); err != nil {
 		return Admin{}, "", err
 	} else if !needed {
@@ -277,7 +277,7 @@ func (s *Service) Setup(ctx context.Context, code string, c Credentials) (Admin,
 	want := s.SetupCode()
 	got := strings.ToUpper(strings.TrimSpace(code))
 	if want == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-		return Admin{}, "", errorf(Invalid, "the setup code is wrong; it is in the server's log")
+		return Admin{}, "", coded(Invalid, "setup_code_wrong", "the setup code is wrong; it is in the server's log")
 	}
 	email, err := validAdminEmail(c.Email)
 	if err != nil {
@@ -339,7 +339,7 @@ func (s *Service) SignIn(ctx context.Context, c Credentials) (Admin, string, err
 // SessionActor returns the actor of a session cookie value. Using a session
 // keeps it alive, up to its full lifetime.
 func (s *Service) SessionActor(ctx context.Context, secret string) (Actor, error) {
-	ended := errorf(Unauthenticated, "your session has ended; please sign in again")
+	ended := coded(Unauthenticated, "session_ended", "your session has ended; please sign in again")
 	sess, au, err := s.auth.Session(ctx, secret)
 	if errors.Is(err, sesam.ErrUnauthenticated) {
 		return Actor{}, ended
@@ -491,7 +491,7 @@ func (s *Service) CreateAdmin(ctx context.Context, a Actor, email, password stri
 	if err := validatePassword(password); err != nil {
 		return Admin{}, err
 	}
-	taken := errorf(Conflict, "there is an admin with the address %s already", e)
+	taken := coded(Conflict, "admin_address_taken", "there is an admin with the address {address} already", "address", e)
 	if _, err := s.store.AdminByEmail(ctx, e); err == nil {
 		return Admin{}, taken
 	}
@@ -533,7 +533,7 @@ func (s *Service) SetAdminAccess(ctx context.Context, a Actor, id string, access
 		return Admin{}, err
 	}
 	if id == a.UserID {
-		return Admin{}, errorf(Conflict, "you cannot change what you manage yourself; ask another administrator")
+		return Admin{}, coded(Conflict, "own_scope", "you cannot change what you manage yourself; ask another administrator")
 	}
 	cur, err := s.store.Admin(ctx, id)
 	if err != nil {

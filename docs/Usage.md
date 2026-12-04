@@ -423,8 +423,8 @@ the mailbox password (never an app password). The same is available to
 programs through the mail service's account API at
 `https://<mail server name>/account/api/`. The page is in English or
 German: it follows the browser's language, and the switch on the sign-in
-and at the top of the page changes it for that browser (messages that come
-from the server stay English for now). A mailbox can
+and at the top of the page changes it for that browser (error messages from the server are in that
+language too; a few other texts from the server stay English for now). A mailbox can
 
 - see how much room its mail takes and the storage limit;
 - set its **display name** (changed right at the top of the page);
@@ -462,7 +462,9 @@ curl -b jar -H 'X-Ownmail-Request: 1' -X POST \
 Changing requests need the header `X-Ownmail-Request: 1` (the same as
 the administration API's) and are refused when the browser
 says they come from another site. Bodies are JSON; errors are
-`{"error": "…"}` in plain words, and `401` means the session ended. The
+`{"error": "…"}` in plain English words, most with a stable `"code"` and
+its values in `"params"` (the web interface words them in the chosen
+language), and `401` means the session ended. The
 routes:
 
 | Method | Path below `/account/api` | What |
@@ -1533,7 +1535,11 @@ session cookie. With two-factor sign-in on, it answers `202` with
 with `POST /api/session/two-factor` and `{"code"}` (a code from the app or
 a backup code), which sets the session cookie. Every changing request with the cookie needs the header
 `X-Ownmail-Request: 1`. [CONTRIBUTING.md](../CONTRIBUTING.md#run-it-locally) has a short
-example. Errors are `{"error": "…"}`.
+example. Errors are `{"error": "…"}` in plain English words; most also
+have a stable `"code"` (like `"domain_invalid"`) and the values of the
+message in `"params"` (like `{"domain": "…"}`), which programs can use
+instead of the text. The web interface words them in the chosen language;
+a code it does not know keeps the English text.
 
 | Area | Routes |
 |---|---|

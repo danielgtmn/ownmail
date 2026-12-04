@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -147,11 +148,11 @@ const maxKeep = 10000
 func (r BackupRetention) validate() error {
 	for _, n := range []int{r.Last, r.Daily, r.Weekly, r.Monthly} {
 		if n < 0 || n > maxKeep {
-			return errorf(Invalid, "the numbers of backups to keep must be between 0 and %d", maxKeep)
+			return coded(Invalid, "keep_range", "the numbers of backups to keep must be between 0 and {max}", "max", strconv.Itoa(maxKeep))
 		}
 	}
 	if r.Last+r.Daily+r.Weekly+r.Monthly == 0 {
-		return errorf(Invalid, "keep at least one backup")
+		return coded(Invalid, "keep_one_backup", "keep at least one backup")
 	}
 	return nil
 }
@@ -403,13 +404,13 @@ func (s *Service) backupConfigOf(in BackupTargetSettings, old *target.Config) (t
 	if old != nil && old.Kind == c.Kind {
 		if c.SecretAccessKey == "" && old.SecretAccessKey != "" {
 			if !sameS3Destination(c, *old) {
-				return target.Config{}, errorf(Invalid, "the storage or its access key changed: enter the secret key again")
+				return target.Config{}, coded(Invalid, "target_secret_again", "the storage or its access key changed: enter the secret key again")
 			}
 			c.SecretAccessKey = old.SecretAccessKey
 		}
 		if c.Password == "" && c.PrivateKey == "" && (old.Password != "" || old.PrivateKey != "") {
 			if !sameSFTPDestination(c, *old) {
-				return target.Config{}, errorf(Invalid, "the server, the lines that identify it, the user name or the folder changed: enter the password or key again")
+				return target.Config{}, coded(Invalid, "target_password_again", "the server, the lines that identify it, the user name or the folder changed: enter the password or key again")
 			}
 			c.Password, c.PrivateKey = old.Password, old.PrivateKey
 			if c.PrivateKeyPassphrase == "" {
@@ -425,29 +426,29 @@ func (s *Service) backupConfigOf(in BackupTargetSettings, old *target.Config) (t
 	case target.Local:
 		c = target.Config{Kind: target.Local, Dir: c.Dir}
 	case "":
-		return target.Config{}, errorf(Invalid, "choose where the backups go")
+		return target.Config{}, coded(Invalid, "target_kind_needed", "choose where the backups go")
 	default:
-		return target.Config{}, errorf(Invalid, "choose cloud storage, another server or a folder on this server for the backups")
+		return target.Config{}, coded(Invalid, "target_kind_unknown", "choose cloud storage, another server or a folder on this server for the backups")
 	}
 	for _, v := range []string{c.Endpoint, c.Region, c.Bucket, c.Prefix, c.AccessKeyID, c.SecretAccessKey, c.Addr,
 		c.User, c.Password, c.PrivateKeyPassphrase, c.Root, c.Dir} {
 		if len(v) > maxBackupSetting {
-			return target.Config{}, errorf(Invalid, "a setting is too long")
+			return target.Config{}, coded(Invalid, "target_setting_too_long", "a setting is too long")
 		}
 	}
 	if len(c.PrivateKey) > maxBackupKey {
-		return target.Config{}, errorf(Invalid, "the private key is too long")
+		return target.Config{}, coded(Invalid, "target_key_too_long", "the private key is too long")
 	}
 	if len(c.HostKeys) > maxBackupHostKeys {
-		return target.Config{}, errorf(Invalid, "at most %d server fingerprints", maxBackupHostKeys)
+		return target.Config{}, coded(Invalid, "target_fingerprints_max", "at most {max} server fingerprints", "max", strconv.Itoa(maxBackupHostKeys))
 	}
 	for _, k := range c.HostKeys {
 		if len(k) > maxBackupSetting {
-			return target.Config{}, errorf(Invalid, "a server fingerprint is too long")
+			return target.Config{}, coded(Invalid, "target_fingerprint_too_long", "a server fingerprint is too long")
 		}
 	}
 	if c.Kind == target.Local && c.Dir == "" {
-		return target.Config{}, errorf(Invalid, "enter the folder")
+		return target.Config{}, coded(Invalid, "target_folder_needed", "enter the folder")
 	}
 	if err := c.Validate(); err != nil {
 		return target.Config{}, errorf(Invalid, "%s", backupSettingsProblem(err))
@@ -478,7 +479,7 @@ func sameSFTPDestination(c, old target.Config) bool {
 func (s *Service) checkLocalDir(dir string) error {
 	fi, err := os.Stat(dir)
 	if err != nil || !fi.IsDir() {
-		return errorf(Invalid, "the folder does not exist on this server; create it first")
+		return coded(Invalid, "target_folder_missing", "the folder does not exist on this server; create it first")
 	}
 	data := s.backups.dataDir
 	if data == "" {
@@ -492,7 +493,7 @@ func (s *Service) checkLocalDir(dir string) error {
 	}
 	rel, err := filepath.Rel(real(data), real(dir))
 	if err == nil && (rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))) {
-		return errorf(Invalid, "the folder must not be inside the server's data folder; choose a folder elsewhere, ideally on another disk")
+		return coded(Invalid, "target_folder_in_data", "the folder must not be inside the server's data folder; choose a folder elsewhere, ideally on another disk")
 	}
 	return nil
 }
@@ -615,11 +616,11 @@ func backupName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	switch {
 	case name == "":
-		return "", errorf(Invalid, "give the target a name")
+		return "", coded(Invalid, "target_name_needed", "give the target a name")
 	case !utf8.ValidString(name) || utf8.RuneCountInString(name) > maxBackupName:
-		return "", errorf(Invalid, "the name is too long (at most %d characters)", maxBackupName)
+		return "", coded(Invalid, "target_name_too_long", "the name is too long (at most {max} characters)", "max", strconv.Itoa(maxBackupName))
 	case strings.IndexFunc(name, unicode.IsControl) >= 0:
-		return "", errorf(Invalid, "the name must not contain control characters")
+		return "", coded(Invalid, "target_name_control", "the name must not contain control characters")
 	}
 	return name, nil
 }
@@ -630,7 +631,7 @@ func backupSchedule(in BackupSchedule) (BackupSchedule, error) {
 		return BackupSchedule{}, errorf(Invalid, "%s", err)
 	}
 	if in.AlertAfterDays < 0 || in.AlertAfterDays > backupMaxAlertDays {
-		return BackupSchedule{}, errorf(Invalid, "the days without a backup before a target counts as overdue must be between 0 (never) and %d", backupMaxAlertDays)
+		return BackupSchedule{}, coded(Invalid, "alert_days_range", "the days without a backup before a target counts as overdue must be between 0 (never) and {max}", "max", strconv.Itoa(backupMaxAlertDays))
 	}
 	return BackupSchedule{Times: times, AlertAfterDays: in.AlertAfterDays}, nil
 }
@@ -1022,7 +1023,7 @@ func (s *Service) AddBackupTarget(ctx context.Context, a Actor, in BackupTargetI
 		return s.addRestoreOnlyTarget(ctx, a, name, c, in.RecoveryKey)
 	}
 	if in.RecoveryKey != "" {
-		return BackupTargetAdded{}, errorf(Invalid, "a recovery key is only given for a target with backups from another server")
+		return BackupTargetAdded{}, coded(Invalid, "recovery_key_not_needed", "a recovery key is only given for a target with backups from another server")
 	}
 	sched := BackupSchedule{Times: []string{backupDefaultTime}, AlertAfterDays: backupDefaultAlertDays}
 	if in.Schedule != nil {
@@ -1095,7 +1096,7 @@ func (s *Service) targetRoom(ctx context.Context) error {
 		return storeError(err)
 	}
 	if len(n) >= maxBackupTargets {
-		return errorf(Conflict, "at most %d backup targets", maxBackupTargets)
+		return coded(Conflict, "targets_max", "at most {max} backup targets", "max", strconv.Itoa(maxBackupTargets))
 	}
 	return nil
 }
@@ -1125,7 +1126,7 @@ func (s *Service) initTarget(ctx context.Context, c target.Config, k repo.Recove
 		adopted = true
 		r, err = repo.Open(ctx, st, k, opts)
 		if errors.Is(err, repo.ErrWrongKey) {
-			return "", false, errorf(Conflict, "this place holds backups made with another recovery key; choose an empty place (another bucket or folder), or add it as a place with backups from another server to restore mailboxes from it")
+			return "", false, coded(Conflict, "target_other_key", "this place holds backups made with another recovery key; choose an empty place (another bucket or folder), or add it as a place with backups from another server to restore mailboxes from it")
 		}
 	}
 	if err != nil {
@@ -1138,11 +1139,11 @@ func (s *Service) initTarget(ctx context.Context, c target.Config, k repo.Recove
 // opened with that server's recovery key. Nothing is written there.
 func (s *Service) addRestoreOnlyTarget(ctx context.Context, a Actor, name string, c target.Config, keyText string) (BackupTargetAdded, error) {
 	if strings.TrimSpace(keyText) == "" {
-		return BackupTargetAdded{}, errorf(Invalid, "enter the recovery key of the backups there")
+		return BackupTargetAdded{}, coded(Invalid, "recovery_key_needed", "enter the recovery key of the backups there")
 	}
 	k, err := repo.ParseRecoveryKey(keyText)
 	if err != nil {
-		return BackupTargetAdded{}, errorf(Invalid, "this is not a valid recovery key (check for typos)")
+		return BackupTargetAdded{}, coded(Invalid, "recovery_key_invalid", "this is not a valid recovery key (check for typos)")
 	}
 	b := s.backups
 	b.mu.Lock()
@@ -1155,9 +1156,9 @@ func (s *Service) addRestoreOnlyTarget(ctx context.Context, a Actor, name string
 	r, st, err := s.openRepo(octx, c, k, false)
 	switch {
 	case errors.Is(err, repo.ErrNoRepository):
-		return BackupTargetAdded{}, errorf(Invalid, "there are no backups there to restore from")
+		return BackupTargetAdded{}, coded(Invalid, "target_no_backups", "there are no backups there to restore from")
 	case errors.Is(err, repo.ErrWrongKey):
-		return BackupTargetAdded{}, errorf(Invalid, "the recovery key does not open the backups there")
+		return BackupTargetAdded{}, coded(Invalid, "recovery_key_wrong", "the recovery key does not open the backups there")
 	case err != nil:
 		return BackupTargetAdded{}, backupFailure(err, c, k.Reveal())
 	}
@@ -1193,11 +1194,11 @@ func (s *Service) RecoveryKey(ctx context.Context, a Actor) (string, error) {
 	k, confirmed, err := s.backupRecoveryKey(ctx, false)
 	switch {
 	case errors.Is(err, store.ErrNotFound):
-		return "", errorf(NotFound, "no recovery key was made yet")
+		return "", coded(NotFound, "recovery_key_none", "no recovery key was made yet")
 	case err != nil:
 		return "", newError(Internal, err)
 	case confirmed:
-		return "", errorf(NotFound, "the recovery key was confirmed as kept safe and is not shown again")
+		return "", coded(NotFound, "recovery_key_hidden", "the recovery key was confirmed as kept safe and is not shown again")
 	}
 	s.record(ctx, a, "backup.recovery_key_shown", "recovery key", "shown; nobody confirmed yet that it is kept safe")
 	return k.Reveal(), nil
@@ -1236,7 +1237,7 @@ func (s *Service) needRecoveryKey(a Actor) error {
 	err := s.needBackupsRead(a)
 	var e *Error
 	if errors.As(err, &e) && e.Kind == Forbidden {
-		return errorf(NotFound, "no recovery key to show")
+		return coded(NotFound, "recovery_key_none_to_show", "no recovery key to show")
 	}
 	return err
 }
@@ -1288,7 +1289,7 @@ func (s *Service) UpdateBackupTarget(ctx context.Context, a Actor, id string, ch
 			return BackupTarget{}, backupFailure(err, c, k.Reveal())
 		}
 		if !res.Opens || res.RepositoryID != t.RepositoryID {
-			return BackupTarget{}, errorf(Conflict, "the connection works, but these settings do not lead to this target's backups")
+			return BackupTarget{}, coded(Conflict, "target_settings_other", "the connection works, but these settings do not lead to this target's backups")
 		}
 		newCfg = &c
 	}
@@ -1377,7 +1378,7 @@ func (s *Service) notRestoreOnly(ctx context.Context, id string) error {
 		return err
 	}
 	if t.RestoreOnly {
-		return errorf(Conflict, "this target holds backups of another server; OwnMail only restores from it")
+		return coded(Conflict, "target_other_server", "this target holds backups of another server; OwnMail only restores from it")
 	}
 	return nil
 }

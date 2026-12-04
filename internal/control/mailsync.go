@@ -558,7 +558,7 @@ func (s *Service) CheckMailOutbound(ctx context.Context, a Actor) (config.Outbou
 		return config.OutboundCheck{}, err
 	}
 	if s.mail == nil {
-		return config.OutboundCheck{}, errorf(Conflict, "the mail service is not running")
+		return config.OutboundCheck{}, coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	ctx, cancel := context.WithTimeout(ctx, mailTimeout)
 	defer cancel()
