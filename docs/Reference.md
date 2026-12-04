@@ -32,7 +32,7 @@ on the command line wins.
 |------|---------|---|
 | `-data` | `/data` | database, secret key, mail, certificates |
 | `-listen` | `:8080` | web interface and API |
-| `-hostname` | | the mail server's name; set here, it cannot be changed in the settings |
+| `-hostname` | | the mail server's name; set here, it cannot be changed in the settings. A URL is taken too: `https://mail.example.com/` is `mail.example.com` (only `http://` or `https://`; a port, a path or an address instead of a name stops the start with a message naming `OWNMAIL_HOSTNAME`) |
 | `-tls` | `acme` | `acme` (Let's Encrypt over HTTP on `-listen`), `internal` (self-signed) or `files` |
 | `-tls-cert`, `-tls-key` | | certificate and key for `-tls files` (read again when they change) |
 | `-acme-email` | | e-mail for the certificate authority |

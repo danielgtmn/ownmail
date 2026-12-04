@@ -20,7 +20,8 @@
 # place as they are.
 #
 # Environment:
-#   OWNMAIL_HOSTNAME   the mail host (required)
+#   OWNMAIL_HOSTNAME   the mail host (required); like ownmail serve it takes a
+#                      URL too (https://mail.example.com/ is mail.example.com)
 #   ACME_JSON          Traefik's store (default /traefik/acme.json)
 #   CERT_DIR           where cert.pem and key.pem go (default /certs)
 #   CERT_OWNER         owner of the files (default 10001:10001)
@@ -28,7 +29,10 @@
 #                      and exits 1 when nothing usable was written or there
 set -u
 
-host=$(printf '%s' "${OWNMAIL_HOSTNAME:-}" | tr '[:upper:]' '[:lower:]')
+# The name alone: lower case, without http:// or https://, a trailing "/"
+# and a trailing dot (ownmail serve refuses anything else at start).
+host=$(printf '%s' "${OWNMAIL_HOSTNAME:-}" | tr '[:upper:]' '[:lower:]' |
+	sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's#^https\{0,1\}://##' -e 's#/$##' -e 's/\.$//')
 acme=${ACME_JSON:-/traefik/acme.json}
 dir=${CERT_DIR:-/certs}
 owner=${CERT_OWNER:-10001:10001}

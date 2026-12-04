@@ -108,7 +108,7 @@ the domain).
 
    | Variable | |
    |----------|---|
-   | `OWNMAIL_HOSTNAME` | the mail server's name, e.g. `mail.example.com` (required) |
+   | `OWNMAIL_HOSTNAME` | the mail server's name, e.g. `mail.example.com` (required; the domain as Coolify shows it, `https://mail.example.com`, works too) |
    | `OWNMAIL_ACME_EMAIL` | contact for Let's Encrypt (Caddy variant only; optional) |
    | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail asks the internet |
    | `OWNMAIL_IMAGE` | image to run, default `ghcr.io/ownlabs-dev/ownmail:latest` (the newest release, so a redeploy updates); `…:X.Y.Z` stays on one version |

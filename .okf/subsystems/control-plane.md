@@ -4,8 +4,11 @@ title: Control plane
 description: "internal/control: the desired state, operations and permission checks, the push and the sync loop, events, the mail host's certificate and the DNS records to enter."
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/control
 tags: [control, sync, tls, dns, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T18:00:00Z }
 sources:
+  - id: hostname-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/cmd/ownmail/hostname.go
+    title: cmd/ownmail/hostname.go (cleanHostname)
   - id: control-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
     title: internal/control/control.go
@@ -48,7 +51,13 @@ loop. It keeps the shape of the panel code it came from.[^control-go] [^pr-2]
 # Settings locked by flags
 
 `-hostname`, `-acme-email` and `-server-ip` override the matching settings
-and lock them in the web interface.[^control-go] [^settings-go]
+and lock them in the web interface.[^control-go] [^settings-go] `-hostname`
+takes a URL too, since platforms like Coolify show the domain as one:
+`cleanHostname` drops `http://` or `https://`, a trailing `/` and dot and
+lower-cases; a port, path, query, user info or an address instead of a
+name stops `ownmail serve` with a message naming `OWNMAIL_HOSTNAME`. The
+Coolify certificate helper strips the same, the Caddy of the root compose
+file cannot (it builds its addresses from the variable).[^hostname-go]
 
 # Certificate of the mail host
 
@@ -76,3 +85,4 @@ never logged. Nothing is pushed before the certificate was loaded once.[^mailsyn
 [^settings-go]: internal/control/settings.go
 [^mailtls]: internal/control/mailtls.go
 [^mailsync]: internal/control/mailsync.go
+[^hostname-go]: cmd/ownmail/hostname.go (cleanHostname)
