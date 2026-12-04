@@ -68,9 +68,8 @@ that every release has.[^upgrade-yml]
   hash with the real parameters (64 MiB) takes seconds; `internal/passwd`
   uses the smallest parameters in test binaries (`testing.Testing()`), and
   fixtures use `mailtest.Hash` or `mailtest.CheapHash`. Never write a
-  fixture hash with `m=65536` that a test verifies. Admin passwords are
-  hashed inside sesam with its own fixed parameters and are still the
-  slowest part of `internal/control`'s tests.
+  fixture hash with `m=65536` that a test verifies. sesam does the same
+  for admin passwords since v2.5.1.
 
 [^agents]: AGENTS.md, Commands and Git
 [^contributing]: CONTRIBUTING.md, Run it locally
