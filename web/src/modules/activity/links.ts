@@ -1,5 +1,6 @@
 import { hrefFor } from '../../shared/routing/index.ts'
 import type { Activity } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // Where the thing an entry names lives now, read from the action and its target alone. Entries
 // that removed the thing link nowhere.
@@ -33,7 +34,7 @@ export function activityLink({ action, target }: Pick<Activity, 'action' | 'targ
 // The sentence split around where it names the target, so that part can be a link. `from` skips the
 // actor at the start, whose name may contain the target's.
 export function splitAtTarget(sentence: string, target: string, from = 0): [string, string, string] | null {
-  const shown = target.startsWith('*@') ? `all other addresses @${target.slice(2)}` : target
+  const shown = target.startsWith('*@') ? t({ defaultMessage: 'all other addresses @{value}' }, { value: target.slice(2) }) : target
   const at = sentence.indexOf(shown, from)
   if (!shown || at < 0) return null
   return [sentence.slice(0, at), shown, sentence.slice(at + shown.length)]

@@ -7,7 +7,7 @@ import { useQuery } from '../../shared/query/index.ts'
 import { MailHealthList, settingsQuery } from '../../shared/settings/index.ts'
 import { ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
 import { getServiceStatus, listenerName, serviceStatusKey, type ServiceStatus } from './api.ts'
-import { t } from '../../shared/i18n/index.ts'
+import { currentIntl, t } from '../../shared/i18n/index.ts'
 
 function serviceState(status: ServiceStatus): { tone: 'positive' | 'warning' | 'neutral'; label: string; sentence: string } {
   if (!status.service_set_up) {
@@ -47,7 +47,7 @@ function ServiceSection() {
         </div>
         <div className="status-tile">
           <span className="status-tile-label">{t({ defaultMessage: 'Waiting to be sent' })}</span>
-          <span className="status-tile-value">{data.queue_length.toLocaleString('en')}</span>
+          <span className="status-tile-value">{data.queue_length.toLocaleString(currentIntl().locale)}</span>
         </div>
         <div className="status-tile">
           <span className="status-tile-label">{t({ defaultMessage: 'Certificate valid until' })}</span>

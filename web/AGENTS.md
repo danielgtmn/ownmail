@@ -88,9 +88,11 @@ The interface is in English or German (#26): `react-intl` with FormatJS.
 - **Choosing the language:** the switch (`LanguageSwitch` on the sign-in and setup screens and at the top
   of the mailbox page, a choice in the administration's account menu) is kept in the browser (`ownmail.language`); without a choice the browser's languages
   decide (German, else English). Changing it draws the interface again.
-- Texts from the server (error messages, health checks, notes on DNS records) are English for now.
-  Not translated yet: backups, administrators, access tokens and the activity log (they follow in their
-  own pull requests).
+- Texts from the server (error messages, health checks, notes on DNS records, the details of some
+  activity entries) are English for now. Details the server records in a fixed shape (limits, tokens,
+  forwarding, imports) are read and put into words in `modules/activity/sentences.ts`.
+- **Lists** go through `currentIntl().formatList` ("a, b and c" in German, "a, b, and c" in English),
+  numbers through `{count, number}` or `toLocaleString(currentIntl().locale)`, never a fixed `'en'`.
 - **Words for screen readers** after a button label (`<span className="visually-hidden">`) are their own
   message with a description (`'of {address}'`); when the hidden part sits inside a sentence, write the
   whole sentence with a tag (`'Leave<hidden> {address}</hidden> out of backups'`). A toast or sentence

@@ -10,6 +10,7 @@ import { BACKUPS_HREF, newPlaceHref, placeHref } from './links.ts'
 import { useBackups } from './queries.ts'
 import { modeFromQuery, newPageText, newTarget, type Mode, type SaveRequest } from './rules.ts'
 import { TargetForm } from './TargetForm.tsx'
+import { t } from '../../shared/i18n/index.ts'
 
 export function BackToBackups() {
   return (
@@ -52,16 +53,16 @@ export function NewTargetPage() {
     // would set it up again. A recovery key stays on top until it is confirmed.
     replaceHash(placeHref(added.target))
     if (request.restore) {
-      toast.success(`${request.name} was added. Mailboxes can now be restored from its backups on their pages.`)
+      toast.success(t({ defaultMessage: '{name} was added. Mailboxes can now be restored from its backups on their pages.' }, { name: request.name }))
     } else if (!added.recovery_key) {
-      toast.success(`${request.name} is set up. The first backup runs at the next scheduled time.`)
+      toast.success(t({ defaultMessage: '{name} is set up. The first backup runs at the next scheduled time.' }, { name: request.name }))
     }
   }
 
   return (
     <>
       <PageHeader back={<BackToBackups />} title={text.title} description={text.description} />
-      {backups.status === 'pending' ? <LoadingState label="Loading backups…" /> : null}
+      {backups.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading backups…' })} /> : null}
       {/* Without the state, the form still works: only the hint about the recovery key may be missing. */}
       {backups.status !== 'pending' ? (
         <TargetForm target={null} mode={mode} onModeChange={switchMode} onSubmit={save} cancelHref={BACKUPS_HREF} />

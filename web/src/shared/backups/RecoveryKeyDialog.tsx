@@ -8,11 +8,12 @@ import { useMutation } from '../query/index.ts'
 import { replaceHash } from '../routing/index.ts'
 import { copyText } from '../ui/index.ts'
 import { finishRecoveryKey, getRecoveryKey, hashWhileKeyPending, recoveryKeyGroups, usePendingRecoveryKey } from './recoveryKey.ts'
+import { t } from '../i18n/index.ts'
 
 export function RecoveryKeyView({ recoveryKey }: { recoveryKey: string }) {
   const groups = recoveryKeyGroups(recoveryKey)
   return (
-    <ol className="recovery-key" aria-label="Recovery key">
+    <ol className="recovery-key" aria-label={t({ defaultMessage: 'Recovery key' })}>
       {groups.map((group, index) => (
         <li key={`${index}-${group}`}>{group}</li>
       ))}
@@ -28,38 +29,35 @@ function RecoveryKeyContent({ recoveryKey, serverName }: { recoveryKey: string; 
   async function done() {
     setProblem(null)
     const result = await confirmSaved.mutateAsync()
-    if (result.ok) toast.success('Backups are set up. The first one runs at the next scheduled time, or start one now.')
-    else if (result.signedOut) toast.info('Sign in again to finish setting up backups. The recovery key is shown again then.')
+    if (result.ok) toast.success(t({ defaultMessage: 'Backups are set up. The first one runs at the next scheduled time, or start one now.' }))
+    else if (result.signedOut) toast.info(t({ defaultMessage: 'Sign in again to finish setting up backups. The recovery key is shown again then.' }))
     else setProblem(result.message)
   }
 
   return (
     <>
       <div className="dialog-head">
-        <DialogTitle>Write down your recovery key</DialogTitle>
+        <DialogTitle>{t({ defaultMessage: 'Write down your recovery key' })}</DialogTitle>
         <DialogDescription>
-          Your backups are locked with this key. If this server is ever lost, you need it to get your mail, mailboxes and
-          settings back. Without it, nobody can open the backups, not even you.
+          {t({ defaultMessage: 'Your backups are locked with this key. If this server is ever lost, you need it to get your mail, mailboxes and settings back. Without it, nobody can open the backups, not even you.' })}
         </DialogDescription>
       </div>
       <div className="recovery-key-print">
-        <p className="recovery-key-print-title">Recovery key for the backups of {serverName}</p>
+        <p className="recovery-key-print-title">{t({ defaultMessage: 'Recovery key for the backups of {server}' }, { server: serverName })}</p>
         <RecoveryKeyView recoveryKey={recoveryKey} />
         <p className="muted recovery-key-note">
-          Once you confirm you saved it, it is never shown again. Keep it somewhere other than this server, like a
-          password manager or a printout in a safe place. Letters and digits are enough: dashes and upper or lower case
-          don't matter.
+          {t({ defaultMessage: "Once you confirm you saved it, it is never shown again. Keep it somewhere other than this server, like a password manager or a printout in a safe place. Letters and digits are enough: dashes and upper or lower case don't matter." })}
         </p>
       </div>
       <div className="recovery-key-actions">
-        <Button onClick={() => void copyText(recoveryKey)}>Copy</Button>
-        <Button onClick={() => window.print()}>Print</Button>
+        <Button onClick={() => void copyText(recoveryKey)}>{t({ defaultMessage: 'Copy' })}</Button>
+        <Button onClick={() => window.print()}>{t({ defaultMessage: 'Print' })}</Button>
       </div>
       <Field className="recovery-key-confirm">
         <Checkbox checked={saved} onCheckedChange={(next) => setSaved(next === true)}>
           <CheckboxIndicator />
         </Checkbox>
-        <FieldLabel>I saved the recovery key somewhere other than this server</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'I saved the recovery key somewhere other than this server' })}</FieldLabel>
       </Field>
       {problem ? (
         <p className="form-error" role="alert">
@@ -67,8 +65,8 @@ function RecoveryKeyContent({ recoveryKey, serverName }: { recoveryKey: string; 
         </p>
       ) : null}
       <div className="form-actions">
-        <Button data-variant="solid" disabled={!saved} pendingAnnouncement="Saving" onClick={done}>
-          Done
+        <Button data-variant="solid" disabled={!saved} pendingAnnouncement={t({ defaultMessage: 'Saving' })} onClick={done}>
+          {t({ defaultMessage: 'Done' })}
         </Button>
       </div>
     </>

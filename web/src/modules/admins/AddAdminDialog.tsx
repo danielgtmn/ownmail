@@ -10,6 +10,7 @@ import { FormDialog, PasswordField } from '../../shared/ui/index.ts'
 import { AccessChoice } from './AccessChoice.tsx'
 import { accessProblem } from './access.ts'
 import type { AdminAccess } from './api.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type Errors = { email?: string; password?: string; access?: string; form?: string }
 
@@ -48,7 +49,7 @@ function AddAdminForm({ onSubmit }: { onSubmit: (admin: NewAdmin) => Promise<voi
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="email" invalid={errors.email ? true : undefined}>
-        <FieldLabel>E-mail address</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'E-mail address' })}</FieldLabel>
         <Input
           type="email"
           value={email}
@@ -61,15 +62,15 @@ function AddAdminForm({ onSubmit }: { onSubmit: (admin: NewAdmin) => Promise<voi
             setErrors((current) => ({ ...current, email: undefined, form: undefined }))
           }}
         />
-        <FieldDescription>They sign in with this.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'They sign in with this.' })}</FieldDescription>
         {errors.email ? <FieldError match>{errors.email}</FieldError> : null}
       </Field>
       <PasswordField
         name="password"
-        label="Initial password"
+        label={t({ defaultMessage: 'Initial password' })}
         autoComplete="new-password"
         value={password}
-        description={`At least ${PASSWORD_MIN} characters. Share it with them; they can change it after signing in.`}
+        description={t({ defaultMessage: 'At least {PASSWORD_MIN} characters. Share it with them; they can change it after signing in.' }, { PASSWORD_MIN })}
         error={errors.password}
         onValueChange={(value) => {
           setPassword(value)
@@ -91,9 +92,9 @@ function AddAdminForm({ onSubmit }: { onSubmit: (admin: NewAdmin) => Promise<voi
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Adding…' : ADD.admin}
+          {busy ? t({ defaultMessage: 'Adding…' }) : ADD.admin}
         </Button>
       </div>
     </form>
@@ -114,7 +115,7 @@ export function AddAdminDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={ADD.admin}
-      description="Someone who can sign in here to manage the whole server or only some domains."
+      description={t({ defaultMessage: 'Someone who can sign in here to manage the whole server or only some domains.' })}
     >
       <AddAdminForm onSubmit={onSubmit} />
     </FormDialog>

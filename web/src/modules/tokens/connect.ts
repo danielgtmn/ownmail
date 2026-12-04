@@ -1,5 +1,6 @@
 import { request } from '../../shared/api/index.ts'
 import type { TokenAccess } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // Programs that connect by signing in (OAuth): the authorization server sends the browser to /admin/ with
 // ?return_to=<its address> to sign in first, then with ?request=<id> to ask, or with ?error=… when the program's
@@ -22,7 +23,7 @@ export function connectStep(search: string): ConnectStep {
   const id = q.get('request')
   if (id) return { kind: 'request', id }
   if (q.get('error')) {
-    return { kind: 'error', message: q.get('error_description') || 'The program’s request is not valid.' }
+    return { kind: 'error', message: q.get('error_description') || t({ defaultMessage: 'The program’s request is not valid.' }) }
   }
   return { kind: 'none' }
 }

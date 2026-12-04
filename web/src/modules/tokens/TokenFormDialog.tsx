@@ -11,6 +11,7 @@ import { ADD } from '../../shared/areas/index.ts'
 import { FormDialog } from '../../shared/ui/index.ts'
 import { DEFAULT_EXPIRY, EXPIRY_OPTIONS, toNewToken, validateTokenDraft, type TokenDraftErrors, type TokenExpiry } from './rules.ts'
 import type { NewToken, TokenAccess } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type FormErrors = TokenDraftErrors & { form?: string }
 
@@ -43,32 +44,32 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="name" invalid={errors.name ? true : undefined}>
-        <FieldLabel>Token name</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Token name' })}</FieldLabel>
         <Input
           value={name}
           autoComplete="off"
           spellCheck={false}
-          placeholder="AI assistant"
+          placeholder={t({ defaultMessage: 'AI assistant' })}
           autoFocus
           onValueChange={(value) => {
             setName(value)
             setErrors((current) => ({ ...current, name: undefined, form: undefined }))
           }}
         />
-        <FieldDescription>Helps you remember which program uses it. It shows in the activity log.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'Helps you remember which program uses it. It shows in the activity log.' })}</FieldDescription>
         {errors.name ? <FieldError match>{errors.name}</FieldError> : null}
       </Field>
 
       <Field>
-        <FieldLabel>What it may do</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'What it may do' })}</FieldLabel>
         <RadioGroup value={access} onValueChange={(value) => value && setAccess(value as TokenAccess)}>
           <Field>
             <Radio value="read">
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Read only</FieldLabel>
-              <FieldDescription>Can look at domains, mailboxes, settings and the activity, but can't change anything.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Read only' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: "Can look at domains, mailboxes, settings and the activity, but can't change anything." })}</FieldDescription>
             </div>
           </Field>
           <Field>
@@ -76,10 +77,9 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Read and change</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'Read and change' })}</FieldLabel>
               <FieldDescription>
-                Can also add and delete domains and mailboxes and change settings, like you. It can't read or move mail, set or see
-                passwords, or add administrators.
+                {t({ defaultMessage: "Can also add and delete domains and mailboxes and change settings, like you. It can't read or move mail, set or see passwords, or add administrators." })}
               </FieldDescription>
             </div>
           </Field>
@@ -92,23 +92,22 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
             <CheckboxIndicator />
           </Checkbox>
           <div className="choice-text">
-            <FieldLabel>May forward mail to outside addresses</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'May forward mail to outside addresses' })}</FieldLabel>
             <FieldDescription>
-              Lets it make mailboxes and forwarding addresses send mail on to addresses outside this server. Leave this off unless
-              the program needs it: someone who gets hold of the token could otherwise redirect mail to themselves.
+              {t({ defaultMessage: 'Lets it make mailboxes and forwarding addresses send mail on to addresses outside this server. Leave this off unless the program needs it: someone who gets hold of the token could otherwise redirect mail to themselves.' })}
             </FieldDescription>
           </div>
         </Field>
       ) : null}
 
       <Field name="expiry">
-        <FieldLabel>Stops working after</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Stops working after' })}</FieldLabel>
         <Select value={expiry} onValueChange={(value) => value && setExpiry(value as TokenExpiry)}>
           <SelectTrigger>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {EXPIRY_OPTIONS.map((option) => (
+            {EXPIRY_OPTIONS().map((option) => (
               <SelectItem key={option.value} value={option.value}>
                 {option.label}
               </SelectItem>
@@ -117,8 +116,8 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
         </Select>
         <FieldDescription>
           {expiry === 'never'
-            ? 'Works until you delete it. A token that expires limits the damage if it leaks.'
-            : 'After that, programs using it are turned away. Add a new token then.'}
+            ? t({ defaultMessage: 'Works until you delete it. A token that expires limits the damage if it leaks.' })
+            : t({ defaultMessage: 'After that, programs using it are turned away. Add a new token then.' })}
         </FieldDescription>
       </Field>
 
@@ -128,9 +127,9 @@ function TokenForm({ onSubmit }: { onSubmit: (token: NewToken) => Promise<void> 
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Adding…' : ADD.token}
+          {busy ? t({ defaultMessage: 'Adding…' }) : ADD.token}
         </Button>
       </div>
     </form>
@@ -149,7 +148,7 @@ export function TokenFormDialog({ open, onOpenChange, onSubmit }: TokenFormDialo
       open={open}
       onOpenChange={onOpenChange}
       title={ADD.token}
-      description="Make a token for an AI assistant or a script. You'll see it once, right after you add it."
+      description={t({ defaultMessage: "Make a token for an AI assistant or a script. You'll see it once, right after you add it." })}
     >
       <TokenForm onSubmit={onSubmit} />
     </FormDialog>

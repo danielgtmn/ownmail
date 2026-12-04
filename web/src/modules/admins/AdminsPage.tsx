@@ -18,6 +18,7 @@ import { adminsKey, createAdmin, deleteAdmin, listAdmins, setAdminAccess, type A
 import { NOTICES_HREF, TWO_FACTOR_HREF } from './twoFactor.ts'
 import { TwoFactorPage } from './TwoFactorPage.tsx'
 import { NoticesPage } from './NoticesPage.tsx'
+import { FormattedMessage, t } from '../../shared/i18n/index.ts'
 
 export function AdminsPage({ segments }: ModuleProps) {
   if (segments[0] === 'two-factor') return <TwoFactorPage />
@@ -38,7 +39,7 @@ function AdminsList() {
   async function add(input: NewAdmin) {
     await addAdmin.mutateAsync(input)
     setAdding(false)
-    toast.success(`${input.email} can sign in now.`)
+    toast.success(t({ defaultMessage: '{email} can sign in now.' }, { email: input.email }))
   }
 
   async function change(admin: Admin, access: AdminAccess) {
@@ -49,32 +50,32 @@ function AdminsList() {
 
   async function remove(admin: Admin) {
     const yes = await confirm({
-      title: `Remove ${admin.email}?`,
-      description: `${admin.email} can no longer sign in here and is signed out everywhere. Mailboxes are not affected.`,
-      confirmLabel: 'Remove administrator',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Remove {email}?' }, { email: admin.email }),
+      description: t({ defaultMessage: '{email} can no longer sign in here and is signed out everywhere. Mailboxes are not affected.' }, { email: admin.email }),
+      confirmLabel: t({ defaultMessage: 'Remove administrator' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
-    if (await wentThrough(removeAdmin.mutateAsync(admin.id))) toast.success(`${admin.email} was removed.`)
+    if (await wentThrough(removeAdmin.mutateAsync(admin.id))) toast.success(t({ defaultMessage: '{email} was removed.' }, { email: admin.email }))
   }
 
   return (
     <>
       <PageHeader
         title={AREA.admins}
-        description="Everyone who can sign in here: for the whole mail server, or for some domains only."
+        description={t({ defaultMessage: 'Everyone who can sign in here: for the whole mail server, or for some domains only.' })}
         actions={
           <Button data-variant="solid" onClick={() => setAdding(true)}>
             {ADD.admin}
           </Button>
         }
       />
-      {admins.status === 'pending' ? <LoadingState label="Loading administrators…" /> : null}
+      {admins.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading administrators…' })} /> : null}
       {admins.status === 'error' ? (
-        <ErrorState title="Couldn't load the administrators" message={errorMessage(admins.error)} onRetry={() => admins.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the administrators" })} message={errorMessage(admins.error)} onRetry={() => admins.refetch()} />
       ) : null}
       {admins.status === 'success' ? (
-        <Section title="Who can sign in">
+        <Section title={t({ defaultMessage: 'Who can sign in' })}>
           <ul className="record-list" aria-label={AREA.admins}>
             {admins.data.map((admin) => {
               const self = admin.id === me.id
@@ -82,29 +83,32 @@ function AdminsList() {
                 <li className="record-row" key={admin.id}>
                   <div className="record-main">
                     <h3 className="record-title record-email">
-                      {admin.email} {self ? <StatusBadge tone="neutral">You</StatusBadge> : null}
+                      {admin.email} {self ? <StatusBadge tone="neutral">{t({ defaultMessage: 'You' })}</StatusBadge> : null}
                     </h3>
                     <ul className="record-facts">
                       <li>{accessText(admin)}</li>
                       <li>
-                        Since <time dateTime={isoTimestamp(admin.created_at)}>{formatDate(admin.created_at)}</time>
+                        <FormattedMessage
+                          defaultMessage="Since <time>{when}</time>"
+                          values={{ when: formatDate(admin.created_at), time: (c) => <time dateTime={isoTimestamp(admin.created_at)}>{c}</time> }}
+                        />
                       </li>
-                      <li>{admin.two_factor ? 'Signs in with a code from an app' : 'Signs in with the password alone'}</li>
-                      <li>{admin.notices ? 'Gets mails about problems' : 'No mails about problems'}</li>
+                      <li>{admin.two_factor ? t({ defaultMessage: 'Signs in with a code from an app' }) : t({ defaultMessage: 'Signs in with the password alone' })}</li>
+                      <li>{admin.notices ? t({ defaultMessage: 'Gets mails about problems' }) : t({ defaultMessage: 'No mails about problems' })}</li>
                     </ul>
                   </div>
                   {self ? (
                     <div className="record-actions">
-                      <Button render={<a href={TWO_FACTOR_HREF} />}>Two-factor sign-in</Button>
-                      <Button render={<a href={NOTICES_HREF} />}>Mails about problems</Button>
+                      <Button render={<a href={TWO_FACTOR_HREF} />}>{t({ defaultMessage: 'Two-factor sign-in' })}</Button>
+                      <Button render={<a href={NOTICES_HREF} />}>{t({ defaultMessage: 'Mails about problems' })}</Button>
                     </div>
                   ) : (
                     <div className="record-actions">
                       <Button onClick={() => setChanging(admin)}>
-                        Change domains<span className="visually-hidden"> of {admin.email}</span>
+                        {t({ defaultMessage: 'Change domains' })}<span className="visually-hidden"> {t({ defaultMessage: 'of {address}', description: 'Hidden words after a button label, for screen readers' }, { address: admin.email })}</span>
                       </Button>
-                      <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => remove(admin)}>
-                        Remove<span className="visually-hidden"> {admin.email}</span>
+                      <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={() => remove(admin)}>
+                        {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {admin.email}</span>
                       </Button>
                     </div>
                   )}
