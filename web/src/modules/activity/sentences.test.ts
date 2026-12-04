@@ -13,6 +13,7 @@ describe('describeActivity', () => {
     ['admin.two-factor-on', 'anna@example.com', 'anna turned on two-factor sign-in'],
     ['admin.two-factor-off', 'anna@example.com', 'anna turned off two-factor sign-in'],
     ['admin.backup-codes', 'anna@example.com', 'anna made new backup codes for two-factor sign-in'],
+    ['admin.notices', 'anna@example.com', 'anna changed whether they get mails about problems'],
     ['token.create', 'AI assistant', 'anna added the access token AI assistant'],
     ['token.delete', 'AI assistant', 'anna deleted the access token AI assistant'],
     ['settings.update', '', 'anna changed the settings'],

@@ -17,6 +17,7 @@ func (s *Server) sessionRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/session/two-factor", s.signInTwoFactor)
 	mux.HandleFunc("DELETE /api/session", s.signOut)
 	mux.HandleFunc("PUT /api/session/password", s.changePassword)
+	mux.HandleFunc("PUT /api/session/notices", s.setNotices)
 	mux.HandleFunc("GET /api/session/two-factor", s.twoFactorStatus)
 	mux.HandleFunc("POST /api/session/two-factor/setup", s.startTwoFactor)
 	mux.HandleFunc("POST /api/session/two-factor/enable", s.enableTwoFactor)
@@ -219,6 +220,23 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// setNotices turns the mails about problems on or off for the signed-in
+// admin: {"on": true}.
+func (s *Server) setNotices(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		On *bool `json:"on"`
+	}
+	if !decodeJSON(w, r, &body, `{"on": true}`) {
+		return
+	}
+	if body.On == nil {
+		writeError(w, http.StatusBadRequest, `say whether the mails about problems are on: {"on": true}`)
+		return
+	}
+	v, err := s.Control.SetNotices(r.Context(), actorOf(r), *body.On)
+	answer(w, http.StatusOK, v, err)
 }
 
 func (s *Server) listAdmins(w http.ResponseWriter, r *http.Request) {

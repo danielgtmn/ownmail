@@ -1,9 +1,9 @@
 ---
 type: Core Concept
 title: Mails to administrators
-description: OwnMail mails admins when something needs them (certificate, disk, backups); a problem is mailed when it starts and weekly while it lasts, kept in the notices table, sent from no-reply at the mail host.
-tags: [notifications, mail, backups, operations]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T15:00:00Z }
+description: OwnMail mails admins when something needs them (certificate, disk, backups, blocked mailboxes, DNS records, own names' certificates); a problem is mailed when it starts and weekly while it lasts, kept in the notices table, sent from no-reply at the mail host to the admins it concerns unless they turned it off.
+tags: [notifications, mail, backups, dns, operations]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
 sources:
   - id: notify-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/notify.go
@@ -25,40 +25,55 @@ sources:
 # What is mailed
 
 `RunNotifications` (started by `ownmail serve` next to `Run` and
-`RunBackups`) runs a round every hour and right after each backup run. A
-round lists what is wrong now: the mail host's certificate expires within
-`certWarnBefore` (14 days) or has expired; the mail service's disk has less
-than twice the free space it needs to accept mail (`Status.DiskFreeBytes`,
-`DiskMinFreeBytes`); a backup target's newest run failed (not one cut off
-by a stop); a target had no good backup for longer than its alert
+`RunBackups`) runs a round every hour, right after each backup run and
+when the mail service reports a blocked mailbox. A round lists what is
+wrong now.[^notify-go] For the whole server: the mail host's certificate
+expires within `certWarnBefore` (14 days) or has expired; the mail
+service's disk has less than twice the free space it needs to accept mail
+(`Status.DiskFreeBytes`, `DiskMinFreeBytes`); a backup target's newest run
+failed (not one cut off by a stop); a target had no good backup for longer
+than its alert days. For a domain: a mailbox the mail service stopped from
+sending (`Status.Mailboxes[].Blocked`); DNS records the domain needs
+(`MailRecords`, without optional ones and the mail host's own) missing or
+different in `noticeDNSBadChecks` (2) checks in a row, each active domain
+checked every 6 hours; the certificate of the domain's
+[own name](/concepts/own-name-for-mail-programs.md) ending within 14
 days.[^notify-go]
 
-Not yet (the second part of [#24][^issue-24]): blocked mailboxes, DNS
-records that stop matching, a domain's own name for mail programs, admins
-of some domains, and a switch per admin.
+The DNS checks are kept in memory only. A check whose lookups failed and
+found nothing wrong changes nothing; a domain reported before stays
+reported after a start until a check finds its records right, so a start
+does not mail it again.[^notify-go]
 
 # When
 
 Each problem has an id (`certificate`, `disk`, `backup-failed:<target>`,
-`backup-overdue:<target>`), kept in the table `notices` with when it was
+`backup-overdue:<target>`, `blocked:<storage id>`, `dns:<domain>`,
+`own-certificate:<domain>`), kept in the table `notices` with when it was
 first and last mailed.[^store-notices] A new problem is mailed at once; one
 that lasts again after 7 days (with "since"); one that is over is deleted
 without a mail, so it is mailed again if it comes back. A kind that could
 not be checked (the mail service did not answer) is not over. What a round
-finds goes out as one mail per admin. A notice nobody could be mailed
-(no mail host name, no mail service, sending failed) is not stored and is
-tried again next round.[^notify-go]
+finds goes out as one mail per admin. A notice counts as mailed when
+someone got it or nobody was to get it; one whose every mail failed, or
+any while there is no mail host name or mail service, is tried again next
+round.[^notify-go]
 
 # Who and how
 
-Admins of the whole server (`DomainsOnly` false), at their sign-in
-address; not the postmaster address. The control plane sends through the
-mail service's `POST /send` as `no-reply@<mail host>`: the service accepts
-a sender at the mail host's name besides the mail domains, unsigned (the
+Problems of the whole server go to the admins of the whole server
+(`DomainsOnly` false), problems of a domain also to the admins of that
+domain, at their sign-in address; never to the postmaster address. An
+admin with `NoNotices` (stored on the admin row; `PUT /api/session/notices`,
+password session only, activity `admin.notices`) gets none; the web
+interface has the switch at `#/admins/notices`, an own page that admins of
+some domains may open too. The control plane sends through the mail
+service's `POST /send` as `no-reply@<mail host>`: the service accepts a
+sender at the mail host's name besides the mail domains, unsigned (the
 mail host has no DKIM key; its SPF record, checked on the status page,
 covers it).[^send-go] Plain text, English, with a link to the page in the
-administration. Every mail sent is an activity entry `notice.sent` (target
-the admin, detail the titles).[^notify-go] [^docs-usage]
+administration and to the switch. Every mail sent is an activity entry
+`notice.sent` (target the admin, detail the titles).[^notify-go] [^docs-usage]
 
 [^notify-go]: internal/control/notify.go
 [^store-notices]: internal/store/notices.go (table notices, row in repos.go)

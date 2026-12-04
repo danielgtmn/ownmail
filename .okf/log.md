@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Update**: mails to administrators, second part of #24 — blocked mailboxes, DNS records wrong in two checks in a row (every 6 h, in memory), certificates of domains' own names; problems of a domain also go to its admins; each admin turns the mails off (`NoNotices`, `PUT /api/session/notices`, `#/admins/notices`) — [Mails to administrators](/concepts/notifications.md), [Admins, sessions and the setup code](/concepts/admins-and-sessions.md).
 * **Update**: the update from the previous release is proven (#81) — workflow `upgrade` (pull requests on stored data, by hand, and before every release in `release.yml`), `scripts/upgrade-test.sh`, `internal/upgradetest` — [Testing](/conventions/testing.md).
 * **Update**: `-tls auto` (#78) — the certificate files while they are usable, a certificate from them kept while valid, ACME after 10 minutes without usable files, back to the files once usable; shown on Server status. The Coolify compose files stay as they are (Traefik answers the challenges itself; the helper needs Traefik's store) — [Control plane](/subsystems/control-plane.md).
 * **Update**: `-hostname` / `OWNMAIL_HOSTNAME` takes a URL (`https://mail.example.com/`) and refuses ports, paths and addresses at start (#79); the Coolify certificate helper strips the same — [Control plane](/subsystems/control-plane.md).

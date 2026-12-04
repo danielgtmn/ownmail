@@ -41,6 +41,7 @@ import {
   CopyIcon,
   copyText,
   KeyIcon,
+  MailIcon,
   ShieldIcon,
   OverviewIcon,
   PanelCollapseIcon,
@@ -385,6 +386,12 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
                   <ShieldIcon />
                 </MenuItemIcon>
                 Two-factor sign-in
+              </MenuItem>
+              <MenuItem render={<a href={hrefFor('admins', 'notices')} />}>
+                <MenuItemIcon>
+                  <MailIcon />
+                </MenuItemIcon>
+                Mails about problems
               </MenuItem>
             </MenuGroup>
             <MenuSeparator />

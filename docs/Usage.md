@@ -66,7 +66,8 @@ OwnMail over HTTPS, and over plain HTTP only on `localhost` or with
 - **Access for AI programs** per mailbox (see [AI programs](#ai-programs)).
 - **Server status:** what stands between your server and good delivery.
 - **Mails to administrators** when the certificate is about to expire,
-  the disk is nearly full or backups fail (see
+  the disk is nearly full, backups fail, a mailbox is stopped from sending
+  or a domain's DNS records are wrong (see
   [Mails to administrators](#mails-to-administrators)).
 - **Mail traffic** on the Overview: how much mail came in, went out and
   was turned away over the last 24 hours or 7 days.
@@ -1125,13 +1126,31 @@ the whole server get one when:
 - a place for backups had no backup that worked for longer than its set
   number of days.
 
+About a domain, its administrators get one too (and those of the whole
+server) when:
+
+- a mailbox was stopped from sending because it behaved as if its
+  password was stolen (see [Limits](#limits)),
+- DNS records the domain needs are missing or have another value, in two
+  checks in a row; each active domain is checked every 6 hours, and a
+  check whose lookups fail counts for nothing,
+- the certificate of the domain's
+  [own name for mail programs](#own-name-for-mail-programs) expires in
+  less than 14 days or has expired.
+
 The mail comes from `no-reply@<mail server name>` to each administrator's
 e-mail address, with a link to the page that shows more. What is found at
 the same time comes in one mail. While a problem lasts, the mail is sent
 again once a week; when it is over, no mail is sent, and if it comes back,
-a new one is. OwnMail looks every hour, and right after each backup. Each
-mail sent is listed under **Activity**. No mail goes out while the mail
-server name is not set.
+a new one is. OwnMail looks every hour, right after each backup and when a
+mailbox is stopped from sending. Each mail sent is listed under
+**Activity**. No mail goes out while the mail server name is not set.
+
+Each administrator turns the mails off or on for themselves under
+**Mails about problems** in the account menu (the round button with their
+initials at the bottom of the sidebar); the list of administrators shows
+who gets them. Turning them off needs a sign-in with a password, not an
+access token.
 
 ## Mail traffic
 
@@ -1382,7 +1401,7 @@ example. Errors are `{"error": "…"}`.
 
 | Area | Routes |
 |---|---|
-| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password`, `POST /api/session/two-factor` |
+| Setup and session | `GET`/`POST /api/setup`, `GET`/`POST`/`DELETE /api/session`, `PUT /api/session/password`, `POST /api/session/two-factor`, `PUT /api/session/notices` (`{"on": false}` turns the mails about problems off; signed in with a password only) |
 | Two-factor sign-in | `GET /api/session/two-factor`, `POST /api/session/two-factor/setup`, `POST …/enable`, `POST …/disable`, `POST …/backup-codes` (with `{"code"}`; signed in with a password only) |
 | Administrators | `GET`/`POST /api/admins` (`{"email", "password", "all_domains", "domains"}`; without either, the whole server), `PUT /api/admins/{id}/access` (`{"all_domains": false, "domains": ["example.com"]}`), `DELETE /api/admins/{id}` |
 | Settings | `GET`/`PUT /api/settings` (`mail_host`, `postmaster_address`, `server_ips`, `acme_email`, `mail_blocklists`, `mail_blocklists_default`, `mail_junk_score`, `mail_greylisting`; values set by flag are locked) |

@@ -9,6 +9,6 @@ export const adminsModule: PanelModule = {
   icon: PeopleIcon,
   group: 'server',
   wholeServer: true,
-  ownPages: ['two-factor'],
+  ownPages: ['two-factor', 'notices'],
   page: () => import('./AdminsPage.tsx').then((page) => page.AdminsPage),
 }

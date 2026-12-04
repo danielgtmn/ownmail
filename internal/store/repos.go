@@ -34,6 +34,9 @@ type adminRow struct {
 	// false, the default and what every admin from before had, manages
 	// everything.
 	DomainsOnly bool
+	// NoNotices: the admin turned off the mails about problems
+	// (control, notify.go); false, the default, gets them.
+	NoNotices bool
 }
 
 // adminDomainRow is a domain an admin with DomainsOnly manages. It goes

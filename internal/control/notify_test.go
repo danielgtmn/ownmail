@@ -15,19 +15,23 @@ import (
 // (ops@example.org) and one of bobsite.example.com only.
 type noticeWorld struct {
 	*mailWorld
-	t *testing.T
+	t            *testing.T
+	opsID, domID string
 }
 
 func newNoticeWorld(t *testing.T) *noticeWorld {
 	t.Helper()
 	w := &noticeWorld{mailWorld: newMailWorld(t), t: t}
 	ctx := context.Background()
-	if _, err := w.svc.CreateAdmin(ctx, admin, "Ops@Example.org", newPassword(), all); err != nil {
+	ops, err := w.svc.CreateAdmin(ctx, admin, "Ops@Example.org", newPassword(), all)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.svc.CreateAdmin(ctx, admin, "dom@example.org", newPassword(), AdminAccess{Domains: []string{"bobsite.example.com"}}); err != nil {
+	dom, err := w.svc.CreateAdmin(ctx, admin, "dom@example.org", newPassword(), AdminAccess{Domains: []string{"bobsite.example.com"}})
+	if err != nil {
 		t.Fatal(err)
 	}
+	w.opsID, w.domID = ops.ID, dom.ID
 	return w
 }
 
@@ -221,5 +225,226 @@ func TestNoticeWording(t *testing.T) {
 	}
 	if plural(1, "day") != "1 day" || plural(0, "day") != "0 days" {
 		t.Error("plural")
+	}
+}
+
+// actor is the admin with id, signed in the way via says.
+func (w *noticeWorld) actor(id, via string) Actor {
+	w.t.Helper()
+	ad, err := w.svc.store.Admin(context.Background(), id)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	a, err := w.svc.adminActor(context.Background(), ad, via)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return a
+}
+
+// byRecipient maps the mails to their recipients.
+func byRecipient(mails []config.OutgoingMail) map[string]config.OutgoingMail {
+	out := map[string]config.OutgoingMail{}
+	for _, m := range mails {
+		out[m.To] = m
+	}
+	return out
+}
+
+// TestNoticesOfBlockedMailboxes: a blocked mailbox is mailed to the
+// admins of the whole server and to those of its domain; an admin who
+// turned the mails off gets none, and with everyone off it counts as told.
+func TestNoticesOfBlockedMailboxes(t *testing.T) {
+	w := newNoticeWorld(t)
+	ctx := context.Background()
+	boxes, err := w.svc.store.MailboxesByID(ctx, w.bobBox, w.rootBox)
+	if err != nil || len(boxes) != 2 {
+		t.Fatalf("mailboxes %+v %v", boxes, err)
+	}
+	bobStorage, rootStorage := boxes[0].StorageID, boxes[1].StorageID
+	block := func(ids ...string) {
+		w.mail.set(func(f *fakeMail) {
+			f.usage = nil
+			for _, id := range ids {
+				f.usage = append(f.usage, config.MailboxStatus{StorageID: id, Blocked: true, BlockedReason: "sent to 120 recipients within an hour"})
+			}
+		})
+	}
+
+	block(bobStorage)
+	got := byRecipient(w.round())
+	if len(got) != 2 {
+		t.Fatalf("want mails to ops and dom, got %+v", got)
+	}
+	for _, to := range []string{"ops@example.org", "dom@example.org"} {
+		m := got[to]
+		if m.Subject != "Sending from info@bobsite.example.com was blocked" ||
+			!strings.Contains(m.Text, "OwnMail stopped it from sending: it sent to 120 recipients within an hour. Mail to it still arrives.") ||
+			!strings.Contains(m.Text, "https://"+testMailHost+"/admin/#/domains/bobsite.example.com/mailboxes/info") ||
+			!strings.Contains(m.Text, "https://"+testMailHost+"/admin/#/admins/notices") {
+			t.Fatalf("mail to %s: %+v", to, m)
+		}
+	}
+	if !strings.Contains(got["dom@example.org"].Text, "because you manage bobsite.example.com on "+testMailHost+".") ||
+		!strings.Contains(got["ops@example.org"].Text, "because you manage "+testMailHost+".") {
+		t.Fatalf("why: %q / %q", got["dom@example.org"].Text, got["ops@example.org"].Text)
+	}
+
+	// A mailbox of another domain: only the admin of the whole server.
+	block(bobStorage, rootStorage)
+	got = byRecipient(w.round())
+	if len(got) != 1 || got["ops@example.org"].Subject != "Sending from root@rootsite.example.com was blocked" {
+		t.Fatalf("mails %+v", got)
+	}
+
+	// Allowed to send again: over.
+	block()
+	w.round()
+	if ids := w.reported(); len(ids) != 0 {
+		t.Fatalf("reported %v", ids)
+	}
+
+	// dom turns the mails off; with a token that is refused.
+	dom := w.actor(w.domID, ViaSession)
+	if _, err := w.svc.SetNotices(ctx, Actor{UserID: dom.UserID, Name: dom.Name, Admin: true, Via: ViaToken}, false); KindOf(err) != Forbidden {
+		t.Fatalf("with a token: %v", err)
+	}
+	if v, err := w.svc.SetNotices(ctx, dom, false); err != nil || v.Notices {
+		t.Fatalf("off: %+v %v", v, err)
+	}
+	acts, _ := w.svc.store.Activities(ctx, 1)
+	if len(acts) != 1 || acts[0].Action != "admin.notices" || acts[0].Target != "dom@example.org" || acts[0].Detail != "off" {
+		t.Fatalf("activity %+v", acts)
+	}
+	block(bobStorage)
+	got = byRecipient(w.round())
+	if len(got) != 1 || got["ops@example.org"].To == "" {
+		t.Fatalf("mails %+v", got)
+	}
+
+	// Everyone off: nobody is mailed, and it is not tried again.
+	if _, err := w.svc.SetNotices(ctx, w.actor(w.opsID, ViaSession), false); err != nil {
+		t.Fatal(err)
+	}
+	block(bobStorage, rootStorage)
+	if got := w.round(); len(got) != 0 {
+		t.Fatalf("mailed %+v", got)
+	}
+	if ids := w.reported(); len(ids) != 2 {
+		t.Fatalf("reported %v", ids)
+	}
+}
+
+// TestNoticesOfDNSRecords: records missing in two checks in a row are
+// mailed, to the admins of the domain too; a start in between does not
+// mail them again; once they are right, they are over.
+func TestNoticesOfDNSRecords(t *testing.T) {
+	w := newNoticeWorld(t)
+	ctx := context.Background()
+	d := newFakeDNS()
+	w.svc.resolver, w.svc.mx = d, d
+	start := w.now
+
+	if got := w.round(); len(got) != 0 {
+		t.Fatalf("mailed after one check: %+v", got)
+	}
+	w.now = start.Add(time.Hour)
+	if got := w.round(); len(got) != 0 {
+		t.Fatalf("mailed before the next check: %+v", got)
+	}
+	w.now = start.Add(noticeDNSEvery)
+	got := byRecipient(w.round())
+	if len(got) != 2 {
+		t.Fatalf("mails %+v", got)
+	}
+	ops, dom := got["ops@example.org"], got["dom@example.org"]
+	if ops.Subject != "2 things on "+testMailHost+" need your attention" ||
+		!strings.Contains(ops.Text, "DNS records of rootsite.example.com need attention") ||
+		dom.Subject != "DNS records of bobsite.example.com need attention" ||
+		!strings.Contains(dom.Text, "  - MX record bobsite.example.com: missing\n") ||
+		!strings.Contains(dom.Text, "https://"+testMailHost+"/admin/#/domains/bobsite.example.com/dns") ||
+		strings.Contains(dom.Text, "rootsite") {
+		t.Fatalf("ops %q\ndom %q", ops.Text, dom.Text)
+	}
+
+	// A start forgets the checks; what was reported stays, without a mail.
+	w.svc.notices = newNotifier()
+	w.now = start.Add(noticeDNSEvery + time.Minute)
+	if got := w.round(); len(got) != 0 || len(w.reported()) != 2 {
+		t.Fatalf("after a start: mailed %+v, reported %v", got, w.reported())
+	}
+
+	recs, err := w.svc.MailRecords(ctx, System, "bobsite.example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	needed := func(fn func(MailRecord)) {
+		for _, r := range recs.Records {
+			if !r.Optional && !strings.HasPrefix(r.Kind, "mail-host") {
+				fn(r)
+			}
+		}
+	}
+
+	// A check whose lookups all fail changes nothing.
+	needed(func(r MailRecord) { d.fail(r.FQDN, errors.New("timeout")) })
+	w.now = start.Add(2*noticeDNSEvery + time.Minute)
+	if w.round(); len(w.reported()) != 2 || w.svc.notices.dns["bobsite.example.com"].bad != 1 {
+		t.Fatalf("reported %v, watch %+v", w.reported(), w.svc.notices.dns["bobsite.example.com"])
+	}
+	needed(func(r MailRecord) { d.fail(r.FQDN, nil) })
+
+	// bobsite gets its records.
+	for _, r := range recs.Records {
+		if !r.Optional && !strings.HasPrefix(r.Kind, "mail-host") {
+			d.put(r.FQDN, r.Type, r.Want)
+		}
+	}
+	w.now = start.Add(3*noticeDNSEvery + time.Minute)
+	if got := w.round(); len(got) != 0 {
+		t.Fatalf("mailed %+v", got)
+	}
+	if ids := w.reported(); len(ids) != 1 || ids[0] != noticeDNS+":rootsite.example.com" {
+		t.Fatalf("reported %v", ids)
+	}
+}
+
+func TestWrongRecords(t *testing.T) {
+	recs := MailRecords{Records: []MailRecord{
+		{Kind: MailRecordMX, Type: "MX", FQDN: "a.org", Status: RecordMissing},
+		{Kind: MailRecordDKIM, Type: "TXT", FQDN: "s._domainkey.a.org", Status: RecordDifferent},
+		{Kind: MailRecordDMARC, Type: "TXT", FQDN: "_dmarc.a.org", Status: RecordOK},
+		{Kind: MailRecordAutoconfig, Type: "CNAME", FQDN: "autoconfig.a.org", Status: RecordMissing, Optional: true},
+		{Kind: MailRecordHostSPF, Type: "TXT", FQDN: "mail.host", Status: RecordMissing},
+		{Kind: MailRecordSPF, Type: "TXT", FQDN: "a.org", Status: RecordUnknown},
+	}}
+	wrong, unknown := wrongRecords(recs)
+	if strings.Join(wrong, "|") != "MX record a.org: missing|TXT record s._domainkey.a.org: another value" || !unknown {
+		t.Fatalf("%v %v", wrong, unknown)
+	}
+}
+
+// TestNoticesOfOwnNames: the certificate of a domain's own name for mail
+// programs that is about to end is mailed, to the domain's admins too.
+func TestNoticesOfOwnNames(t *testing.T) {
+	w := newNoticeWorld(t)
+	ctx := context.Background()
+	if _, err := w.svc.SetMailDomainClientHost(ctx, admin, "bobsite.example.com", "mail.bobsite.example.com", ClientHostCNAME); err != nil {
+		t.Fatal(err)
+	}
+	own := &ownCert{certs: []config.Certificate{{CertPEM: "x"}}, notAfter: w.now.Add(60 * 24 * time.Hour)}
+	w.svc.certs = &mailCerts{own: map[string]*ownCert{"mail.bobsite.example.com": own}}
+	if got := w.round(); len(got) != 0 {
+		t.Fatalf("mailed a certificate valid for 60 days: %+v", got)
+	}
+	own.notAfter = w.now.Add(5 * 24 * time.Hour)
+	got := byRecipient(w.round())
+	if len(got) != 2 || got["dom@example.org"].Subject != "The certificate of mail.bobsite.example.com expires in 5 days" ||
+		!strings.Contains(got["dom@example.org"].Text, "#/domains/bobsite.example.com/settings") {
+		t.Fatalf("mails %+v", got)
+	}
+	own.notAfter = w.now.Add(90 * 24 * time.Hour)
+	if w.round(); len(w.reported()) != 0 {
+		t.Fatalf("reported %v", w.reported())
 	}
 }

@@ -94,11 +94,13 @@ type Admin struct {
 	Domains    []string `json:"domains"`
 	// TwoFactor: the admin signs in with a code after the password.
 	TwoFactor bool `json:"two_factor"`
+	// Notices: the admin gets mails about problems (notify.go).
+	Notices bool `json:"notices"`
 }
 
 // adminView is ad as callers see it, without its domains (addAdminDomains).
 func adminView(ad store.Admin) Admin {
-	return Admin{ID: ad.ID, Email: ad.Email, CreatedAt: ad.CreatedAt, AllDomains: !ad.DomainsOnly, Domains: []string{}}
+	return Admin{ID: ad.ID, Email: ad.Email, CreatedAt: ad.CreatedAt, AllDomains: !ad.DomainsOnly, Domains: []string{}, Notices: !ad.NoNotices}
 }
 
 // adminViews are the admins with their domains.
@@ -374,6 +376,23 @@ func (s *Service) Me(ctx context.Context, a Actor) (Admin, error) {
 		return Admin{}, err
 	}
 	return v[0], nil
+}
+
+// SetNotices turns the mails about problems on or off for the signed-in
+// admin, and returns them.
+func (s *Service) SetNotices(ctx context.Context, a Actor, on bool) (Admin, error) {
+	if err := needSession(a, "turning mails about problems on or off"); err != nil {
+		return Admin{}, err
+	}
+	if _, err := s.store.SetAdminNoNotices(ctx, a.UserID, !on); err != nil {
+		return Admin{}, storeError(err)
+	}
+	detail := "off"
+	if on {
+		detail = "on"
+	}
+	s.record(ctx, a, "admin.notices", a.Name, detail)
+	return s.Me(ctx, a)
 }
 
 // SignOut ends the session with the cookie value secret.
