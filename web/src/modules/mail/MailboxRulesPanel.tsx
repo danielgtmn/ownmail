@@ -34,6 +34,7 @@ import { mailKeys } from './queries.ts'
 import { forwardingStatus, outOfOfficeStatus } from './rules.ts'
 import type { Mailbox, MailboxRules } from './types.ts'
 import { useAddressSuggestions } from './useAddressSuggestions.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 function FormError({ message }: { message?: string | null }) {
   return message ? (
@@ -52,11 +53,11 @@ async function withReplace(
 ): Promise<MailboxRules | null> {
   const ask = () =>
     confirm({
-      title: `Replace the filters of ${mailbox.address}?`,
+      title: t({ defaultMessage: 'Replace the filters of {address}?' }, { address: mailbox.address }),
       description:
-        "Its filters were written in a mail program. Saving here replaces them: they stop sorting, answering or forwarding the person's mail, and only what is set here is used.",
-      confirmLabel: 'Replace them',
-      cancelLabel: 'Cancel',
+        t({ defaultMessage: "Its filters were written in a mail program. Saving here replaces them: they stop sorting, answering or forwarding the person's mail, and only what is set here is used." }),
+      confirmLabel: t({ defaultMessage: 'Replace them' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
   if (rules.hand_written) return (await ask()) ? send(true) : null
   try {
@@ -107,8 +108,8 @@ function OutOfOfficeForm({
         onSaved(next)
         toast.success(
           next.out_of_office.enabled
-            ? `${mailbox.address} now answers with an out-of-office reply.`
-            : `${mailbox.address} no longer answers with an out-of-office reply.`,
+            ? t({ defaultMessage: '{address} now answers with an out-of-office reply.' }, { address: mailbox.address })
+            : t({ defaultMessage: '{address} no longer answers with an out-of-office reply.' }, { address: mailbox.address }),
         )
       }
     } catch (error) {
@@ -119,16 +120,16 @@ function OutOfOfficeForm({
 
   return (
     <form className="form mail-rules-part" onSubmit={submit} noValidate>
-      <h5>Out-of-office reply</h5>
+      <h5>{t({ defaultMessage: 'Out-of-office reply' })}</h5>
       <p className="mailrules-set-by">{outOfOfficeStatus(reply, formatDay, formatDateTime)}</p>
       {reply.enabled && !reply.set_by ? (
-        <p className="muted mail-rules-note">Saving here replaces the reply the person wrote.</p>
+        <p className="muted mail-rules-note">{t({ defaultMessage: 'Saving here replaces the reply the person wrote.' })}</p>
       ) : null}
       <fieldset className="mailrules-fieldset" disabled={busy}>
         <OutOfOfficeFields
           draft={draft}
           errors={errors}
-          switchLabel="Answer mail with an out-of-office reply"
+          switchLabel={t({ defaultMessage: 'Answer mail with an out-of-office reply' })}
           onChange={(change) => {
             setDraft((current) => ({ ...current, ...change }))
             setErrors({})
@@ -139,8 +140,8 @@ function OutOfOfficeForm({
       <FormError message={form} />
       <div className="record-actions">
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save reply'}
-          <span className="visually-hidden"> of {mailbox.address}</span>
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save reply' })}
+          <span className="visually-hidden"> {t({ defaultMessage: 'of {address}', description: 'Hidden words after a button label, for screen readers' }, { address: mailbox.address })}</span>
         </Button>
       </div>
     </form>
@@ -185,8 +186,8 @@ function ForwardingForm({
         onSaved(next)
         toast.success(
           next.forwarding.enabled
-            ? `Mail to ${mailbox.address} is now forwarded to ${next.forwarding.to}.`
-            : `Mail to ${mailbox.address} is no longer forwarded.`,
+            ? t({ defaultMessage: 'Mail to {address} is now forwarded to {to}.' }, { address: mailbox.address, to: next.forwarding.to })
+            : t({ defaultMessage: 'Mail to {address} is no longer forwarded.' }, { address: mailbox.address }),
         )
       }
     } catch (failure) {
@@ -197,21 +198,21 @@ function ForwardingForm({
 
   return (
     <form className="form mail-rules-part" onSubmit={submit} noValidate>
-      <h5>Forwarding</h5>
+      <h5>{t({ defaultMessage: 'Forwarding' })}</h5>
       <p className="mailrules-set-by">{forwardingStatus(forwarding, formatDateTime)}</p>
       {forwarding.enabled && !forwarding.set_by ? (
-        <p className="muted mail-rules-note">Saving here replaces the forwarding the person set up.</p>
+        <p className="muted mail-rules-note">{t({ defaultMessage: 'Saving here replaces the forwarding the person set up.' })}</p>
       ) : null}
       {!rules.may_forward ? (
         <p className="notice mail-rules-note">
-          Forwarding is turned off for this mailbox. Allow it below before forwarding its mail.
+          {t({ defaultMessage: 'Forwarding is turned off for this mailbox. Allow it below before forwarding its mail.' })}
         </p>
       ) : null}
       <fieldset className="mailrules-fieldset" disabled={busy}>
         <ForwardingFields
           draft={draft}
           error={error}
-          switchLabel="Forward its mail"
+          switchLabel={t({ defaultMessage: 'Forward its mail' })}
           suggestions={suggestions}
           exclude={[mailbox.address]}
           onChange={(change) => {
@@ -224,8 +225,8 @@ function ForwardingForm({
       <FormError message={form} />
       <div className="record-actions">
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save forwarding'}
-          <span className="visually-hidden"> of {mailbox.address}</span>
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save forwarding' })}
+          <span className="visually-hidden"> {t({ defaultMessage: 'of {address}', description: 'Hidden words after a button label, for screen readers' }, { address: mailbox.address })}</span>
         </Button>
       </div>
     </form>
@@ -250,11 +251,11 @@ export function MailboxRulesForms({
   async function setMayForward(allowed: boolean) {
     if (!allowed) {
       const yes = await confirm({
-        title: `Stop ${mailbox.address} from forwarding mail?`,
+        title: t({ defaultMessage: 'Stop {address} from forwarding mail?' }, { address: mailbox.address }),
         description:
-          "Neither the person's own filters nor forwarding set here send its mail on to other addresses any more. The mail stays in the mailbox.",
-        confirmLabel: 'Turn off forwarding',
-        cancelLabel: 'Cancel',
+          t({ defaultMessage: "Neither the person's own filters nor forwarding set here send its mail on to other addresses any more. The mail stays in the mailbox." }),
+        confirmLabel: t({ defaultMessage: 'Turn off forwarding' }),
+        cancelLabel: t({ defaultMessage: 'Cancel' }),
       })
       if (!yes) return
     }
@@ -262,7 +263,7 @@ export function MailboxRulesForms({
     if (await wentThrough(allowForwarding.mutateAsync({ id: mailbox.id, allowed }))) {
       onRules({ ...rules, may_forward: allowed })
       toast.success(
-        allowed ? `${mailbox.address} may forward mail again.` : `${mailbox.address} no longer forwards mail.`,
+        allowed ? t({ defaultMessage: '{address} may forward mail again.' }, { address: mailbox.address }) : t({ defaultMessage: '{address} no longer forwards mail.' }, { address: mailbox.address }),
       )
     }
     setSwitching(false)
@@ -271,20 +272,19 @@ export function MailboxRulesForms({
   return (
     <div className="mail-rules">
       <p className="muted mail-rules-note">
-        For example for someone who left: answer their mail and send it on to a colleague. The person sees in their
-        mailbox's settings who set it, and the activity log records it.
+        {t({ defaultMessage: "For example for someone who left: answer their mail and send it on to a colleague. The person sees in their mailbox's settings who set it, and the activity log records it." })}
       </p>
       {rules.hand_written ? (
         <p className="notice mail-rules-note">
-          The person's filters were written in a mail program. Saving here replaces them; you're asked first.
+          {t({ defaultMessage: "The person's filters were written in a mail program. Saving here replaces them; you're asked first." })}
         </p>
       ) : null}
       <OutOfOfficeForm mailbox={mailbox} rules={rules} onSaved={onRules} />
       <ForwardingForm mailbox={mailbox} rules={rules} onSaved={onRules} />
       <div className="mail-rules-part">
         <SwitchChoice
-          label="Filters of this mailbox may forward mail"
-          description="When off, nothing sends its mail on to other addresses, not even filters the person set up."
+          label={t({ defaultMessage: 'Filters of this mailbox may forward mail' })}
+          description={t({ defaultMessage: 'When off, nothing sends its mail on to other addresses, not even filters the person set up.' })}
           checked={rules.may_forward}
           disabled={switching}
           onCheckedChange={(next) => void setMayForward(next)}
@@ -310,13 +310,13 @@ export function MailboxRulesPanel({ mailbox }: { mailbox: Mailbox }) {
     if (resource.status === 'error') {
       return (
         <ErrorState
-          title="Couldn't load the out-of-office reply and forwarding"
+          title={t({ defaultMessage: "Couldn't load the out-of-office reply and forwarding" })}
           message={errorMessage(resource.error)}
           onRetry={() => resource.refetch()}
         />
       )
     }
-    return <LoadingState label="Loading…" />
+    return <LoadingState label={t({ defaultMessage: 'Loading…' })} />
   }
 
   return (

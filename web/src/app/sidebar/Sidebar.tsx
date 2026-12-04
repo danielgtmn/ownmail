@@ -306,7 +306,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
                           <NavigationMenuLink
                             href={familyHref(family.domain)}
                             current={tile === family.domain}
-                            aria-label={`${family.domain}, ${STATUS_TEXT[status]}`}
+                            aria-label={t({ defaultMessage: "{domain}, {status}" }, { domain: family.domain, status: STATUS_TEXT[status] })}
                             className="tile"
                             data-kind="family"
                             onClick={tile === family.domain ? undefined : onTile}
@@ -517,7 +517,7 @@ function Column({ column }: SidebarProps) {
       </header>
       <div className="column-scroll">
         {sections.map((section, index) => {
-          const label = section.name ? `${section.name} of ${column.title}` : t({ defaultMessage: 'Pages of {title}' }, { title: column.title })
+          const label = section.name ? t({ defaultMessage: '{section} of {title}', description: 'Name of a list in the sidebar, like Mailboxes of example.org' }, { section: section.name, title: column.title }) : t({ defaultMessage: 'Pages of {title}' }, { title: column.title })
           return (
             <Fragment key={section.name ?? `pages-${index}`}>
               {section.name ? (

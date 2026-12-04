@@ -12,6 +12,7 @@ import { listMailboxBackups, startRestore } from './api.ts'
 import { mailKeys } from './queries.ts'
 import { backupSource, defaultRestoreFolder, RESTORE_FOLDER_MAX, validateRestoreFolder } from './restore.ts'
 import type { MailboxBackup, MailboxBackups, Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type Target = Pick<Mailbox, 'domain' | 'local_part' | 'address'>
 
@@ -37,7 +38,7 @@ export function RestoreForm({ target, backups, onStarted }: { target: Target; ba
     if (problem || !backup) {
       setErrors({
         folder: problem ?? undefined,
-        form: backup ? undefined : 'Choose a backup.',
+        form: backup ? undefined : t({ defaultMessage: 'Choose a backup.' }),
       })
       return
     }
@@ -55,11 +56,11 @@ export function RestoreForm({ target, backups, onStarted }: { target: Target; ba
     <form className="form" onSubmit={submit} noValidate>
       {backups.unavailable.map((u) => (
         <p key={u.target} className="notice">
-          The backups at “{u.target_name}” couldn’t be read: {u.error}
+          {t({ defaultMessage: 'The backups at “{name}” couldn’t be read: {error}' }, { name: u.target_name, error: u.error })}
         </p>
       ))}
       <Field>
-        <FieldLabel>Backup</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Backup' })}</FieldLabel>
         <RadioGroup value={chosen} onValueChange={(value) => value && setChosen(value as string)}>
           {backups.backups.map((backup) => (
             <Field key={keyOf(backup)}>
@@ -76,11 +77,11 @@ export function RestoreForm({ target, backups, onStarted }: { target: Target; ba
       </Field>
       {fromElsewhere ? (
         <p className="muted">
-          Backups of another server hold the mail of its mailbox with the same address, {target.address}.
+          {t({ defaultMessage: 'Backups of another server hold the mail of its mailbox with the same address, {address}.' }, { address: target.address })}
         </p>
       ) : null}
       <Field name="folder" invalid={errors.folder ? true : undefined}>
-        <FieldLabel>New folder</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'New folder' })}</FieldLabel>
         <Input
           value={folder}
           maxLength={RESTORE_FOLDER_MAX}
@@ -90,14 +91,14 @@ export function RestoreForm({ target, backups, onStarted }: { target: Target; ba
             setErrors({})
           }}
         />
-        <FieldDescription>The folders of the backup go below it. Mail in the mailbox now stays as it is.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'The folders of the backup go below it. Mail in the mailbox now stays as it is.' })}</FieldDescription>
         {errors.folder ? <FieldError match>{errors.folder}</FieldError> : null}
       </Field>
       {errors.form ? <p className="form-error">{errors.form}</p> : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Starting…' : 'Restore'}
+          {busy ? t({ defaultMessage: 'Starting…' }) : t({ defaultMessage: 'Restore' })}
         </Button>
       </div>
     </form>
@@ -111,13 +112,13 @@ function RestoreBody({ target, onStarted }: { target: Target; onStarted: () => v
     // Looking at the backup storage is slow and a change here doesn't alter what it holds.
     meta: { refreshAfterChanges: false },
   })
-  if (backups.status === 'pending') return <LoadingState label="Looking for backups…" />
+  if (backups.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Looking for backups…' })} />
   if (backups.status === 'error') {
     return (
       <>
         <p className="form-error">{errorMessage(backups.error)}</p>
         <div className="form-actions">
-          <DialogClose>Close</DialogClose>
+          <DialogClose>{t({ defaultMessage: 'Close' })}</DialogClose>
         </div>
       </>
     )
@@ -127,12 +128,12 @@ function RestoreBody({ target, onStarted }: { target: Target; onStarted: () => v
       <>
         {backups.data.unavailable.map((u) => (
           <p key={u.target} className="notice">
-            The backups at “{u.target_name}” couldn’t be read: {u.error}
+            {t({ defaultMessage: 'The backups at “{name}” couldn’t be read: {error}' }, { name: u.target_name, error: u.error })}
           </p>
         ))}
-        <p className="muted">There is no backup with mail of {target.address} yet.</p>
+        <p className="muted">{t({ defaultMessage: 'There is no backup with mail of {address} yet.' }, { address: target.address })}</p>
         <div className="form-actions">
-          <DialogClose>Close</DialogClose>
+          <DialogClose>{t({ defaultMessage: 'Close' })}</DialogClose>
         </div>
       </>
     )
@@ -155,8 +156,8 @@ export function RestoreDialog({
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
-      title={target ? `Restore mail of ${target.address}` : 'Restore mail'}
-      description="Choose a backup. Its mail is put back into a new folder, with the folders, read marks and dates it had then."
+      title={target ? t({ defaultMessage: 'Restore mail of {address}' }, { address: target.address }) : t({ defaultMessage: 'Restore mail' })}
+      description={t({ defaultMessage: 'Choose a backup. Its mail is put back into a new folder, with the folders, read marks and dates it had then.' })}
     >
       {target ? <RestoreBody target={target} onStarted={onStarted} /> : <span />}
     </FormDialog>

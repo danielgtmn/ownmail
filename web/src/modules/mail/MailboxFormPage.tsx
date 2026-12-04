@@ -8,6 +8,7 @@ import { getMailDomain, listMailboxes } from './api.ts'
 import { mailboxHref } from './links.ts'
 import { mailKeys } from './queries.ts'
 import type { MailDomain, Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // The frame of a page of its own about one mailbox (importing mail, connecting a device): it loads the
 // mailbox, links back to its page and holds the form in one card.
@@ -31,12 +32,12 @@ export function MailboxFormPage({
   const heading = mailbox ? title(mailbox) : null
   usePageTitle(heading ? `${heading} · ${address}` : address)
 
-  if (resource.status === 'pending' || mailboxes.status === 'pending') return <LoadingState label="Loading the mailbox…" />
+  if (resource.status === 'pending' || mailboxes.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Loading the mailbox…' })} />
   if (resource.status === 'error' || mailboxes.status === 'error') {
     const failed = resource.status === 'error' ? resource : mailboxes
     return (
       <ErrorState
-        title="Couldn't load the mailbox"
+        title={t({ defaultMessage: "Couldn't load the mailbox" })}
         message={errorMessage(failed.error)}
         onRetry={() => {
           void resource.refetch()
@@ -48,8 +49,8 @@ export function MailboxFormPage({
   if (!mailbox) {
     return (
       <EmptyState
-        title="No such mailbox"
-        description={`${address} has no mailbox on this server.`}
+        title={t({ defaultMessage: 'No such mailbox' })}
+        description={t({ defaultMessage: '{address} has no mailbox on this server.' }, { address })}
         action={<a href={hrefFor('domains', domain)}>Show the mailboxes of {domain}</a>}
       />
     )

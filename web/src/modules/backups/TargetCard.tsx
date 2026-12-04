@@ -35,22 +35,23 @@ import {
   targetState,
   type StepState,
 } from './rules.ts'
+import { FormattedMessage, inSentence, t } from '../../shared/i18n/index.ts'
 
 function When({ value }: { value: string }) {
   return <time dateTime={isoTimestamp(value)}>{formatDateTime(value)}</time>
 }
 
-const STEP_WORDS: Record<StepState, string> = { done: 'Done', running: 'Now', waiting: 'Waiting' }
+const STEP_WORDS = (): Record<StepState, string> => ({ done: t({ defaultMessage: 'Done' }), running: t({ defaultMessage: 'Now' }), waiting: t({ defaultMessage: 'Waiting' }) })
 
 function Steps({ target }: { target: BackupTarget }) {
   const steps = progressSteps(target.parts, target.running?.progress)
   return (
-    <ol className="backup-steps" aria-label="Parts of this backup">
+    <ol className="backup-steps" aria-label={t({ defaultMessage: 'Parts of this backup' })}>
       {steps.map((step) => (
         <li key={step.part} data-state={step.state} aria-current={step.state === 'running' ? 'step' : undefined}>
           <span className="backup-step-mark" aria-hidden="true" />
           <span>{partLabel(step.part)}</span>
-          <span className="muted backup-step-state">{STEP_WORDS[step.state]}</span>
+          <span className="muted backup-step-state">{STEP_WORDS()[step.state]}</span>
         </li>
       ))}
     </ol>
@@ -80,22 +81,26 @@ function Running({ target, running }: { target: BackupTarget; running: NonNullab
       <span className="spinner" aria-hidden="true" />
       <div className="backup-progress-body">
         <div className="choice-text">
-          <strong role="status">{progress ? `Backing up ${partLabel(progress.part).toLowerCase()}…` : 'Backing up…'}</strong>
+          <strong role="status">{progress ? t({ defaultMessage: 'Backing up {part}…' }, { part: inSentence(partLabel(progress.part)) }) : t({ defaultMessage: 'Backing up…' })}</strong>
           <span className="muted">
-            Started <When value={running.started_at} />. Only new and changed files are sent, so this is usually
-            quick after the first time.
+            <FormattedMessage
+              defaultMessage="Started {when}. Only new and changed files are sent, so this is usually quick after the first time."
+              values={{ when: <When value={running.started_at} /> }}
+            />
           </span>
         </div>
         <Steps target={target} />
         {progress ? (
           <p className="backup-progress-counts">{progressCounts(progress)}</p>
         ) : (
-          <p className="muted backup-progress-counts">Getting ready…</p>
+          <p className="muted backup-progress-counts">{t({ defaultMessage: 'Getting ready…' })}</p>
         )}
         {stale ? <p className="muted backup-fine">{stale}</p> : null}
         {share !== null && expected ? (
           <Bar value={share} className="backup-progress-bar">
-            <ProgressLabel>About how far, compared with the {expected.toLocaleString('en')} files of the last backup</ProgressLabel>
+            <ProgressLabel>
+              {t({ defaultMessage: 'About how far, compared with the {count, plural, one {# file} other {# files}} of the last backup' }, { count: expected })}
+            </ProgressLabel>
             <ProgressValue />
             <ProgressTrack>
               <ProgressIndicator />
@@ -130,7 +135,7 @@ function Skipped({ run }: { run: BackupRun }) {
               <code>{file.path}</code> <span className="muted">({file.reason})</span>
             </li>
           ))}
-          {(run.skipped ?? 0) > first.length ? <li className="muted">and {((run.skipped ?? 0) - first.length).toLocaleString('en')} more</li> : null}
+          {(run.skipped ?? 0) > first.length ? <li className="muted">{t({ defaultMessage: 'and {count, number} more' }, { count: (run.skipped ?? 0) - first.length })}</li> : null}
         </ul>
       ) : null}
     </div>
@@ -158,21 +163,21 @@ export function RunRow({ run }: { run: BackupRun }) {
   return (
     <li className="backup-run" data-status={run.status}>
       <div className="backup-run-head">
-        <StatusBadge tone={failed ? 'warning' : 'positive'}>{failed ? 'Failed' : 'Backed up'}</StatusBadge>
+        <StatusBadge tone={failed ? 'warning' : 'positive'}>{failed ? t({ defaultMessage: 'Failed' }) : t({ defaultMessage: 'Backed up' })}</StatusBadge>
         <When value={run.started_at} />
-        <span className="muted">{run.trigger === 'manual' ? 'Started by hand' : 'On schedule'}</span>
+        <span className="muted">{run.trigger === 'manual' ? t({ defaultMessage: 'Started by hand' }) : t({ defaultMessage: 'On schedule' })}</span>
       </div>
       <ul className="record-facts">
         {failed ? null : <li>{runSummary(run)}</li>}
-        <li>Took {formatDuration(run.started_at, run.finished_at)}</li>
-        {run.pruned > 0 ? <li>{run.pruned === 1 ? '1 old backup removed' : `${run.pruned} old backups removed`}</li> : null}
+        <li>{t({ defaultMessage: 'Took {duration}' }, { duration: formatDuration(run.started_at, run.finished_at) })}</li>
+        {run.pruned > 0 ? <li>{t({ defaultMessage: '{count, plural, one {# old backup removed} other {# old backups removed}}' }, { count: run.pruned })}</li> : null}
       </ul>
       {failed ? null : <RunParts run={run} />}
       {excluded ? <p className="muted backup-fine">{excluded}</p> : null}
       <Skipped run={run} />
       {run.error ? (
         <div className="backup-run-error">
-          {failed || pruneProblem(run.error) === null ? null : <p className="muted">The backup worked, but removing old backups did not:</p>}
+          {failed || pruneProblem(run.error) === null ? null : <p className="muted">{t({ defaultMessage: 'The backup worked, but removing old backups did not:' })}</p>}
           <ErrorText error={failed ? run.error : (pruneProblem(run.error) ?? run.error)} />
         </div>
       ) : null}
@@ -195,14 +200,14 @@ function Runs({ target }: { target: BackupTarget }) {
     return (
       <div className="backup-run-error">
         <p className="form-error">{error}</p>
-        <Button onClick={() => query.refetch()}>Try again</Button>
+        <Button onClick={() => query.refetch()}>{t({ defaultMessage: 'Try again' })}</Button>
       </div>
     )
   }
-  if (!runs) return <p className="muted">Loading…</p>
-  if (runs.length === 0) return <p className="muted">No backups have run yet.</p>
+  if (!runs) return <p className="muted">{t({ defaultMessage: 'Loading…' })}</p>
+  if (runs.length === 0) return <p className="muted">{t({ defaultMessage: 'No backups have run yet.' })}</p>
   return (
-    <ul className="backup-runs" aria-label={`Recent backups of ${target.name}`}>
+    <ul className="backup-runs" aria-label={t({ defaultMessage: 'Recent backups of {name}' }, { name: target.name })}>
       {runs.map((run) => (
         <RunRow key={run.id} run={run} />
       ))}
@@ -226,22 +231,22 @@ function Snapshots({ target }: { target: BackupTarget }) {
   if (error) {
     return (
       <div className="backup-run-error">
-        <p className="muted">Couldn't look at the storage.</p>
+        <p className="muted">{t({ defaultMessage: "Couldn't look at the storage." })}</p>
         <ErrorText error={error} />
-        <Button onClick={() => query.refetch()}>Try again</Button>
+        <Button onClick={() => query.refetch()}>{t({ defaultMessage: 'Try again' })}</Button>
       </div>
     )
   }
   if (!snapshots) {
     return (
       <p className="muted backup-loading">
-        <span className="spinner" aria-hidden="true" /> Looking at the storage…
+        <span className="spinner" aria-hidden="true" /> {t({ defaultMessage: 'Looking at the storage…' })}
       </p>
     )
   }
-  if (snapshots.length === 0) return <p className="muted">No backups are stored there yet.</p>
+  if (snapshots.length === 0) return <p className="muted">{t({ defaultMessage: 'No backups are stored there yet.' })}</p>
   return (
-    <ul className="backup-snapshots" aria-label={`Backups stored at ${target.name}`}>
+    <ul className="backup-snapshots" aria-label={t({ defaultMessage: 'Backups stored at {name}' }, { name: target.name })}>
       {snapshots.map((snapshot) => (
         <li key={snapshot.id}>
           <strong>
@@ -249,11 +254,11 @@ function Snapshots({ target }: { target: BackupTarget }) {
           </strong>
           <span className="muted">
             {snapshot.error
-              ? "Couldn't read what it holds."
+              ? t({ defaultMessage: "Couldn't read what it holds." })
               : [
                   // Backups of another server say which one; several servers may share a place.
-                  target.restore_only && snapshot.host ? `From ${snapshot.host}` : '',
-                  `${snapshot.files.toLocaleString('en')} files`,
+                  target.restore_only && snapshot.host ? t({ defaultMessage: 'From {host}' }, { host: snapshot.host }) : '',
+                  t({ defaultMessage: '{count, plural, one {# file} other {# files}}' }, { count: snapshot.files }),
                   formatSize(snapshot.bytes),
                   partsText(snapshot.parts),
                 ]
@@ -286,14 +291,14 @@ function Title({ target }: { target: BackupTarget }) {
 function Foot({ target, onTest, onRemove }: Pick<TargetCardProps, 'target' | 'onTest' | 'onRemove'>) {
   return (
     <div className="backup-target-foot">
-      <Button pendingAnnouncement="Testing" onClick={() => onTest(target)}>
-        Test connection<span className="visually-hidden"> ({target.name})</span>
+      <Button pendingAnnouncement={t({ defaultMessage: 'Testing' })} onClick={() => onTest(target)}>
+        {t({ defaultMessage: 'Test connection' })}<span className="visually-hidden"> ({target.name})</span>
       </Button>
       <Button render={<a href={placeHref(target)} />}>
-        Change settings<span className="visually-hidden"> ({target.name})</span>
+        {t({ defaultMessage: 'Change settings' })}<span className="visually-hidden"> ({target.name})</span>
       </Button>
-      <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => onRemove(target)}>
-        Remove<span className="visually-hidden"> {target.name}</span>
+      <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={() => onRemove(target)}>
+        {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {target.name}</span>
       </Button>
     </div>
   )
@@ -304,7 +309,7 @@ function CheckAlert({ target, repeats }: { target: BackupTarget; repeats: boolea
   return (
     <div className="backup-alert">
       <strong>
-        The last connection test failed (<When value={target.checked_at} />)
+        <FormattedMessage defaultMessage="The last connection test failed ({when})" values={{ when: <When value={target.checked_at} /> }} />
       </strong>
       <ErrorText error={target.check_error} />
     </div>
@@ -325,30 +330,36 @@ function RestoreOnlyCard({ target, onTest, onRemove }: Pick<TargetCardProps, 'ta
 
       <dl className="backup-facts">
         <div>
-          <dt>Where</dt>
+          <dt>{t({ defaultMessage: 'Where' })}</dt>
           <dd>
             {providerLabel(target)}: {placeText(target)}
           </dd>
         </div>
         <div>
-          <dt>Use</dt>
+          <dt>{t({ defaultMessage: 'Use' })}</dt>
           <dd>
-            Only for restoring. OwnMail reads the backups there and never adds, changes or removes any.
+            {t({ defaultMessage: 'Only for restoring. OwnMail reads the backups there and never adds, changes or removes any.' })}
           </dd>
         </div>
       </dl>
       <p className="muted backup-fine">
-        To bring back the mail of a mailbox from these backups, open the mailbox under{' '}
-        <a className="inline-link" href={hrefFor('domains')}>
-          {AREA.domains}
-        </a>{' '}
-        and choose “Restore from backup”. Its mail is found by the mailbox's address.
+        <FormattedMessage
+          defaultMessage="To bring back the mail of a mailbox from these backups, open the mailbox under <a>{area}</a> and choose “Restore from backup”. Its mail is found by the mailbox's address."
+          values={{
+            area: AREA.domains,
+            a: (c) => (
+              <a className="inline-link" href={hrefFor('domains')}>
+                {c}
+              </a>
+            ),
+          }}
+        />
       </p>
 
       <CheckAlert target={target} repeats={false} />
 
       <Collapsible className="backup-more" defaultOpen>
-        <CollapsibleTrigger>Backups stored there</CollapsibleTrigger>
+        <CollapsibleTrigger>{t({ defaultMessage: 'Backups stored there' })}</CollapsibleTrigger>
         <CollapsiblePanel>
           <Snapshots target={target} />
         </CollapsiblePanel>
@@ -374,51 +385,51 @@ export function TargetCard({ target, onRun, onTest, onRemove }: TargetCardProps)
           <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
         </div>
         <div className="record-actions">
-          <Button data-variant="solid" disabled={busy} pendingAnnouncement="Starting" onClick={() => onRun(target)}>
-            Back up now<span className="visually-hidden"> to {target.name}</span>
+          <Button data-variant="solid" disabled={busy} pendingAnnouncement={t({ defaultMessage: 'Starting' })} onClick={() => onRun(target)}>
+            {t({ defaultMessage: 'Back up now' })}<span className="visually-hidden"> {t({ defaultMessage: 'to {name}', description: 'Hidden words after a button label, for screen readers' }, { name: target.name })}</span>
           </Button>
         </div>
       </div>
 
       <dl className="backup-facts">
         <div>
-          <dt>Where</dt>
+          <dt>{t({ defaultMessage: 'Where' })}</dt>
           <dd>
             {providerLabel(target)}: {placeText(target)}
           </dd>
         </div>
         <div>
-          <dt>What</dt>
+          <dt>{t({ defaultMessage: 'What' })}</dt>
           <dd>
             {chosenPartsText(target.parts)}
             <div>
               <Button data-variant="ghost" className="backup-fact-action" render={<a href={placeHref(target, 'parts')} />}>
-                Choose what is backed up<span className="visually-hidden"> ({target.name})</span>
+                {t({ defaultMessage: 'Choose what is backed up' })}<span className="visually-hidden"> ({target.name})</span>
               </Button>
             </div>
           </dd>
         </div>
         <div>
-          <dt>Schedule and keeping</dt>
+          <dt>{t({ defaultMessage: 'Schedule and keeping' })}</dt>
           <dd>
             {scheduleText(target.schedule)}
             {target.next_run ? (
               <span className="muted">
                 {' '}
-                · next <When value={target.next_run} />
+                · <FormattedMessage defaultMessage="next {when}" description="When the next backup runs" values={{ when: <When value={target.next_run} /> }} />
               </span>
             ) : null}
             <br />
             <span className="muted">{retentionText(target.retention)}</span>
             <div>
               <Button data-variant="ghost" className="backup-fact-action" render={<a href={placeHref(target, 'schedule')} />}>
-                Schedule and keeping<span className="visually-hidden"> ({target.name})</span>
+                {t({ defaultMessage: 'Schedule and keeping' })}<span className="visually-hidden"> ({target.name})</span>
               </Button>
             </div>
           </dd>
         </div>
         <div>
-          <dt>Last good backup</dt>
+          <dt>{t({ defaultMessage: 'Last good backup' })}</dt>
           <dd>
             {target.last_success ? (
               <>
@@ -426,7 +437,7 @@ export function TargetCard({ target, onRun, onTest, onRemove }: TargetCardProps)
                 <span className="muted"> · {formatSize(target.last_success.bytes)}</span>
               </>
             ) : (
-              <span className="muted">None yet</span>
+              <span className="muted">{t({ defaultMessage: 'None yet' })}</span>
             )}
           </dd>
         </div>
@@ -437,7 +448,7 @@ export function TargetCard({ target, onRun, onTest, onRemove }: TargetCardProps)
       {!busy && failed ? (
         <div className="backup-alert" role="alert">
           <strong>
-            The last backup failed (<When value={failed.finished_at} />)
+            <FormattedMessage defaultMessage="The last backup failed ({when})" values={{ when: <When value={failed.finished_at} /> }} />
           </strong>
           <ErrorText error={failed.error} />
         </div>
@@ -446,22 +457,22 @@ export function TargetCard({ target, onRun, onTest, onRemove }: TargetCardProps)
         <div className="backup-alert">
           <strong>
             {target.schedule.alert_after_days > 0
-              ? `No backup has worked for more than ${target.schedule.alert_after_days} ${target.schedule.alert_after_days === 1 ? 'day' : 'days'}.`
-              : 'No recent backup has worked.'}
+              ? t({ defaultMessage: 'No backup has worked for more than {count, plural, one {# day} other {# days}}.' }, { count: target.schedule.alert_after_days })
+              : t({ defaultMessage: 'No recent backup has worked.' })}
           </strong>
-          <p className="backup-error-summary">Check that the place can be reached (Test connection), or start a backup now.</p>
+          <p className="backup-error-summary">{t({ defaultMessage: 'Check that the place can be reached (Test connection), or start a backup now.' })}</p>
         </div>
       ) : null}
       <CheckAlert target={target} repeats={checkRepeats} />
 
       <Collapsible className="backup-more">
-        <CollapsibleTrigger>Recent backups</CollapsibleTrigger>
+        <CollapsibleTrigger>{t({ defaultMessage: 'Recent backups' })}</CollapsibleTrigger>
         <CollapsiblePanel>
           <Runs target={target} />
         </CollapsiblePanel>
       </Collapsible>
       <Collapsible className="backup-more">
-        <CollapsibleTrigger>Backups stored there</CollapsibleTrigger>
+        <CollapsibleTrigger>{t({ defaultMessage: 'Backups stored there' })}</CollapsibleTrigger>
         <CollapsiblePanel>
           <Snapshots target={target} />
         </CollapsiblePanel>

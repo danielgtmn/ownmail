@@ -12,9 +12,10 @@ import { FormDialog, Section } from '../../shared/ui/index.ts'
 import { setMailDomainClientHost } from './api.ts'
 import { clientHostSentence, suggestedClientHost, validateClientHost } from './rules.ts'
 import type { ClientHostRecord, MailDomain } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
-const DESCRIPTION =
-  'Mail programs and phones can connect to a name of this domain instead of the mail server’s. People see their own domain, and the domain can later move without setting up every device again.'
+const description = () =>
+  t({ defaultMessage: 'Mail programs and phones can connect to a name of this domain instead of the mail server’s. People see their own domain, and the domain can later move without setting up every device again.' })
 
 function ClientHostForm({
   mail,
@@ -47,11 +48,11 @@ function ClientHostForm({
     }
   }
 
-  const server = mailHost || 'the name of the mail server'
+  const server = mailHost || t({ defaultMessage: 'the name of the mail server' })
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="client_host" invalid={errors.name ? true : undefined}>
-        <FieldLabel>Name for mail programs</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Name for mail programs' })}</FieldLabel>
         <Input
           value={name}
           autoComplete="off"
@@ -62,11 +63,11 @@ function ClientHostForm({
             setErrors({})
           }}
         />
-        <FieldDescription>A name that ends in .{mail.domain}.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'A name that ends in .{domain}.' }, { domain: mail.domain })}</FieldDescription>
         {errors.name ? <FieldError match>{errors.name}</FieldError> : null}
       </Field>
       <Field>
-        <FieldLabel>How it points to this server</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'How it points to this server' })}</FieldLabel>
         <RadioGroup
           value={record}
           onValueChange={(value) => (value === 'cname' || value === 'address') && setRecord(value)}
@@ -76,9 +77,9 @@ function ClientHostForm({
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Follow the mail server’s name</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'Follow the mail server’s name' })}</FieldLabel>
               <FieldDescription>
-                A CNAME record to {server}. Keeps working when the server’s address changes.
+                {t({ defaultMessage: 'A CNAME record to {server}. Keeps working when the server’s address changes.' }, { server })}
               </FieldDescription>
             </div>
           </Field>
@@ -87,11 +88,9 @@ function ClientHostForm({
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>The server’s addresses</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'The server’s addresses' })}</FieldLabel>
               <FieldDescription>
-                A and AAAA records with the server’s addresses, so no other name shows up when it is looked up. Some
-                networks block names they don’t know. These records must be changed when the server’s address changes;
-                the DNS records page shows when they no longer fit.
+                {t({ defaultMessage: 'A and AAAA records with the server’s addresses, so no other name shows up when it is looked up. Some networks block names they don’t know. These records must be changed when the server’s address changes; the DNS records page shows when they no longer fit.' })}
               </FieldDescription>
             </div>
           </Field>
@@ -103,9 +102,9 @@ function ClientHostForm({
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save' })}
         </Button>
       </div>
     </form>
@@ -128,7 +127,7 @@ export function ClientHostSection({ mail, mailHost }: { mail: MailDomain; mailHo
   async function save(name: string, record: ClientHostRecord) {
     try {
       await change.mutateAsync({ name, record })
-      toast.success(`Mail programs of ${mail.domain} will use ${name} once it points here.`)
+      toast.success(t({ defaultMessage: 'Mail programs of {domain} will use {name} once it points here.' }, { domain: mail.domain, name }))
     } catch (error) {
       if (!isSavedButNotApplied(error)) throw error
       toast.warning(errorMessage(error))
@@ -139,30 +138,33 @@ export function ClientHostSection({ mail, mailHost }: { mail: MailDomain; mailHo
   async function remove() {
     if (!host) return
     const yes = await confirm({
-      title: `Stop using ${host.name}?`,
-      description: `Mail programs set up with ${host.name} keep working only as long as it points to this server. New setups use ${mailHost || 'the name of the mail server'}.`,
-      confirmLabel: 'Stop using it',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Stop using {name}?' }, { name: host.name }),
+      description: t(
+        { defaultMessage: 'Mail programs set up with {name} keep working only as long as it points to this server. New setups use {host}.' },
+        { name: host.name, host: mailHost || t({ defaultMessage: 'the name of the mail server' }) },
+      ),
+      confirmLabel: t({ defaultMessage: 'Stop using it' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     if (await wentThrough(removeName.mutateAsync())) {
-      toast.success(`Mail programs of ${mail.domain} use ${mailHost || 'the name of the mail server'} again.`)
+      toast.success(t({ defaultMessage: 'Mail programs of {domain} use {host} again.' }, { domain: mail.domain, host: mailHost || t({ defaultMessage: 'the name of the mail server' }) }))
     }
   }
 
   return (
     <Section
-      title="Name for mail programs"
-      description={DESCRIPTION}
+      title={t({ defaultMessage: 'Name for mail programs' })}
+      description={description()}
       actions={
         <>
           <Button onClick={() => setOpen(true)}>
-            {host ? 'Change' : 'Use an own name'}
-            <span className="visually-hidden"> for mail programs of {mail.domain}</span>
+            {host ? t({ defaultMessage: 'Change' }) : t({ defaultMessage: 'Use an own name' })}
+            <span className="visually-hidden"> {t({ defaultMessage: 'for mail programs of {domain}' }, { domain: mail.domain })}</span>
           </Button>
           {host ? (
-            <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={remove}>
-              Stop using it
+            <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={remove}>
+              {t({ defaultMessage: 'Stop using it' })}
             </Button>
           ) : null}
         </>
@@ -172,8 +174,8 @@ export function ClientHostSection({ mail, mailHost }: { mail: MailDomain; mailHo
       <FormDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Name for mail programs of ${mail.domain}`}
-        description="The name must point to this server before mail programs are told to use it."
+        title={t({ defaultMessage: 'Name for mail programs of {domain}' }, { domain: mail.domain })}
+        description={t({ defaultMessage: 'The name must point to this server before mail programs are told to use it.' })}
       >
         <ClientHostForm mail={mail} mailHost={mailHost} onSubmit={save} />
       </FormDialog>

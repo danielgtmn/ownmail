@@ -24,6 +24,7 @@ import {
 } from './MailboxDialogs.tsx'
 import { mailKeys } from './queries.ts'
 import type { LimitsChange, Mailbox, MailboxKind } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // A change that is saved but not yet passed on to the mail server is not a failure for the person.
 export async function saved(run: () => Promise<unknown>, success: string) {
@@ -124,42 +125,42 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
 
   async function download(mailbox: Mailbox) {
     const yes = await confirm({
-      title: `Download all mail of ${mailbox.address}?`,
+      title: t({ defaultMessage: 'Download all mail of {address}?' }, { address: mailbox.address }),
       description:
-        'You get one .zip file with every folder of the mailbox. It can be imported here again or opened with mail programs that read .mbox files. The download is noted in the activity log.',
-      confirmLabel: 'Download all mail',
-      cancelLabel: 'Cancel',
+        t({ defaultMessage: 'You get one .zip file with every folder of the mailbox. It can be imported here again or opened with mail programs that read .mbox files. The download is noted in the activity log.' }),
+      confirmLabel: t({ defaultMessage: 'Download all mail' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (yes) startDownload(exportHref(mailbox.domain, mailbox.local_part))
   }
 
   async function makeShared(mailbox: Mailbox) {
     const yes = await confirm({
-      title: `Make ${mailbox.address} a shared mailbox?`,
+      title: t({ defaultMessage: 'Make {address} a shared mailbox?' }, { address: mailbox.address }),
       description:
         mailbox.kind === 'resource'
-          ? 'Its calendar no longer answers invitations by itself, and its booking rules are removed. The people with access keep it, and the bookings stay in its calendar.'
-          : 'Nobody can sign in to it directly any more: its password and app passwords are removed, and every mail program and phone signed in to it is signed out at once. The mail stays. Afterwards, choose the people of the organisation who may use it with their own sign-in.',
-      confirmLabel: 'Make shared',
-      cancelLabel: 'Cancel',
+          ? t({ defaultMessage: 'Its calendar no longer answers invitations by itself, and its booking rules are removed. The people with access keep it, and the bookings stay in its calendar.' })
+          : t({ defaultMessage: 'Nobody can sign in to it directly any more: its password and app passwords are removed, and every mail program and phone signed in to it is signed out at once. The mail stays. Afterwards, choose the people of the organisation who may use it with their own sign-in.' }),
+      confirmLabel: t({ defaultMessage: 'Make shared' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
-    if (await wentThrough(makeSharedMailbox.mutateAsync(mailbox.id))) toast.success(`${mailbox.address} is now a shared mailbox.`)
+    if (await wentThrough(makeSharedMailbox.mutateAsync(mailbox.id))) toast.success(t({ defaultMessage: '{address} is now a shared mailbox.' }, { address: mailbox.address }))
   }
 
   async function makeResource(mailbox: Mailbox) {
     const yes = await confirm({
-      title: `Make ${mailbox.address} a room or equipment?`,
+      title: t({ defaultMessage: 'Make {address} a room or equipment?' }, { address: mailbox.address }),
       description:
         mailbox.kind === 'personal'
-          ? 'Nobody can sign in to it directly any more: its password and app passwords are removed, and every mail program and phone signed in to it is signed out at once. Its calendar then answers invitations from the organisation by itself. Afterwards, set its booking rules and who looks after its bookings.'
-          : 'Its calendar then answers invitations from the organisation by itself. The people with access keep it; those with write access look after the bookings.',
-      confirmLabel: 'Make a room or equipment',
-      cancelLabel: 'Cancel',
+          ? t({ defaultMessage: 'Nobody can sign in to it directly any more: its password and app passwords are removed, and every mail program and phone signed in to it is signed out at once. Its calendar then answers invitations from the organisation by itself. Afterwards, set its booking rules and who looks after its bookings.' })
+          : t({ defaultMessage: 'Its calendar then answers invitations from the organisation by itself. The people with access keep it; those with write access look after the bookings.' }),
+      confirmLabel: t({ defaultMessage: 'Make a room or equipment' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     if (await wentThrough(makeResourceMailbox.mutateAsync(mailbox.id)))
-      toast.success(`${mailbox.address} is now a room or equipment. Set its booking rules to choose who may book it.`)
+      toast.success(t({ defaultMessage: '{address} is now a room or equipment. Set its booking rules to choose who may book it.' }, { address: mailbox.address }))
   }
 
   async function makePersonal(password: string) {
@@ -167,7 +168,7 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     const mailbox = personalFor
     await saved(
       () => changeKind.mutateAsync({ id: mailbox.id, kind: 'personal', password }),
-      `${mailbox.address} is now a personal mailbox.`,
+      t({ defaultMessage: '{address} is now a personal mailbox.' }, { address: mailbox.address }),
     )
     setPersonalFor(null)
   }
@@ -185,7 +186,7 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     if (!passwordFor) return
     await saved(
       () => changePassword.mutateAsync({ id: passwordFor.id, password }),
-      `The password of ${passwordFor.address} was changed.`,
+      t({ defaultMessage: 'The password of {address} was changed.' }, { address: passwordFor.address }),
     )
     setPasswordFor(null)
   }
@@ -195,40 +196,40 @@ export function useMailboxActions({ onDeleted }: { onDeleted?: () => void } = {}
     if (Object.keys(change).length > 0) {
       await saved(
         () => changeLimits.mutateAsync({ id: limitsFor.id, change }),
-        `The limits of ${limitsFor.address} were changed.`,
+        t({ defaultMessage: 'The limits of {address} were changed.' }, { address: limitsFor.address }),
       )
     }
     setLimitsFor(null)
   }
 
   async function unblock(mailbox: Mailbox) {
-    if (await wentThrough(allowSending.mutateAsync(mailbox.id))) toast.success(`${mailbox.address} can send again.`)
+    if (await wentThrough(allowSending.mutateAsync(mailbox.id))) toast.success(t({ defaultMessage: '{address} can send again.' }, { address: mailbox.address }))
   }
 
   async function turnOffTwoFactor(mailbox: Mailbox) {
     const yes = await confirm({
-      title: `Turn off two-factor sign-in for ${mailbox.address}?`,
+      title: t({ defaultMessage: 'Turn off two-factor sign-in for {address}?' }, { address: mailbox.address }),
       description:
-        "Its mailbox page then asks only for the password again, also on a stolen phone or laptop that knows it. Do this for someone who lost their phone and their backup codes, after making sure it's really them. They can turn it on again themselves. Mail programs are not affected.",
-      confirmLabel: 'Turn off two-factor sign-in',
-      cancelLabel: 'Cancel',
+        t({ defaultMessage: "Its mailbox page then asks only for the password again, also on a stolen phone or laptop that knows it. Do this for someone who lost their phone and their backup codes, after making sure it's really them. They can turn it on again themselves. Mail programs are not affected." }),
+      confirmLabel: t({ defaultMessage: 'Turn off two-factor sign-in' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     if (await wentThrough(twoFactorOff.mutateAsync(mailbox.id))) {
-      toast.success(`${mailbox.address} signs in to its mailbox page with the password alone now.`)
+      toast.success(t({ defaultMessage: '{address} signs in to its mailbox page with the password alone now.' }, { address: mailbox.address }))
     }
   }
 
   async function remove(mailbox: Mailbox): Promise<boolean> {
     const yes = await confirm({
-      title: `Delete ${mailbox.address}?`,
-      description: "All mail stored in this mailbox is deleted, and mail to the address is turned away. This can't be undone.",
-      confirmLabel: 'Delete mailbox',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Delete {address}?' }, { address: mailbox.address }),
+      description: t({ defaultMessage: "All mail stored in this mailbox is deleted, and mail to the address is turned away. This can't be undone." }),
+      confirmLabel: t({ defaultMessage: 'Delete mailbox' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return false
     if (await wentThrough(removeMailbox.mutateAsync(mailbox.id))) {
-      toast.success(`${mailbox.address} was deleted.`)
+      toast.success(t({ defaultMessage: '{address} was deleted.' }, { address: mailbox.address }))
       return true
     }
     return false

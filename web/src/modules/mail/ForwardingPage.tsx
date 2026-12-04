@@ -13,9 +13,10 @@ import { createAlias, listAliases, updateAlias } from './api.ts'
 import { goBack } from './links.ts'
 import { saved } from './mailboxActions.tsx'
 import { mailKeys } from './queries.ts'
-import { checkTargets, PENDING_ADDRESS, SENDER_POLICIES, TARGETS_MAX, validateLocalPart } from './rules.ts'
+import { checkTargets, pendingAddress, SENDER_POLICIES, TARGETS_MAX, validateLocalPart } from './rules.ts'
 import type { AliasOptions, MailAlias, SenderPolicy } from './types.ts'
 import { useAddressSuggestions } from './useAddressSuggestions.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type Errors = { local?: string; targets?: string; form?: string }
 type Scope = 'one' | 'all'
@@ -51,7 +52,7 @@ export function AliasForm({
       const problem = validateLocalPart(local)
       if (problem) found.local = problem
     }
-    const problem = pendingText.trim() ? PENDING_ADDRESS : checkTargets(targets)
+    const problem = pendingText.trim() ? pendingAddress() : checkTargets(targets)
     if (problem) found.targets = problem
     if (found.local || found.targets) {
       setErrors(found)
@@ -73,15 +74,15 @@ export function AliasForm({
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field>
-        <FieldLabel>Mail sent to</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Mail sent to' })}</FieldLabel>
         <RadioGroup value={scope} onValueChange={(value) => value && setScope(value as Scope)}>
           <Field>
             <Radio value="one">
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>One address</FieldLabel>
-              <FieldDescription>For example sales@{domain}.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'One address' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'For example sales@{domain}.' }, { domain })}</FieldDescription>
             </div>
           </Field>
           <Field disabled={allDisabled}>
@@ -89,11 +90,11 @@ export function AliasForm({
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>All other addresses</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'All other addresses' })}</FieldLabel>
               <FieldDescription>
                 {allDisabled
-                  ? 'There is one for this domain already; edit that one instead.'
-                  : `Every address on ${domain} that has no mailbox or forwarding of its own.`}
+                  ? t({ defaultMessage: 'There is one for this domain already; edit that one instead.' })
+                  : t({ defaultMessage: 'Every address on {domain} that has no mailbox or forwarding of its own.' }, { domain })}
               </FieldDescription>
             </div>
           </Field>
@@ -101,11 +102,11 @@ export function AliasForm({
       </Field>
       {scope === 'one' ? (
         <Field name="local_part" invalid={errors.local ? true : undefined}>
-          <FieldLabel>Address</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Address' })}</FieldLabel>
           <InputGroup className="address-input">
             <Input
               value={local}
-              placeholder="sales"
+              placeholder={t({ defaultMessage: 'sales' })}
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
@@ -122,7 +123,7 @@ export function AliasForm({
         </Field>
       ) : null}
       <AddressPicker
-        label="Deliver to"
+        label={t({ defaultMessage: 'Deliver to' })}
         name="targets"
         value={targets}
         onChange={(next) => {
@@ -133,22 +134,22 @@ export function AliasForm({
         suggestions={suggestions}
         exclude={existing && !existing.catch_all ? [existing.address] : local.trim() ? [`${local.trim().toLowerCase()}@${domain}`] : []}
         max={TARGETS_MAX}
-        placeholder={`Search or type an address, like info@${domain}`}
-        description={`Mailboxes here or addresses anywhere else. Up to ${TARGETS_MAX}.`}
+        placeholder={t({ defaultMessage: 'Search or type an address, like info@{domain}' }, { domain })}
+        description={t({ defaultMessage: 'Mailboxes here or addresses anywhere else. Up to {TARGETS_MAX}.' }, { TARGETS_MAX })}
         error={errors.targets}
       />
       {scope === 'one' ? (
         <>
           <Field>
-            <FieldLabel>Who may write to this address</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Who may write to this address' })}</FieldLabel>
             <RadioGroup
               value={policy}
               onValueChange={(value) => {
-                const found = SENDER_POLICIES.find((option) => option.value === value)
+                const found = SENDER_POLICIES().find((option) => option.value === value)
                 if (found) setPolicy(found.value)
               }}
             >
-              {SENDER_POLICIES.map((option) => (
+              {SENDER_POLICIES().map((option) => (
                 <Field key={option.value}>
                   <Radio value={option.value}>
                     <RadioIndicator />
@@ -166,9 +167,9 @@ export function AliasForm({
               <CheckboxIndicator />
             </Checkbox>
             <div className="choice-text">
-              <FieldLabel>Hide from the address book</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'Hide from the address book' })}</FieldLabel>
               <FieldDescription>
-                People of the organisation don’t see this address when they look up addresses. Mail still arrives.
+                {t({ defaultMessage: 'People of the organisation don’t see this address when they look up addresses. Mail still arrives.' })}
               </FieldDescription>
             </div>
           </Field>
@@ -181,10 +182,10 @@ export function AliasForm({
       ) : null}
       <div className="form-actions">
         <Button disabled={busy} onClick={onCancel}>
-          Cancel
+          {t({ defaultMessage: 'Cancel' })}
         </Button>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : existing ? 'Save' : 'Add forwarding'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : existing ? t({ defaultMessage: 'Save' }) : t({ defaultMessage: 'Add forwarding' })}
         </Button>
       </div>
     </form>
@@ -205,12 +206,16 @@ export function ForwardingPage({ domain, address }: { domain: string; address: s
   const leave = () => goBack(domainHref)
   const list = aliases.status === 'success' ? aliases.data : []
   const existing = address ? (list.find((alias) => alias.address === address) ?? null) : null
-  const title = address ? 'Edit forwarding' : 'Add forwarding'
+  const title = address ? t({ defaultMessage: 'Edit forwarding' }) : t({ defaultMessage: 'Add forwarding' })
   usePageTitle(`${title} · ${domain}`)
 
   async function save(localPart: string, targets: string[], options: AliasOptions) {
-    const label = localPart === '*' ? `Mail to all other addresses on ${domain}` : `Mail to ${localPart}@${domain}`
-    await saved(() => saveAlias.mutateAsync({ existing, localPart, targets, options }), `${label} now goes to ${targets.join(', ')}.`)
+    const to = targets.join(', ')
+    const done =
+      localPart === '*'
+        ? t({ defaultMessage: 'Mail to all other addresses on {domain} now goes to {targets}.' }, { domain, targets: to })
+        : t({ defaultMessage: 'Mail to {address} now goes to {targets}.' }, { address: `${localPart}@${domain}`, targets: to })
+    await saved(() => saveAlias.mutateAsync({ existing, localPart, targets, options }), done)
     leave()
   }
 
@@ -223,19 +228,22 @@ export function ForwardingPage({ domain, address }: { domain: string; address: s
         </a>
       }
       title={title}
-      description="Mail to an address without a mailbox of its own goes on to the addresses you list."
+      description={t({ defaultMessage: 'Mail to an address without a mailbox of its own goes on to the addresses you list.' })}
     />
   )
 
-  if (aliases.status === 'pending') return <LoadingState label="Loading forwarding…" />
+  if (aliases.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Loading forwarding…' })} />
   if (aliases.status === 'error') {
-    return <ErrorState title="Couldn't load the forwarding" message={errorMessage(aliases.error)} onRetry={() => aliases.refetch()} />
+    return <ErrorState title={t({ defaultMessage: "Couldn't load the forwarding" })} message={errorMessage(aliases.error)} onRetry={() => aliases.refetch()} />
   }
   if (address && !existing) {
     return (
       <EmptyState
-        title="No such forwarding"
-        description={`${address.startsWith('*@') ? `All other addresses @${domain}` : address} isn't passed on anywhere.`}
+        title={t({ defaultMessage: 'No such forwarding' })}
+        description={t(
+          { defaultMessage: "{address} isn't passed on anywhere." },
+          { address: address.startsWith('*@') ? t({ defaultMessage: 'All other addresses @{domain}' }, { domain }) : address },
+        )}
         action={<a href={domainHref}>Show the addresses of {domain}</a>}
       />
     )

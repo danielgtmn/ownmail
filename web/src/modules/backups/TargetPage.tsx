@@ -35,6 +35,7 @@ import {
 import { ScheduleForm, type ScheduleChange } from './ScheduleForm.tsx'
 import { Progress } from './TargetCard.tsx'
 import { TargetForm } from './TargetForm.tsx'
+import { t } from '../../shared/i18n/index.ts'
 
 const SECTIONS = ['parts', 'schedule'] as const
 
@@ -66,7 +67,7 @@ function PartsForm({ target, onSubmit }: { target: BackupTarget; onSubmit: (part
       ) : null}
       <div className="form-actions">
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save' })}
         </Button>
       </div>
     </form>
@@ -78,7 +79,7 @@ function PartsForm({ target, onSubmit }: { target: BackupTarget; onSubmit: (part
 export function TargetPage({ id }: { id: string }) {
   const backups = useBackups()
   const target = backups.data?.targets.find((candidate) => candidate.id === id) ?? null
-  usePageTitle(target?.name ?? 'Backups')
+  usePageTitle(target?.name ?? t({ defaultMessage: 'Backups' }))
   const query = useSearchParams()
   const section = SECTIONS.find((name) => name === query.get('section')) ?? null
 
@@ -98,7 +99,7 @@ export function TargetPage({ id }: { id: string }) {
     mutationFn: runNow,
     meta: {
       errorToast: (error) =>
-        error instanceof ApiError && error.status === 409 ? 'A backup to this place is already running.' : undefined,
+        error instanceof ApiError && error.status === 409 ? t({ defaultMessage: 'A backup to this place is already running.' }) : undefined,
     },
   })
   const removePlace = useMutation({ mutationFn: removeTarget, meta: { errorToast: true } })
@@ -110,18 +111,18 @@ export function TargetPage({ id }: { id: string }) {
     clearQuery()
   }, [ready, section])
 
-  if (backups.status === 'pending') return <LoadingState label="Loading backups…" />
+  if (backups.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Loading backups…' })} />
   if (!backups.data) {
-    return <ErrorState title="Couldn't load the backups" message={errorMessage(backups.error)} onRetry={() => backups.refetch()} />
+    return <ErrorState title={t({ defaultMessage: "Couldn't load the backups" })} message={errorMessage(backups.error)} onRetry={() => backups.refetch()} />
   }
   if (!target) {
     return (
       <>
-        <PageHeader back={<BackToBackups />} title="No such place" />
+        <PageHeader back={<BackToBackups />} title={t({ defaultMessage: 'No such place' })} />
         <EmptyState
-          title="This place for backups doesn't exist"
-          description="It may have been removed."
-          action={<a href={BACKUPS_HREF}>Show all places for backups</a>}
+          title={t({ defaultMessage: "This place for backups doesn't exist" })}
+          description={t({ defaultMessage: 'It may have been removed.' })}
+          action={<a href={BACKUPS_HREF}>{t({ defaultMessage: 'Show all places for backups' })}</a>}
         />
       </>
     )
@@ -134,31 +135,31 @@ export function TargetPage({ id }: { id: string }) {
   async function saveSettings(request: SaveRequest) {
     const change = targetChange(current, request.name, request.settings, request.settingsChanged, null)
     if (change) await editTarget.mutateAsync({ change })
-    toast.success(`${request.name} was saved.`)
+    toast.success(t({ defaultMessage: '{name} was saved.' }, { name: request.name }))
   }
 
   async function saveParts(parts: BackupPart[]) {
     const change = targetChange(current, current.name, current.settings, false, parts)
     if (change) await editTarget.mutateAsync({ change })
-    toast.success(`What is backed up to ${current.name} was saved.`)
+    toast.success(t({ defaultMessage: 'What is backed up to {name} was saved.' }, { name: current.name }))
   }
 
   async function saveSchedule(change: ScheduleChange) {
     // Even if only part of it was saved, the page shows what is stored now (the refresh after every change).
     await saveTimes.mutateAsync(change)
-    toast.success(scheduleSavedText(current.name, change) ?? 'Nothing was changed.')
+    toast.success(scheduleSavedText(current.name, change) ?? t({ defaultMessage: 'Nothing was changed.' }))
   }
 
   async function run() {
-    if (await wentThrough(startBackup.mutateAsync(current.id))) toast.success(`A backup to ${current.name} has started.`)
+    if (await wentThrough(startBackup.mutateAsync(current.id))) toast.success(t({ defaultMessage: 'A backup to {name} has started.' }, { name: current.name }))
   }
 
   async function remove() {
     const text = removeText(current)
-    const yes = await confirm({ ...text, confirmLabel: 'Remove place', cancelLabel: 'Cancel' })
+    const yes = await confirm({ ...text, confirmLabel: t({ defaultMessage: 'Remove place' }), cancelLabel: t({ defaultMessage: 'Cancel' }) })
     if (!yes) return
     if (await wentThrough(removePlace.mutateAsync(current.id))) {
-      toast.success(`${current.name} was removed.`)
+      toast.success(t({ defaultMessage: '{name} was removed.' }, { name: current.name }))
       // In place of this page: going back must not lead to the place that is gone.
       replaceHash(BACKUPS_HREF)
     }
@@ -173,8 +174,8 @@ export function TargetPage({ id }: { id: string }) {
         meta={<StatusBadge tone={state.tone}>{state.label}</StatusBadge>}
         actions={
           current.restore_only ? null : (
-            <Button data-variant="solid" disabled={busy} pendingAnnouncement="Starting" onClick={run}>
-              Back up now
+            <Button data-variant="solid" disabled={busy} pendingAnnouncement={t({ defaultMessage: 'Starting' })} onClick={run}>
+              {t({ defaultMessage: 'Back up now' })}
             </Button>
           )
         }
@@ -183,20 +184,20 @@ export function TargetPage({ id }: { id: string }) {
       <div className="backup-settings">
       {current.restore_only ? null : (
         <>
-          <Section id="backup-parts" title="What is backed up" description="The server's settings and accounts are always part of it.">
+          <Section id="backup-parts" title={t({ defaultMessage: 'What is backed up' })} description={t({ defaultMessage: "The server's settings and accounts are always part of it." })}>
             <PartsForm key={current.parts.join()} target={current} onSubmit={saveParts} />
           </Section>
-          <Section id="backup-schedule" title="Schedule and keeping" description={`When ${current.name} gets a backup, and which ones stay there.`}>
+          <Section id="backup-schedule" title={t({ defaultMessage: 'Schedule and keeping' })} description={t({ defaultMessage: 'When {name} gets a backup, and which ones stay there.' }, { name: current.name })}>
             <ScheduleForm key={JSON.stringify([current.schedule, current.retention])} target={current} onSubmit={saveSchedule} />
           </Section>
         </>
       )}
       <TargetForm key={JSON.stringify([current.name, current.settings, current.credentials_set])} target={current} mode={current.restore_only ? 'restore' : 'backup'} onSubmit={saveSettings} />
-      <Section title="Remove this place" tone="danger">
+      <Section title={t({ defaultMessage: 'Remove this place' })} tone="danger">
         <div className="backup-remove">
           <p className="muted">{removeText(current).description}</p>
-          <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={remove}>
-            Remove place
+          <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={remove}>
+            {t({ defaultMessage: 'Remove place' })}
           </Button>
         </div>
       </Section>

@@ -7,6 +7,7 @@ import { FormDialog } from '../../shared/ui/index.ts'
 import { AccessChoice } from './AccessChoice.tsx'
 import { accessProblem } from './access.ts'
 import type { AdminAccess } from './api.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 function AccessForm({ admin, onSubmit }: { admin: Admin; onSubmit: (access: AdminAccess) => Promise<void> }) {
   const [access, setAccess] = useState<AdminAccess>({ all_domains: admin.all_domains, domains: admin.domains })
@@ -47,9 +48,9 @@ function AccessForm({ admin, onSubmit }: { admin: Admin; onSubmit: (access: Admi
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save' })}
         </Button>
       </div>
     </form>
@@ -70,8 +71,8 @@ export function AccessDialog({
     <FormDialog
       open={admin !== null}
       onOpenChange={onOpenChange}
-      title={admin ? `What ${admin.email} manages` : 'What they manage'}
-      description="The change applies at once, also to their access tokens."
+      title={admin ? `What ${admin.email} manages` : t({ defaultMessage: 'What they manage' })}
+      description={t({ defaultMessage: 'The change applies at once, also to their access tokens.' })}
     >
       {admin ? <AccessForm key={admin.id} admin={admin} onSubmit={(access) => onSubmit(admin, access)} /> : null}
     </FormDialog>

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { ApiError, holdReload, isNotFound, isUnauthorized, request } from '../api/index.ts'
+import { t } from '../i18n/index.ts'
 
 // A recovery key that nobody confirmed yet as kept safe. It lives here, above
 // the pages: going back in the browser, being signed out or closing a form
@@ -122,8 +123,8 @@ export async function finishRecoveryKey(): Promise<DoneResult> {
       ok: false,
       signedOut: false,
       message: offline
-        ? "OwnMail couldn't be reached, so it doesn't know yet that you saved the key. Check your connection and choose Done again."
-        : "OwnMail couldn't note that you saved the key. Choose Done again in a moment.",
+        ? t({ defaultMessage: "OwnMail couldn't be reached, so it doesn't know yet that you saved the key. Check your connection and choose Done again." })
+        : t({ defaultMessage: "OwnMail couldn't note that you saved the key. Choose Done again in a moment." }),
     }
   }
   clearRecoveryKey()

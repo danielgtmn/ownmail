@@ -17,11 +17,12 @@ import {
   setupProgress,
 } from './rules.ts'
 import type { MailRecord, MailRecords } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 function CopyButton({ text, what }: { text: string; what: string }) {
   return (
     <Button className="copy-button" onClick={() => copyText(text)}>
-      Copy<span className="visually-hidden"> {what}</span>
+      {t({ defaultMessage: 'Copy' })}<span className="visually-hidden"> {what}</span>
     </Button>
   )
 }
@@ -41,35 +42,35 @@ function RecordRow({ record }: { record: MailRecord }) {
       </div>
       <dl>
         <div>
-          <dt>Name</dt>
+          <dt>{t({ defaultMessage: 'Name' })}</dt>
           <dd>
             <code>{name}</code>
             {record.fqdn && record.fqdn !== name ? <span className="muted mail-record-fqdn">{record.fqdn}</span> : null}
-            <CopyButton text={name} what={`the name of the ${record.type} record`} />
+            <CopyButton text={name} what={t({ defaultMessage: 'the name of the {type} record' }, { type: record.type })} />
           </dd>
         </div>
         <div>
-          <dt>Value</dt>
+          <dt>{t({ defaultMessage: 'Value' })}</dt>
           <dd>
             {record.want ? (
               <>
                 <code>{record.want}</code>
-                <CopyButton text={record.want} what={`the value of the ${record.type} record`} />
+                <CopyButton text={record.want} what={t({ defaultMessage: 'the value of the {type} record' }, { type: record.type })} />
               </>
             ) : (
-              <span className="muted">Nothing to enter</span>
+              <span className="muted">{t({ defaultMessage: 'Nothing to enter' })}</span>
             )}
           </dd>
         </div>
         <div>
-          <dt>Cache time</dt>
+          <dt>{t({ defaultMessage: 'Cache time' })}</dt>
           <dd>
             <span>{cacheTimeText(record.ttl)}</span>
           </dd>
         </div>
         {showFound ? (
           <div className="mail-record-found">
-            <dt>Found now</dt>
+            <dt>{t({ defaultMessage: 'Found now' })}</dt>
             <dd>
               {record.found.map((value) => (
                 <code key={value}>{value}</code>
@@ -95,17 +96,16 @@ function SetupRecords({ records, domain }: { records: MailRecord[]; domain: stri
     <Collapsible className="mail-setup-records">
       <CollapsibleTrigger>
         <span className="mail-setup-text">
-          <span className="mail-setup-title">For setting up mail programs</span>
+          <span className="mail-setup-title">{t({ defaultMessage: 'For setting up mail programs' })}</span>
           <span className="muted">
-            Optional. Mail works without these; with them, mail, calendar and contacts programs set themselves up with
-            just the address and password.
+            {t({ defaultMessage: 'Optional. Mail works without these; with them, mail, calendar and contacts programs set themselves up with just the address and password.' })}
           </span>
         </span>
         <StatusBadge tone={progress.tone}>{progress.label}</StatusBadge>
         <ChevronDownIcon />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <ul className="mail-record-list" aria-label={`Records of ${domain} for setting up mail programs`}>
+        <ul className="mail-record-list" aria-label={t({ defaultMessage: 'Records of {domain} for setting up mail programs' }, { domain })}>
           {records.map((record) => (
             <RecordRow key={recordKey(record)} record={record} />
           ))}
@@ -118,19 +118,26 @@ function SetupRecords({ records, domain }: { records: MailRecord[]; domain: stri
 function Summary({ data, domain }: { data: MailRecords; domain: string }) {
   const open = recordsNeedWork(data.records)
   const recommended = recommendedOpen(data.records)
-  if (open === 0 && recommended === 0) return <p className="notice">All records are in place.</p>
+  if (open === 0 && recommended === 0) return <p className="notice">{t({ defaultMessage: 'All records are in place.' })}</p>
   if (open === 0) {
     return (
       <p>
-        Mail works. {recommended === 1 ? 'One optional record' : `${recommended} optional records`} for setting up mail
-        programs {recommended === 1 ? 'is' : 'are'} not in place yet.
+        {t(
+          { defaultMessage: 'Mail works. {count, plural, one {One optional record for setting up mail programs is} other {# optional records for setting up mail programs are}} not in place yet.' },
+          { count: recommended },
+        )}
       </p>
     )
   }
   return (
     <p>
-      Enter {open === 1 ? 'this record' : `these ${open} records`} where the DNS of {domain} is managed, usually at the
-      company you registered the domain with. Changes can take a while to show up everywhere.
+      {t(
+        {
+          defaultMessage:
+            '{count, plural, one {Enter this record} other {Enter these # records}} where the DNS of {domain} is managed, usually at the company you registered the domain with. Changes can take a while to show up everywhere.',
+        },
+        { count: open, domain },
+      )}
     </p>
   )
 }
@@ -142,14 +149,12 @@ export function CopyAll({ data }: { data: MailRecords }) {
     <div className="mail-records-copy">
       <div className="mail-records-copy-actions">
         {data.agent_instructions ? (
-          <Button onClick={() => copyText(data.agent_instructions)}>Copy for an AI assistant</Button>
+          <Button onClick={() => copyText(data.agent_instructions)}>{t({ defaultMessage: 'Copy for an AI assistant' })}</Button>
         ) : null}
-        {data.zone_file ? <Button onClick={() => copyText(data.zone_file)}>Copy as zone file</Button> : null}
+        {data.zone_file ? <Button onClick={() => copyText(data.zone_file)}>{t({ defaultMessage: 'Copy as zone file' })}</Button> : null}
       </div>
       <p className="muted">
-        Both hold only the records that are missing or different. The first is a step-by-step instruction for an AI
-        assistant that can change your domain's records. Careful with the zone file: some DNS providers replace every
-        existing record when one is imported. Import it only where it is added to the records already there.
+        {t({ defaultMessage: "Both hold only the records that are missing or different. The first is a step-by-step instruction for an AI assistant that can change your domain's records. Careful with the zone file: some DNS providers replace every existing record when one is imported. Import it only where it is added to the records already there." })}
       </p>
     </div>
   )
@@ -168,23 +173,23 @@ export function RecordsSection({ domain }: { domain: string }) {
   return (
     <>
       <Section
-        title="DNS records"
-        description="These send mail for the domain to this server and let other mail servers trust the mail it sends. They are checked every time this page opens."
+        title={t({ defaultMessage: 'DNS records' })}
+        description={t({ defaultMessage: 'These send mail for the domain to this server and let other mail servers trust the mail it sends. They are checked every time this page opens.' })}
         actions={
-          <Button pendingAnnouncement="Checking" onClick={() => records.refetch()}>
-            Check again
+          <Button pendingAnnouncement={t({ defaultMessage: 'Checking' })} onClick={() => records.refetch()}>
+            {t({ defaultMessage: 'Check again' })}
           </Button>
         }
       >
-        {records.status === 'pending' ? <LoadingState label="Checking the records…" /> : null}
+        {records.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Checking the records…' })} /> : null}
         {records.status === 'error' ? (
-          <ErrorState title="Couldn't check the records" message={errorMessage(records.error)} onRetry={() => records.refetch()} />
+          <ErrorState title={t({ defaultMessage: "Couldn't check the records" })} message={errorMessage(records.error)} onRetry={() => records.refetch()} />
         ) : null}
         {data ? (
           <div className="mail-records">
             <Summary data={data} domain={domain} />
             <CopyAll data={data} />
-            <ul className="mail-record-list" aria-label={`Records of ${domain} that mail needs`}>
+            <ul className="mail-record-list" aria-label={t({ defaultMessage: 'Records of {domain} that mail needs' }, { domain })}>
               {data.records
                 .filter((record) => !isSetupRecord(record))
                 .map((record) => (
@@ -197,8 +202,8 @@ export function RecordsSection({ domain }: { domain: string }) {
       </Section>
       {ptr ? (
         <Section
-          title="Reverse name of the server"
-          description="Only your hosting provider can set this, not your DNS provider. Many mail servers turn mail away without it."
+          title={t({ defaultMessage: 'Reverse name of the server' })}
+          description={t({ defaultMessage: 'Only your hosting provider can set this, not your DNS provider. Many mail servers turn mail away without it.' })}
         >
           <div className="mail-ptr">
             <div className="mail-health-row">

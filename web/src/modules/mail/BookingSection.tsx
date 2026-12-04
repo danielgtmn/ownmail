@@ -17,6 +17,7 @@ import { setResourceBooking } from './api.ts'
 import { saved } from './mailboxActions.tsx'
 import { BOOKERS_MAX, parseBookers, validateBookingNumbers, type BookingErrors } from './rules.ts'
 import type { BookingChange, Mailbox } from './types.ts'
+import { t, inSentence } from '../../shared/i18n/index.ts'
 
 // The booking rules of a room or equipment, changed right on its page.
 
@@ -46,9 +47,25 @@ function NumberField({
       <FieldLabel>{label}</FieldLabel>
       <NumberInput name={name} value={value} min={min} format={{ useGrouping: false }} onValueChange={onValueChange}>
         <NumberInputGroup>
-          <NumberInputDecrement aria-label={`Less: ${label.toLowerCase()}`} />
+          <NumberInputDecrement
+            aria-label={t(
+              {
+                defaultMessage: 'Fewer {field}',
+                description: 'Button that lowers a number',
+              },
+              { field: inSentence(label) },
+            )}
+          />
           <NumberInputControl placeholder={placeholder} />
-          <NumberInputIncrement aria-label={`More: ${label.toLowerCase()}`} />
+          <NumberInputIncrement
+            aria-label={t(
+              {
+                defaultMessage: 'More {field}',
+                description: 'Button that raises a number',
+              },
+              { field: inSentence(label) },
+            )}
+          />
         </NumberInputGroup>
       </NumberInput>
       <FieldDescription>{description}</FieldDescription>
@@ -106,7 +123,7 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
   return (
     <form className="form mail-booking-form" onSubmit={submit} noValidate>
       <Field>
-        <FieldLabel>What it is</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'What it is' })}</FieldLabel>
         <RadioGroup
           value={type}
           onValueChange={(value) => {
@@ -118,8 +135,8 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>A room</FieldLabel>
-              <FieldDescription>Calendar programs show it as a room, for example a meeting room.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'A room' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'Calendar programs show it as a room, for example a meeting room.' })}</FieldDescription>
             </div>
           </Field>
           <Field>
@@ -127,14 +144,14 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Equipment</FieldLabel>
-              <FieldDescription>For example a projector or a car that people take turns with.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Equipment' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'For example a projector or a car that people take turns with.' })}</FieldDescription>
             </div>
           </Field>
         </RadioGroup>
       </Field>
       <Field>
-        <FieldLabel>When someone books it</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'When someone books it' })}</FieldLabel>
         <RadioGroup
           value={auto}
           onValueChange={(value) => {
@@ -146,9 +163,9 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Book free times at once</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'Book free times at once' })}</FieldLabel>
               <FieldDescription>
-                The invitation is accepted right away when the time is free and the rules allow it.
+                {t({ defaultMessage: 'The invitation is accepted right away when the time is free and the rules allow it.' })}
               </FieldDescription>
             </div>
           </Field>
@@ -157,65 +174,70 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Wait for approval</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'Wait for approval' })}</FieldLabel>
               <FieldDescription>
-                People with write access get a mail and accept or decline the booking in its calendar.
+                {t({ defaultMessage: 'People with write access get a mail and accept or decline the booking in its calendar.' })}
               </FieldDescription>
             </div>
           </Field>
         </RadioGroup>
       </Field>
       <Field name="bookers" invalid={errors.bookers ? true : undefined}>
-        <FieldLabel>Who may book it</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Who may book it' })}</FieldLabel>
         <Textarea
           value={bookersText}
           rows={3}
           autoComplete="off"
           autoCapitalize="none"
           spellCheck={false}
-          placeholder="Everyone of the organisation"
+          placeholder={t({ defaultMessage: 'Everyone of the organisation' })}
           onValueChange={(value) => {
             setBookersText(value)
             clear('bookers')
           }}
         />
         <FieldDescription>
-          Leave empty for everyone of the organisation, or list mailboxes of the organisation, one per line (up to{' '}
-          {BOOKERS_MAX}). A shared mailbox listed lets the people who use it book from its calendar.
+          {t(
+            {
+              defaultMessage:
+                'Leave empty for everyone of the organisation, or list mailboxes of the organisation, one per line (up to {max}). A shared mailbox listed lets the people who use it book from its calendar.',
+            },
+            { max: BOOKERS_MAX },
+          )}
         </FieldDescription>
         {errors.bookers ? <FieldError match>{errors.bookers}</FieldError> : null}
       </Field>
       <NumberField
-        label="Days ahead"
+        label={t({ defaultMessage: 'Days ahead' })}
         name="window_days"
         value={windowDays}
         min={1}
         error={errors.windowDays}
-        description="How far ahead it can be booked. A series that runs longer is accepted when its dates up to then are free."
+        description={t({ defaultMessage: 'How far ahead it can be booked. A series that runs longer is accepted when its dates up to then are free.' })}
         onValueChange={(value) => {
           setWindowDays(value)
           clear('windowDays')
         }}
       />
       <NumberField
-        label="Longest booking (minutes)"
+        label={t({ defaultMessage: 'Longest booking (minutes)' })}
         name="max_minutes"
         value={maxMinutes}
         min={1}
         error={errors.maxMinutes}
-        description="Longer bookings are declined."
+        description={t({ defaultMessage: 'Longer bookings are declined.' })}
         onValueChange={(value) => {
           setMaxMinutes(value)
           clear('maxMinutes')
         }}
       />
       <NumberField
-        label="Minutes per organiser"
+        label={t({ defaultMessage: 'Minutes per organiser' })}
         name="max_booked_minutes"
         value={maxBookedMinutes}
         min={1}
         error={errors.maxBookedMinutes}
-        description="How much one organiser may have booked in the days ahead, all bookings together."
+        description={t({ defaultMessage: 'How much one organiser may have booked in the days ahead, all bookings together.' })}
         onValueChange={(value) => {
           setMaxBookedMinutes(value)
           clear('maxBookedMinutes')
@@ -223,13 +245,13 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
       />
       {type === 'room' ? (
         <NumberField
-          label="People it holds"
+          label={t({ defaultMessage: 'People it holds' })}
           name="capacity"
           value={capacity}
           min={0}
           error={errors.capacity}
-          placeholder="Not given"
-          description="Optional, for information. Bookings are not checked against it."
+          placeholder={t({ defaultMessage: 'Not given' })}
+          description={t({ defaultMessage: 'Optional, for information. Bookings are not checked against it.' })}
           onValueChange={(value) => {
             setCapacity(value)
             clear('capacity')
@@ -243,7 +265,7 @@ function BookingForm({ mailbox, onSubmit }: { mailbox: Mailbox; onSubmit: (chang
       ) : null}
       <div className="form-actions">
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save booking rules'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save booking rules' })}
         </Button>
       </div>
     </form>
@@ -254,14 +276,14 @@ export function BookingSection({ mailbox }: { mailbox: Mailbox }) {
   const changeBooking = useMutation({ mutationFn: (change: BookingChange) => setResourceBooking(mailbox.id, change) })
   return (
     <Section
-      title="Booking rules"
-      description={`People of the organisation book ${mailbox.address} by inviting it to an event. An invitation that collides with another booking or breaks a rule is declined as a whole.`}
+      title={t({ defaultMessage: 'Booking rules' })}
+      description={t({ defaultMessage: 'People of the organisation book {address} by inviting it to an event. An invitation that collides with another booking or breaks a rule is declined as a whole.' }, { address: mailbox.address })}
     >
       <BookingForm
         // The saved rules come back with the mailbox; the form starts again from them.
         key={JSON.stringify(mailbox.booking)}
         mailbox={mailbox}
-        onSubmit={(change) => saved(() => changeBooking.mutateAsync(change), `The booking rules of ${mailbox.address} were saved.`)}
+        onSubmit={(change) => saved(() => changeBooking.mutateAsync(change), t({ defaultMessage: 'The booking rules of {address} were saved.' }, { address: mailbox.address }))}
       />
     </Section>
   )

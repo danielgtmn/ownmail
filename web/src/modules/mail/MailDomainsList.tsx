@@ -12,8 +12,7 @@ import { AddDomainDialog } from './AddDomainDialog.tsx'
 import { enableMailDomain, listMailDomains } from './api.ts'
 import { mailKeys } from './queries.ts'
 import { domainState } from './rules.ts'
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+import { t } from '../../shared/i18n/index.ts'
 
 export function MailDomainsList() {
   const domains = useQuery({ queryKey: mailKeys.domains, queryFn: listMailDomains })
@@ -29,7 +28,7 @@ export function MailDomainsList() {
   async function add(domain: string) {
     try {
       await addDomain.mutateAsync(domain)
-      toast.success(`${domain} was added. Enter its records next.`)
+      toast.success(t({ defaultMessage: '{domain} was added. Enter its records next.' }, { domain }))
     } catch (error) {
       if (!isSavedButNotApplied(error)) throw error
       toast.warning(errorMessage(error))
@@ -50,24 +49,24 @@ export function MailDomainsList() {
     <>
       <PageHeader
         title={AREA.domains}
-        description={addsDomains ? 'The domains this server receives and sends mail for.' : 'The domains you manage on this server.'}
+        description={addsDomains ? t({ defaultMessage: 'The domains this server receives and sends mail for.' }) : t({ defaultMessage: 'The domains you manage on this server.' })}
         actions={list.length > 0 && addsDomains ? addButton : null}
       />
-      {domains.status === 'pending' ? <LoadingState label="Loading domains…" /> : null}
+      {domains.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading domains…' })} /> : null}
       {domains.status === 'error' ? (
-        <ErrorState title="Couldn't load the domains" message={errorMessage(domains.error)} onRetry={() => domains.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the domains" })} message={errorMessage(domains.error)} onRetry={() => domains.refetch()} />
       ) : null}
       {domains.status === 'success' && list.length === 0 ? (
         addsDomains ? (
           <EmptyState
-            title="No domains yet"
-            description="Add a domain of yours to create mailboxes like info@ or you@ on it."
+            title={t({ defaultMessage: 'No domains yet' })}
+            description={t({ defaultMessage: 'Add a domain of yours to create mailboxes like info@ or you@ on it.' })}
             action={addButton}
           />
         ) : (
           <EmptyState
-            title="No domains yet"
-            description="An administrator of the whole server chooses the domains you manage. Ask them to give you one."
+            title={t({ defaultMessage: 'No domains yet' })}
+            description={t({ defaultMessage: 'An administrator of the whole server chooses the domains you manage. Ask them to give you one.' })}
           />
         )
       ) : null}
@@ -82,8 +81,22 @@ export function MailDomainsList() {
                     <a href={hrefFor('domains', mail.domain)}>{mail.domain}</a>
                   </h2>
                   <ul className="record-facts">
-                    <li>{plural(mail.mailboxes, 'mailbox', 'mailboxes')}</li>
-                    <li>{plural(mail.aliases, 'forwarding address', 'forwarding addresses')}</li>
+                    <li>
+                      {t(
+                        {
+                          defaultMessage: '{count, plural, one {# mailbox} other {# mailboxes}}',
+                        },
+                        { count: mail.mailboxes },
+                      )}
+                    </li>
+                    <li>
+                      {t(
+                        {
+                          defaultMessage: '{count, plural, one {# forwarding address} other {# forwarding addresses}}',
+                        },
+                        { count: mail.aliases },
+                      )}
+                    </li>
                     {mail.organisation ? <li>{mail.organisation.name}</li> : null}
                   </ul>
                 </div>

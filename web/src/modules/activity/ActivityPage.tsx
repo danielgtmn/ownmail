@@ -10,6 +10,7 @@ import { listActivity } from './api.ts'
 import { activityLink, splitAtTarget } from './links.ts'
 import { describeActivity, describeActor, describeDetail, LIMITS, nextLimit } from './sentences.ts'
 import type { Activity } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 function Sentence({ entry }: { entry: Activity }) {
   const sentence = describeActivity(entry)
@@ -58,17 +59,17 @@ export function ActivityPage() {
 
   return (
     <>
-      <PageHeader title={AREA.activity} description="What administrators and the mail server did, newest first." />
-      {entries.status === 'pending' ? <LoadingState label="Loading activity…" /> : null}
+      <PageHeader title={AREA.activity} description={t({ defaultMessage: 'What administrators and the mail server did, newest first.' })} />
+      {entries.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading activity…' })} /> : null}
       {entries.status === 'error' ? (
-        <ErrorState title="Couldn't load the activity" message={errorMessage(entries.error)} onRetry={() => entries.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the activity" })} message={errorMessage(entries.error)} onRetry={() => entries.refetch()} />
       ) : null}
       {entries.status !== 'error' && shown && shown.length === 0 ? (
-        <EmptyState title="Nothing yet" description="Changes made here and events of the mail server show up here." />
+        <EmptyState title={t({ defaultMessage: 'Nothing yet' })} description={t({ defaultMessage: 'Changes made here and events of the mail server show up here.' })} />
       ) : null}
       {entries.status !== 'error' && shown && shown.length > 0 ? (
         <>
-          <ul className="record-list" aria-label="Activity">
+          <ul className="record-list" aria-label={t({ defaultMessage: 'Activity' })}>
             {shown.map((entry, index) => (
               <ActivityRow key={`${index}:${entry.at}`} entry={entry} />
             ))}
@@ -76,11 +77,11 @@ export function ActivityPage() {
           <div className="activity-more">
             {more !== null && shown.length >= limit ? (
               <Button disabled={loadingMore} onClick={() => setLimit(more)}>
-                {loadingMore ? 'Loading…' : 'Show more'}
+                {loadingMore ? t({ defaultMessage: 'Loading…' }) : t({ defaultMessage: 'Show more' })}
               </Button>
             ) : null}
             {more === null && shown.length >= limit ? (
-              <p className="muted">Showing the latest {limit} entries.</p>
+              <p className="muted">{t({ defaultMessage: 'Showing the latest {count, number} entries.' }, { count: limit })}</p>
             ) : null}
           </div>
         </>

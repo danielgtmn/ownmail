@@ -5,6 +5,7 @@
 import { ApiError } from '../../shared/api/index.ts'
 import { formatBytes } from './rules.ts'
 import type { ImportCheck, ImportChoices, ImportFolder, MailImport } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // The server takes files up to 20 GiB in parts of at most 256 MiB. Smaller
 // parts show progress more often and lose less when a connection breaks.
@@ -33,17 +34,39 @@ export function normaliseHost(value: string): string {
 export function validateSource(form: SourceForm): SourceErrors {
   const errors: SourceErrors = {}
   const host = normaliseHost(form.host)
-  if (!host) errors.host = 'Enter the name of the other mail server, like imap.example.com.'
-  else if (host.includes('@')) errors.host = 'Enter the name of the server here, not an e-mail address.'
-  else if (host.includes('://') || host.includes('/')) errors.host = 'Enter only the server name, like imap.example.com.'
-  else if (!HOST_RE.test(host) || host.length > 253) errors.host = "That doesn't look like a server name."
+  if (!host)
+    errors.host = t({
+      defaultMessage: 'Enter the name of the other mail server, like imap.example.com.',
+    })
+  else if (host.includes('@'))
+    errors.host = t({
+      defaultMessage: 'Enter the name of the server here, not an e-mail address.',
+    })
+  else if (host.includes('://') || host.includes('/'))
+    errors.host = t({
+      defaultMessage: 'Enter only the server name, like imap.example.com.',
+    })
+  else if (!HOST_RE.test(host) || host.length > 253)
+    errors.host = t({
+      defaultMessage: "That doesn't look like a server name.",
+    })
   else if (UNSUPPORTED.test(host)) {
-    errors.host = "Mail from Microsoft 365 and Outlook.com can't be brought over this way yet."
+    errors.host = t({
+      defaultMessage: "Mail from Microsoft 365 and Outlook.com can't be brought over this way yet.",
+    })
   }
-  if (!form.username.trim()) errors.username = 'Enter the user name, usually the full e-mail address.'
-  else if (/[\r\n]/.test(form.username) || form.username.length > 1024) errors.username = "That user name can't be used."
-  if (!form.password) errors.password = 'Enter the password of the other account.'
-  else if (/[\r\n]/.test(form.password) || form.password.length > 1024) errors.password = "That password can't be used."
+  if (!form.username.trim())
+    errors.username = t({
+      defaultMessage: 'Enter the user name, usually the full e-mail address.',
+    })
+  else if (/[\r\n]/.test(form.username) || form.username.length > 1024)
+    errors.username = t({ defaultMessage: "That user name can't be used." })
+  if (!form.password)
+    errors.password = t({
+      defaultMessage: 'Enter the password of the other account.',
+    })
+  else if (/[\r\n]/.test(form.password) || form.password.length > 1024)
+    errors.password = t({ defaultMessage: "That password can't be used." })
   return errors
 }
 
@@ -53,36 +76,42 @@ export function hasErrors(errors: object): boolean {
 
 type Provider = { match: RegExp; server: string; hint?: string }
 
-const PROVIDERS: Provider[] = [
+const PROVIDERS = (): Provider[] => ([
   {
     match: /^(gmail|googlemail)\.com$/,
     server: 'imap.gmail.com',
-    hint: 'Google needs an app password here, not your normal password: turn on 2-step verification, then create one under Security › App passwords in your Google account.',
+    hint: t({ defaultMessage: 'Google needs an app password here, not your normal password: turn on 2-step verification, then create one under Security › App passwords in your Google account.' }),
   },
   {
     match: /^(yahoo|ymail)\.[a-z.]+$/,
     server: 'imap.mail.yahoo.com',
-    hint: 'Yahoo needs an app password here: create one under Account security in your Yahoo account.',
+    hint: t({ defaultMessage: 'Yahoo needs an app password here: create one under Account security in your Yahoo account.' }),
   },
   { match: /^(gmx\.(de|net|at|ch)|gmx\.com)$/, server: 'imap.gmx.net' },
   { match: /^web\.de$/, server: 'imap.web.de' },
-  { match: /^(icloud|me|mac)\.com$/, server: 'imap.mail.me.com', hint: 'iCloud needs an app-specific password, created on account.apple.com.' },
+  {
+    match: /^(icloud|me|mac)\.com$/,
+    server: 'imap.mail.me.com',
+    hint: t({
+      defaultMessage: 'iCloud needs an app-specific password, created on account.apple.com.',
+    }),
+  },
   {
     match: /^(outlook|hotmail|live)\.[a-z.]+$/,
     server: '',
-    hint: "Mail from Outlook.com and Microsoft 365 can't be brought over this way yet. Export it from Outlook as a file instead, or move it with a mail program.",
+    hint: t({ defaultMessage: "Mail from Outlook.com and Microsoft 365 can't be brought over this way yet. Export it from Outlook as a file instead, or move it with a mail program." }),
   },
-]
+])
 
 function providerFor(value: string): Provider | null {
   const domain = value.trim().toLowerCase().split('@')[1] ?? ''
-  if (domain) return PROVIDERS.find((p) => p.match.test(domain)) ?? null
+  if (domain) return PROVIDERS().find((p) => p.match.test(domain)) ?? null
   const host = normaliseHost(value)
   // The name itself or one below it (imap.gmail.com), never one that only ends the same (notgmail.com).
   const at = (...names: string[]) => names.some((name) => host === name || host.endsWith(`.${name}`))
-  if (at('gmail.com', 'googlemail.com')) return PROVIDERS[0]
-  if (at('yahoo.com')) return PROVIDERS[1]
-  if (at('me.com', 'icloud.com')) return PROVIDERS[4]
+  if (at('gmail.com', 'googlemail.com')) return PROVIDERS()[0]
+  if (at('yahoo.com')) return PROVIDERS()[1]
+  if (at('me.com', 'icloud.com')) return PROVIDERS()[4]
   return null
 }
 
@@ -112,11 +141,11 @@ function extension(name: string): string {
 export function fileProblem(file: { name: string; size: number }): string | null {
   const ext = extension(file.name)
   if (ext === '.tgz' || ext === '.tar.gz' || ext === '.gz') {
-    return 'Compressed files of this kind can’t be read. For Google Takeout, choose the .zip format when you export.'
+    return t({ defaultMessage: 'Compressed files of this kind can’t be read. For Google Takeout, choose the .zip format when you export.' })
   }
-  if (ext && !ACCEPTED.includes(ext)) return `“${file.name}” isn’t mail. Choose a .mbox, .eml or .zip file.`
-  if (file.size === 0) return `“${file.name}” is empty.`
-  if (file.size > MAX_IMPORT_BYTES) return `“${file.name}” is too large. The limit is 20 GB.`
+  if (ext && !ACCEPTED.includes(ext)) return t({ defaultMessage: '“{name}” isn’t mail. Choose a .mbox, .eml or .zip file.' }, { name: file.name })
+  if (file.size === 0) return t({ defaultMessage: '“{name}” is empty.' }, { name: file.name })
+  if (file.size > MAX_IMPORT_BYTES) return t({ defaultMessage: '“{name}” is too large. The limit is 20 GB.' }, { name: file.name })
   return null
 }
 
@@ -162,12 +191,12 @@ export async function uploadInParts(options: UploadOptions): Promise<void> {
   let failures = 0
   onProgress(offset)
   while (offset < size) {
-    if (signal?.aborted) throw new DOMException('The upload was stopped.', 'AbortError')
+    if (signal?.aborted) throw new DOMException(t({ defaultMessage: 'The upload was stopped.' }), 'AbortError')
     const end = Math.min(offset + partBytes, size)
     try {
       const from = offset
       const got = await sendPart(from, end, (sent) => onProgress(Math.min(from + sent, end)))
-      if (got <= offset) throw new ApiError(409, 'The server did not take the part.')
+      if (got <= offset) throw new ApiError(409, t({ defaultMessage: 'The server did not take the part.' }))
       offset = got
       failures = 0
     } catch (error) {
@@ -227,27 +256,27 @@ export function fitsQuota(check: ImportCheck, bytes: number): boolean {
 }
 
 export function quotaText(check: ImportCheck, bytes: number): string {
-  if (check.quota_left < 0) return `${formatBytes(bytes)} to copy. The mailbox has no storage limit.`
-  if (fitsQuota(check, bytes)) return `${formatBytes(bytes)} to copy, ${formatBytes(check.quota_left)} free in the mailbox.`
-  return `${formatBytes(bytes)} to copy, but only ${formatBytes(check.quota_left)} is free in the mailbox. The import stops when it is full; untick some folders or ask for a larger mailbox.`
+  if (check.quota_left < 0) return t({ defaultMessage: '{value} to copy. The mailbox has no storage limit.' }, { value: formatBytes(bytes) })
+  if (fitsQuota(check, bytes)) return t({ defaultMessage: '{value} to copy, {value2} free in the mailbox.' }, { value: formatBytes(bytes), value2: formatBytes(check.quota_left) })
+  return t({ defaultMessage: '{value} to copy, but only {value2} is free in the mailbox. The import stops when it is full; untick some folders or ask for a larger mailbox.' }, { value: formatBytes(bytes), value2: formatBytes(check.quota_left) })
 }
 
 export function choicesFor(selected: string[]): ImportChoices {
   return { folders: selected }
 }
 
-const NOTES: Record<string, string> = {
-  junk: 'Junk mail',
-  trash: 'Deleted mail',
-  starred: 'Only repeats mail from other folders',
-  important: 'Only repeats mail from other folders',
-  'all-mail': 'Copied last into Archive, without what other folders brought already',
-  'too-many': 'Too many folders; not copied',
-}
+const NOTES = (): Record<string, string> => ({
+  junk: t({ defaultMessage: 'Junk mail' }),
+  trash: t({ defaultMessage: 'Deleted mail' }),
+  starred: t({ defaultMessage: 'Only repeats mail from other folders' }),
+  important: t({ defaultMessage: 'Only repeats mail from other folders' }),
+  'all-mail': t({ defaultMessage: 'Copied last into Archive, without what other folders brought already' }),
+  'too-many': t({ defaultMessage: 'Too many folders; not copied' }),
+})
 
 export function folderNote(folder: Pick<ImportFolder, 'note' | 'local' | 'remote'>): string {
-  const note = folder.note ? (NOTES[folder.note] ?? '') : ''
-  if (folder.local && folder.local !== folder.remote) return note ? `Into ${folder.local} · ${note}` : `Into ${folder.local}`
+  const note = folder.note ? (NOTES()[folder.note] ?? '') : ''
+  if (folder.local && folder.local !== folder.remote) return note ? t({ defaultMessage: 'Into {local} · {note}' }, { local: folder.local, note }) : t({ defaultMessage: 'Into {local}' }, { local: folder.local })
   return note
 }
 
@@ -268,8 +297,9 @@ export function needsPassword(job: Pick<MailImport, 'kind' | 'state'>): boolean 
 }
 
 export function jobSource(job: Pick<MailImport, 'kind' | 'host' | 'username' | 'file_name'>): string {
-  if (job.kind === 'imap') return `${job.username ?? ''} on ${job.host ?? ''}`
-  return job.file_name ?? 'a file'
+  if (job.kind === 'imap')
+    return t({ defaultMessage: '{user} on {host}' }, { user: job.username ?? '', host: job.host ?? '' })
+  return job.file_name ?? t({ defaultMessage: 'a file' })
 }
 
 type Tone = 'positive' | 'neutral' | 'warning'
@@ -277,50 +307,46 @@ type Tone = 'positive' | 'neutral' | 'warning'
 export function jobState(job: Pick<MailImport, 'state' | 'kind'>): { label: string; tone: Tone; sentence: string } {
   switch (job.state) {
     case 'uploading':
-      return { label: 'Uploading', tone: 'neutral', sentence: 'The file is being uploaded.' }
+      return { label: t({ defaultMessage: 'Uploading' }), tone: 'neutral', sentence: t({ defaultMessage: 'The file is being uploaded.' }) }
     case 'checking':
-      return { label: 'Reading the file', tone: 'neutral', sentence: 'The file is being read to see what it holds.' }
+      return { label: t({ defaultMessage: 'Reading the file' }), tone: 'neutral', sentence: t({ defaultMessage: 'The file is being read to see what it holds.' }) }
     case 'ready':
-      return { label: 'Ready', tone: 'neutral', sentence: 'The file is read. Choose the folders and start.' }
+      return { label: t({ defaultMessage: 'Ready' }), tone: 'neutral', sentence: t({ defaultMessage: 'The file is read. Choose the folders and start.' }) }
     case 'waiting':
-      return { label: 'Waiting', tone: 'neutral', sentence: 'Starts as soon as other imports on this server are done.' }
+      return { label: t({ defaultMessage: 'Waiting' }), tone: 'neutral', sentence: t({ defaultMessage: 'Starts as soon as other imports on this server are done.' }) }
     case 'running':
-      return { label: 'Copying', tone: 'neutral', sentence: 'Mail is being copied.' }
+      return { label: t({ defaultMessage: 'Copying' }), tone: 'neutral', sentence: t({ defaultMessage: 'Mail is being copied.' }) }
     case 'paused':
       return {
-        label: 'Paused',
+        label: t({ defaultMessage: 'Paused' }),
         tone: 'warning',
-        sentence: 'The other server limits how much may be downloaded per day. Continue tomorrow; it goes on where it stopped.',
+        sentence: t({ defaultMessage: 'The other server limits how much may be downloaded per day. Continue tomorrow; it goes on where it stopped.' }),
       }
     case 'interrupted':
       return job.kind === 'imap'
         ? {
-            label: 'Interrupted',
+            label: t({ defaultMessage: 'Interrupted' }),
             tone: 'warning',
-            sentence: 'The mail server restarted. Continue with the password; it goes on where it stopped.',
+            sentence: t({ defaultMessage: 'The mail server restarted. Continue with the password; it goes on where it stopped.' }),
           }
-        : { label: 'Interrupted', tone: 'warning', sentence: 'The mail server restarted; the import goes on by itself.' }
+        : { label: t({ defaultMessage: 'Interrupted' }), tone: 'warning', sentence: t({ defaultMessage: 'The mail server restarted; the import goes on by itself.' }) }
     case 'done':
-      return { label: 'Done', tone: 'positive', sentence: 'All chosen mail was copied.' }
+      return { label: t({ defaultMessage: 'Done' }), tone: 'positive', sentence: t({ defaultMessage: 'All chosen mail was copied.' }) }
     case 'failed':
-      return { label: 'Failed', tone: 'warning', sentence: 'The import stopped.' }
+      return { label: t({ defaultMessage: 'Failed' }), tone: 'warning', sentence: t({ defaultMessage: 'The import stopped.' }) }
     case 'cancelled':
-      return { label: 'Cancelled', tone: 'neutral', sentence: 'The import was cancelled. Mail copied until then stays.' }
+      return { label: t({ defaultMessage: 'Cancelled' }), tone: 'neutral', sentence: t({ defaultMessage: 'The import was cancelled. Mail copied until then stays.' }) }
   }
   return { label: job.state, tone: 'neutral', sentence: '' }
 }
 
-function count(n: number, one: string, many: string): string {
-  return `${n.toLocaleString('en')} ${n === 1 ? one : many}`
-}
-
 export function jobCounts(job: Pick<MailImport, 'state' | 'messages' | 'copied' | 'skipped' | 'failed' | 'bytes'>): string {
   // A repeated import only fetches mail that is new since the last one.
-  if (job.state === 'done' && !job.copied && !job.skipped && !job.failed) return 'No new mail to copy'
-  const parts = [`${count(job.copied, 'message', 'messages')} copied (${formatBytes(job.bytes)})`]
-  if (job.skipped) parts.push(`${job.skipped.toLocaleString('en')} already there`)
-  if (job.failed) parts.push(`${job.failed.toLocaleString('en')} not copied`)
-  if (job.messages) parts.push(`of ${job.messages.toLocaleString('en')}`)
+  if (job.state === 'done' && !job.copied && !job.skipped && !job.failed) return t({ defaultMessage: 'No new mail to copy' })
+  const parts = [t({ defaultMessage: '{count, plural, one {# message} other {# messages}} copied ({size})' }, { count: job.copied, size: formatBytes(job.bytes) })]
+  if (job.skipped) parts.push(t({ defaultMessage: '{count, number} already there' }, { count: job.skipped }))
+  if (job.failed) parts.push(t({ defaultMessage: '{count, number} not copied' }, { count: job.failed }))
+  if (job.messages) parts.push(t({ defaultMessage: 'of {count, number}', description: 'After the counts of an import: of how many messages' }, { count: job.messages }))
   return parts.join(' · ')
 }
 

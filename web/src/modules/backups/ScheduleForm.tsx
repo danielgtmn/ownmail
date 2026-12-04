@@ -12,11 +12,12 @@ import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
 import type { BackupTarget, Retention, Schedule } from './api.ts'
 import { DEFAULT_TIME, MAX_ALERT_DAYS, MAX_KEEP, retentionProblem, retentionText, scheduleProblem } from './rules.ts'
+import { inSentence, t } from '../../shared/i18n/index.ts'
 
 type CountProps = {
   label: string
   before?: string
-  unit: [string, string]
+  unit: (count: number) => string
   value: number
   max: number
   visibleLabel?: boolean
@@ -39,12 +40,12 @@ function Count({ label, before, unit, value, max, visibleLabel, description, onC
           onValueChange={(next) => onChange(next ?? 0)}
         >
           <NumberInputGroup>
-            <NumberInputDecrement aria-label={`Fewer ${unit[1]}`} />
+            <NumberInputDecrement aria-label={t({ defaultMessage: 'Fewer {field}', description: 'Button that lowers a number' }, { field: inSentence(label) })} />
             <NumberInputControl />
-            <NumberInputIncrement aria-label={`More ${unit[1]}`} />
+            <NumberInputIncrement aria-label={t({ defaultMessage: 'More {field}', description: 'Button that raises a number' }, { field: inSentence(label) })} />
           </NumberInputGroup>
         </NumberInput>
-        <span aria-hidden={visibleLabel ? undefined : true}>{value === 1 ? unit[0] : unit[1]}</span>
+        <span aria-hidden={visibleLabel ? undefined : true}>{unit(value)}</span>
       </div>
       {description ? <FieldDescription>{description}</FieldDescription> : null}
     </Field>
@@ -93,15 +94,15 @@ export function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSub
   return (
     <form className="form" onSubmit={submit} noValidate>
       <fieldset className="backup-fieldset">
-        <legend>When</legend>
+        <legend>{t({ defaultMessage: 'When' })}</legend>
         {times.length === 0 ? (
-          <p className="muted">Add at least one time.</p>
+          <p className="muted">{t({ defaultMessage: 'Add at least one time.' })}</p>
         ) : (
           <ul className="backup-times">
             {times.map((time, index) => (
               <li key={time.id}>
                 <Field>
-                  <FieldLabel className="visually-hidden">Time {index + 1}</FieldLabel>
+                  <FieldLabel className="visually-hidden">{t({ defaultMessage: 'Time {number}' }, { number: index + 1 })}</FieldLabel>
                   <TimeInput
                     hourCycle={24}
                     value={time.value}
@@ -119,7 +120,7 @@ export function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSub
                     setError(null)
                   }}
                 >
-                  Remove<span className="visually-hidden"> time {index + 1}</span>
+                  {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {t({ defaultMessage: 'time {number}', description: 'Hidden words after a button label, for screen readers' }, { number: index + 1 })}</span>
                 </Button>
               </li>
             ))}
@@ -132,30 +133,31 @@ export function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSub
               setNextId((id) => id + 1)
             }}
           >
-            Add a time
+            {t({ defaultMessage: 'Add a time' })}
           </Button>
         </div>
-        <p className="muted backup-fine">Every day, in the server's time zone. A backup starts within a few minutes after its time.</p>
+        <p className="muted backup-fine">{t({ defaultMessage: "Every day, in the server's time zone. A backup starts within a few minutes after its time." })}</p>
       </fieldset>
 
       <fieldset className="backup-fieldset">
-        <legend>How long backups are kept</legend>
-        <Count label="Days with one backup each" before="One backup a day for" unit={['day', 'days']} value={keep.daily} max={MAX_KEEP} onChange={(daily) => setKept({ daily })} />
-        <Count label="Weeks with one backup each" before="One backup a week for" unit={['week', 'weeks']} value={keep.weekly} max={MAX_KEEP} onChange={(weekly) => setKept({ weekly })} />
-        <Count label="Months with one backup each" before="One backup a month for" unit={['month', 'months']} value={keep.monthly} max={MAX_KEEP} onChange={(monthly) => setKept({ monthly })} />
-        <Count label="Newest backups to keep as well" before="And always the newest" unit={['backup', 'backups']} value={keep.last} max={MAX_KEEP} onChange={(last) => setKept({ last })} />
+        <legend>{t({ defaultMessage: 'How long backups are kept' })}</legend>
+        <Count label={t({ defaultMessage: 'Days with one backup each' })} before={t({ defaultMessage: 'One backup a day for' })} unit={(count) => t({ defaultMessage: '{count, plural, one {day} other {days}}', description: 'After a number field' }, { count })} value={keep.daily} max={MAX_KEEP} onChange={(daily) => setKept({ daily })} />
+        <Count label={t({ defaultMessage: 'Weeks with one backup each' })} before={t({ defaultMessage: 'One backup a week for' })} unit={(count) => t({ defaultMessage: '{count, plural, one {week} other {weeks}}', description: 'After a number field' }, { count })} value={keep.weekly} max={MAX_KEEP} onChange={(weekly) => setKept({ weekly })} />
+        <Count label={t({ defaultMessage: 'Months with one backup each' })} before={t({ defaultMessage: 'One backup a month for' })} unit={(count) => t({ defaultMessage: '{count, plural, one {month} other {months}}', description: 'After a number field' }, { count })} value={keep.monthly} max={MAX_KEEP} onChange={(monthly) => setKept({ monthly })} />
+        <Count label={t({ defaultMessage: 'Newest backups to keep as well' })} before={t({ defaultMessage: 'And always the newest' })} unit={(count) => t({ defaultMessage: '{count, plural, one {backup} other {backups}}', description: 'After a number field' }, { count })} value={keep.last} max={MAX_KEEP} onChange={(last) => setKept({ last })} />
         <p className="muted backup-fine">
-          {retentionProblem(keep) ? null : `${retentionText(keep)} `}Older backups are removed after each backup, which frees space at the storage.
+          {retentionProblem(keep) ? null : `${retentionText(keep)} `}
+          {t({ defaultMessage: 'Older backups are removed after each backup, which frees space at the storage.' })}
         </p>
       </fieldset>
 
       <Count
-        label="Show a warning on this page after this many days without a backup"
+        label={t({ defaultMessage: 'Show a warning on this page after this many days without a backup' })}
         visibleLabel
-        unit={['day', 'days']}
+        unit={(count) => t({ defaultMessage: '{count, plural, one {day} other {days}}', description: 'After a number field' }, { count })}
         value={alertDays}
         max={MAX_ALERT_DAYS}
-        description="0 turns the warning off. A failed backup is always shown."
+        description={t({ defaultMessage: '0 turns the warning off. A failed backup is always shown.' })}
         onChange={(days) => {
           setAlertDays(days)
           setError(null)
@@ -169,7 +171,7 @@ export function ScheduleForm({ target, onSubmit }: { target: BackupTarget; onSub
       ) : null}
       <div className="form-actions">
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save' })}
         </Button>
       </div>
     </form>

@@ -8,6 +8,7 @@ import { MailboxFormPage } from './MailboxFormPage.tsx'
 import { mailKeys } from './queries.ts'
 import { clientRows } from './rules.ts'
 import type { MailClientSettings, Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // The settings a mail program asks for, each with a Copy button where there is something to copy.
 export function ClientSettingsList({ client, address }: { client: MailClientSettings; address?: string }) {
@@ -20,7 +21,7 @@ export function ClientSettingsList({ client, address }: { client: MailClientSett
             {row.copy ? <code>{row.value}</code> : <span>{row.value}</span>}
             {row.copy ? (
               <Button className="copy-button" onClick={() => copyText(row.value)}>
-                Copy<span className="visually-hidden"> {row.copy}</span>
+                {t({ defaultMessage: 'Copy' })}<span className="visually-hidden"> {row.copy}</span>
               </Button>
             ) : null}
           </dd>
@@ -35,41 +36,41 @@ export function ConnectSteps({ mailbox, active, onDone }: { mailbox: Mailbox; ac
   const otherId = useId()
   // The mail service's own state: changes don't wait for it.
   const status = useQuery({ queryKey: mailKeys.status, queryFn: getMailStatus, meta: { slow: true } })
-  if (status.status === 'pending') return <LoadingState label="Loading the settings…" />
+  if (status.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Loading the settings…' })} />
   const client = status.status === 'success' ? status.data.client : null
   return (
     <div className="form mail-connect">
       {active ? null : (
-        <p className="notice">Works once {mailbox.domain} receives mail here. You can set up the device already.</p>
+        <p className="notice">{t({ defaultMessage: 'Works once {domain} receives mail here. You can set up the device already.' }, { domain: mailbox.domain })}</p>
       )}
       {client && !client.server ? (
-        <p className="notice">Devices can't connect yet: the mail server has no name.</p>
+        <p className="notice">{t({ defaultMessage: "Devices can't connect yet: the mail server has no name." })}</p>
       ) : null}
       <section className="mail-connect-step" aria-labelledby={appleId}>
-        <h2 id={appleId}>iPhone, iPad or Mac</h2>
-        <p className="muted">Open the file on the device and install it. It asks for the mailbox's password.</p>
+        <h2 id={appleId}>{t({ defaultMessage: 'iPhone, iPad or Mac' })}</h2>
+        <p className="muted">{t({ defaultMessage: "Open the file on the device and install it. It asks for the mailbox's password." })}</p>
         <div>
           <Button render={<a className="mail-download" href={appleProfileHref(mailbox.id)} download />}>
-            Download setup<span className="visually-hidden"> for {mailbox.address}</span>
+            {t({ defaultMessage: 'Download setup' })}<span className="visually-hidden"> {t({ defaultMessage: 'for {address}', description: 'Hidden words after a button label, for screen readers' }, { address: mailbox.address })}</span>
           </Button>
         </div>
       </section>
       <section className="mail-connect-step" aria-labelledby={otherId}>
-        <h2 id={otherId}>Other phones and mail programs</h2>
+        <h2 id={otherId}>{t({ defaultMessage: 'Other phones and mail programs' })}</h2>
         <p className="muted">
-          Most set themselves up from the address and password. If one asks for more, enter these.
+          {t({ defaultMessage: 'Most set themselves up from the address and password. If one asks for more, enter these.' })}
         </p>
         {client?.server ? <ClientSettingsList client={client} address={mailbox.address} /> : null}
       </section>
       {mailbox.app_passwords_only ? (
         <p className="muted">
-          This mailbox signs in with app passwords only: create one per device under App passwords on its page.
+          {t({ defaultMessage: 'This mailbox signs in with app passwords only: create one per device under App passwords on its page.' })}
         </p>
       ) : null}
       {onDone ? (
         <div className="form-actions">
           <Button data-variant="solid" onClick={onDone}>
-            Done
+            {t({ defaultMessage: 'Done' })}
           </Button>
         </div>
       ) : null}
@@ -84,11 +85,11 @@ export function ConnectPage({ domain, localPart, created }: { domain: string; lo
     <MailboxFormPage
       domain={domain}
       localPart={localPart}
-      title={(mailbox) => (created ? `${mailbox.address} is ready` : 'Connect a device')}
+      title={(mailbox) => (created ? t({ defaultMessage: '{address} is ready' }, { address: mailbox.address }) : t({ defaultMessage: 'Connect a device' }))}
       description={(mailbox) =>
         created
-          ? 'Next, connect a phone or mail program to read and send its mail.'
-          : `Read and send the mail of ${mailbox.address} on a phone or in a mail program.`
+          ? t({ defaultMessage: 'Next, connect a phone or mail program to read and send its mail.' })
+          : t({ defaultMessage: 'Read and send the mail of {address} on a phone or in a mail program.' }, { address: mailbox.address })
       }
     >
       {({ mailbox, mail }) => (

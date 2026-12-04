@@ -5,6 +5,7 @@ import { useMutation } from '../../shared/query/index.ts'
 import { changeAIAccess, mailboxAIText, mayUseAI } from './aiAccess.ts'
 import { setMailboxMayUseAI } from './api.ts'
 import type { Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // MailboxAISwitch lets the domain owner keep one mailbox from AI programs. While the whole domain is
 // kept from them (domainAllowed false), the switch shows that and can't be changed here.
@@ -36,7 +37,8 @@ export function MailboxAISwitch({ mailbox, domainAllowed }: { mailbox: Mailbox; 
       </Switch>
       <div className="choice-text">
         <FieldLabel>
-          <span className="visually-hidden">{mailbox.address} </span>May be used by connected programs
+          <span className="visually-hidden">{mailbox.address} </span>
+          {t({ defaultMessage: 'May be used by connected programs' })}
         </FieldLabel>
         <FieldDescription>{mailboxAIText(mailbox, domainAllowed)}</FieldDescription>
       </div>

@@ -6,6 +6,7 @@ import { useQuery } from '../../shared/query/index.ts'
 import { ErrorState, LoadingState } from '../../shared/ui/index.ts'
 import { toggleDomain } from './access.ts'
 import { domainChoicesKey, listDomainNames, type AdminAccess } from './api.ts'
+import { t } from '../../shared/i18n/index.ts'
 import './admins.css'
 
 const WHOLE = 'whole'
@@ -28,7 +29,7 @@ export function AccessChoice({
   const names = [...new Set([...(domains.data ?? []), ...value.domains])].sort()
   return (
     <Field>
-      <FieldLabel>What they manage</FieldLabel>
+      <FieldLabel>{t({ defaultMessage: 'What they manage' })}</FieldLabel>
       <RadioGroup
         value={value.all_domains ? WHOLE : SOME}
         disabled={disabled}
@@ -39,8 +40,8 @@ export function AccessChoice({
             <RadioIndicator />
           </Radio>
           <div className="choice-text">
-            <FieldLabel>The whole server</FieldLabel>
-            <FieldDescription>Every domain and mailbox, the settings, backups, updates and the other administrators.</FieldDescription>
+            <FieldLabel>{t({ defaultMessage: 'The whole server' })}</FieldLabel>
+            <FieldDescription>{t({ defaultMessage: 'Every domain and mailbox, the settings, backups, updates and the other administrators.' })}</FieldDescription>
           </div>
         </Field>
         <Field>
@@ -48,19 +49,19 @@ export function AccessChoice({
             <RadioIndicator />
           </Radio>
           <div className="choice-text">
-            <FieldLabel>Only some domains</FieldLabel>
-            <FieldDescription>Their mailboxes, forwarding and records. Nothing else on this server shows to them.</FieldDescription>
+            <FieldLabel>{t({ defaultMessage: 'Only some domains' })}</FieldLabel>
+            <FieldDescription>{t({ defaultMessage: 'Their mailboxes, forwarding and records. Nothing else on this server shows to them.' })}</FieldDescription>
           </div>
         </Field>
       </RadioGroup>
       {value.all_domains ? null : (
         <fieldset className="access-domains" aria-invalid={error ? true : undefined}>
-          <legend>Domains</legend>
-          {domains.status === 'pending' ? <LoadingState label="Loading domains…" /> : null}
+          <legend>{t({ defaultMessage: 'Domains' })}</legend>
+          {domains.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading domains…' })} /> : null}
           {domains.status === 'error' ? (
-            <ErrorState title="Couldn't load the domains" message={errorMessage(domains.error)} onRetry={() => domains.refetch()} />
+            <ErrorState title={t({ defaultMessage: "Couldn't load the domains" })} message={errorMessage(domains.error)} onRetry={() => domains.refetch()} />
           ) : null}
-          {domains.status === 'success' && names.length === 0 ? <p className="muted">There are no domains yet. Add one first.</p> : null}
+          {domains.status === 'success' && names.length === 0 ? <p className="muted">{t({ defaultMessage: 'There are no domains yet. Add one first.' })}</p> : null}
           {names.map((name) => (
             <Field key={name} className="access-domain">
               <Checkbox

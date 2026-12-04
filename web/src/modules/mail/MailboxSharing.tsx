@@ -17,8 +17,9 @@ import {
 } from '../../shared/sharing/index.ts'
 import { FormDialog, StatusBadge } from '../../shared/ui/index.ts'
 import { removeMailboxGrant, setKeepSentCopy, setMailboxGrant } from './api.ts'
-import { NOT_IN_EFFECT } from './rules.ts'
+import { notInEffect } from './rules.ts'
 import type { Mailbox, MailboxAccessor } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type Grant = { id: string; address: string; rights: string[] }
 type GrantRemoval = { id: string; granteeId: string }
@@ -86,7 +87,7 @@ export function GrantForm({
         <p className="mail-grant-person">{personName(existing)}</p>
       ) : (
         <Field name="address" invalid={errors.address ? true : undefined}>
-          <FieldLabel>The person’s mailbox</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'The person’s mailbox' })}</FieldLabel>
           <Input
             value={address}
             type="email"
@@ -101,7 +102,7 @@ export function GrantForm({
             }}
           />
           <FieldDescription>
-            A personal mailbox of the same organisation. The person uses their own sign-in.
+            {t({ defaultMessage: 'A personal mailbox of the same organisation. The person uses their own sign-in.' })}
           </FieldDescription>
           {errors.address ? <FieldError match>{errors.address}</FieldError> : null}
         </Field>
@@ -117,9 +118,9 @@ export function GrantForm({
       />
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : existing ? 'Save' : 'Give access'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : existing ? t({ defaultMessage: 'Save' }) : t({ defaultMessage: 'Give access' })}
         </Button>
       </div>
     </form>
@@ -143,13 +144,13 @@ function GrantDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={existing ? 'Change access' : 'Give a person access'}
+      title={existing ? t({ defaultMessage: 'Change access' }) : t({ defaultMessage: 'Give a person access' })}
       description={
         existing
-          ? `What ${existing.address} may do with ${mailbox.address}.`
+          ? t({ defaultMessage: 'What {address} may do with {address2}.' }, { address: existing.address, address2: mailbox.address })
           : mailbox.kind === 'resource'
-            ? `With Read the person sees the calendar of ${mailbox.address} with every booking; with Write they also accept, decline and cancel bookings.`
-            : `${mailbox.address} shows up in the person’s mail program next to their own mailbox.`
+            ? t({ defaultMessage: 'With Read the person sees the calendar of {address} with every booking; with Write they also accept, decline and cancel bookings.' }, { address: mailbox.address })
+            : t({ defaultMessage: '{address} shows up in the person’s mail program next to their own mailbox.' }, { address: mailbox.address })
       }
     >
       <GrantForm mailbox={mailbox} existing={existing} onSubmit={onSubmit} />
@@ -172,7 +173,7 @@ function AccessorItem({
           {person.display_name ? <li>{person.display_name}</li> : null}
           <li>{rightsText(person.rights)}</li>
         </ul>
-        {person.active ? null : <p className="access-off">{NOT_IN_EFFECT}</p>}
+        {person.active ? null : <p className="access-off">{notInEffect()}</p>}
       </div>
       <div className="record-actions">{actions}</div>
     </li>
@@ -203,7 +204,7 @@ export function SharedAccessPanel({ mailbox }: { mailbox: Mailbox }) {
     try {
       await saveGrant.mutateAsync({ id: mailbox.id, address, rights })
       toast.success(
-        existing ? `The access of ${address} was changed.` : `${address} now has access to ${mailbox.address}.`,
+        existing ? t({ defaultMessage: 'The access of {address} was changed.' }, { address }) : t({ defaultMessage: '{address} now has access to {address2}.' }, { address, address2: mailbox.address }),
       )
     } catch (error) {
       if (!isSavedButNotApplied(error)) throw error
@@ -214,15 +215,15 @@ export function SharedAccessPanel({ mailbox }: { mailbox: Mailbox }) {
 
   async function remove(person: MailboxAccessor) {
     const yes = await confirm({
-      title: `Take away the access of ${person.address}?`,
-      description: `${person.address} can no longer read ${mailbox.address} or send from it. Its folders disappear from their mail program.`,
-      confirmLabel: 'Take away access',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Take away the access of {address}?' }, { address: person.address }),
+      description: t({ defaultMessage: '{address} can no longer read {address2} or send from it. Its folders disappear from their mail program.' }, { address: person.address, address2: mailbox.address }),
+      confirmLabel: t({ defaultMessage: 'Take away access' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     await saved(
       removeGrant.mutateAsync({ id: mailbox.id, granteeId: person.mailbox_id }),
-      `${person.address} no longer has access.`,
+      t({ defaultMessage: '{address} no longer has access.' }, { address: person.address }),
     )
   }
 
@@ -231,8 +232,8 @@ export function SharedAccessPanel({ mailbox }: { mailbox: Mailbox }) {
     await saved(
       keepSentCopy.mutateAsync({ id: mailbox.id, keep: next }),
       next
-        ? `Mail sent for ${mailbox.address} is now kept in its Sent folder.`
-        : `Mail sent for ${mailbox.address} is no longer kept in its Sent folder.`,
+        ? t({ defaultMessage: 'Mail sent for {address} is now kept in its Sent folder.' }, { address: mailbox.address })
+        : t({ defaultMessage: 'Mail sent for {address} is no longer kept in its Sent folder.' }, { address: mailbox.address }),
     )
     setSwitching(false)
   }
@@ -241,20 +242,17 @@ export function SharedAccessPanel({ mailbox }: { mailbox: Mailbox }) {
     <div className="mail-apps">
       {mailbox.kind === 'resource' ? (
         <p className="muted mail-apps-empty">
-          People with read access see its calendar with every booking. Those with write access also accept, decline and
-          cancel bookings there, and get a mail when a booking waits for approval. Everyone of the organisation sees when
-          it is free.
+          {t({ defaultMessage: 'People with read access see its calendar with every booking. Those with write access also accept, decline and cancel bookings there, and get a mail when a booking waits for approval. Everyone of the organisation sees when it is free.' })}
         </p>
       ) : (
         <p className="muted mail-apps-empty">
-          People of the organisation use this mailbox with their own sign-in. It shows up in their mail program next to
-          their own mailbox.
+          {t({ defaultMessage: 'People of the organisation use this mailbox with their own sign-in. It shows up in their mail program next to their own mailbox.' })}
         </p>
       )}
       {mailbox.shared_with.length === 0 ? (
-        <p className="muted access-empty">Nobody has access yet.</p>
+        <p className="muted access-empty">{t({ defaultMessage: 'Nobody has access yet.' })}</p>
       ) : (
-        <ul className="access-list" aria-label={`People with access to ${mailbox.address}`}>
+        <ul className="access-list" aria-label={t({ defaultMessage: 'People with access to {address}' }, { address: mailbox.address })}>
           {mailbox.shared_with.map((person) => (
             <AccessorItem
               key={person.mailbox_id}
@@ -262,10 +260,10 @@ export function SharedAccessPanel({ mailbox }: { mailbox: Mailbox }) {
               actions={
                 <>
                   <Button onClick={() => setDialog({ open: true, existing: person })}>
-                    Change<span className="visually-hidden"> the access of {person.address}</span>
+                    {t({ defaultMessage: 'Change' })}<span className="visually-hidden"> {t({ defaultMessage: 'the access of {address}', description: 'Hidden words after a button label, for screen readers' }, { address: person.address })}</span>
                   </Button>
-                  <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => remove(person)}>
-                    Remove<span className="visually-hidden"> {person.address}</span>
+                  <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={() => remove(person)}>
+                    {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {person.address}</span>
                   </Button>
                 </>
               }
@@ -275,7 +273,7 @@ export function SharedAccessPanel({ mailbox }: { mailbox: Mailbox }) {
       )}
       <div className="record-actions">
         <Button onClick={() => setDialog({ open: true, existing: null })}>
-          Give a person access<span className="visually-hidden"> to {mailbox.address}</span>
+          {t({ defaultMessage: 'Give a person access' })}<span className="visually-hidden"> {t({ defaultMessage: 'to {address}', description: 'Hidden words after a button label, for screen readers' }, { address: mailbox.address })}</span>
         </Button>
       </div>
       {mailbox.kind === 'shared' ? (
@@ -288,8 +286,8 @@ export function SharedAccessPanel({ mailbox }: { mailbox: Mailbox }) {
             <SwitchThumb />
           </Switch>
           <div className="choice-text">
-            <FieldLabel>Keep a copy of mail sent for this mailbox in its Sent folder</FieldLabel>
-            <FieldDescription>So everyone with access sees what was sent from it, whoever sent it.</FieldDescription>
+            <FieldLabel>{t({ defaultMessage: 'Keep a copy of mail sent for this mailbox in its Sent folder' })}</FieldLabel>
+            <FieldDescription>{t({ defaultMessage: 'So everyone with access sees what was sent from it, whoever sent it.' })}</FieldDescription>
           </div>
         </Field>
       ) : null}
@@ -314,54 +312,54 @@ export function PersonalAccessPanel({ mailbox }: { mailbox: Mailbox }) {
 
   async function remove(person: MailboxAccessor) {
     const yes = await confirm({
-      title: `Take away the access of ${person.address}?`,
-      description: `${person.address} can no longer use ${mailbox.address}. The person who uses ${mailbox.address} can share it again in their own account settings.`,
-      confirmLabel: 'Take away access',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Take away the access of {address}?' }, { address: person.address }),
+      description: t({ defaultMessage: '{address} can no longer use {address2}. The person who uses {address2} can share it again in their own account settings.' }, { address: person.address, address2: mailbox.address }),
+      confirmLabel: t({ defaultMessage: 'Take away access' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     await saved(
       removeGrant.mutateAsync({ id: mailbox.id, granteeId: person.mailbox_id }),
-      `${person.address} no longer has access.`,
+      t({ defaultMessage: '{address} no longer has access.' }, { address: person.address }),
     )
   }
 
   return (
     <div className="mail-apps">
-      <h4>Has access to</h4>
+      <h4>{t({ defaultMessage: 'Has access to' })}</h4>
       {mailbox.access_to.length === 0 ? (
-        <p className="muted access-empty">No other mailboxes.</p>
+        <p className="muted access-empty">{t({ defaultMessage: 'No other mailboxes.' })}</p>
       ) : (
-        <ul className="access-list" aria-label={`Mailboxes ${mailbox.address} has access to`}>
+        <ul className="access-list" aria-label={t({ defaultMessage: 'Mailboxes {address} has access to' }, { address: mailbox.address })}>
           {mailbox.access_to.map((access) => (
             <li className="access-item" key={access.mailbox_id}>
               <div className="access-item-main">
                 <strong>
                   {access.address}
-                  {access.kind === 'shared' ? <StatusBadge tone="neutral">Shared</StatusBadge> : null}
-                  {access.kind === 'resource' ? <StatusBadge tone="neutral">Room or equipment</StatusBadge> : null}
+                  {access.kind === 'shared' ? <StatusBadge tone="neutral">{t({ defaultMessage: 'Shared' })}</StatusBadge> : null}
+                  {access.kind === 'resource' ? <StatusBadge tone="neutral">{t({ defaultMessage: 'Room or equipment' })}</StatusBadge> : null}
                 </strong>
                 <ul className="record-facts">
                   <li>{rightsText(access.rights)}</li>
                 </ul>
-                {access.active ? null : <p className="access-off">{NOT_IN_EFFECT}</p>}
+                {access.active ? null : <p className="access-off">{notInEffect()}</p>}
               </div>
             </li>
           ))}
         </ul>
       )}
-      <h4>Shared with</h4>
+      <h4>{t({ defaultMessage: 'Shared with' })}</h4>
       {mailbox.shared_with.length === 0 ? (
-        <p className="muted access-empty">Nobody.</p>
+        <p className="muted access-empty">{t({ defaultMessage: 'Nobody.' })}</p>
       ) : (
-        <ul className="access-list" aria-label={`People ${mailbox.address} is shared with`}>
+        <ul className="access-list" aria-label={t({ defaultMessage: 'People {address} is shared with' }, { address: mailbox.address })}>
           {mailbox.shared_with.map((person) => (
             <AccessorItem
               key={person.mailbox_id}
               person={person}
               actions={
-                <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => remove(person)}>
-                  Remove<span className="visually-hidden"> {person.address}</span>
+                <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={() => remove(person)}>
+                  {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {person.address}</span>
                 </Button>
               }
             />
@@ -369,7 +367,7 @@ export function PersonalAccessPanel({ mailbox }: { mailbox: Mailbox }) {
         </ul>
       )}
       <p className="muted access-empty">
-        The person who uses this mailbox shares it in their own account settings. Here you can only take access away.
+        {t({ defaultMessage: 'The person who uses this mailbox shares it in their own account settings. Here you can only take access away.' })}
       </p>
     </div>
   )

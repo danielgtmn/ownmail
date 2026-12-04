@@ -114,10 +114,10 @@ func TestPipelineRefusesLikeSMTP(t *testing.T) {
 	cfg.Mailboxes[0].SendPerHour = 1
 	e.dir.Store(directory.New(cfg))
 	c := e.client(alice)
-	if err := send(c, alice, []string{remote}, message(alice, remote, "smtp")); err != nil {
+	if err := send(c, alice, []string{bob}, message(alice, bob, "smtp")); err != nil {
 		t.Fatal(err)
 	}
-	if err := viaPipe(alice, []string{remote}, message(alice, remote, "pipeline")); !errors.Is(err, errRateLimited) {
+	if err := viaPipe(alice, []string{bob}, message(alice, bob, "pipeline")); !errors.Is(err, errRateLimited) {
 		t.Fatalf("over the limit: %v", err)
 	}
 	// A blocked mailbox sends nothing.
