@@ -66,6 +66,7 @@ func statusOf(err error) int {
 }
 
 func TestImportUploadAndExport(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	data, sock := t.TempDir(), socketDir(t)
 	in := run(t, data, sock)

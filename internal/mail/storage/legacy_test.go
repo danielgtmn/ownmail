@@ -172,6 +172,7 @@ func schemaOf(t *testing.T, s *Store) string {
 // and checks every value through the store, then that nothing changes for
 // clients: UIDs, UIDVALIDITY, DAV ETags and sync tokens, the event cursor.
 func TestLegacyMigration(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	legacyIndex(t, dir, 0, legacyRows)
@@ -408,6 +409,7 @@ func TestLegacyMigration(t *testing.T) {
 // TestLegacyMigrationFailure: a conversion that fails half-way leaves the
 // old index as it was (and the backup); the next start converts it.
 func TestLegacyMigrationFailure(t *testing.T) {
+	// Not parallel: it overwrites legacyCopied.
 	dir := t.TempDir()
 	legacyIndex(t, dir, 0, legacyRows)
 	boom := errors.New("boom")
@@ -454,6 +456,7 @@ func TestLegacyMigrationFailure(t *testing.T) {
 // TestLegacyMigrationOldVersion: an index of an older version gets the
 // old migrations it lacks first.
 func TestLegacyMigrationOldVersion(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	legacyIndex(t, dir, 1, fmt.Sprintf(`
 INSERT INTO mailboxes (storage_id, created, used_bytes, messages) VALUES ('%[1]s', 1, 5, 1);
@@ -470,6 +473,7 @@ INSERT INTO messages (id, folder_id, storage_id, uid, file, size, internal_date,
 // TestFreshIndexNoLegacy: a new index is created by ablage, without a
 // backup.
 func TestFreshIndexNoLegacy(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	s := open(t, dir, 0)
 	appendMsg(t, s, idA, Inbox, "x")

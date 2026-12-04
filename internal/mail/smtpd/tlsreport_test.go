@@ -18,6 +18,7 @@ func tlsReportMail(domain string) string {
 }
 
 func TestTLSReportReceived(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig(t)
 	cfg.Limits.MaxMessageBytes = 100_000
 	e := start(t, cfg)

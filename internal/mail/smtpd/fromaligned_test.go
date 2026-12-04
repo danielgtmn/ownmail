@@ -11,6 +11,7 @@ import (
 // message From-aligned (G5a: replies to invitations), never a sibling
 // domain, the HELO name, or several From addresses.
 func TestFromAligned(t *testing.T) {
+	t.Parallel()
 	ss := &session{ip: netip.MustParseAddr("198.51.100.20")}
 	pass := func(d string) []auth.DKIMResult { return []auth.DKIMResult{{Result: auth.Pass, Domain: d}} }
 	for _, c := range []struct {

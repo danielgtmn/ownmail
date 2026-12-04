@@ -16,6 +16,7 @@ func job(kind, uid string) SchedJob {
 }
 
 func TestSchedJobsWrittenWithTheChange(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	var woken atomic.Int32
@@ -51,6 +52,7 @@ func TestSchedJobsWrittenWithTheChange(t *testing.T) {
 }
 
 func TestSchedJobClaim(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	now := time.Now()
@@ -101,6 +103,7 @@ func TestSchedJobClaim(t *testing.T) {
 }
 
 func TestSchedRefreshCoalesced(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := time.Now()
 	s, err := Open(t.TempDir(), Options{Now: func() time.Time { return now }})
@@ -152,6 +155,7 @@ func TestSchedRefreshCoalesced(t *testing.T) {
 }
 
 func TestSchedClaimNotBlockedByWaitingJobs(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	now := time.Now()
@@ -177,6 +181,7 @@ func TestSchedClaimNotBlockedByWaitingJobs(t *testing.T) {
 }
 
 func TestSchedReplyCoalescedAndCapped(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	now := time.Now()

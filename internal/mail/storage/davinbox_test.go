@@ -23,6 +23,7 @@ func addItem(t *testing.T, s *Store, id, name, uid string) error {
 // TestInboxIsNoCalendar: the scheduling inbox stays out of everything that
 // treats collections as calendars.
 func TestInboxIsNoCalendar(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	c := defaultCalendar(t, s, idA)
@@ -80,6 +81,7 @@ func TestInboxIsNoCalendar(t *testing.T) {
 // TestInboxItemsIdempotent: an item is written once per name, also after
 // the person deleted it; it counts against the quota.
 func TestInboxItemsIdempotent(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	if err := addItem(t, s, idA, "j1-0.ics", "ev"); err != nil {
@@ -114,6 +116,7 @@ func TestInboxItemsIdempotent(t *testing.T) {
 
 // TestInboxBounded: at most MaxInboxItems, none older than InboxRetention.
 func TestInboxBounded(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := time.Now()
 	s, err := Open(t.TempDir(), Options{Now: func() time.Time { return now }})
@@ -148,6 +151,7 @@ func TestInboxBounded(t *testing.T) {
 
 // TestPrefsKeepEachOther: changing one setting keeps the others.
 func TestPrefsKeepEachOther(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	if on, err := s.InvitationMail(ctx, idA); err != nil || !on {

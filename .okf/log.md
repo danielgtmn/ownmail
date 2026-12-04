@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: tests run in parallel (`t.Parallel()` at the top), tests that overwrite package variables stay serial, and the DKIM key of the tests is made once — [Testing](/conventions/testing.md).
 * **Update**: backups, administrators, access tokens and the activity log speak German (#26, last part); the whole web interface is translated, only texts from the server stay English — [Languages of the web interface](/conventions/languages.md).
 * **Update**: the domains, mailboxes, forwarding and organisations pages speak German (#26, third part); words for screen readers and whole sentences as messages — [Languages of the web interface](/conventions/languages.md).
 * **Update**: the administration's sign-in, setup, start page, sidebar, settings, updates and server status speak German (#26, second part); the language is chosen in the account menu; `AREA`/`ADD` and module labels became getters — [Languages of the web interface](/conventions/languages.md).

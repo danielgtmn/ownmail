@@ -49,6 +49,7 @@ func localTargetBody(t *testing.T, name string) string {
 }
 
 func TestBackupEndpoints(t *testing.T) {
+	t.Parallel()
 	e := newBackupEnv(t)
 	rec := e.as("GET", "/api/backups", "")
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"targets":[]`) || !strings.Contains(rec.Body.String(), `"scheduled":true`) ||
@@ -164,6 +165,7 @@ func TestBackupEndpoints(t *testing.T) {
 
 // Leaving a mailbox out of backups, and the routes of restoring one.
 func TestMailboxBackupEndpoints(t *testing.T) {
+	t.Parallel()
 	e := newBackupEnv(t)
 	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"mail.example.net"}`), 200, "")
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
@@ -204,6 +206,7 @@ func TestMailboxBackupEndpoints(t *testing.T) {
 // parts, the keeping, the schedule, removing a target or leaving a mailbox
 // out, a write token could make the next run prune every mail backup.
 func TestBackupTokens(t *testing.T) {
+	t.Parallel()
 	e := newBackupEnv(t)
 	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"mail.example.net"}`), 200, "")
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")

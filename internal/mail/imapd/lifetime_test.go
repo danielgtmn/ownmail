@@ -18,6 +18,7 @@ func shortWaits(o *Options) {
 // A client that connects and never starts TLS loses its slot after the
 // handshake timeout.
 func TestHandshakeTimeout(t *testing.T) {
+	// Not parallel: it measures time limits of a fraction of a second.
 	e := start(t, shortWaits)
 	c, err := net.Dial("tcp", e.addr)
 	if err != nil {
@@ -76,6 +77,7 @@ func tlsConn(t *testing.T, addr string) (net.Conn, *bufio.Reader) {
 // Commands before sign-in do not extend the time to sign in; after
 // sign-in it no longer applies.
 func TestSignInWait(t *testing.T) {
+	// Not parallel: it measures time limits of a fraction of a second.
 	e := start(t, shortWaits)
 	c, br := tlsConn(t, e.addr)
 	if d := noops(t, c, br, 5*time.Second); d > 2*time.Second {

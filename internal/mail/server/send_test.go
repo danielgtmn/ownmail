@@ -21,6 +21,7 @@ import (
 // local mailbox (read back over IMAP) and to an outside address (delivered
 // by the queue to a local sink).
 func TestSendEndToEnd(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	sink := mailtest.NewSink(t, mailtest.SinkStartTLS)
 	in := run(t, t.TempDir(), socketDir(t), func(o *Options) {

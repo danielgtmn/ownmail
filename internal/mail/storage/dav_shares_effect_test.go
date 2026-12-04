@@ -11,6 +11,7 @@ import (
 // Shares not in effect neither count towards the receiver's limit nor
 // may be made anew; kept ones stay.
 func TestDAVSharesInEffect(t *testing.T) {
+	// Not parallel: it overwrites maxDAVSharesReceived.
 	ctx := context.Background()
 	s, err := Open(t.TempDir(), Options{})
 	if err != nil {

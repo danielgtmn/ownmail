@@ -12,6 +12,7 @@ import (
 // booking PUT answers only after the room did: a GET right after it shows
 // the room's answer, never the pending 1.2.
 func TestBookingAnsweredBeforePutReturnsWithWorker(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})

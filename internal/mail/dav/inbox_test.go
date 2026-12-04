@@ -35,6 +35,7 @@ func (e *env) items(user, pw, inbox string) []string {
 }
 
 func TestInboxNotices(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "n.ics"
 	expect(t, e.as("PUT", path, putHdr, invite("nt-1", "Notice", withBob)), http.StatusCreated)
@@ -133,6 +134,7 @@ func TestInboxNotices(t *testing.T) {
 // TestNoticeOnRetry: a job tried again after a crash writes no second
 // notice and no second mail.
 func TestNoticeOnRetry(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"r.ics", putHdr, invite("rt-1", "Retry", withBob)), http.StatusCreated)
 	e.runJobs()
@@ -159,6 +161,7 @@ func TestNoticeOnRetry(t *testing.T) {
 // TestInvitationMailOffAndNoSignIn: without the mail the notice still
 // comes; mailboxes nobody signs in to get neither.
 func TestInvitationMailOffAndNoSignIn(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	ctx := context.Background()
 	if err := e.srv.Store().SetInvitationMail(ctx, mailtest.ID('b'), false); err != nil {
@@ -183,6 +186,7 @@ func TestInvitationMailOffAndNoSignIn(t *testing.T) {
 // TestNoticeSkippedWhenFull: a full mailbox still gets the change in its
 // copy; only the notice is left out.
 func TestNoticeSkippedWhenFull(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	ctx := context.Background()
 	path := calPath + "q.ics"
@@ -219,6 +223,7 @@ func proppatchDefault(href string) string {
 }
 
 func TestDefaultCalendar(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.bob("MKCALENDAR", bobCalHome+"work/", nil, ""), http.StatusCreated)
 	expect(t, e.bob("MKCALENDAR", bobCalHome+"tasks/", nil,
@@ -256,6 +261,7 @@ func weekly(uid string) string {
 // TestServerMadeOverride: bob answers one occurrence; alice's copy gets an
 // override for it that her programs keep, without rescheduling.
 func TestServerMadeOverride(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "w.ics"
 	expect(t, e.as("PUT", path, putHdr, weekly("ov-1")), http.StatusCreated)
@@ -325,6 +331,7 @@ func TestServerMadeOverride(t *testing.T) {
 // TestServerMadeOverrideGone: a marked override is not put back when the
 // organiser takes its occurrence out.
 func TestServerMadeOverrideGone(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "g.ics"
 	expect(t, e.as("PUT", path, putHdr, weekly("og-1")), http.StatusCreated)

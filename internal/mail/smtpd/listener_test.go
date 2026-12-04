@@ -12,6 +12,7 @@ import (
 )
 
 func TestClientKey(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct{ addr, want string }{
 		{"192.0.2.7", "192.0.2.7"},
 		{"::ffff:192.0.2.7", "192.0.2.7"},
@@ -51,6 +52,7 @@ func (l *fakeListener) Addr() net.Addr { return &net.TCPAddr{IP: net.IPv4(127, 0
 // address from the same network is refused, while another network and
 // IPv4 addresses are not affected.
 func TestLimitPerIPv6Network(t *testing.T) {
+	t.Parallel()
 	fl := &fakeListener{ch: make(chan net.Conn)}
 	ll := newLimitListener(fl, 2, 100, 0)
 	accepted := make(chan net.Conn)
@@ -168,6 +170,7 @@ func trickle(t *testing.T, srv, cli net.Conn, step, limit time.Duration) time.Du
 // A client sending a byte now and then, well within the idle timeout,
 // loses its connection when the lifetime ends.
 func TestLifetimeNotExtendedByReads(t *testing.T) {
+	// Not parallel: it measures time limits of a fraction of a second.
 	dial := listen(t, 300*time.Millisecond, 500*time.Millisecond, 0)
 	srv, cli := dial()
 	if d := trickle(t, srv, cli, 50*time.Millisecond, 3*time.Second); d < 400*time.Millisecond {
@@ -178,6 +181,7 @@ func TestLifetimeNotExtendedByReads(t *testing.T) {
 // SetLifetime moves the first end (sign-in, a transaction), but never past
 // the listener's maximum.
 func TestSetLifetimeKeepsMaximum(t *testing.T) {
+	// Not parallel: it measures time limits of a fraction of a second.
 	dial := listen(t, 0, 200*time.Millisecond, 800*time.Millisecond)
 	srv, cli := dial()
 	if !SetLifetime(srv, 0) {
@@ -190,6 +194,7 @@ func TestSetLifetimeKeepsMaximum(t *testing.T) {
 
 // The idle timeout still applies: a silent client is cut off early.
 func TestIdleTimeoutStillApplies(t *testing.T) {
+	// Not parallel: it measures time limits of a fraction of a second.
 	dial := listen(t, 100*time.Millisecond, time.Minute, 0)
 	srv, _ := dial()
 	start := time.Now()
@@ -252,6 +257,7 @@ func smtpConn(t *testing.T, addr string) (net.Conn, *bufio.Reader) {
 // TransactionWait, however busy it keeps the connection; one that does may
 // go on until SessionLifetime.
 func TestSMTPSessionLifetime(t *testing.T) {
+	// Not parallel: it measures time limits of a fraction of a second.
 	e := start(t, testConfig(t), func(o *Options) {
 		o.TransactionWait = 400 * time.Millisecond
 		o.SessionLifetime = 1500 * time.Millisecond

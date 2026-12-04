@@ -14,6 +14,7 @@ import (
 // Bearer on the API without the CSRF header, a read token cannot change
 // anything, tokens cannot manage tokens, and a revoked token is refused.
 func TestTokens(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	e.setUp()
 	session := func(method, path, body string) (int, string) {
@@ -102,6 +103,7 @@ func TestTokens(t *testing.T) {
 // passwords, change whether app passwords are needed, or import or export
 // mail; a read-only token's check of a domain changes nothing.
 func TestTokenNeverGetsPasswordsOrMail(t *testing.T) {
+	t.Parallel()
 	e, _ := newMailEnv(t)
 	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"mail.example.net"}`), 200, "")
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")

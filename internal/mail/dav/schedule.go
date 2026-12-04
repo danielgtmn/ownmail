@@ -56,11 +56,11 @@ type scheduling struct {
 }
 
 // bookInline runs the book jobs of event (owner, uid) the request just
-// stored, for at most sched.BookInline; what is left goes to the worker.
+// stored, for at most Options.BookInline; what is left goes to the worker.
 // It tells whether the organiser's object (obj, as stored) changed
 // meanwhile.
 func (h *Handler) bookInline(rq *request, res *resource, owner, uid string, obj storage.DAVObject) bool {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(rq.ctx), sched.BookInline)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(rq.ctx), h.bookInlineFor())
 	defer cancel()
 	ran := false
 	for ctx.Err() == nil {
@@ -85,6 +85,14 @@ func (h *Handler) bookInline(rq *request, res *resource, owner, uid string, obj 
 	}
 	now, err := rq.st.DAVObject(context.WithoutCancel(rq.ctx), *res.coll, res.name)
 	return err != nil || now.ETag() != obj.ETag()
+}
+
+// bookInlineFor is Options.BookInline or its default.
+func (h *Handler) bookInlineFor() time.Duration {
+	if h.opts.BookInline > 0 {
+		return h.opts.BookInline
+	}
+	return sched.BookInline
 }
 
 // mayAs tells whether the signed-in mailbox may schedule as address from
@@ -452,7 +460,7 @@ func (h *Handler) schedulePut(rq *request, res *resource, cal *ical.Calendar) (*
 		// that runs out of time hands them back at once.
 		for i := range jobs {
 			if jobs[i].Kind == storage.SchedBook {
-				jobs[i].NotBefore = now.Add(sched.BookInline)
+				jobs[i].NotBefore = now.Add(h.bookInlineFor())
 				s.book = true
 			}
 		}

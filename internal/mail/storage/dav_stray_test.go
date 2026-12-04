@@ -14,6 +14,7 @@ import (
 // own name works. After a restore, files newer than the index are kept
 // under the name the UID gives.
 func TestDAVStrayFiles(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	for _, restored := range []bool{false, true} {
 		dir := t.TempDir()

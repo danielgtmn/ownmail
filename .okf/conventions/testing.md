@@ -3,7 +3,7 @@ type: Convention
 title: Testing and "done means tested"
 description: What has to run before a change counts as done, what CI runs, and the habits for tests.
 tags: [testing, ci, process]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T12:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -27,6 +27,9 @@ sources:
   - id: engine-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/updater/docker_test.go
     title: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
+  - id: mailtest
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/mailtest/mailtest.go
+    title: internal/mail/mailtest/mailtest.go (shared DKIM key)
 ---
 
 # Commands
@@ -76,6 +79,15 @@ that every release has.[^upgrade-yml]
   not `t.TempDir()`: macOS allows unix socket paths of about 104 bytes.
   Waiting loops take `Now` and short intervals from their struct, so tests
   move a fake clock instead of sleeping.[^engine-test]
+* Top-level tests call `t.Parallel()` first: the mail and API tests
+  mostly wait on SQLite and the network, so they run side by side, each
+  with its own `t.TempDir()` and `127.0.0.1:0` listeners. A test that
+  overwrites a package variable (a limit such as `maxChangeKeys`, a hook
+  such as `legacyCopied`, `slog.SetDefault`) or uses `t.Setenv` stays
+  serial; Go finishes all serial tests before the parallel ones resume,
+  so they never overlap. Expensive read-only fixtures are made once per
+  test binary: `mailtest.DKIMKey` is the same RSA key on every call,
+  `mailtest.NewDKIMKey` a different one.[^mailtest]
 
 [^agents]: AGENTS.md, Commands and Git
 [^contributing]: CONTRIBUTING.md, Run it locally
@@ -84,3 +96,4 @@ that every release has.[^upgrade-yml]
 [^sieve-test]: internal/mail/sieve/sieve_test.go (fuzz test)
 [^upgrade-yml]: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)
 [^engine-test]: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
+[^mailtest]: internal/mail/mailtest/mailtest.go (shared DKIM key)

@@ -13,6 +13,7 @@ import (
 const idC = "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
 
 func TestDAVShares(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s, err := Open(t.TempDir(), Options{})
 	if err != nil {
@@ -113,6 +114,7 @@ func TestDAVShares(t *testing.T) {
 }
 
 func TestDAVShareLimits(t *testing.T) {
+	// Not parallel: it overwrites maxDAVSharesReceived.
 	ctx := context.Background()
 	s, err := Open(t.TempDir(), Options{})
 	if err != nil {

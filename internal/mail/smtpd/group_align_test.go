@@ -13,6 +13,7 @@ import (
 // a sibling domain (relaxed alignment, enough for other mail of our
 // domains) does not prove the envelope sender.
 func TestGroupNeedsExactAuthentication(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig(t)
 	cfg.Domains = append(cfg.Domains, config.Domain{Name: "b.hosting.test"})
 	cfg.Mailboxes = append(cfg.Mailboxes, config.Mailbox{StorageID: mailtest.ID('9'), Address: "staff@b.hosting.test", PasswordHash: mailtest.Hash})
