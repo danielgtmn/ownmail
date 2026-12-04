@@ -8,6 +8,7 @@ import (
 )
 
 func TestTraffic(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	var mu sync.Mutex
@@ -94,6 +95,7 @@ func TestTraffic(t *testing.T) {
 }
 
 func TestCountTrafficNilStore(t *testing.T) {
+	t.Parallel()
 	var s *Store
 	s.CountTraffic(TrafficReceived, 1) // must not panic
 }

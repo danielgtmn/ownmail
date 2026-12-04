@@ -141,6 +141,7 @@ var (
 )
 
 func TestMailRoutes(t *testing.T) {
+	t.Parallel()
 	e, mail := newMailEnv(t)
 
 	// Status before the mail host is set.
@@ -269,6 +270,7 @@ func TestMailRoutes(t *testing.T) {
 }
 
 func TestMailRecordsAndHealthRoutes(t *testing.T) {
+	t.Parallel()
 	e, _ := newMailEnv(t)
 	wantStatus(t, e.as("GET", "/api/mail/domains/example.com/records", ""), 404, "")
 	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"mail.example.net"}`), 200, "")
@@ -333,6 +335,7 @@ func TestMailRecordsAndHealthRoutes(t *testing.T) {
 }
 
 func TestMailTLSReports(t *testing.T) {
+	t.Parallel()
 	e, _ := newMailEnv(t)
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
 	rec := e.as("GET", "/api/mail/domains/example.com/tls-reports", "")
@@ -347,6 +350,7 @@ func TestMailTLSReports(t *testing.T) {
 }
 
 func TestMailDeliverability(t *testing.T) {
+	t.Parallel()
 	e, mail := newMailEnv(t)
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
 	wantStatus(t, e.as("POST", "/api/mail/domains/example.com/deliverability", ""), 409, "activate it first")
@@ -372,6 +376,7 @@ func TestMailDeliverability(t *testing.T) {
 }
 
 func TestMailTraffic(t *testing.T) {
+	t.Parallel()
 	e, _ := newMailEnv(t)
 	rec := e.as("GET", "/api/mail/traffic", "")
 	wantStatus(t, rec, 200, "")

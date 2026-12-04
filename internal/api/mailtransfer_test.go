@@ -115,6 +115,7 @@ func (f *fakeTransferService) Export(context.Context, string) (io.ReadCloser, er
 var otherPassword = newPassword()
 
 func TestMailTransferRoutes(t *testing.T) {
+	// Not parallel: it overwrites the default logger.
 	var logs bytes.Buffer
 	old := slog.Default()
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))

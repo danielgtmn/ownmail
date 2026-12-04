@@ -13,7 +13,7 @@ import (
 
 func TestSignature(t *testing.T) {
 	key, txt := mailtest.DKIMKey(t)
-	other, _ := mailtest.DKIMKey(t)
+	other, _ := mailtest.NewDKIMKey(t)
 	d := &config.Domain{Name: "example.org", DKIM: []config.DKIMKey{
 		{Selector: "old", PrivateKeyPEM: other},
 		{Selector: "s1", PrivateKeyPEM: key, Active: true},

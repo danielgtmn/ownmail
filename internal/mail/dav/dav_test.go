@@ -96,7 +96,9 @@ func (e *env) start() {
 		t.Fatal(err)
 	}
 	e.srv = srv
-	e.h = New(Options{Backend: srv, Logger: e.log})
+	// A minute for bookings: tests run side by side, and a booking left
+	// to the worker would never run here.
+	e.h = New(Options{Backend: srv, Logger: e.log, BookInline: time.Minute})
 	e.ts = httptest.NewServer(web.Handler(web.Options{DAV: e.h}))
 	e.quit = func() {
 		e.ts.Close()
@@ -259,6 +261,7 @@ const propfindCollections = `<?xml version="1.0"?>
 // TestDiscovery follows the chain Apple's programs and DAVx5 use: the
 // well-known address, the current principal, its homes, the collections.
 func TestDiscovery(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	for _, p := range []string{"/.well-known/caldav", "/.well-known/carddav"} {
 		r := e.do("PROPFIND", p, "", "", map[string]string{"Depth": "0"}, "")
@@ -340,6 +343,7 @@ func TestDiscovery(t *testing.T) {
 }
 
 func TestSignIn(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	body := `<d:propfind xmlns:d="DAV:"><d:prop><d:current-user-principal/></d:prop></d:propfind>`
 	if r := e.do("PROPFIND", "/dav/", alice, "wrong", map[string]string{"Depth": "0"}, body); r.code != http.StatusUnauthorized {
@@ -390,6 +394,7 @@ func event(uid, extra string) string {
 const calPath = "/dav/calendars/alice@example.org/calendar/"
 
 func TestPutGetConditions(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	ct := map[string]string{"Content-Type": "text/calendar; charset=utf-8", "If-None-Match": "*"}
 	r := e.as("PUT", calPath+"one.ics", ct, event("one", ""))
@@ -443,6 +448,7 @@ func syncBody(token string) string {
 }
 
 func TestSyncCollection(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	for _, n := range []string{"a", "b", "c"} {
 		expect(t, e.as("PUT", calPath+n+".ics", nil, event(n, "")), http.StatusCreated)
@@ -515,6 +521,7 @@ func calObj(uid, body string) string {
 }
 
 func TestCalendarQueryTimeRange(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	objs := map[string]string{
 		// Every Monday 09:00-10:00 Berlin time from January 2024, forever.
@@ -566,6 +573,7 @@ func TestCalendarQueryTimeRange(t *testing.T) {
 }
 
 func TestMultigetAndPropfindObjects(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	expect(t, e.as("PUT", calPath+"a.ics", nil, event("a", "")), http.StatusCreated)
 	body := `<?xml version="1.0"?><c:calendar-multiget xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop>
@@ -589,6 +597,7 @@ func TestMultigetAndPropfindObjects(t *testing.T) {
 }
 
 func TestOtherMailboxesHidden(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	r := e.do("PUT", "/dav/calendars/bob@example.org/calendar/b.ics", bob, bobPW, nil, event("b", ""))
 	expect(t, r, http.StatusCreated)
@@ -606,6 +615,7 @@ func TestOtherMailboxesHidden(t *testing.T) {
 }
 
 func TestCollectionsAndProperties(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	mk := `<?xml version="1.0"?><c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/"><d:set><d:prop>
 <d:displayname>Work</d:displayname><a:calendar-color>#FF0000FF</a:calendar-color><c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set></d:prop></d:set></c:mkcalendar>`
@@ -654,6 +664,7 @@ func vcard(uid, fn, email string) string {
 const bookPath = "/dav/addressbooks/alice@example.org/contacts/"
 
 func TestContacts(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	expect(t, e.as("PUT", bookPath+"x.vcf", map[string]string{"Content-Type": "text/vcard"}, vcard("x", "Xavier Doe", "x@example.com")), http.StatusCreated)
 	expect(t, e.as("PUT", bookPath+"y.vcf", nil, vcard("y", "Yvonne Roe", "y@example.com")), http.StatusCreated)
@@ -674,6 +685,7 @@ func TestContacts(t *testing.T) {
 }
 
 func TestDirectory(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	dirPath := "/dav/addressbooks/alice@example.org/directory/"
 	all := func(user, pw string) (string, []string) {
@@ -740,6 +752,7 @@ func TestDirectory(t *testing.T) {
 }
 
 func TestQuota(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.cfg.Mailboxes[0].QuotaBytes = 2000
 	if err := e.srv.Load(context.Background(), e.cfg); err != nil {
@@ -764,6 +777,7 @@ func TestQuota(t *testing.T) {
 }
 
 func TestXMLLimits(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	deep := `<d:propfind xmlns:d="DAV:">` + strings.Repeat("<d:x>", 100) + strings.Repeat("</d:x>", 100) + `</d:propfind>`
 	expect(t, e.as("PROPFIND", calPath, map[string]string{"Depth": "0"}, deep), http.StatusRequestEntityTooLarge)
@@ -775,6 +789,7 @@ func TestXMLLimits(t *testing.T) {
 }
 
 func TestRateLimit(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	now := time.Now()
 	e.h.opts.Now = func() time.Time { return now }
@@ -794,6 +809,7 @@ func TestRateLimit(t *testing.T) {
 // TestRestoredEpoch: after a restore (the marker file), every ETag, ctag
 // and sync token changes, so programs sync everything again.
 func TestRestoredEpoch(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	r := e.as("PUT", calPath+"a.ics", nil, event("a", ""))
 	expect(t, r, http.StatusCreated)
@@ -818,6 +834,7 @@ func TestRestoredEpoch(t *testing.T) {
 }
 
 func TestImportExport(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	st := e.srv.Store()
 	ctx := context.Background()

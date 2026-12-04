@@ -13,6 +13,7 @@ import (
 // A script a mail program activates while the page saves is not silently
 // switched off again: the save fails instead.
 func TestUpdateRulesDoesNotRevertConcurrentActivation(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)

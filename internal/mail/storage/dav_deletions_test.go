@@ -13,6 +13,7 @@ import (
 // collection (older sync tokens are refused then), and objects and
 // deletion records count towards the quota with a fixed overhead.
 func TestDAVDeletionsBoundedAndCounted(t *testing.T) {
+	// Not parallel: it overwrites maxDAVDeletions.
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	defer func(n int) { maxDAVDeletions = n }(maxDAVDeletions)

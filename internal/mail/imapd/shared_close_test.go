@@ -13,6 +13,7 @@ import (
 // while it was open closes it without expunging (as for a read-only
 // folder) instead of failing and leaving it open.
 func TestCloseAfterLosingWrite(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	se.put(idTeam, "INBOX", simple("one"), storage.FlagDeleted)
 	a, _ := se.as(alice)

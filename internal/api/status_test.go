@@ -8,6 +8,7 @@ import (
 )
 
 func TestStatus(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	e.setUp()
 	wantStatus(t, e.do(req{method: "GET", path: "/api/status"}), http.StatusUnauthorized, "")

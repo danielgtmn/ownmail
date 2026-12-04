@@ -67,6 +67,7 @@ const msgAttached = "From: dan@sender.test\r\n" +
 
 // For ordinary messages the body structure is exactly the library's.
 func TestBodyStructureMatchesLibrary(t *testing.T) {
+	t.Parallel()
 	for name, raw := range map[string]string{
 		"plain":     msg1,
 		"multipart": msg2,
@@ -130,6 +131,7 @@ func depthOf(bs imap.BodyStructure) (int, imap.BodyStructure) {
 // structure (the deepest container answered as an opaque leaf), and
 // sections nested deeper are not opened.
 func TestFetchDeepNesting(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	const depth = 60
 	e.deliver("INBOX", deepRFC822(depth))
@@ -176,6 +178,7 @@ func TestFetchDeepNesting(t *testing.T) {
 
 // A multipart lists at most msgtext.MaxParts parts.
 func TestBodyStructurePartLimit(t *testing.T) {
+	t.Parallel()
 	var b strings.Builder
 	b.WriteString("Content-Type: multipart/mixed; boundary=b\r\n\r\n")
 	for range msgtext.MaxParts + 100 {

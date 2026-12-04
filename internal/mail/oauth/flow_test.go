@@ -331,6 +331,7 @@ func (e *env) reload() {
 }
 
 func TestMetadata(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	// A program without a token learns where to connect.
 	status, h := e.mcpStatus("")
@@ -368,6 +369,7 @@ func TestMetadata(t *testing.T) {
 }
 
 func TestFlow(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.signIn()
 	id := e.registerClient("Claude‮\n evil")
@@ -457,6 +459,7 @@ func TestFlow(t *testing.T) {
 }
 
 func TestRefresh(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id, tk := e.connect("Claude", "read")
 	// Access tokens expire after an hour.
@@ -558,6 +561,7 @@ func TestRefresh(t *testing.T) {
 }
 
 func TestCodeChecks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.signIn()
 	id := e.registerClient("Claude")
@@ -605,6 +609,7 @@ func TestCodeChecks(t *testing.T) {
 }
 
 func TestAuthorizeChecks(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id := e.registerClient("Claude")
 	p := newPKCE("abc")
@@ -662,6 +667,7 @@ func TestAuthorizeChecks(t *testing.T) {
 }
 
 func TestRegisterRateLimit(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	for i := 0; i < oauth.RegisterLimit-1; i++ { // newEnv registered none; registerClient counts too
 		e.registerClient("p")
@@ -676,6 +682,7 @@ func TestRegisterRateLimit(t *testing.T) {
 }
 
 func TestPasswordChangeEndsGrants(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	id, tk := e.connect("Claude", "read")
 	e.cfg.Mailboxes[0].PasswordHash = mailtest.CheapHash("new-password-2")
@@ -707,6 +714,7 @@ func TestPasswordChangeEndsGrants(t *testing.T) {
 }
 
 func TestNoMCP(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	_, tk := e.connect("Claude", "read")
 	e.cfg.Mailboxes[0].NoMCP = true
@@ -728,6 +736,7 @@ func TestNoMCP(t *testing.T) {
 }
 
 func TestGrantLimit(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	e.signIn()
 	id := e.registerClient("Claude")
@@ -742,6 +751,7 @@ func TestGrantLimit(t *testing.T) {
 }
 
 func TestStoreClientsFull(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	st := e.srv.Store()
 	ctx := context.Background()

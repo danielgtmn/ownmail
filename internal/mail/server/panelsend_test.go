@@ -44,6 +44,7 @@ func readInbox(t *testing.T, st *storage.Store, id string) []string {
 // TestPanelSendLocal: a message of the panel lands in a local mailbox,
 // signed, with the headers the panel cannot set itself.
 func TestPanelSendLocal(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)
@@ -125,6 +126,7 @@ func TestPanelSendLocal(t *testing.T) {
 // TestPanelSendOutside: a message to an outside address goes through the
 // queue, signed, with From as the envelope sender.
 func TestPanelSendOutside(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	sink := mailtest.NewSink(t, mailtest.SinkStartTLS)
 	in := run(t, t.TempDir(), socketDir(t), func(o *Options) {
@@ -165,6 +167,7 @@ func TestPanelSendOutside(t *testing.T) {
 }
 
 func TestPanelSendRefused(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)
@@ -207,6 +210,7 @@ func TestPanelSendRefused(t *testing.T) {
 // host's name (notices to admins before any domain is active). It is not
 // signed: the mail host has no DKIM key; its SPF record covers it.
 func TestPanelSendFromMailHost(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	sink := mailtest.NewSink(t, mailtest.SinkStartTLS)
 	in := run(t, t.TempDir(), socketDir(t), func(o *Options) {
@@ -248,6 +252,7 @@ func TestPanelSendFromMailHost(t *testing.T) {
 // TestStatusDiskSpace: the status reports the free disk space and the
 // limit below which mail is refused.
 func TestStatusDiskSpace(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t), func(o *Options) {
 		o.FreeBytes = func() (int64, error) { return 5 << 20, nil }

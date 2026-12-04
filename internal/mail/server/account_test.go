@@ -42,6 +42,7 @@ func accountEvents(t *testing.T, in *instance) []config.Event {
 // change must survive that push and a restart, and give way once a push
 // includes it (or the panel decided otherwise for the same revision).
 func TestAccountChangeRace(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	data, sock := t.TempDir(), socketDir(t)
 	in := run(t, data, sock)
@@ -165,6 +166,7 @@ func TestAccountChangeRace(t *testing.T) {
 }
 
 func TestAccountChangeChecks(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)
@@ -217,6 +219,7 @@ func TestAccountChangeChecks(t *testing.T) {
 // fields, so the admin's values take effect at once, without waiting for
 // the panel to record the event; a later change of the mailbox stays.
 func TestAdminSetFieldDropsOverlay(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	in := run(t, t.TempDir(), socketDir(t))
 	defer in.stop(t)

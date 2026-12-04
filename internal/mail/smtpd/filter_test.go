@@ -76,6 +76,7 @@ func bigConfig(t *testing.T) *config.Config {
 }
 
 func TestAuthenticationResults(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	key := senderDNS(t, e, "v=DMARC1; p=reject")
 	e.from("192.0.2.10")
@@ -122,6 +123,7 @@ func TestAuthenticationResults(t *testing.T) {
 }
 
 func TestDMARCPolicies(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	senderDNS(t, e, "v=DMARC1; p=reject")
 	e.res.TXT["_dmarc.quarantine.test"] = []string{"v=DMARC1; p=quarantine"}
@@ -163,6 +165,7 @@ func asSMTP(err error, se **smtp.SMTPError) bool {
 }
 
 func TestBlocklistAtRcpt(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	e.res.IP["10.100.51.198.zen.spamhaus.org"] = []net.IPAddr{{IP: net.ParseIP("127.0.0.3")}}
 	e.res.IP["11.100.51.198.zen.spamhaus.org"] = []net.IPAddr{{IP: net.ParseIP("127.0.0.10")}}
@@ -208,6 +211,7 @@ func TestBlocklistAtRcpt(t *testing.T) {
 }
 
 func TestScoreToJunk(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	senderDNS(t, e, "")
 	e.from("198.51.100.7") // no PTR, SPF fail (2.5 + 1.5)
@@ -264,6 +268,7 @@ func withAttachment(name, ctype, b64 string) string {
 }
 
 func TestDangerousAttachments(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	c := dial(t, e.addr, false)
 	for _, m := range []string{
@@ -287,6 +292,7 @@ func TestDangerousAttachments(t *testing.T) {
 }
 
 func TestGreylisting(t *testing.T) {
+	t.Parallel()
 	cfg := bigConfig(t)
 	cfg.Filter.Greylisting = true
 	e := start(t, cfg)
@@ -341,6 +347,7 @@ func fwdConfig(t *testing.T) *config.Config {
 }
 
 func TestForwarding(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	key := senderDNS(t, e, "v=DMARC1; p=reject")
 	e.from("192.0.2.10")
@@ -392,6 +399,7 @@ func TestForwarding(t *testing.T) {
 // postmaster@ of the host name (and of a domain without mailboxes) is
 // forwarded there through the queue with an SRS sender.
 func TestPostmasterOutside(t *testing.T) {
+	t.Parallel()
 	cfg := fwdConfig(t)
 	cfg.PostmasterAddress = "admin@elsewhere.test"
 	e := start(t, cfg)
@@ -420,6 +428,7 @@ func TestPostmasterOutside(t *testing.T) {
 // TestForwardCountTakenBack: a message refused because a mailbox could not
 // store it does not keep its forward counted, so the retry is forwarded.
 func TestForwardCountTakenBack(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t)) // limited.test: 1 message per hour
 	e.from("192.0.2.10")
 	c := dial(t, e.addr, false)
@@ -453,6 +462,7 @@ func TestForwardCountTakenBack(t *testing.T) {
 }
 
 func TestBounceToSRSAddress(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	e.from("192.0.2.10")
 	srs, err := e.srs.Forward("a@sender.test", "example.org")
@@ -491,6 +501,7 @@ func TestBounceToSRSAddress(t *testing.T) {
 }
 
 func TestJunkNotForwarded(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "")
 	e.from("198.51.100.7") // no PTR, SPF fail
@@ -516,6 +527,7 @@ func TestJunkNotForwarded(t *testing.T) {
 }
 
 func TestForwardedBounceReturns(t *testing.T) {
+	t.Parallel()
 	// A forward that fails for good bounces to the original sender.
 	e := start(t, fwdConfig(t))
 	e.from("192.0.2.10")
@@ -549,6 +561,7 @@ func signAs(t *testing.T, domain, keyPEM, msg string) string {
 }
 
 func TestOwnDomainFromOutside(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "")
 	keyPEM, record := mailtest.DKIMKey(t)
@@ -608,6 +621,7 @@ func TestOwnDomainFromOutside(t *testing.T) {
 }
 
 func TestBounceToSRSAddressLimited(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t)) // limited.test: 1 message per hour
 	e.from("192.0.2.10")
 	srs, err := e.srs.Forward("victim@sender.test", "limited.test")
@@ -636,6 +650,7 @@ func TestBounceToSRSAddressLimited(t *testing.T) {
 // A From header that net/mail cannot read gives no domain; it must not let
 // a forged own domain or a DMARC p=reject domain past the checks.
 func TestUnreadableFromRefused(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "")
 	e.res.TXT["example.org"] = []string{"v=spf1 ip4:203.0.113.0/24 -all"}
