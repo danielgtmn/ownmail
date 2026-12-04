@@ -2,6 +2,8 @@ module github.com/ownlabs-dev/ownmail
 
 go 1.26.0
 
+toolchain go1.26.11
+
 require (
 	blitiri.com.ar/go/spf v1.6.0
 	github.com/emersion/go-ical v0.0.0-20261112170022-46c5b53a1723
