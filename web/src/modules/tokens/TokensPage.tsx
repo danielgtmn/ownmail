@@ -1,13 +1,12 @@
-import { confirm } from '@ui-sdk/react/alert-dialog'
 import { Button } from '@ui-sdk/react/button'
-import { toast } from '@ui-sdk/react/toast'
 import { useState } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
 import { formatDateTime, isoTimestamp } from '../../shared/format/index.ts'
 import { ADD, AREA } from '../../shared/areas/index.ts'
 import { usePageTitle } from '../../shared/hooks/index.ts'
-import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
+import { useMutation, useQuery } from '../../shared/query/index.ts'
 import { EmptyState, ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
+import { addToken, disconnect, removeToken } from './actions.ts'
 import { createToken, deleteToken, listTokens, tokensKey } from './api.ts'
 import { connectedProgramsKey, disconnectProgram, listConnectedPrograms, type ConnectedProgram } from './connect.ts'
 import { accessLabel, aiAddress, expiryLabel, forwardingLabel, lastUsedLabel } from './rules.ts'
@@ -51,17 +50,10 @@ function TokenRow({ token, onDelete }: { token: Token; onDelete: (token: Token) 
 // ConnectedPrograms lists the programs connected by signing in, each until it is disconnected.
 function ConnectedPrograms() {
   const programs = useQuery({ queryKey: connectedProgramsKey, queryFn: listConnectedPrograms })
-  const disconnect = useMutation({ mutationFn: disconnectProgram, meta: { errorToast: true } })
+  const disconnectOne = useMutation({ mutationFn: disconnectProgram, meta: { errorToast: true } })
 
   async function remove(item: ConnectedProgram) {
-    const yes = await confirm({
-      title: t({ defaultMessage: 'Disconnect {name}?' }, { name: item.program.name }),
-      description: t({ defaultMessage: 'The program is turned away right away. To use it again, connect it again from the program.' }),
-      confirmLabel: t({ defaultMessage: 'Disconnect' }),
-      cancelLabel: t({ defaultMessage: 'Cancel' }),
-    })
-    if (!yes) return
-    if (await wentThrough(disconnect.mutateAsync(item.program.id))) toast.success(t({ defaultMessage: '{name} was disconnected.' }, { name: item.program.name }))
+    await disconnect(item.program, (id) => disconnectOne.mutateAsync(id))
   }
 
   return (
@@ -119,27 +111,19 @@ export function TokensPage() {
   const [secretName, setSecretName] = useState('')
   // The new token is shown once from state, never kept with the mutation.
   const createNewToken = useMutation({ mutationFn: createToken, gcTime: 0 })
-  const removeToken = useMutation({ mutationFn: deleteToken, meta: { errorToast: true } })
+  const deleteOne = useMutation({ mutationFn: deleteToken, meta: { errorToast: true } })
   usePageTitle(AREA.tokens)
 
   async function create(token: NewToken) {
-    const result = await createNewToken.mutateAsync(token)
-    setCreating(false)
-    setSecretName(result.name)
-    setSecret(result.token)
-    // The answer holds the token: don't keep it with the mutation.
-    createNewToken.reset()
+    await addToken(token, createNewToken, (name, value) => {
+      setCreating(false)
+      setSecretName(name)
+      setSecret(value)
+    })
   }
 
   async function remove(token: Token) {
-    const yes = await confirm({
-      title: t({ defaultMessage: 'Delete {name}?' }, { name: token.name }),
-      description: t({ defaultMessage: "Programs that use this token are turned away right away. This can't be undone." }),
-      confirmLabel: t({ defaultMessage: 'Delete token' }),
-      cancelLabel: t({ defaultMessage: 'Cancel' }),
-    })
-    if (!yes) return
-    if (await wentThrough(removeToken.mutateAsync(token.id))) toast.success(t({ defaultMessage: '{name} was deleted.' }, { name: token.name }))
+    await removeToken(token, (id) => deleteOne.mutateAsync(id))
   }
 
   const addButton = (
