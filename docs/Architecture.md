@@ -362,7 +362,9 @@ Built in [ownpanel#26](https://github.com/danielgtmn/ownpanel/issues/26).
   header `From`. The message needs exactly one `From` field; several
   addresses in it need a `Sender` with one address, which the mailbox must
   also be allowed to send as. A header section over 1 MB is refused.
-- DKIM signature (RSA 2048) with the domain's active key.
+- DKIM signature (RSA 2048) with the domain's active key. `From`,
+  `Reply-To`, `Subject` and `Sender` are signed once more than the message
+  has them, so a copy added on the way breaks the signature.
 - Queue on disk, delivery to MX hosts by preference (implicit MX fallback to
   A/AAAA, null MX `0 .` refuses at once), STARTTLS whenever offered; an
   unverifiable certificate is accepted (opportunistic TLS); when the TLS
@@ -470,7 +472,9 @@ Details:
   `pct` below 100 lowers the policy one step for all mail instead of
   sampling. Lookup errors give `temperror` and never a refusal.
 - **Answers:** DMARC `p=reject` failure `550 5.7.1`; a `From` field that
-  cannot be read `550 5.6.0` (except from loopback clients); Spamhaus
+  cannot be read, more than one `From` field or more than one `Sender`
+  field `550 5.6.0` (except from loopback clients, which get the
+  `multiple-from` points instead); Spamhaus
   SBL/CSS/XBL/DROP listings `554 5.7.1` for every recipient; dangerous
   attachment `554 5.7.1`; greylisted `451 4.7.1`; header over 1 MB
   `552 5.3.4`.

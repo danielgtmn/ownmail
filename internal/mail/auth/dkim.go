@@ -11,6 +11,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 
@@ -25,6 +26,13 @@ var SignedHeaders = []string{
 	"From", "To", "Cc", "Subject", "Date", "Message-ID", "Reply-To",
 	"MIME-Version", "Content-Type", "In-Reply-To", "References",
 }
+
+// OversignedHeaders are listed in the signature once more than the message
+// has them (also when it has none), so a copy added later, above the
+// signed one where mail clients read it, breaks the signature (RFC 6376
+// 8.15). Without this, a message signed by us could be replayed with a
+// forged From, Reply-To, Subject or Sender put in front.
+var OversignedHeaders = []string{"From", "Reply-To", "Subject", "Sender"}
 
 // ErrNoKey: the domain has no active DKIM key; the message goes out
 // unsigned.
@@ -86,7 +94,12 @@ func (s *Signer) Signature(d *config.Domain, r io.Reader) (string, error) {
 	}
 	var keys []string
 	for _, k := range SignedHeaders {
-		if hdr[strings.ToLower(k)] {
+		if !slices.Contains(OversignedHeaders, k) && hdr[strings.ToLower(k)] > 0 {
+			keys = append(keys, k)
+		}
+	}
+	for _, k := range OversignedHeaders {
+		for range hdr[strings.ToLower(k)] + 1 {
 			keys = append(keys, k)
 		}
 	}
@@ -116,10 +129,10 @@ func (s *Signer) Signature(d *config.Domain, r io.Reader) (string, error) {
 // header fields it has.
 const maxHeaderPeek = 256 << 10
 
-// peekHeaderNames returns the lowercase names of the header fields at the
-// start of br without consuming them. A header larger than maxHeaderPeek
+// peekHeaderNames counts the header fields at the start of br by their
+// lowercase names, without consuming them. A header larger than maxHeaderPeek
 // is looked at only that far.
-func peekHeaderNames(br *bufio.Reader) (map[string]bool, error) {
+func peekHeaderNames(br *bufio.Reader) (map[string]int, error) {
 	b, err := br.Peek(maxHeaderPeek)
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, bufio.ErrBufferFull) {
 		return nil, err
@@ -127,13 +140,13 @@ func peekHeaderNames(br *bufio.Reader) (map[string]bool, error) {
 	if end := bytes.Index(b, []byte("\r\n\r\n")); end >= 0 {
 		b = b[:end+2]
 	}
-	names := map[string]bool{}
+	names := map[string]int{}
 	for _, line := range strings.Split(string(b), "\r\n") {
 		if line == "" || line[0] == ' ' || line[0] == '\t' {
 			continue
 		}
 		if i := strings.IndexByte(line, ':'); i > 0 {
-			names[strings.ToLower(strings.TrimSpace(line[:i]))] = true
+			names[strings.ToLower(strings.TrimSpace(line[:i]))]++
 		}
 	}
 	return names, nil

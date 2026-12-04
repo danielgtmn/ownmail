@@ -42,6 +42,12 @@ sources:
   - id: mcpauth-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/mcpauth.go
     title: internal/mail/storage/mcpauth.go
+  - id: smtpd-session
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/smtpd/session.go
+    title: internal/mail/smtpd/session.go
+  - id: dkim-go
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/auth/dkim.go
+    title: internal/mail/auth/dkim.go
   - id: op-mail-service
     resource: https://github.com/danielgtmn/ownpanel/blob/main/.okf/subsystems/mail-service.md
     title: ownpanel .okf/subsystems/mail-service.md
@@ -125,6 +131,13 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   moves that limit (`SetLifetime`: at `MAIL`, at sign-in), never the read
   deadlines the libraries set per command, which a client sending a byte
   now and then would otherwise renew for ever.[^listener-go] [^imapd-server]
+* One `From`, at most one `Sender`: port 25 refuses mail from the internet
+  with a second `From` or `Sender` field (`550 5.6.0`, loopback keeps only
+  the points), like submission does. A message once signed for one of our
+  domains could otherwise be replayed with a forged `From` put in front:
+  DKIM and DMARC pass on the signed field below, while mail programs show
+  the top one. For the same reason the signer oversigns `From`,
+  `Reply-To`, `Subject` and `Sender` (RFC 6376 8.15).[^smtpd-session] [^dkim-go]
 * Scheduling writes into other mailboxes only through jobs that re-check
   the organisation at run time.[^op-pr-225]
 * `Mailbox.NoSignIn()` (shared mailboxes and resources), not `Shared()`, is
@@ -165,3 +178,5 @@ as of ownpanel `d1ecc10c`. Webmail (G6) is next; in OwnMail it will live at
 [^greylist-go]: internal/mail/storage/greylist.go
 [^forward-go]: internal/mail/deliver/forward.go
 [^mcpauth-go]: internal/mail/storage/mcpauth.go
+[^smtpd-session]: internal/mail/smtpd/session.go
+[^dkim-go]: internal/mail/auth/dkim.go
