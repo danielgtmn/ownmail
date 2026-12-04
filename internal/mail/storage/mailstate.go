@@ -360,7 +360,9 @@ func (s *Store) FillHeaders(ctx context.Context, max int) (int, error) {
 	return len(list), err
 }
 
-func (s *Store) messagePath(sid, file string) string { return s.mailboxDir(sid) + string(os.PathSeparator) + file }
+func (s *Store) messagePath(sid, file string) string {
+	return s.mailboxDir(sid) + string(os.PathSeparator) + file
+}
 
 // PruneMailGone forgets deletions older than GoneRetention and raises the
 // mailboxes' GoneFloor accordingly.
@@ -737,4 +739,33 @@ func (s *Store) Remove(ctx context.Context, sid, folder string, uids []uint32) (
 		return nil
 	})
 	return removed, err
+}
+
+// MailItemsByUID returns the messages of a folder with the given UIDs
+// (those that exist), for reader.
+func (s *Store) MailItemsByUID(ctx context.Context, sid, folder string, uids []uint32, reader string) ([]MailItem, error) {
+	folder, err := NormalizeFolderName(folder)
+	if err != nil {
+		return nil, err
+	}
+	if len(uids) == 0 {
+		return nil, nil
+	}
+	var out []MailItem
+	err = s.read(ctx, func(tx *repos) error {
+		f, err := folderByName(ctx, tx, sid, folder)
+		if err != nil {
+			return err
+		}
+		recs, err := tx.messages.Find(ctx, ablage.Query{
+			Where:   ablage.And(ablage.Eq("folder_id", f.ID), ablage.In("uid", sortedUnique(uids)...)),
+			OrderBy: []ablage.Order{ablage.Asc("uid")},
+		})
+		if err != nil {
+			return err
+		}
+		out, err = mailItems(ctx, tx, sid, reader, recs)
+		return err
+	})
+	return out, err
 }

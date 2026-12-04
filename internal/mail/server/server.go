@@ -61,6 +61,8 @@ type Options struct {
 	// OAuthHandler serves the authorization server of /mcp on the web
 	// socket (see web.Options.OAuth).
 	OAuthHandler http.Handler
+	// JMAPHandler serves JMAP (package jmap) on the web socket.
+	JMAPHandler http.Handler
 	// Listener addresses: SMTP (port 25), submission with STARTTLS (587),
 	// submission with TLS (465) and IMAPS (993). An empty address leaves
 	// that listener closed.
