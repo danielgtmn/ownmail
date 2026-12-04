@@ -64,6 +64,9 @@ type MailboxUsage struct {
 	// TwoFactor: the mailbox signs in to the mailbox area with a code from
 	// an authenticator app as well (mail programs need none).
 	TwoFactor bool `json:"two_factor"`
+	// NearlyFull: the mailbox stores at least config.NearlyFullPercent of
+	// its quota (never without a quota).
+	NearlyFull bool `json:"nearly_full"`
 }
 
 // MailboxInput is a mailbox to create. Nil limits mean the defaults. A
@@ -116,7 +119,8 @@ func mailboxView(m store.Mailbox, usage map[string]config.MailboxStatus) Mailbox
 	if usage != nil {
 		u := MailboxUsage{}
 		if st, ok := usage[m.StorageID]; ok {
-			u = MailboxUsage{UsedBytes: st.UsedBytes, Messages: st.Messages, Blocked: st.Blocked, BlockedReason: st.BlockedReason, OutOfOffice: st.OutOfOffice, TwoFactor: st.TwoFactor}
+			u = MailboxUsage{UsedBytes: st.UsedBytes, Messages: st.Messages, Blocked: st.Blocked, BlockedReason: st.BlockedReason, OutOfOffice: st.OutOfOffice, TwoFactor: st.TwoFactor,
+				NearlyFull: config.NearlyFull(st.UsedBytes, m.QuotaBytes)}
 			if !st.BlockedAt.IsZero() {
 				t := st.BlockedAt
 				u.BlockedAt = &t

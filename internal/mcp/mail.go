@@ -65,6 +65,7 @@ type mailboxInfo struct {
 	Blocked          bool                `json:"blocked" jsonschema:"whether the mail server stopped the mailbox from sending (unblock_mailbox lifts it)"`
 	BlockReason      string              `json:"block_reason,omitempty" jsonschema:"why it was blocked"`
 	OutOfOffice      bool                `json:"out_of_office" jsonschema:"whether an out-of-office reply is being sent now"`
+	NearlyFull       bool                `json:"nearly_full" jsonschema:"whether the mailbox uses at least 90 % of its quota (never without a quota); it gets one mail telling it so"`
 	CreatedAt        string              `json:"created_at" jsonschema:"when the mailbox was created, RFC 3339 (UTC)"`
 	Kind             string              `json:"kind" jsonschema:"personal (a person signs in to it), shared (nobody signs in; people with access use it with their own mailbox) or resource (a room or equipment whose calendar answers invitations by itself)"`
 	Booking          *bookingInfo        `json:"booking,omitempty" jsonschema:"resources only: who may book it and how its calendar answers (set_resource_booking)"`
@@ -104,7 +105,7 @@ func mailboxInfoOf(m control.Mailbox) mailboxInfo {
 	}
 	if u := m.Usage; u != nil {
 		used, n := u.UsedBytes, u.Messages
-		v.UsedBytes, v.Messages, v.Blocked, v.BlockReason, v.OutOfOffice = &used, &n, u.Blocked, u.BlockedReason, u.OutOfOffice
+		v.UsedBytes, v.Messages, v.Blocked, v.BlockReason, v.OutOfOffice, v.NearlyFull = &used, &n, u.Blocked, u.BlockedReason, u.OutOfOffice, u.NearlyFull
 	}
 	return v
 }

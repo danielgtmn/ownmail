@@ -67,6 +67,20 @@ export function usageShare(mailbox: Pick<Mailbox, 'quota_bytes' | 'usage'>): num
   return Math.min(1, mailbox.usage.used_bytes / mailbox.quota_bytes)
 }
 
+// How full a mailbox is when that needs attention: full (new mail is refused) or nearly full (the server's
+// mark, 90 % of its quota); null otherwise, without a quota, or when the mail server could not be asked.
+export function fullness(mailbox: Pick<Mailbox, 'quota_bytes' | 'usage'>): 'full' | 'nearly' | null {
+  const usage = mailbox.usage
+  if (!usage || mailbox.quota_bytes <= 0) return null
+  if (usage.used_bytes >= mailbox.quota_bytes) return 'full'
+  return usage.nearly_full ? 'nearly' : null
+}
+
+// The word for a mailbox's fullness, as a status next to its address.
+export function fullnessText(fullness: 'full' | 'nearly'): string {
+  return fullness === 'full' ? t({ defaultMessage: 'Full', description: 'Status of a mailbox that stores as much as it may' }) : t({ defaultMessage: 'Nearly full', description: 'Status of a mailbox that uses most of the storage it may' })
+}
+
 export function sendLimitsText(mailbox: Pick<Mailbox, 'send_per_hour' | 'send_per_day'>): string {
   return t({ defaultMessage: 'Sends up to {hour, number} messages an hour, {day, number} a day' }, { hour: mailbox.send_per_hour, day: mailbox.send_per_day })
 }

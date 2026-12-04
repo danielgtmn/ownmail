@@ -108,6 +108,15 @@ describe('account area', () => {
     expect(html).toContain('No other mailboxes.')
   })
 
+  it('warns once the mailbox is nearly full or full', () => {
+    const page = (m: Me) => renderToStaticMarkup(withQuery(<AccountPage host="mail.example.com" me={m} onChange={noop} onSignedOut={noop} />))
+    expect(page(me)).not.toContain('account-storage-notice')
+    const nearly = page({ ...me, used_bytes: 0.95 * 1024 ** 3, nearly_full: true })
+    expect(nearly).toMatch(/<p class="[^"]*account-storage-notice" role="status">Your mailbox is nearly full\./)
+    expect(page({ ...me, used_bytes: 1024 ** 3, nearly_full: true })).toContain('Your mailbox is full.')
+    expect(page({ ...me, quota_bytes: 0, used_bytes: 5 * 1024 ** 3 })).not.toContain('account-storage-notice')
+  })
+
   it('lists who the mailbox is shared with and the mailboxes the person may use', () => {
     const html = renderToStaticMarkup(withQuery(<AccountPage host="mail.example.com" me={sharing} onChange={noop} onSignedOut={noop} />))
     expect(html).toContain('ben@example.com')
