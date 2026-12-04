@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Update**: `-tls auto` (#78) — the certificate files while they are usable, a certificate from them kept while valid, ACME after 10 minutes without usable files, back to the files once usable; shown on Server status. The Coolify compose files stay as they are (Traefik answers the challenges itself; the helper needs Traefik's store) — [Control plane](/subsystems/control-plane.md).
 * **Creation**: mails to administrators, first part of #24 — `RunNotifications` mails admins of the whole server about the certificate, a nearly full disk, failed and overdue backups; new table `notices`; the mail service's `POST /send` accepts `no-reply@<mail host>` and `/status` reports free disk space — [Mails to administrators](/concepts/notifications.md), [Mail service](/subsystems/mail-service.md), [Backups](/subsystems/backups.md).
 * **Update**: releases are listed in the official MCP Registry — `server.json` (`io.github.ownlabs-dev/ownmail`, mailbox `/mcp`) and `server-admin.json` (`io.github.ownlabs-dev/ownmail-admin`, `/api/mcp`), remotes with the host as a variable, published by `mcp-registry.yml` with GitHub OIDC after `release`, or by hand — [Releases by hand](/decisions/releases-by-hand.md).
 * **Update**: dates and times follow the browser's locale everywhere, the traffic chart's times too (they were fixed to English 12-hour), through the helpers in `web/src/shared/format/`; links to guides go to `docs/` on GitHub (the wiki is empty); OwnMail's mark heads the desktop sidebar's rail — [Web UI](/subsystems/web-ui.md).

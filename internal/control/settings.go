@@ -361,7 +361,7 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, u SettingsUpdate)
 		if len(s.serverIPs) > 0 {
 			return Settings{}, lockedError("-server-ip")
 		}
-		ips, err := ParseServerIPs(*u.ServerIPs, s.opts.TLSMode != TLSACME)
+		ips, err := ParseServerIPs(*u.ServerIPs, s.opts.TLSMode != TLSACME && s.opts.TLSMode != TLSAuto)
 		if err != nil {
 			return Settings{}, &Error{Kind: Invalid, Msg: err.Error(), Err: err}
 		}

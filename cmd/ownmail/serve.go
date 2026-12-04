@@ -60,9 +60,9 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs.StringVar(&f.data, "data", "/data", "data directory: database, secret key, mail, certificates")
 	fs.StringVar(&f.listen, "listen", ":8080", "address of the web interface, the administration API and the mailbox web access (plain HTTP, meant to sit behind a reverse proxy)")
 	fs.StringVar(&f.hostname, "hostname", "", "name of the mail server, e.g. mail.example.com (set here, it cannot be changed in the settings)")
-	fs.StringVar(&f.tls, "tls", control.TLSACME, "certificate of the mail server: acme (from Let's Encrypt over HTTP on -listen), internal (self-signed) or files (-tls-cert, -tls-key)")
-	fs.StringVar(&f.tlsCert, "tls-cert", "", "certificate chain (PEM) for -tls files")
-	fs.StringVar(&f.tlsKey, "tls-key", "", "private key (PEM) for -tls files")
+	fs.StringVar(&f.tls, "tls", control.TLSACME, "certificate of the mail server: acme (from Let's Encrypt over HTTP on -listen), internal (self-signed), files (-tls-cert, -tls-key) or auto (the files while they are there and valid, acme otherwise)")
+	fs.StringVar(&f.tlsCert, "tls-cert", "", "certificate chain (PEM) for -tls files and auto")
+	fs.StringVar(&f.tlsKey, "tls-key", "", "private key (PEM) for -tls files and auto")
 	fs.StringVar(&f.acmeEmail, "acme-email", "", "e-mail address for the certificate authority (set here, it cannot be changed in the settings)")
 	fs.StringVar(&f.acmeDirectory, "acme-directory", "", "ACME directory URL (default: Let's Encrypt)")
 	fs.StringVar(&f.trustedProxies, "trusted-proxies", "", "addresses or CIDRs of reverse proxies whose X-Forwarded-For and X-Forwarded-Proto are believed, separated by commas")
@@ -99,7 +99,7 @@ func runServe(args []string) error {
 	}
 	var serverIPs []netip.Addr
 	if f.serverIP != "" {
-		if serverIPs, err = control.ParseServerIPs([]string{f.serverIP}, f.tls != control.TLSACME); err != nil {
+		if serverIPs, err = control.ParseServerIPs([]string{f.serverIP}, f.tls != control.TLSACME && f.tls != control.TLSAuto); err != nil {
 			return fmt.Errorf("-server-ip: %w", err)
 		}
 	}

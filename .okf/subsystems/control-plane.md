@@ -4,7 +4,7 @@ title: Control plane
 description: "internal/control: the desired state, operations and permission checks, the push and the sync loop, events, the mail host's certificate and the DNS records to enter."
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/control
 tags: [control, sync, tls, dns, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T19:00:00Z }
 sources:
   - id: control-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
@@ -58,7 +58,14 @@ HTTP-01: the ACME client's transport drops TLS-ALPN-01 from the CA's
 authorizations, since port 443 is the reverse proxy's and autocert would
 otherwise try it first and fail once per certificate);
 `-tls internal` makes a self-signed one; `-tls files` reads `-tls-cert`
-and `-tls-key` and reads them again when they change. Certificates and the
+and `-tls-key` and reads them again when they change. `-tls auto` (#78)
+uses the files while they are usable for the name (valid, not expired).
+When they are not, a certificate read from them stays while valid, and
+after `tlsAutoWait` (10 minutes from when they stopped being usable, or
+from the start) the ACME path with its checks and back-off takes over once
+it has a certificate; the files win again once usable. Own names the same,
+except that a kept certificate stays until it expires. `MailCertSource` tells the status check which is in use, a change
+is logged once. Certificates and the
 ACME account live in `<data>/tls`. A mail host that does not point here yet
 is looked up again every 10 minutes without asking the CA; failed issuance
 backs off from 10 minutes to a day.[^mailtls] Behind a proxy that answers

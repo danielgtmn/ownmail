@@ -110,7 +110,7 @@ settings, all optional:
 | `OWNMAIL_SERVER_IP` | the server's public IPv4 (and IPv6, comma-separated) for the DNS records to enter; empty: OwnMail finds out itself |
 | `TZ` | time zone, default `UTC` |
 | `CADDY_TLS` | `acme` (default) or `internal` (self-signed, for tests); nothing else |
-| `OWNMAIL_TLS` | `acme` (default) or `internal` (self-signed, for tests) |
+| `OWNMAIL_TLS` | `acme` (default) or `internal` (self-signed, for tests); `files` and `auto` read a certificate from `OWNMAIL_TLS_CERT`/`OWNMAIL_TLS_KEY` (see [Reference](Reference.md)) |
 
 If the name did not point at the server yet when Caddy started, Caddy
 keeps retrying with growing pauses; once DNS is right, run
