@@ -3,7 +3,7 @@ type: Convention
 title: Git and pull requests
 description: Conventional Commits, merge commits into protected main, pinned actions, and the public-repository rules.
 tags: [git, process, ci]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T18:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -34,9 +34,15 @@ sources:
 
 # CI
 
-`ci.yml` runs `go` (gofmt, vet, `go test -race`), `web` (lint, test, build,
-then a Go build with `-tags webui`) and `okf` (the bundle validator with
-`--strict`). `commits.yml` checks the pull request title and every commit
+`ci.yml` runs `go` (the shell scripts' tests, gofmt, `go mod tidy -diff`,
+vet, `go test -race`, govulncheck), `web` (lint, test, build, then a Go
+build with `-tags webui`) and `okf` (the bundle validator with
+`--strict`). The three are required checks, so they always run and report;
+on a pull request a job skips its steps when the change cannot affect them
+(`scripts/ci-changes.sh`: docs, `.okf/` and Markdown skip both, `web/`
+alone skips the Go checks). Pushes to `main` run everything, and a new push
+to a pull request stops the run before it. Never put `paths:` on `ci.yml`:
+a skipped workflow leaves required checks waiting forever. `commits.yml` checks the pull request title and every commit
 against `scripts/commit-type.sh` (release versions are computed from
 them). `image.yml` builds the image for pull requests that touch it,
 pushes `edge` from `main` and is called by `release.yml` for a

@@ -5,13 +5,14 @@ import { familyRows, familyStatus, familySummary, overviewSummary, STATUS_TEXT }
 const family = { domain: 'example.com', active: true, mailboxes: 2, aliases: 2 }
 
 const mailboxes = [
-  { id: 'm2', domain: 'example.com', local_part: 'sales', display_name: '', kind: 'shared' as const, usage: null },
+  { id: 'm2', domain: 'example.com', local_part: 'sales', display_name: '', kind: 'shared' as const, quota_bytes: 0, usage: null },
   {
     id: 'm1',
     domain: 'example.com',
     local_part: 'anna',
     display_name: 'Anna Berg',
     kind: 'personal' as const,
+    quota_bytes: 0,
     usage: { used_bytes: 0, messages: 0, blocked: true, blocked_reason: 'limit', blocked_at: null },
   },
 ]
@@ -60,6 +61,24 @@ describe('the rows of a domain', () => {
     expect(byKey['mailbox:m2'].status).toBeUndefined()
     expect(byKey['forwarding:a1'].hint).toBe('To anna@example.com, x@other.org')
     expect(familyRows(family, null, null).map((row) => row.key)).toEqual(['addresses', 'dns', 'settings'])
+  })
+
+  it('marks mailboxes that are full or nearly full', () => {
+    const usage = { messages: 1, blocked: false, blocked_reason: '', blocked_at: null }
+    const boxes = [
+      { ...mailboxes[0], id: 'n', local_part: 'nearly', quota_bytes: 1000, usage: { ...usage, used_bytes: 950, nearly_full: true } },
+      { ...mailboxes[0], id: 'f', local_part: 'full', quota_bytes: 1000, usage: { ...usage, used_bytes: 1000, nearly_full: true } },
+      { ...mailboxes[0], id: 'r', local_part: 'room', quota_bytes: 1000, usage: { ...usage, used_bytes: 100, nearly_full: false } },
+      { ...mailboxes[0], id: 'u', local_part: 'unlimited', quota_bytes: 0, usage: { ...usage, used_bytes: 5000 } },
+      { ...mailboxes[1], id: 'b', local_part: 'both', quota_bytes: 1000, usage: { ...usage, blocked: true, used_bytes: 990, nearly_full: true } },
+    ]
+    const byKey = Object.fromEntries(familyRows(family, boxes, []).map((row) => [row.key, row]))
+    expect([byKey['mailbox:n'].status, byKey['mailbox:n'].statusText]).toEqual(['attention', 'Nearly full'])
+    expect([byKey['mailbox:f'].status, byKey['mailbox:f'].statusText]).toEqual(['attention', 'Full'])
+    expect(byKey['mailbox:r'].status).toBeUndefined()
+    expect(byKey['mailbox:u'].status).toBeUndefined()
+    // Not being able to send matters more: it is what the row says.
+    expect(byKey['mailbox:b'].statusText).toBe("Can't send")
   })
 
   it('marks the row of the open page', () => {

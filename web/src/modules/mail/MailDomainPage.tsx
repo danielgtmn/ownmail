@@ -53,6 +53,8 @@ import {
   domainState,
   senderPolicyText,
   sortAliases,
+  fullness,
+  fullnessText,
   usageShare,
   usageText,
 } from './rules.ts'
@@ -139,6 +141,7 @@ function kindBadge(mailbox: Mailbox): string | null {
 // One mailbox in the list of its domain: its address leads to its own page with everything else.
 export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: MailboxActions }) {
   const share = usageShare(mailbox)
+  const full = fullness(mailbox)
   const blocked = mailbox.usage?.blocked ?? false
   const personal = mailbox.kind === 'personal'
   const badge = kindBadge(mailbox)
@@ -156,6 +159,7 @@ export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: Ma
           <a href={mailboxHref(mailbox)}>{mailbox.address}</a>
           {badge ? <StatusBadge tone="neutral">{badge}</StatusBadge> : null}
           {blocked ? <StatusBadge tone="warning">{t({ defaultMessage: "Can't send" })}</StatusBadge> : null}
+          {full ? <StatusBadge tone="warning">{fullnessText(full)}</StatusBadge> : null}
           {mailbox.usage?.out_of_office ? <StatusBadge tone="neutral">{t({ defaultMessage: 'Out of office' })}</StatusBadge> : null}
         </h3>
         <div className="mail-usage">

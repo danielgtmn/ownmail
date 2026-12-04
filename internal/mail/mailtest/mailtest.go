@@ -21,7 +21,7 @@ import (
 )
 
 // Hash is a well-formed argon2id hash (of nothing in particular).
-const Hash = "$argon2id$v=19$m=65536,t=2,p=2$c2FsdHNhbHRzYWx0c2FsdA$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g"
+const Hash = "$argon2id$v=19$m=8,t=1,p=1$c2FsdHNhbHRzYWx0c2FsdA$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g"
 
 // Cert returns a self-signed certificate for host, ECDSA or RSA.
 func Cert(t testing.TB, host string, useRSA bool) config.Certificate {

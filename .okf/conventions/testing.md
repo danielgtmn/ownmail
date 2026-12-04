@@ -3,7 +3,7 @@ type: Convention
 title: Testing and "done means tested"
 description: What has to run before a change counts as done, what CI runs, and the habits for tests.
 tags: [testing, ci, process]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T20:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -24,6 +24,9 @@ sources:
   - id: sieve-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sieve/sieve_test.go
     title: internal/mail/sieve/sieve_test.go (fuzz test)
+  - id: engine-test
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/updater/docker_test.go
+    title: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
 ---
 
 # Commands
@@ -48,7 +51,10 @@ desktop and 375 px. Say explicitly what could not be tested end to end.[^agents]
 
 # CI
 
-Jobs `go`, `web` and `okf` in `ci.yml`; the image workflow also runs the
+Jobs `go`, `web` and `okf` in `ci.yml`, and `backup-targets` for changes to
+`internal/backup` or the dependencies: the S3 and SFTP backup targets
+against MinIO and OpenSSH, started by depot's `scripts/test-services.sh`
+from the depot version in `go.mod` (it fails if a test skipped); the image workflow also runs the
 Coolify certificate helper's test against broken and good stores.[^ci-yml] [^certs-test]
 The workflow `upgrade` proves the update from the previous release with
 Docker (#81): the previous release's image by digest gets data through
@@ -64,6 +70,21 @@ that every release has.[^upgrade-yml]
 
 * Parsers of untrusted input get fuzz tests (for example Sieve scripts and
   ManageSieve commands).[^sieve-test]
+* Password hashes stay cheap in tests. Under the race detector one argon2id
+  hash with the real parameters (64 MiB) takes seconds; `internal/passwd`
+  uses the smallest parameters in test binaries (`testing.Testing()`), and
+  fixtures use `mailtest.Hash` or `mailtest.CheapHash`. Never write a
+  fixture hash with `m=65536` that a test verifies. sesam does the same
+  for admin passwords since v2.5.1.
+* A client of a local API is tested as it is, against a fake server: the
+  Docker Engine client (`updater.NewEngine`) talks to an `httptest` server
+  on a unix socket that records method, path, query and body, so the
+  requests themselves are checked (pull by digest, volumes never removed)
+  and every kind of answer (404, error messages, a failure in a 200 pull
+  stream, no Docker at all). The socket lives in `os.MkdirTemp("", "d")`,
+  not `t.TempDir()`: macOS allows unix socket paths of about 104 bytes.
+  Waiting loops take `Now` and short intervals from their struct, so tests
+  move a fake clock instead of sleeping.[^engine-test]
 
 [^agents]: AGENTS.md, Commands and Git
 [^contributing]: CONTRIBUTING.md, Run it locally
@@ -71,3 +92,4 @@ that every release has.[^upgrade-yml]
 [^certs-test]: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
 [^sieve-test]: internal/mail/sieve/sieve_test.go (fuzz test)
 [^upgrade-yml]: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)
+[^engine-test]: internal/updater/docker_test.go (the Docker Engine client against a fake engine)

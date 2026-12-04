@@ -1,5 +1,11 @@
 name: ci
 
+# The jobs go, web and okf are required status checks in the branch rules;
+# renaming them means updating the rules as well. They always run and
+# report, so a pull request is never left waiting for a check that never
+# comes: on a pull request, steps that the change cannot affect are skipped
+# inside the job (see scripts/ci-changes.sh). Pushes to main run everything.
+
 on:
   pull_request:
   push:
@@ -8,55 +14,132 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run for the commit before; every
+# commit on main keeps its run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      go: ${{ steps.changes.outputs.go }}
+      web: ${{ steps.changes.outputs.web }}
+      backup: ${{ steps.changes.outputs.backup }}
+    steps:
+      # A pull request checks out the merge commit: its first parent is the
+      # base branch, so two commits are enough for the diff.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD > changed.txt
+          else
+            echo all > changed.txt
+          fi
+          scripts/ci-changes.sh < changed.txt | tee -a "$GITHUB_OUTPUT"
+
+  # The conditions below read "!= 'false'": should the changes job fail,
+  # its outputs are empty and everything runs.
   go:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      RUN: ${{ needs.changes.outputs.go != 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - name: Test the CI, release and wiki scripts
+        run: scripts/ci-changes_test.sh && scripts/commit-type_test.sh && scripts/next-version_test.sh && scripts/wiki_test.sh
+      - if: env.RUN == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - run: test -z "$(gofmt -l .)"
-      - run: go vet ./...
-      - run: go test -race ./...
-      - name: Test the release and wiki scripts
-        run: scripts/commit-type_test.sh && scripts/next-version_test.sh && scripts/wiki_test.sh
+      - if: env.RUN == 'true'
+        run: test -z "$(gofmt -l .)"
+      - name: go.mod and go.sum tidy
+        if: env.RUN == 'true'
+        run: go mod tidy -diff
+      - if: env.RUN == 'true'
+        run: go vet ./...
+      # Code behind build tags is not in ./... above. upgrade runs in
+      # upgrade.yml, live needs real storage accounts, e2etest is only for
+      # end-to-end builds of the updater: here they are at least compiled.
+      # (webui is built in the web job.)
+      - name: go vet with the build tags e2etest, live and upgrade
+        if: env.RUN == 'true'
+        run: go vet -tags e2etest,live,upgrade ./...
+      - if: env.RUN == 'true'
+        run: go test -race ./...
+      # Known vulnerabilities in code OwnMail actually calls, from Go's
+      # vulnerability database. A new entry can fail a pull request that
+      # did not cause it; update the dependency (or Go) in its own PR.
+      - name: Vulnerabilities
+        if: env.RUN == 'true'
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   web:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      RUN: ${{ needs.changes.outputs.web != 'false' }}
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: env.RUN != 'true'
+        working-directory: .
+        run: echo "No change to the web interface; nothing to check."
+      - if: env.RUN == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - if: env.RUN == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: lts/*
+          # The major version the image builds the web interface with
+          # (NODE_IMAGE in the Dockerfile); raise both together.
+          node-version: 26
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Install dependencies
+        if: env.RUN == 'true'
         run: npm ci
       - name: Lint
+        if: env.RUN == 'true'
         run: npm run lint
       - name: Test
+        if: env.RUN == 'true'
         run: npm test -- --run
       - name: Texts up to date
+        if: env.RUN == 'true'
         run: npm run i18n:check
       - name: Build
+        if: env.RUN == 'true'
         run: npm run build
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - if: env.RUN == 'true'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - name: Build with the web interface
+        if: env.RUN == 'true'
         working-directory: .
         run: go build -tags webui -o /dev/null ./cmd/ownmail
 
+  # Always: a few seconds, and renaming code can break the bundle's links.
   okf:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -67,3 +150,63 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Check the knowledge bundle
         run: uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict
+
+  # Backups to S3 and SFTP against real servers: MinIO and OpenSSH, started
+  # by depot's scripts/test-services.sh from the depot version in go.mod
+  # (the same servers depot's own CI uses). Without them the tests in
+  # internal/backup/target skip, so this job fails if any of them skipped.
+  # Not a required check: it runs only for changes to the backups or the
+  # dependencies, and on main.
+  backup-targets:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.backup != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: depot's test services
+        id: depot
+        run: |
+          set -euo pipefail
+          dir=$(go mod download -json github.com/ownlabs-dev/depot | jq -r .Dir)
+          [ -f "$dir/scripts/test-services.sh" ] || { echo "::error::depot's scripts/test-services.sh not found in '$dir'."; exit 1; }
+          echo "script=$dir/scripts/test-services.sh" >> "$GITHUB_OUTPUT"
+          echo "hash=$(sha256sum "$dir/scripts/test-services.sh" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # MinIO is built from source once per pinned version.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/depot-test/minio-*
+          key: minio-${{ runner.os }}-${{ steps.depot.outputs.hash }}
+      - name: Start MinIO and the SFTP server
+        env:
+          SCRIPT: ${{ steps.depot.outputs.script }}
+        run: |
+          set -euo pipefail
+          vars=$(bash "$SCRIPT" start)
+          eval "$vars"
+          sed 's/^export //; s/'"'"'//g' <<<"$vars" >> "$GITHUB_ENV"
+          # The tests expect the bucket to exist (as with a real provider).
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
+            --aws-sigv4 "aws:amz:${DEPOT_TEST_S3_REGION}:s3" \
+            --user "${DEPOT_TEST_S3_ACCESS_KEY}:${DEPOT_TEST_S3_SECRET_KEY}" \
+            "${DEPOT_TEST_S3_ENDPOINT}/${DEPOT_TEST_S3_BUCKET}/")
+          case $code in 200 | 409) ;; *) echo "::error::Creating the bucket answered $code."; exit 1 ;; esac
+      - name: Backups to S3 and SFTP
+        run: |
+          set -euo pipefail
+          go test -race -count=1 -v -run '^TestService' ./internal/backup/target/ | tee test.log
+          if grep -q -- '--- SKIP' test.log; then
+            echo "::error::A backup target test was skipped: a test server is missing."
+            exit 1
+          fi
+          grep -q -- '--- PASS: TestServiceS3' test.log && grep -q -- '--- PASS: TestServiceSFTP' test.log
+      - name: Stop the servers
+        if: always()
+        env:
+          SCRIPT: ${{ steps.depot.outputs.script }}
+        run: bash "$SCRIPT" stop || true

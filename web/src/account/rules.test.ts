@@ -9,6 +9,7 @@ import {
   signInErrors,
   usageShare,
   usageText,
+  storageNotice,
   validateAppPasswordName,
   validateDisplayName,
 } from './rules.ts'
@@ -57,6 +58,13 @@ describe('storage', () => {
     expect(usageText({ used_bytes: 0, quota_bytes: 0 })).toBe('0 MB used, no storage limit')
     expect(usageShare({ used_bytes: 1, quota_bytes: 0 })).toBeNull()
     expect(usageShare({ used_bytes: 3, quota_bytes: 2 })).toBe(1)
+  })
+
+  it('warns when the mailbox is nearly full or full, never without a limit', () => {
+    expect(storageNotice({ used_bytes: 950, quota_bytes: 1000, nearly_full: true })).toMatch(/^Your mailbox is nearly full\./)
+    expect(storageNotice({ used_bytes: 1000, quota_bytes: 1000, nearly_full: true })).toMatch(/^Your mailbox is full\./)
+    expect(storageNotice({ used_bytes: 800, quota_bytes: 1000, nearly_full: false })).toBeNull()
+    expect(storageNotice({ used_bytes: 5000, quota_bytes: 0 })).toBeNull()
   })
 })
 

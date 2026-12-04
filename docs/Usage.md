@@ -426,7 +426,8 @@ German: it follows the browser's language, and the switch on the sign-in
 and at the top of the page changes it for that browser (error messages from the server are in that
 language too; mails the server sends stay English for now). A mailbox can
 
-- see how much room its mail takes and the storage limit;
+- see how much room its mail takes and the storage limit, with a notice
+  once it is nearly full (see [Nearly full mailboxes](#nearly-full-mailboxes));
 - set its **display name** (changed right at the top of the page);
 - **change its password** (the current one is needed; 10 to 200
   characters), optionally revoking every app password at the same time;
@@ -1146,6 +1147,31 @@ A message nested more than 20 levels deep (attachments inside attachments)
 or with more than 500 parts is delivered whole, but mail programs see
 everything below that as one attachment, and searching on the server does
 not look into it.
+
+### Nearly full mailboxes
+
+When a mailbox with a storage limit uses 90 % of it, OwnMail puts one
+short mail into its inbox, from `no-reply@<mail server name>`, saying how
+much it uses, that new mail is refused once it is full, and how to make
+room. It is sent once: not again while the mailbox stays nearly full, also
+not after a restart. Only when the mailbox has room again (below 85 % of
+its limit, for example after deleting mail or with a larger limit) and then
+gets to 90 % once more does it get another. The mail goes straight to the
+inbox, past the mailbox's filters and forwarding. A mailbox so full that
+even this short mail does not fit gets it once there is room for it.
+Mailboxes without a storage limit never get it.
+
+The mail server looks at every mailbox once a minute and right after a
+limit changes. Until then, and in the mail itself, the mailbox's own page
+at `https://<mail server name>/` shows a notice while it is nearly full or
+full. Administrators see **Nearly full** or **Full** next to the mailbox
+in the list of its domain, on its page and in the sidebar.
+
+When a mailbox is full, mail to it is refused with a temporary error:
+the sending server tries again for a while and then returns the message to
+its sender. Calendars and contacts cannot save new entries either.
+
+### Blocked from sending
 
 When a mailbox hits its hourly limit three times in a day, or signs in from
 more than ten different networks in an hour, the mail server stops it from

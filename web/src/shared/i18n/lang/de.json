@@ -143,6 +143,9 @@
   "/9/gTR": {
     "defaultMessage": "Dort hat noch keine Sicherung geklappt."
   },
+  "/AgDPu": {
+    "defaultMessage": "{email} verwaltet jetzt den ganzen Server."
+  },
   "/BZsy6": {
     "defaultMessage": "Seine Filter und seine Abwesenheitsnotiz ändern."
   },
@@ -270,6 +273,9 @@
   },
   "0EzuJS": {
     "defaultMessage": "Optional, zur Information. Buchungen werden nicht dagegen geprüft."
+  },
+  "0HDxYm": {
+    "defaultMessage": "{email} verwaltet jetzt keine Domain."
   },
   "0HnZAt": {
     "defaultMessage": "An vom {from} bis {to}"
@@ -608,9 +614,6 @@
   },
   "2tuIik": {
     "defaultMessage": "Geteilt mit {value}"
-  },
-  "2v+FXF": {
-    "defaultMessage": "Dein Postfach ist fast voll. Lösch Mails, die du nicht mehr brauchst, sonst können neue Mails nicht gespeichert werden."
   },
   "2vf20n": {
     "defaultMessage": "die Organisation {name}",
@@ -1691,6 +1694,9 @@
   "BY343C": {
     "defaultMessage": "Ändern"
   },
+  "BYLRhQ": {
+    "defaultMessage": "Was {email} verwaltet"
+  },
   "BcuGpP": {
     "defaultMessage": "Unter diesem Namen stehen mehrere Werte. Behalte bei deinem DNS-Anbieter nur den hier gezeigten."
   },
@@ -1852,6 +1858,9 @@
   },
   "D/Jwql": {
     "defaultMessage": "Niemand kann sich mehr direkt anmelden: Sein Passwort und seine App-Passwörter werden entfernt, und jedes Mailprogramm und Telefon, das angemeldet ist, wird sofort abgemeldet. Sein Kalender beantwortet dann Einladungen aus der Organisation selbst. Leg danach seine Buchungsregeln fest und wer sich um seine Buchungen kümmert."
+  },
+  "D07Ixr": {
+    "defaultMessage": "Fast voll"
   },
   "D19Xgi": {
     "defaultMessage": "Die Adressen des Servers wurden gespeichert."
@@ -3264,6 +3273,9 @@
   "NX7AzA": {
     "defaultMessage": "Wird an den Mailserver übergeben"
   },
+  "NXzhwm": {
+    "defaultMessage": "Voll"
+  },
   "NZ0MmS": {
     "defaultMessage": "{domain} empfängt jetzt hier Mails."
   },
@@ -3323,6 +3335,9 @@
   },
   "OAUu2M": {
     "defaultMessage": "Die in deinem Mailprogramm geschriebenen Filter funktionieren nicht mehr, sobald du hier speicherst, und nur noch das, was du auf dieser Seite einstellst, gilt. Dein Mailprogramm zeigt eventuell noch seine alten Filter."
+  },
+  "OER+nQ": {
+    "defaultMessage": "Dieses Postfach ist voll: Neue Mails an dieses Postfach werden abgelehnt und gehen an den Absender zurück, bis Mails gelöscht werden oder es mehr Speicher bekommt."
   },
   "OG00m4": {
     "defaultMessage": "Wenn du einen kostenlosen Spamhaus-Schlüssel hast, gib deinen Schlüssel gefolgt von .zen.dq.spamhaus.net ein. Der Schlüssel wird geheim gehalten und als •••• angezeigt."
@@ -3770,6 +3785,9 @@
   },
   "Rw219e": {
     "defaultMessage": "Gib das Passwort ein."
+  },
+  "Rz7uYt": {
+    "defaultMessage": "Dieses Postfach ist fast voll: Sobald es voll ist, werden neue Mails an dieses Postfach abgelehnt und gehen an den Absender zurück. Es bekommt einmal eine Mail, die darauf hinweist."
   },
   "RzqhGZ": {
     "defaultMessage": "Die Nachrichten pro Stunde müssen zwischen 1 und {max} liegen."
@@ -5132,6 +5150,9 @@
   "cdLaTt": {
     "defaultMessage": "Sortiere neue Mails, sobald sie ankommen. Regeln werden von oben nach unten geprüft; nur die erste passende Regel wird angewendet."
   },
+  "ce5ZKu": {
+    "defaultMessage": "Der Mailserver konnte nicht geprüft werden. {reason}"
+  },
   "cfG8G4": {
     "defaultMessage": "{who} hat ein App-Passwort gelöscht"
   },
@@ -5615,6 +5636,9 @@
   },
   "gRl1Vb": {
     "defaultMessage": "Die Regel „{name}“ wurde hinzugefügt."
+  },
+  "gRz9du": {
+    "defaultMessage": "Dein Postfach ist fast voll. Sobald es voll ist, werden neue Mails an dich abgelehnt und gehen an den Absender zurück. Lösch Mails, die du nicht mehr brauchst, und leere den Papierkorb, um Platz zu schaffen."
   },
   "gWBV//": {
     "defaultMessage": "Ein eigenes Passwort für ein Handy oder Mailprogramm. Geht das Gerät verloren, löschst du nur dieses."
@@ -7680,6 +7704,9 @@
   "w/Fm5f": {
     "defaultMessage": "Lass KI-Assistenten und deine eigenen Skripte diesen Mailserver für dich verwalten, ohne dein Passwort."
   },
+  "w/eSlO": {
+    "defaultMessage": "{email} verwaltet jetzt {domains}."
+  },
   "w4c6u3": {
     "defaultMessage": "Der vorige Signaturschlüssel. Behalte diesen Eintrag bis {date}, damit Mails, die vor dem Wechsel damit signiert wurden, weiter geprüft werden können."
   },
@@ -7916,6 +7943,9 @@
   },
   "y1Z3or": {
     "defaultMessage": "Sprache"
+  },
+  "y33IU6": {
+    "defaultMessage": "Dein Postfach ist voll. Neue Mails an dich werden abgelehnt und gehen an den Absender zurück, bis du Platz schaffst: Lösch Mails, die du nicht mehr brauchst, und leere den Papierkorb."
   },
   "y5Ko3h": {
     "defaultMessage": "Personen mit Zugriff auf {address}"
