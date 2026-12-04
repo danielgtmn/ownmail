@@ -5,7 +5,9 @@ import type { PanelModule } from '../types.ts'
 
 export const settingsModule: PanelModule = {
   id: 'settings',
-  label: AREA.settings,
+  get label() {
+    return AREA.settings
+  },
   basePath: '/settings',
   icon: SettingsIcon,
   group: 'server',

@@ -1,7 +1,7 @@
 export {
   checkForUpdates,
   getUpdates,
-  METHOD_LABEL,
+  methodLabel,
   saveUpdateSettings,
   startUpdate,
   updatesKey,

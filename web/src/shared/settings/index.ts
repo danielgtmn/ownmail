@@ -13,7 +13,7 @@ export {
 } from './api.ts'
 export {
   isIPv6,
-  LOCKED_NOTE,
+  lockedNote,
   normalizeAddress,
   normalizeDomain,
   validateAddress,

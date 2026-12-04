@@ -6,6 +6,7 @@ import { errorMessage } from '../shared/api/index.ts'
 import { useMutation } from '../shared/query/index.ts'
 import { changePassword, PASSWORD_MIN, validatePasswordPair } from '../shared/session/index.ts'
 import { FormDialog, PasswordField } from '../shared/ui/index.ts'
+import { t } from '../shared/i18n/index.ts'
 
 type Errors = { current?: string; password?: string; repeat?: string; form?: string }
 
@@ -26,7 +27,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const next: Errors = { ...validatePasswordPair(password, repeat) }
-    if (!current) next.current = 'Enter your current password.'
+    if (!current) next.current = t({ defaultMessage: 'Enter your current password.' })
     if (next.current || next.password || next.repeat) {
       setErrors(next)
       return
@@ -35,7 +36,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
     setBusy(true)
     try {
       await savePassword.mutateAsync({ current, password })
-      toast.success('Your password was changed.')
+      toast.success(t({ defaultMessage: 'Your password was changed.' }))
       onDone()
     } catch (caught) {
       setErrors({ form: errorMessage(caught) })
@@ -47,7 +48,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
     <form className="form" onSubmit={submit} noValidate>
       <PasswordField
         name="current"
-        label="Current password"
+        label={t({ defaultMessage: 'Current password' })}
         autoComplete="current-password"
         value={current}
         error={errors.current}
@@ -59,10 +60,10 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
       />
       <PasswordField
         name="new"
-        label="New password"
+        label={t({ defaultMessage: 'New password' })}
         autoComplete="new-password"
         value={password}
-        description={`At least ${PASSWORD_MIN} characters.`}
+        description={t({ defaultMessage: 'At least {count} characters.' }, { count: PASSWORD_MIN })}
         error={errors.password}
         onValueChange={(value) => {
           setPassword(value)
@@ -71,7 +72,7 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
       />
       <PasswordField
         name="repeat"
-        label="Repeat new password"
+        label={t({ defaultMessage: 'Repeat new password' })}
         autoComplete="new-password"
         value={repeat}
         error={errors.repeat}
@@ -86,9 +87,9 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Change password'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Change password' })}
         </Button>
       </div>
     </form>
@@ -105,8 +106,8 @@ export function ChangePasswordDialog({ open, onOpenChange }: ChangePasswordDialo
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Change password"
-      description="Choose a new password for signing in."
+      title={t({ defaultMessage: 'Change password' })}
+      description={t({ defaultMessage: 'Choose a new password for signing in.' })}
     >
       <ChangePasswordForm onDone={() => onOpenChange(false)} />
     </FormDialog>

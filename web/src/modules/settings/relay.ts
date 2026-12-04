@@ -1,4 +1,5 @@
 import { validateDomain, type MailRelay, type RelayInput } from '../../shared/settings/index.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // What the relay form holds: everything as typed.
 export type RelayDraft = { host: string; port: string; username: string; password: string }
@@ -18,14 +19,14 @@ export function keepsPassword(draft: RelayDraft, saved: MailRelay | null): boole
 export function relayDraftErrors(draft: RelayDraft, saved: MailRelay | null): RelayErrors {
   const errors: RelayErrors = {}
   const host = draft.host.trim()
-  if (!host) errors.host = 'Enter the server mail is sent through.'
+  if (!host) errors.host = t({ defaultMessage: 'Enter the server mail is sent through.' })
   else {
     const problem = validateDomain(host)
     if (problem) errors.host = problem
   }
   const port = Number(draft.port.trim())
-  if (!/^\d+$/.test(draft.port.trim()) || port < 1 || port > 65535) errors.port = 'Enter a port between 1 and 65535, usually 465 or 587.'
-  if (draft.username.trim() && !draft.password && !keepsPassword(draft, saved)) errors.password = 'Enter the password for this user.'
+  if (!/^\d+$/.test(draft.port.trim()) || port < 1 || port > 65535) errors.port = t({ defaultMessage: 'Enter a port between 1 and 65535, usually 465 or 587.' })
+  if (draft.username.trim() && !draft.password && !keepsPassword(draft, saved)) errors.password = t({ defaultMessage: 'Enter the password for this user.' })
   return errors
 }
 
@@ -38,6 +39,8 @@ export function relayInput(draft: RelayDraft): RelayInput {
 
 // The relay as one line on the settings page.
 export function relayText(relay: MailRelay | null): string {
-  if (!relay) return 'Directly to the receiving servers'
-  return `Through ${relay.host}:${relay.port}${relay.username ? ` as ${relay.username}` : ''}`
+  if (!relay) return t({ defaultMessage: 'Directly to the receiving servers' })
+  return relay.username
+    ? t({ defaultMessage: 'Through {host}:{port} as {user}' }, { host: relay.host, port: String(relay.port), user: relay.username })
+    : t({ defaultMessage: 'Through {host}:{port}' }, { host: relay.host, port: String(relay.port) })
 }

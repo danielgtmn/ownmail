@@ -1,4 +1,5 @@
 import { request } from '../api/index.ts'
+import { t } from '../i18n/index.ts'
 
 export type UpdateMethod = 'container' | 'hook' | 'manual'
 
@@ -82,8 +83,12 @@ export const updatesQuery = {
   refetchInterval: (query: { state: { data?: UpdateInfo } }) => (query.state.data?.in_progress ? 3_000 : 10 * 60_000),
 }
 
-export const METHOD_LABEL: Record<UpdateMethod, string> = {
-  container: 'Update container',
-  hook: 'Deploy hook',
-  manual: 'By hand',
+export function methodLabel(method: UpdateMethod): string {
+  switch (method) {
+    case 'container':
+      return t({ defaultMessage: 'Update container' })
+    case 'hook':
+      return t({ defaultMessage: 'Deploy hook' })
+  }
+  return t({ defaultMessage: 'By hand', description: 'How updates are installed' })
 }

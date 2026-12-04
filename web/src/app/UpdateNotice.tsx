@@ -1,6 +1,7 @@
 import { useQuery } from '../shared/query/index.ts'
 import { hrefFor } from '../shared/routing/index.ts'
 import { updatesQuery } from '../shared/updates/index.ts'
+import { t } from '../shared/i18n/index.ts'
 
 // A quiet line above every page when a new version is out, or while the server updates itself. Not on the
 // update page itself, which says it all.
@@ -13,8 +14,8 @@ export function UpdateNotice({ onUpdatesPage }: { onUpdatesPage: boolean }) {
     return (
       <div className="update-notice" role="status">
         <span className="update-notice-dot" data-busy="" aria-hidden="true" />
-        <span>Updating to version {info.last.version}. The administration may be away for a moment.</span>
-        <a href={href}>Details</a>
+        <span>{t({ defaultMessage: 'Updating to version {version}. The administration may be away for a moment.' }, { version: info.last.version })}</span>
+        <a href={href}>{t({ defaultMessage: 'Details' })}</a>
       </div>
     )
   }
@@ -22,8 +23,8 @@ export function UpdateNotice({ onUpdatesPage }: { onUpdatesPage: boolean }) {
   return (
     <div className="update-notice" role="status">
       <span className="update-notice-dot" aria-hidden="true" />
-      <span>Version {info.latest.version} is available.</span>
-      <a href={href}>See what's new</a>
+      <span>{t({ defaultMessage: 'Version {version} is available.' }, { version: info.latest.version })}</span>
+      <a href={href}>{t({ defaultMessage: "See what's new" })}</a>
     </div>
   )
 }

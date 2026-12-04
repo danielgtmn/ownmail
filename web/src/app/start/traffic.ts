@@ -1,5 +1,6 @@
 import { request } from '../../shared/api/index.ts'
 import { type DateFormatOptions, formatTime, formatWeekday, formatWeekdayTime } from '../../shared/format/index.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // How much mail flowed (GET /api/mail/traffic): counts per hour kept by the mail service. Only numbers, never
 // addresses or content.
@@ -85,26 +86,30 @@ export function axisLabels(series: TrafficPoint[], range: TrafficRange, options?
 
 // What the chart shows, for people who can't see it.
 export function chartSummary(traffic: Traffic, options?: DateFormatOptions): string {
-  const span = traffic.range === '24h' ? 'the last 24 hours' : 'the last 7 days'
   let busiest: TrafficPoint | null = null
   for (const point of traffic.series) {
     if (point.received > 0 && (!busiest || point.received > busiest.received)) busiest = point
   }
-  const parts = [`Received and sent mail per hour over ${span}: ${count(traffic.totals.received, 'message')} received, ${count(traffic.totals.sent, 'message')} sent.`]
+  const parts = [
+    t(
+      {
+        defaultMessage:
+          '{range, select, day {Received and sent mail per hour over the last 24 hours} other {Received and sent mail per hour over the last 7 days}}: {received, plural, one {# message} other {# messages}} received, {sent, plural, one {# message} other {# messages}} sent.',
+      },
+      { range: traffic.range === '24h' ? 'day' : 'week', received: traffic.totals.received, sent: traffic.totals.sent },
+    ),
+  ]
   if (busiest) {
     const at = traffic.range === '7d' ? formatWeekdayTime(busiest.at, options) : formatTime(busiest.at, options)
-    parts.push(`Most received in one hour: ${busiest.received.toLocaleString('en')}, at ${at}.`)
+    parts.push(t({ defaultMessage: 'Most received in one hour: {count, number}, at {at}.' }, { count: busiest.received, at }))
   }
   return parts.join(' ')
 }
 
-export function count(n: number, noun: string): string {
-  return `${n.toLocaleString('en')} ${n === 1 ? noun : `${noun}s`}`
-}
 
 // The share of received mail that was junk, as a whole percentage ("" when nothing was received).
 export function junkShare(totals: TrafficCounts): string {
   if (totals.received <= 0) return ''
   const pct = Math.round((totals.junk / totals.received) * 100)
-  return `${pct}% of received`
+  return t({ defaultMessage: '{pct}% of received' }, { pct })
 }

@@ -7,6 +7,7 @@ import type { MailDomain, Mailbox } from '../../modules/mail/types.ts'
 import type { ServiceStatus } from '../../modules/status/api.ts'
 import { hrefFor, hrefWithQuery } from '../../shared/routing/index.ts'
 import { healthLine, type MailHealth, type ServerSettings } from '../../shared/settings/index.ts'
+import { currentIntl, t } from '../../shared/i18n/index.ts'
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -15,7 +16,6 @@ export const QUEUE_ATTENTION = 50
 /** Certificates renew about a month before they run out; one this close to its end didn't. */
 export const CERTIFICATE_ATTENTION_DAYS = 14
 
-const count = (n: number, one: string, many: string) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`
 
 // ---- first steps ----
 
@@ -33,20 +33,20 @@ export function firstSteps({ domains, backupPlaces }: StepsInput): Step[] {
   const waiting = domains.find((domain) => !domain.active) ?? domains[0]
   const mailboxes = domains.reduce((sum, domain) => sum + domain.mailboxes, 0)
   return [
-    { id: 'domain', label: 'Add a domain', done: domains.length > 0, href: addDomainHref() },
+    { id: 'domain', label: t({ defaultMessage: 'Add a domain' }), done: domains.length > 0, href: addDomainHref() },
     {
       id: 'records',
-      label: waiting ? `Enter the mail records of ${waiting.domain} at your DNS provider` : 'Enter the mail records at your DNS provider',
+      label: waiting ? t({ defaultMessage: 'Enter the mail records of {domain} at your DNS provider' }, { domain: waiting.domain }) : t({ defaultMessage: 'Enter the mail records at your DNS provider' }),
       done: domains.some((domain) => domain.active),
       href: waiting ? hrefFor('domains', waiting.domain, 'dns') : addDomainHref(),
     },
     {
       id: 'mailbox',
-      label: 'Add a mailbox',
+      label: t({ defaultMessage: 'Add a mailbox' }),
       done: mailboxes > 0,
       href: domains[0] ? hrefFor('domains', domains[0].domain) : addDomainHref(),
     },
-    { id: 'backups', label: 'Set up backups', done: (backupPlaces ?? 0) > 0, href: hrefFor('backups') },
+    { id: 'backups', label: t({ defaultMessage: 'Set up backups' }), done: (backupPlaces ?? 0) > 0, href: hrefFor('backups') },
   ]
 }
 
@@ -60,7 +60,7 @@ export function showFirstSteps(steps: Step[]): boolean {
 }
 
 export function stepsProgress(steps: Step[]): string {
-  return `${steps.filter((step) => step.done).length} of ${steps.length} done`
+  return t({ defaultMessage: '{done} of {total} done' }, { done: steps.filter((step) => step.done).length, total: steps.length })
 }
 
 export const addDomainHref = () => hrefWithQuery(['domains'], { new: '1' })
@@ -96,8 +96,8 @@ const IN_SETTINGS = new Set(['postmaster', 'blocklists'])
 // Most urgent first; everything else after these, in the server's order.
 const ORDER = ['service', 'listeners', 'sync', 'certificate', 'outbound_port', 'mail_host_dns', 'ptr', 'queue']
 
-const statusAction = { label: 'Open server status', href: hrefFor('status') }
-const backupsAction = { label: 'Open backups', href: hrefFor('backups') }
+const statusAction = () => ({ label: t({ defaultMessage: 'Open server status' }), href: hrefFor('status') })
+const backupsAction = () => ({ label: t({ defaultMessage: 'Open backups' }), href: hrefFor('backups') })
 
 function healthItems(health: MailHealth): Attention[] {
   return health.checks
@@ -109,7 +109,7 @@ function healthItems(health: MailHealth): Attention[] {
         severity: STOPS.has(check.id) ? 'stops' : 'warning',
         title: line.title,
         detail: line.hint,
-        action: IN_SETTINGS.has(check.id) ? { label: 'Open settings', href: hrefFor('settings') } : statusAction,
+        action: IN_SETTINGS.has(check.id) ? { label: t({ defaultMessage: 'Open settings' }), href: hrefFor('settings') } : statusAction(),
       }
     })
 }
@@ -121,40 +121,40 @@ function statusItems(status: ServiceStatus, now: Date): Attention[] {
     items.push({
       id: 'service',
       severity: 'stops',
-      title: "The mail service doesn't answer.",
-      detail: 'No mail is received or sent until it does.',
-      action: statusAction,
+      title: t({ defaultMessage: "The mail service doesn't answer." }),
+      detail: t({ defaultMessage: 'No mail is received or sent until it does.' }),
+      action: statusAction(),
     })
   } else if (!status.in_sync) {
     items.push({
       id: 'sync',
       severity: 'warning',
-      title: "The mail service hasn't taken over the latest changes yet.",
-      detail: 'It keeps trying by itself.',
-      action: statusAction,
+      title: t({ defaultMessage: "The mail service hasn't taken over the latest changes yet." }),
+      detail: t({ defaultMessage: 'It keeps trying by itself.' }),
+      action: statusAction(),
     })
   }
   const days = daysUntil(status.certificate_expires, now)
   if (days !== null && days < CERTIFICATE_ATTENTION_DAYS) {
-    const host = status.mail_host || 'the mail server'
+    const host = status.mail_host || t({ defaultMessage: 'the mail server' })
     items.push({
       id: 'certificate',
       severity: days <= 0 ? 'stops' : 'warning',
       title:
         days <= 0
-          ? `The certificate of ${host} has run out.`
-          : `The certificate of ${host} runs out ${days === 1 ? 'tomorrow' : `in ${days} days`}.`,
-      detail: 'It renews by itself while the name points to this server. Mail programs warn once it has run out.',
-      action: statusAction,
+          ? t({ defaultMessage: 'The certificate of {host} has run out.' }, { host })
+          : t({ defaultMessage: '{days, plural, one {The certificate of {host} runs out tomorrow.} other {The certificate of {host} runs out in # days.}}' }, { host, days }),
+      detail: t({ defaultMessage: 'It renews by itself while the name points to this server. Mail programs warn once it has run out.' }),
+      action: statusAction(),
     })
   }
   if (status.queue_length > QUEUE_ATTENTION) {
     items.push({
       id: 'queue',
       severity: 'warning',
-      title: `${count(status.queue_length, 'message is', 'messages are')} waiting to be sent.`,
-      detail: 'Other mail servers may be turning them away, or this server may not reach them.',
-      action: statusAction,
+      title: t({ defaultMessage: '{count, plural, one {# message is waiting to be sent.} other {# messages are waiting to be sent.}}' }, { count: status.queue_length }),
+      detail: t({ defaultMessage: 'Other mail servers may be turning them away, or this server may not reach them.' }),
+      action: statusAction(),
     })
   }
   return items
@@ -166,9 +166,9 @@ function domainItems(domains: MailDomain[]): Attention[] {
     .map((domain) => ({
       id: `domain:${domain.domain}`,
       severity: 'warning',
-      title: `${domain.domain} waits for its mail records.`,
-      detail: domain.problem || "Its mailboxes can't send or receive until the records point to this server.",
-      action: { label: 'Show records', href: hrefFor('domains', domain.domain, 'dns') },
+      title: t({ defaultMessage: '{domain} waits for its mail records.' }, { domain: domain.domain }),
+      detail: domain.problem || t({ defaultMessage: "Its mailboxes can't send or receive until the records point to this server." }),
+      action: { label: t({ defaultMessage: 'Show records' }), href: hrefFor('domains', domain.domain, 'dns') },
     }))
 }
 
@@ -178,9 +178,9 @@ function mailboxItems(mailboxes: Mailbox[]): Attention[] {
     .map((mailbox) => ({
       id: `mailbox:${mailbox.id}`,
       severity: 'warning',
-      title: `${mailbox.address} may not send mail right now.`,
-      detail: mailbox.usage?.blocked_reason || 'It was stopped after sending unusually much.',
-      action: { label: 'Allow sending', href: mailboxHref(mailbox) },
+      title: t({ defaultMessage: '{address} may not send mail right now.' }, { address: mailbox.address }),
+      detail: mailbox.usage?.blocked_reason || t({ defaultMessage: 'It was stopped after sending unusually much.' }),
+      action: { label: t({ defaultMessage: 'Allow sending' }), href: mailboxHref(mailbox) },
     }))
 }
 
@@ -197,9 +197,9 @@ function backupItems(backups: BackupStatus, firstSteps: boolean, now: Date): Att
       {
         id: 'backups',
         severity: 'warning',
-        title: "The mail isn't backed up.",
-        detail: 'A copy somewhere else keeps the mailboxes when this server is lost.',
-        action: { label: 'Set up backups', href: hrefFor('backups') },
+        title: t({ defaultMessage: "The mail isn't backed up." }),
+        detail: t({ defaultMessage: 'A copy somewhere else keeps the mailboxes when this server is lost.' }),
+        action: { label: t({ defaultMessage: 'Set up backups' }), href: hrefFor('backups') },
       },
     ]
   }
@@ -210,17 +210,17 @@ function backupItems(backups: BackupStatus, firstSteps: boolean, now: Date): Att
       items.push({
         id: `backup:${place.id}`,
         severity: 'warning',
-        title: `The last backup to ${place.name} failed.`,
-        detail: place.last_success ? `The last one that worked was ${relativeTime(place.last_success.finished_at, now)}.` : undefined,
-        action: backupsAction,
+        title: t({ defaultMessage: 'The last backup to {name} failed.' }, { name: place.name }),
+        detail: place.last_success ? t({ defaultMessage: 'The last one that worked was {when}.' }, { when: relativeTime(place.last_success.finished_at, now) }) : undefined,
+        action: backupsAction(),
       })
     } else if (place.overdue) {
       items.push({
         id: `backup:${place.id}`,
         severity: 'warning',
-        title: `No backup to ${place.name} for a while.`,
-        detail: place.last_success ? `The last one was ${relativeTime(place.last_success.finished_at, now)}.` : 'No backup there has worked yet.',
-        action: backupsAction,
+        title: t({ defaultMessage: 'No backup to {name} for a while.' }, { name: place.name }),
+        detail: place.last_success ? t({ defaultMessage: 'The last one was {when}.' }, { when: relativeTime(place.last_success.finished_at, now) }) : t({ defaultMessage: 'No backup there has worked yet.' }),
+        action: backupsAction(),
       })
     }
   }
@@ -228,9 +228,9 @@ function backupItems(backups: BackupStatus, firstSteps: boolean, now: Date): Att
     items.push({
       id: 'recovery-key',
       severity: 'warning',
-      title: 'Nobody has confirmed yet that the recovery key is kept safe.',
-      detail: 'Without it, backups can’t be restored on another server.',
-      action: backupsAction,
+      title: t({ defaultMessage: 'Nobody has confirmed yet that the recovery key is kept safe.' }),
+      detail: t({ defaultMessage: 'Without it, backups can’t be restored on another server.' }),
+      action: backupsAction(),
     })
   }
   return items
@@ -275,9 +275,9 @@ export function domainCounts(domains: MailDomain[]) {
 }
 
 export function domainsDetail(counts: ReturnType<typeof domainCounts>): string {
-  if (counts.domains === 0) return 'None yet'
-  if (counts.waiting === 0) return counts.active === 1 ? 'Receives mail' : 'All receive mail'
-  return `${counts.active} receive mail, ${counts.waiting} waiting`
+  if (counts.domains === 0) return t({ defaultMessage: 'None yet' })
+  if (counts.waiting === 0) return counts.active === 1 ? t({ defaultMessage: 'Receives mail' }) : t({ defaultMessage: 'All receive mail' })
+  return t({ defaultMessage: '{active} receive mail, {waiting} waiting' }, { active: counts.active, waiting: counts.waiting })
 }
 
 export type Storage = { used: number; largest: Mailbox[]; blocked: number }
@@ -315,20 +315,21 @@ export function daysUntil(value: string | null | undefined, now: Date): number |
   return Math.floor((at - now.getTime()) / DAY)
 }
 
-const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+// In the interface's language.
+const relative = () => new Intl.RelativeTimeFormat(currentIntl().locale, { numeric: 'auto' })
 
 /** "5 minutes ago", "yesterday", "in 3 days". */
 export function relativeTime(value: string, now: Date): string {
   const at = Date.parse(value)
-  if (Number.isNaN(at)) return 'at an unknown time'
+  if (Number.isNaN(at)) return t({ defaultMessage: 'at an unknown time' })
   const seconds = Math.round((at - now.getTime()) / 1000)
   const abs = Math.abs(seconds)
-  if (abs < 45) return 'just now'
-  if (abs < 3600) return relative.format(Math.round(seconds / 60), 'minute')
-  if (abs < 86400) return relative.format(Math.round(seconds / 3600), 'hour')
-  if (abs < 30 * 86400) return relative.format(Math.round(seconds / 86400), 'day')
-  if (abs < 365 * 86400) return relative.format(Math.round(seconds / (30 * 86400)), 'month')
-  return relative.format(Math.round(seconds / (365 * 86400)), 'year')
+  if (abs < 45) return t({ defaultMessage: 'just now' })
+  if (abs < 3600) return relative().format(Math.round(seconds / 60), 'minute')
+  if (abs < 86400) return relative().format(Math.round(seconds / 3600), 'hour')
+  if (abs < 30 * 86400) return relative().format(Math.round(seconds / 86400), 'day')
+  if (abs < 365 * 86400) return relative().format(Math.round(seconds / (30 * 86400)), 'month')
+  return relative().format(Math.round(seconds / (365 * 86400)), 'year')
 }
 
 /** What the server's checks depend on, as Server status names it in their key, so both share the answer. */

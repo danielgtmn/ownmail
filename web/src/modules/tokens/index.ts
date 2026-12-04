@@ -5,7 +5,9 @@ import type { PanelModule } from '../types.ts'
 
 export const tokensModule: PanelModule = {
   id: 'tokens',
-  label: AREA.tokens,
+  get label() {
+    return AREA.tokens
+  },
   basePath: '/tokens',
   icon: KeyIcon,
   group: 'server',

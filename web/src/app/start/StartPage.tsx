@@ -39,6 +39,7 @@ import {
   type Attention,
   type Step,
 } from './start.ts'
+import { currentIntl, t } from '../../shared/i18n/index.ts'
 import './start.css'
 
 const RECENT = 5
@@ -60,15 +61,15 @@ function Mark({ done }: { done: boolean }) {
 function FirstSteps({ steps }: { steps: Step[] }) {
   const next = steps.find((step) => !step.done)
   return (
-    <Section title="First steps" description={stepsProgress(steps)}>
-      <ol className="start-steps" aria-label="First steps">
+    <Section title={t({ defaultMessage: 'First steps' })} description={stepsProgress(steps)}>
+      <ol className="start-steps" aria-label={t({ defaultMessage: 'First steps' })}>
         {steps.map((step) => (
           <li key={step.id} className="start-step" data-done={step.done ? '' : undefined} data-next={step === next ? '' : undefined}>
             <Mark done={step.done} />
             {step.done ? (
               <span className="start-step-label">
                 {step.label}
-                <span className="visually-hidden"> (done)</span>
+                <span className="visually-hidden"> {t({ defaultMessage: '(done)' })}</span>
               </span>
             ) : (
               <a className="start-step-label" href={step.href}>
@@ -89,8 +90,8 @@ type Unchecked = { what: string; retry: () => Promise<unknown> }
 function NeedsAttention({ items, unchecked }: { items: Attention[]; unchecked: Unchecked[] }) {
   if (items.length === 0 && unchecked.length === 0) return null
   return (
-    <Section title="Needs attention">
-      <ul className="start-attention" aria-label="Needs attention">
+    <Section title={t({ defaultMessage: 'Needs attention' })}>
+      <ul className="start-attention" aria-label={t({ defaultMessage: 'Needs attention' })}>
         {items.map((item) => (
           <li key={item.id} className="start-attention-item" data-severity={item.severity}>
             <span className="start-attention-dot" aria-hidden="true" />
@@ -105,11 +106,13 @@ function NeedsAttention({ items, unchecked }: { items: Attention[]; unchecked: U
           <li className="start-attention-item" data-severity="unknown">
             <span className="start-attention-dot" aria-hidden="true" />
             <div className="start-attention-text">
-              <p className="start-attention-title">Couldn't check {list(unchecked.map((source) => source.what))}.</p>
-              <p className="muted">Something may need a look there.</p>
+              <p className="start-attention-title">
+                {t({ defaultMessage: "Couldn't check {things}." }, { things: list(unchecked.map((source) => source.what)) })}
+              </p>
+              <p className="muted">{t({ defaultMessage: 'Something may need a look there.' })}</p>
             </div>
-            <Button pendingAnnouncement="Checking" onClick={() => Promise.all(unchecked.map((source) => source.retry()))}>
-              Try again
+            <Button pendingAnnouncement={t({ defaultMessage: 'Checking' })} onClick={() => Promise.all(unchecked.map((source) => source.retry()))}>
+              {t({ defaultMessage: 'Try again' })}
             </Button>
           </li>
         ) : null}
@@ -148,12 +151,12 @@ function Tile({ label, href, query, value, detail }: TileProps) {
           <span className="start-tile-value" aria-hidden="true">
             —
           </span>
-          <span className="start-tile-detail">Couldn't load</span>
+          <span className="start-tile-detail">{t({ defaultMessage: "Couldn't load" })}</span>
         </>
       ) : (
         <>
           <span className="start-tile-value start-tile-pending" aria-hidden="true" />
-          <span className="visually-hidden">Loading</span>
+          <span className="visually-hidden">{t({ defaultMessage: 'Loading' })}</span>
         </>
       )}
     </>
@@ -182,19 +185,19 @@ function RecentActivity({ now }: { now: Date }) {
   const entries = useQuery({ queryKey: activityKey(RECENT), queryFn: () => listActivity(RECENT) })
   return (
     <Section
-      title="Recent activity"
+      title={t({ defaultMessage: 'Recent activity' })}
       actions={
         <a className="start-more" href={hrefFor('activity')}>
-          Show all
+          {t({ defaultMessage: 'Show all' })}
         </a>
       }
     >
-      {entries.status === 'pending' ? <p className="muted">Loading…</p> : null}
+      {entries.status === 'pending' ? <p className="muted">{t({ defaultMessage: 'Loading…' })}</p> : null}
       {entries.status === 'error' ? (
-        <ErrorState title="Couldn't load the activity" message={errorMessage(entries.error)} onRetry={() => entries.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the activity" })} message={errorMessage(entries.error)} onRetry={() => entries.refetch()} />
       ) : null}
       {entries.status === 'success' && entries.data.length === 0 ? (
-        <p className="muted">Nothing yet. Changes made here and events of the mail server show up here.</p>
+        <p className="muted">{t({ defaultMessage: 'Nothing yet. Changes made here and events of the mail server show up here.' })}</p>
       ) : null}
       {entries.status === 'success' && entries.data.length > 0 ? (
         <ul className="start-feed" aria-label={AREA.activity}>
@@ -223,14 +226,14 @@ export function StartPage() {
 }
 
 function DomainsStartPage() {
-  usePageTitle('Overview')
+  usePageTitle(t({ defaultMessage: 'Overview' }))
   const domains = useQuery({ queryKey: mailKeys.domains, queryFn: listMailDomains })
   const mailboxes = useQuery({ queryKey: allMailboxesKey, queryFn: listAllMailboxes })
   const [now] = useState(() => new Date())
   // Letting a blocked mailbox send again is for administrators of the whole server: the item leads to the
   // mailbox, which says so.
   const items = attention({ now, domains: domains.data, mailboxes: mailboxes.data, firstSteps: false }).map((item) =>
-    item.action.label === 'Allow sending' ? { ...item, action: { ...item.action, label: 'Show mailbox' } } : item,
+    item.action.label === 'Allow sending' ? { ...item, action: { ...item.action, label: t({ defaultMessage: 'Show mailbox' }) } } : item,
   )
   const unchecked: Unchecked[] = []
   if (domains.status === 'error') unchecked.push({ what: 'the domains', retry: () => domains.refetch() })
@@ -240,49 +243,49 @@ function DomainsStartPage() {
   const checking = domains.status === 'pending' || mailboxes.status === 'pending'
   const overall =
     items.length > 0 ? (
-      <StatusBadge tone="warning">{items.length === 1 ? '1 thing needs attention' : `${items.length} things need attention`}</StatusBadge>
+      <StatusBadge tone="warning">{items.length === 1 ? '1 thing needs attention' : t({ defaultMessage: '{count} things need attention' }, { count: items.length })}</StatusBadge>
     ) : checking ? (
-      <StatusBadge tone="neutral">Checking…</StatusBadge>
+      <StatusBadge tone="neutral">{t({ defaultMessage: 'Checking…' })}</StatusBadge>
     ) : unchecked.length > 0 ? (
-      <StatusBadge tone="neutral">Not everything could be checked</StatusBadge>
+      <StatusBadge tone="neutral">{t({ defaultMessage: 'Not everything could be checked' })}</StatusBadge>
     ) : (
-      <StatusBadge tone="positive">Everything works</StatusBadge>
+      <StatusBadge tone="positive">{t({ defaultMessage: 'Everything works' })}</StatusBadge>
     )
 
   return (
     <>
-      <PageHeader title="Overview" description="How the domains you manage are doing." actions={overall} />
+      <PageHeader title={t({ defaultMessage: 'Overview' })} description={t({ defaultMessage: 'How the domains you manage are doing.' })} actions={overall} />
       <NeedsAttention items={items} unchecked={unchecked} />
       <section className="start-glance" aria-labelledby="start-glance-title">
         <h2 id="start-glance-title" className="visually-hidden">
-          At a glance
+          {t({ defaultMessage: 'At a glance' })}
         </h2>
         <ul className="start-tiles">
           <Tile
-            label="Domains"
+            label={t({ defaultMessage: 'Domains' })}
             href={hrefFor('domains')}
             query={domains}
-            value={() => counts.domains.toLocaleString('en')}
+            value={() => counts.domains.toLocaleString(currentIntl().locale)}
             detail={() => domainsDetail(counts)}
           />
           <Tile
-            label="Mailboxes"
+            label={t({ defaultMessage: 'Mailboxes' })}
             href={hrefFor('domains')}
             query={domains}
-            value={() => counts.mailboxes.toLocaleString('en')}
-            detail={() => (used && used.blocked > 0 ? `${used.blocked} may not send` : null)}
+            value={() => counts.mailboxes.toLocaleString(currentIntl().locale)}
+            detail={() => (used && used.blocked > 0 ? t({ defaultMessage: '{count} may not send', description: 'Number of mailboxes that may not send' }, { count: used.blocked }) : null)}
           />
           <Tile
-            label="Forwarding addresses"
+            label={t({ defaultMessage: 'Forwarding addresses' })}
             href={hrefFor('domains')}
             query={domains}
-            value={() => counts.aliases.toLocaleString('en')}
+            value={() => counts.aliases.toLocaleString(currentIntl().locale)}
           />
           <Tile
-            label="Storage used"
+            label={t({ defaultMessage: 'Storage used' })}
             query={mailboxes}
             value={() => formatBytes(used?.used ?? 0)}
-            detail={() => (used && used.largest[0] ? `Most: ${used.largest[0].address}` : null)}
+            detail={() => (used && used.largest[0] ? t({ defaultMessage: 'Most: {address}' }, { address: used.largest[0].address }) : null)}
           />
         </ul>
       </section>
@@ -294,7 +297,7 @@ function DomainsStartPage() {
 }
 
 function ServerStartPage() {
-  usePageTitle('Overview')
+  usePageTitle(t({ defaultMessage: 'Overview' }))
   const domains = useQuery({ queryKey: mailKeys.domains, queryFn: listMailDomains })
   const mailboxes = useQuery({ queryKey: allMailboxesKey, queryFn: listAllMailboxes })
   // The mail service's own report: changes don't wait for it.
@@ -330,12 +333,12 @@ function ServerStartPage() {
   const failed = (query: UseQueryResult<unknown>, what: string) => {
     if (query.status === 'error') unchecked.push({ what, retry: () => query.refetch() })
   }
-  failed(domains, 'the domains')
-  failed(mailboxes, 'the mailboxes')
-  failed(status, 'the mail service')
-  failed(settings, "the server's checks")
-  failed(health, "the server's checks")
-  failed(backups, 'the backups')
+  failed(domains, t({ defaultMessage: 'the domains' }))
+  failed(mailboxes, t({ defaultMessage: 'the mailboxes' }))
+  failed(status, t({ defaultMessage: 'the mail service' }))
+  failed(settings, t({ defaultMessage: "the server's checks" }))
+  failed(health, t({ defaultMessage: "the server's checks" }))
+  failed(backups, t({ defaultMessage: 'the backups' }))
   const uniqueUnchecked = unchecked.filter((source, index) => unchecked.findIndex((other) => other.what === source.what) === index)
   const checking = [domains, mailboxes, status, backups, settings, health].some((query) => query.status === 'pending')
 
@@ -346,20 +349,20 @@ function ServerStartPage() {
   const host = settings.data?.mail_host || status.data?.mail_host || ''
 
   const overall = stepsShown ? null : items.length > 0 ? (
-    <StatusBadge tone="warning">{items.length === 1 ? '1 thing needs attention' : `${items.length} things need attention`}</StatusBadge>
+    <StatusBadge tone="warning">{items.length === 1 ? '1 thing needs attention' : t({ defaultMessage: '{count} things need attention' }, { count: items.length })}</StatusBadge>
   ) : checking ? (
-    <StatusBadge tone="neutral">Checking…</StatusBadge>
+    <StatusBadge tone="neutral">{t({ defaultMessage: 'Checking…' })}</StatusBadge>
   ) : uniqueUnchecked.length > 0 ? (
-    <StatusBadge tone="neutral">Not everything could be checked</StatusBadge>
+    <StatusBadge tone="neutral">{t({ defaultMessage: 'Not everything could be checked' })}</StatusBadge>
   ) : (
-    <StatusBadge tone="positive">Everything works</StatusBadge>
+    <StatusBadge tone="positive">{t({ defaultMessage: 'Everything works' })}</StatusBadge>
   )
 
   return (
     <>
       <PageHeader
-        title="Overview"
-        description={host ? `How the mail server ${host} is doing.` : 'How the mail server is doing.'}
+        title={t({ defaultMessage: 'Overview' })}
+        description={host ? t({ defaultMessage: 'How the mail server {host} is doing.' }, { host }) : t({ defaultMessage: 'How the mail server is doing.' })}
         actions={overall}
       />
       {stepsShown ? <FirstSteps steps={steps} /> : null}
@@ -367,55 +370,55 @@ function ServerStartPage() {
 
       <section className="start-glance" aria-labelledby="start-glance-title">
         <h2 id="start-glance-title" className="visually-hidden">
-          At a glance
+          {t({ defaultMessage: 'At a glance' })}
         </h2>
         <ul className="start-tiles">
           <Tile
-            label="Domains"
+            label={t({ defaultMessage: 'Domains' })}
             href={hrefFor('domains')}
             query={domains}
-            value={() => counts.domains.toLocaleString('en')}
+            value={() => counts.domains.toLocaleString(currentIntl().locale)}
             detail={() => domainsDetail(counts)}
           />
           <Tile
-            label="Mailboxes"
+            label={t({ defaultMessage: 'Mailboxes' })}
             href={hrefFor('domains')}
             query={domains}
-            value={() => counts.mailboxes.toLocaleString('en')}
-            detail={() => (used && used.blocked > 0 ? `${used.blocked} may not send` : null)}
+            value={() => counts.mailboxes.toLocaleString(currentIntl().locale)}
+            detail={() => (used && used.blocked > 0 ? t({ defaultMessage: '{count} may not send', description: 'Number of mailboxes that may not send' }, { count: used.blocked }) : null)}
           />
           <Tile
-            label="Forwarding addresses"
+            label={t({ defaultMessage: 'Forwarding addresses' })}
             href={hrefFor('domains')}
             query={domains}
-            value={() => counts.aliases.toLocaleString('en')}
+            value={() => counts.aliases.toLocaleString(currentIntl().locale)}
           />
           <Tile
-            label="Storage used"
+            label={t({ defaultMessage: 'Storage used' })}
             query={mailboxes}
             value={() => formatBytes(used?.used ?? 0)}
-            detail={() => (used && used.largest[0] ? `Most: ${used.largest[0].address}` : null)}
+            detail={() => (used && used.largest[0] ? t({ defaultMessage: 'Most: {address}' }, { address: used.largest[0].address }) : null)}
           />
           <Tile
-            label="Waiting to be sent"
+            label={t({ defaultMessage: 'Waiting to be sent' })}
             href={hrefFor('status')}
             query={status}
-            value={() => (status.data?.queue_length ?? 0).toLocaleString('en')}
-            detail={() => (status.data?.queue_length ? 'Tried again by itself' : 'Nothing waiting')}
+            value={() => (status.data?.queue_length ?? 0).toLocaleString(currentIntl().locale)}
+            detail={() => (status.data?.queue_length ? t({ defaultMessage: 'Tried again by itself' }) : t({ defaultMessage: 'Nothing waiting' }))}
           />
           <Tile
-            label="Last backup"
+            label={t({ defaultMessage: 'Last backup' })}
             href={hrefFor('backups')}
             query={backups}
-            value={() => (backup ? relativeTime(backup.at, now) : backups.data && backupPlaces(backups.data).length > 0 ? 'None yet' : 'Not set up')}
+            value={() => (backup ? relativeTime(backup.at, now) : backups.data && backupPlaces(backups.data).length > 0 ? t({ defaultMessage: 'None yet' }) : t({ defaultMessage: 'Not set up' }))}
             detail={() => (backup ? backup.place : null)}
           />
           <Tile
-            label="Certificate valid until"
+            label={t({ defaultMessage: 'Certificate valid until' })}
             href={hrefFor('status')}
             query={status}
             value={() => (status.data?.certificate_expires && certDays !== null ? formatDate(status.data.certificate_expires) : '—')}
-            detail={() => (certDays === null ? 'No certificate yet' : certDays < 0 ? 'Has run out' : `${certDays} ${certDays === 1 ? 'day' : 'days'} left`)}
+            detail={() => (certDays === null ? t({ defaultMessage: 'No certificate yet' }) : certDays < 0 ? t({ defaultMessage: 'Has run out' }) : t({ defaultMessage: '{count, plural, one {# day left} other {# days left}}' }, { count: certDays }))}
           />
         </ul>
       </section>
@@ -435,16 +438,16 @@ function LargestMailboxes({ query }: { query: UseQueryResult<Mailbox[]> }) {
   const largest = used?.largest ?? []
   const top = largest[0]?.usage?.used_bytes ?? 0
   return (
-    <Section title="Largest mailboxes">
-      {query.status === 'pending' ? <p className="muted">Loading…</p> : null}
+    <Section title={t({ defaultMessage: 'Largest mailboxes' })}>
+      {query.status === 'pending' ? <p className="muted">{t({ defaultMessage: 'Loading…' })}</p> : null}
       {query.status === 'error' ? (
-        <ErrorState title="Couldn't load the mailboxes" message={errorMessage(query.error)} onRetry={() => query.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the mailboxes" })} message={errorMessage(query.error)} onRetry={() => query.refetch()} />
       ) : null}
       {query.status === 'success' && largest.length === 0 ? (
-        <p className="muted">{query.data.length === 0 ? 'No mailboxes yet.' : 'No mail stored yet.'}</p>
+        <p className="muted">{query.data.length === 0 ? t({ defaultMessage: 'No mailboxes yet.' }) : t({ defaultMessage: 'No mail stored yet.' })}</p>
       ) : null}
       {largest.length > 0 ? (
-        <ul className="start-usage" aria-label="Largest mailboxes">
+        <ul className="start-usage" aria-label={t({ defaultMessage: 'Largest mailboxes' })}>
           {largest.map((mailbox) => {
             const bytes = mailbox.usage?.used_bytes ?? 0
             return (

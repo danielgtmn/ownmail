@@ -6,7 +6,7 @@ import { t } from '../shared/i18n/index.ts'
 // updated and the old files are gone. Reloading fetches the current ones.
 export class PageLoadError extends Error {
   constructor(cause: unknown) {
-    super("This page couldn't be loaded.", { cause })
+    super(t({ defaultMessage: "This page couldn't be loaded." }), { cause })
     this.name = 'PageLoadError'
   }
 }

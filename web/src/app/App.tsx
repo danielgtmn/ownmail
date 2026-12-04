@@ -8,6 +8,7 @@ import { ConnectError, ConnectScreen } from './ConnectScreen.tsx'
 import { SetupScreen } from './SetupScreen.tsx'
 import { Shell } from './Shell.tsx'
 import { SignInScreen } from './SignInScreen.tsx'
+import { t } from '../shared/i18n/index.ts'
 
 function Screen() {
   const state = useSyncExternalStore(subscribeSession, getSessionState)
@@ -20,13 +21,13 @@ function Screen() {
     case 'loading':
       return (
         <div className="gate">
-          <LoadingState label="Loading…" />
+          <LoadingState label={t({ defaultMessage: 'Loading…' })} />
         </div>
       )
     case 'unreachable':
       return (
         <div className="gate">
-          <ErrorState title="Can't open OwnMail" message={state.message} onRetry={() => void loadSession()} />
+          <ErrorState title={t({ defaultMessage: "Can't open OwnMail" })} message={state.message} onRetry={() => void loadSession()} />
         </div>
       )
     case 'setup':
@@ -34,7 +35,7 @@ function Screen() {
     case 'signedOut': {
       const step = connectStep(window.location.search)
       if (step.kind === 'error') return <ConnectError message={step.message} />
-      const notice = step.kind === 'return' ? 'Sign in to connect a program to this mail server.' : null
+      const notice = step.kind === 'return' ? t({ defaultMessage: 'Sign in to connect a program to this mail server.' }) : null
       return <SignInScreen notice={state.notice ?? notice} />
     }
     case 'signedIn': {
@@ -58,7 +59,7 @@ function ReturnTo({ to }: { to: string }) {
   }, [to])
   return (
     <div className="gate">
-      <LoadingState label="Going back to the program…" />
+      <LoadingState label={t({ defaultMessage: 'Going back to the program…' })} />
     </div>
   )
 }

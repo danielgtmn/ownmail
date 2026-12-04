@@ -5,7 +5,9 @@ import type { PanelModule } from '../types.ts'
 
 export const statusModule: PanelModule = {
   id: 'status',
-  label: AREA.status,
+  get label() {
+    return AREA.status
+  },
   basePath: '/status',
   icon: StatusIcon,
   group: 'server',

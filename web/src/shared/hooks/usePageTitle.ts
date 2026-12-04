@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { useHash } from '../routing/index.ts'
+import { t } from '../i18n/index.ts'
 
 // The title of the page on screen, also read by the shell for the phone's top bar and the name of
 // the main area. `area` is the first part of the address it was set on: a page that is still
@@ -32,7 +33,7 @@ function subscribe(listener: () => void) {
 export function usePageTitle(title: string | null) {
   const hash = useHash()
   useEffect(() => {
-    document.title = title ? `${title} · OwnMail` : 'OwnMail'
+    document.title = title ? t({ defaultMessage: '{title} · OwnMail' }, { title }) : 'OwnMail'
     publish(title)
   }, [title, hash])
 }

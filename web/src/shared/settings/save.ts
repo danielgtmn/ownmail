@@ -1,9 +1,10 @@
 import { toast } from '@ui-sdk/react/toast'
 import { isSavedButNotApplied } from '../api/index.ts'
 import { getSettings, updateSettings, type ServerSettings, type SettingsChange } from './api.ts'
+import { t } from '../i18n/index.ts'
 
-export const NOT_APPLIED_MESSAGE =
-  "Saved. The mail server couldn't switch over yet and keeps trying in the background; this usually sorts itself out within a minute."
+export const notAppliedMessage = () =>
+  t({ defaultMessage: "Saved. The mail server couldn't switch over yet and keeps trying in the background; this usually sorts itself out within a minute." })
 
 export type SaveResult = { settings: ServerSettings; applied: boolean }
 
@@ -19,5 +20,5 @@ export async function saveSettings(change: SettingsChange): Promise<SaveResult> 
 
 export function announceSaved(result: SaveResult, message: string) {
   if (result.applied) toast.success(message)
-  else toast.warning(NOT_APPLIED_MESSAGE)
+  else toast.warning(notAppliedMessage())
 }

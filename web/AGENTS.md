@@ -85,11 +85,14 @@ The interface is in English or German (#26): `react-intl` with FormatJS.
   hand, informal (du), no machine translation. `i18n.test.ts` fails when a text has no German
   translation or a translation loses or invents a placeholder; CI runs `npm run i18n:check`
   (the extracted catalog is up to date).
-- **Choosing the language:** the switch (`LanguageSwitch`, on the mailbox area's sign-in and at the top of its
-  page) is kept in the browser (`ownmail.language`); without a choice the browser's languages
+- **Choosing the language:** the switch (`LanguageSwitch` on the sign-in and setup screens and at the top
+  of the mailbox page, a choice in the administration's account menu) is kept in the browser (`ownmail.language`); without a choice the browser's languages
   decide (German, else English). Changing it draws the interface again.
 - Texts from the server (error messages, health checks, notes on DNS records) are English for now.
-  Not translated yet: the administration's pages (they follow in their own pull requests).
+  Not translated yet: the domains, mailboxes and forwarding pages, backups, administrators, access tokens
+  and the activity log (they follow in their own pull requests).
+- **Areas and module labels** are getters (`AREA`, `ADD`, `PanelModule.label`), so each read is in the
+  current language.
 
 ## Data
 

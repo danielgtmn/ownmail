@@ -1,7 +1,7 @@
 export { I18nProvider } from './I18nProvider.tsx'
 export { useLanguage } from './language.ts'
 export { LanguageSwitch } from './LanguageSwitch.tsx'
-export { LOCALES, LOCALE_LABELS, browserLocale, type Locale } from './locale.ts'
+export { LOCALES, LOCALE_LABELS, browserLocale, isLocale, type Locale } from './locale.ts'
 export { currentIntl, inSentence, t } from './messages.ts'
 export { defineMessage, defineMessages } from 'react-intl'
 export { FormattedMessage } from './FormattedMessage.tsx'
