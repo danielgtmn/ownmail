@@ -52,15 +52,28 @@ type fakeDocker struct {
 	calls      []string
 	n          int
 	failCreate bool
+	// fail, if set, gets every call ("stop <id>", "image <ref>", …) and
+	// makes it fail with what it returns.
+	fail func(call string) error
 }
 
 func (f *fakeDocker) log(format string, args ...any) {
 	f.calls = append(f.calls, fmt.Sprintf(format, args...))
 }
 
+func (f *fakeDocker) failed(format string, args ...any) error {
+	if f.fail == nil {
+		return nil
+	}
+	return f.fail(fmt.Sprintf(format, args...))
+}
+
 func (f *fakeDocker) Containers(_ context.Context, label, value string) ([]string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if err := f.failed("containers"); err != nil {
+		return nil, err
+	}
 	var ids []string
 	for id, c := range f.containers {
 		if c.c.Labels[label] == value {
@@ -73,6 +86,9 @@ func (f *fakeDocker) Containers(_ context.Context, label, value string) ([]strin
 func (f *fakeDocker) Inspect(_ context.Context, id string) (Container, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if err := f.failed("inspect %s", id); err != nil {
+		return Container{}, err
+	}
 	c, ok := f.containers[id]
 	if !ok {
 		return Container{}, &apiError{Status: 404, Message: "no such container"}
@@ -83,6 +99,9 @@ func (f *fakeDocker) Inspect(_ context.Context, id string) (Container, error) {
 func (f *fakeDocker) Image(_ context.Context, ref string) (ImageInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if err := f.failed("image %s", ref); err != nil {
+		return ImageInfo{}, err
+	}
 	img, ok := f.images[ref]
 	if !ok {
 		return ImageInfo{}, &apiError{Status: 404, Message: "no such image"}
@@ -107,6 +126,9 @@ func (f *fakeDocker) Tag(_ context.Context, ref, repo, tag string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log("tag %s %s:%s", ref, repo, tag)
+	if err := f.failed("tag %s %s:%s", ref, repo, tag); err != nil {
+		return err
+	}
 	img, ok := f.images[ref]
 	if !ok {
 		return &apiError{Status: 404}
@@ -119,6 +141,9 @@ func (f *fakeDocker) Stop(_ context.Context, id string, _ time.Duration) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log("stop %s", id)
+	if err := f.failed("stop %s", id); err != nil {
+		return err
+	}
 	c := f.containers[id]
 	if !c.c.Running {
 		return &apiError{Status: 304}
@@ -131,6 +156,9 @@ func (f *fakeDocker) Start(_ context.Context, id string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log("start %s", id)
+	if err := f.failed("start %s", id); err != nil {
+		return err
+	}
 	c := f.containers[id]
 	if c.c.Running {
 		return &apiError{Status: 304}
@@ -147,6 +175,9 @@ func (f *fakeDocker) Rename(_ context.Context, id, name string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log("rename %s %s", id, name)
+	if err := f.failed("rename %s %s", id, name); err != nil {
+		return err
+	}
 	for _, c := range f.containers {
 		if c.c.Name == name {
 			return &apiError{Status: 409, Message: "name in use"}
@@ -160,6 +191,9 @@ func (f *fakeDocker) Remove(_ context.Context, id string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.log("remove %s", id)
+	if err := f.failed("remove %s", id); err != nil {
+		return err
+	}
 	delete(f.containers, id)
 	return nil
 }
