@@ -31,6 +31,8 @@ import (
 //	POST   /send                            body OutgoingMail; 204 once the message is stored or queued, 400 with an error text
 //	GET    /traffic                         []TrafficHour of the last 8 days with any counts, oldest first
 //	GET    /tls-reports?since=<RFC 3339>    []TLSReport received since then (kept TLSReportKeep), oldest first
+//	POST   /checks/listed                   body ListedRequest → []ListedResult (the addresses in the sender blocklists)
+//	GET    /check-replies?domain=<domain>   []CheckReply to CheckReplyPrefix addresses of the domain, newest first
 //
 // Import and export of a mailbox (the mailbox must be configured, else
 // 404; see "Import and export" in wiki/E-Mail-Architecture.md):
@@ -69,6 +71,8 @@ const (
 	PathSend       = "/send"
 	PathTraffic    = "/traffic"
 	PathTLSReports = "/tls-reports"
+	PathListed     = "/checks/listed"
+	PathReplies    = "/check-replies"
 
 	// Below PathMailbox + storage id.
 	PathImports      = "/imports"
@@ -399,6 +403,93 @@ const (
 	TLSReportMaxFailures = 20
 )
 
+// Deliverability check (#20): the panel sends a message from
+// CheckReplyPrefix<token>@<domain> to a checking service that answers
+// automatically with how SPF, DKIM and DMARC came out there. The service
+// accepts mail to such an address of its domains (no mailbox needed; the
+// address wins over a catch-all) and keeps what the answer says for
+// CheckReplyKeep, at most CheckReplyMax per domain.
+const (
+	CheckReplyPrefix = "ownmail-check-"
+	// CheckTokenLen is the length of the token: lowercase hex.
+	CheckTokenLen  = 32
+	CheckReplyKeep = 30 * 24 * time.Hour
+	CheckReplyMax  = 20
+	// CheckReplyMaxText bounds the text of an answer kept.
+	CheckReplyMaxText = 16 << 10
+	// CheckReplyMaxChecks bounds the results kept per answer.
+	CheckReplyMaxChecks = 20
+)
+
+// CheckToken returns the token of a check address's local part, or "".
+func CheckToken(local string) string {
+	if len(local) != len(CheckReplyPrefix)+CheckTokenLen || local[:len(CheckReplyPrefix)] != CheckReplyPrefix {
+		return ""
+	}
+	t := local[len(CheckReplyPrefix):]
+	for _, c := range t {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'f') {
+			return ""
+		}
+	}
+	return t
+}
+
+// CheckReply is the answer of a checking service to a test message.
+type CheckReply struct {
+	Token    string    `json:"token"`
+	Domain   string    `json:"domain"`
+	Received time.Time `json:"received"`
+	// From is the answer's sender address.
+	From string `json:"from"`
+	// Checks are the results the answer lists, in its order, e.g.
+	// {"spf", "pass"}; names and results lowercase.
+	Checks []CheckResult `json:"checks"`
+	// Text is the answer's text, cut to CheckReplyMaxText.
+	Text string `json:"text"`
+}
+
+// CheckResult is one result of a CheckReply.
+type CheckResult struct {
+	Name   string `json:"name"`
+	Result string `json:"result"`
+}
+
+// SenderBlocklists are looked up for POST /checks/listed besides the
+// Spamhaus zones of Filter.Blocklists (zen.spamhaus.org without any):
+// lists receivers commonly refuse mail from.
+var SenderBlocklists = []string{"bl.spamcop.net", "psbl.surriel.com", "bl.mailspike.net"}
+
+// MaxListedAddresses bounds the addresses of one ListedRequest.
+const MaxListedAddresses = 8
+
+// ListedRequest asks whether the server's public addresses are listed.
+type ListedRequest struct {
+	Addresses []string `json:"addresses"`
+}
+
+// ListedResult is one address in one blocklist.
+type ListedResult struct {
+	Address string `json:"address"`
+	// Zone is masked (MaskZone).
+	Zone string `json:"zone"`
+	// State is "listed", "clean", "refused" (the list did not answer this
+	// server's queries), "unknown" (the lookup failed) or "skipped" (the
+	// list has no entries for IPv6 addresses).
+	State string `json:"state"`
+	// Codes are the answers of a listing, e.g. "127.0.0.2".
+	Codes []string `json:"codes,omitempty"`
+}
+
+// States of a ListedResult.
+const (
+	ListedYes     = "listed"
+	ListedNo      = "clean"
+	ListedRefused = "refused"
+	ListedUnknown = "unknown"
+	ListedSkipped = "skipped"
+)
+
 // TLSReport is what one sending organisation reported about one domain
 // for one period.
 type TLSReport struct {
@@ -720,6 +811,20 @@ type RelayCheck struct {
 func (c *Client) CheckRelay(ctx context.Context, r Relay) (RelayCheck, error) {
 	var out RelayCheck
 	err := c.do(ctx, http.MethodPost, PathRelay, r, &out)
+	return out, err
+}
+
+// CheckListed looks the addresses up in the sender blocklists.
+func (c *Client) CheckListed(ctx context.Context, addresses []string) ([]ListedResult, error) {
+	var out []ListedResult
+	err := c.do(ctx, http.MethodPost, PathListed, ListedRequest{Addresses: addresses}, &out)
+	return out, err
+}
+
+// CheckReplies returns the answers to test messages of a domain, newest first.
+func (c *Client) CheckReplies(ctx context.Context, domain string) ([]CheckReply, error) {
+	var out []CheckReply
+	err := c.do(ctx, http.MethodGet, PathReplies+"?domain="+url.QueryEscape(domain), nil, &out)
 	return out, err
 }
 

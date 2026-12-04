@@ -107,6 +107,7 @@ type session struct {
 	reports     []string       // original senders of bounces to SRS addresses
 	reportDoms  []string       // the domains of those SRS addresses
 	tlsReport   bool           // tls-reports@<host name> is a recipient
+	checkTo     []string       // check addresses (config.CheckReplyPrefix) among the recipients
 	notes       []config.Event // recorded once the message is accepted
 	// toGroup: a recipient is a group restricted by its sender policy, so
 	// the envelope sender must be authenticated exactly (exactSender).
@@ -141,6 +142,7 @@ func (ss *session) Reset() {
 	ss.reports = nil
 	ss.reportDoms = nil
 	ss.tlsReport = false
+	ss.checkTo = nil
 	ss.notes = nil
 	ss.toGroup = false
 }
@@ -247,6 +249,14 @@ func (ss *session) rcpt(to string) error {
 	local, dom, ok := config.SplitAddress(addr)
 	if ok && auth.IsSRS(local) && ss.ours(dom) {
 		return ss.rcptSRS(addr, dom)
+	}
+	if _, mine := ss.dir.Domain(dom); ok && mine && config.CheckToken(local) != "" {
+		// The answer to a test message of the deliverability check; the
+		// address wins over a catch-all.
+		if !slices.Contains(ss.checkTo, addr) && len(ss.checkTo) < 5 {
+			ss.checkTo = append(ss.checkTo, addr)
+		}
+		return nil
 	}
 	route, out := ss.dir.Resolve(addr)
 	switch out {
@@ -436,7 +446,7 @@ func (ss *session) Data(r io.Reader) error {
 }
 
 func (ss *session) data(r io.Reader) error {
-	if ss.dir == nil || (len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0 && !ss.tlsReport) {
+	if ss.dir == nil || (len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0 && !ss.tlsReport && len(ss.checkTo) == 0) {
 		return errLocal
 	}
 	store := ss.s.opts.Store
@@ -469,9 +479,14 @@ func (ss *session) data(r io.Reader) error {
 		if err := ss.storeTLSReport(ctx, f); err != nil {
 			return err
 		}
-		if len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0 {
-			return nil
+	}
+	for _, to := range ss.checkTo {
+		if err := ss.storeCheckReply(ctx, f, to); err != nil {
+			return err
 		}
+	}
+	if (ss.tlsReport || len(ss.checkTo) > 0) && len(ss.boxes) == 0 && len(ss.forwards) == 0 && len(ss.reports) == 0 {
+		return nil
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return errLocal

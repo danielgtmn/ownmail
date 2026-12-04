@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-04
+* **Creation**: checking delivery from outside (#20) — a test message from `ownmail-check-<token>@<domain>` to an auto-answering checking service (default Port25's verifier), the answer taken in by the mail service and kept in `mail.db`, the server's public addresses looked up in sender blocklists (health check `listed`, notice `listed:<address>`) — [Checking delivery from outside](/concepts/deliverability-check.md), [Mails to administrators](/concepts/notifications.md).
 * **Update**: TLS reports (second part of #17) — the `_smtp._tls` record, reports taken in at `tls-reports@<mail host>` and kept in `mail.db`, a 30-day summary per domain (settings page, API, MCP tool) and a notice when deliveries fail — [DNS records to enter](/concepts/dns-records-to-enter.md), [Mails to administrators](/concepts/notifications.md).
 * **Update**: sending through a relay (#19) — one relay for the whole server, TLS with a checked certificate, sign-in, password sealed under the new purpose `ownmail relay password`, set and tested only with a password session — [Mail service](/subsystems/mail-service.md), [Sealed secrets](/concepts/secrets.md).
 * **Update**: MTA-STS (first part of #17) — the policy served at `mta-sts.<domain>`, two recommended records, mode testing or enforce per domain — [DNS records to enter](/concepts/dns-records-to-enter.md).

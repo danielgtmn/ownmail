@@ -178,6 +178,63 @@ function PostmasterForm({ settings, onSaved, onDone }: RowFormProps) {
   )
 }
 
+// Where test messages of the deliverability check go: a service that answers each one automatically.
+function CheckServiceForm({ settings, onSaved, onDone }: RowFormProps) {
+  const [draft, setDraft] = useState(settings.mail_check_service_default ? '' : settings.mail_check_service)
+  const [error, setError] = useState<string | null>(null)
+  const saveService = useMutation({ mutationFn: saveSettings })
+
+  async function save() {
+    const address = draft.trim().toLowerCase()
+    const problem = validateEmail(address)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    try {
+      const result = await saveService.mutateAsync({ mail_check_service: address })
+      onSaved(result.settings)
+      announceSaved(
+        result,
+        result.settings.mail_check_service_default
+          ? 'Test messages go to the built-in checking service.'
+          : `Test messages go to ${result.settings.mail_check_service}.`,
+      )
+      onDone()
+    } catch (caught) {
+      setError(errorMessage(caught))
+    }
+  }
+
+  return (
+    <form className="form setting-form" onSubmit={(event: FormEvent) => event.preventDefault()} onKeyDown={cancelOnEscape(onDone)} noValidate>
+      <Field invalid={error ? true : undefined}>
+        <FieldLabel className="visually-hidden">Checking service</FieldLabel>
+        <Input
+          type="email"
+          value={draft}
+          placeholder="check-auth@verifier.port25.com"
+          autoFocus
+          onValueChange={(value) => {
+            setDraft(value)
+            setError(null)
+          }}
+        />
+        <FieldDescription>
+          The service must answer each message automatically with its results. Leave it empty for the built-in one.
+        </FieldDescription>
+        {error ? <FieldError match>{error}</FieldError> : null}
+      </Field>
+      <div className="form-actions">
+        <Button onClick={onDone}>Cancel</Button>
+        <Button type="submit" data-variant="solid" pendingAnnouncement="Saving" onClick={save}>
+          Save service
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 // Always open on the page: four settings that belong together, saved at once. The page gives it a new key
 // whenever the saved settings change, so it starts again from them.
 function SpamChecksForm({ settings, onSaved }: FormProps) {
@@ -544,6 +601,16 @@ function SettingsForms({ settings, onSaved }: FormProps) {
             form={(onDone) => <RelayForm settings={settings} onSaved={onSaved} onDone={onDone} />}
           >
             <span>{relayText(settings.mail_relay)}</span>
+          </SettingRow>
+          <SettingRow
+            label="Checking service for test messages"
+            description="A domain's settings can send a test message here; the service answers with how the message was received."
+            form={(onDone) => <CheckServiceForm settings={settings} onSaved={onSaved} onDone={onDone} />}
+          >
+            <span>
+              {settings.mail_check_service}
+              {settings.mail_check_service_default ? ' (built in)' : ''}
+            </span>
           </SettingRow>
         </ul>
       </Section>

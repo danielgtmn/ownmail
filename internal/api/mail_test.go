@@ -20,6 +20,7 @@ type fakeMailService struct {
 	hash      string
 	loads     int
 	unblocked []string
+	sent      []config.OutgoingMail
 }
 
 func (f *fakeMailService) Load(_ context.Context, cfg *config.Config) error {
@@ -59,6 +60,32 @@ func (f *fakeMailService) Traffic(context.Context) ([]config.TrafficHour, error)
 func (f *fakeMailService) TLSReports(_ context.Context, since time.Time) ([]config.TLSReport, error) {
 	return []config.TLSReport{{ID: "1", Received: time.Now(), Org: "Google", ReportID: "r", Domain: "example.com", PolicyType: "sts",
 		Success: 9, Failure: 1, Failures: []config.TLSReportFailure{{Result: "certificate-expired", MX: "mail.example.net", Count: 1}}}}, nil
+}
+
+func (f *fakeMailService) Send(_ context.Context, m config.OutgoingMail) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.sent = append(f.sent, m)
+	return nil
+}
+
+// CheckReplies answers every test message sent.
+func (f *fakeMailService) CheckReplies(_ context.Context, domain string) ([]config.CheckReply, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []config.CheckReply
+	for _, m := range f.sent {
+		local, d, _ := config.SplitAddress(m.From)
+		if tok := config.CheckToken(local); tok != "" && d == domain {
+			out = append(out, config.CheckReply{Token: tok, Domain: d, Received: time.Now(), From: m.To,
+				Checks: []config.CheckResult{{Name: "spf", Result: "pass"}, {Name: "dkim", Result: "fail"}}, Text: "SPF check: pass"})
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeMailService) CheckListed(_ context.Context, addrs []string) ([]config.ListedResult, error) {
+	return []config.ListedResult{{Address: addrs[0], Zone: "zen.spamhaus.org", State: config.ListedNo}}, nil
 }
 
 func (f *fakeMailService) CheckOutbound(context.Context) (config.OutboundCheck, error) {
@@ -285,7 +312,7 @@ func TestMailRecordsAndHealthRoutes(t *testing.T) {
 	wantStatus(t, rec, 200, "")
 	wantKeys(t, rec.Body.Bytes(), "mail_host", "checks")
 	h := decode[control.MailHealth](t, rec)
-	if len(h.Checks) != 10 || h.Checks[0].ID != "service" || h.Checks[0].State != "warning" && h.Checks[0].State != "ok" {
+	if len(h.Checks) != 11 || h.Checks[0].ID != "service" || h.Checks[0].State != "warning" && h.Checks[0].State != "ok" {
 		t.Fatalf("health %s", rec.Body)
 	}
 	var rawH struct {
@@ -317,6 +344,31 @@ func TestMailTLSReports(t *testing.T) {
 	}
 	wantStatus(t, e.as("GET", "/api/mail/domains/unknown.example/tls-reports", ""), 404, "")
 	wantStatus(t, e.do(req{method: "GET", path: "/api/mail/domains/example.com/tls-reports"}), 401, "")
+}
+
+func TestMailDeliverability(t *testing.T) {
+	e, mail := newMailEnv(t)
+	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")
+	wantStatus(t, e.as("POST", "/api/mail/domains/example.com/deliverability", ""), 409, "activate it first")
+	wantStatus(t, e.as("POST", "/api/mail/domains/example.com/activate", ""), 200, "")
+	rec := e.as("GET", "/api/mail/domains/example.com/deliverability", "")
+	wantStatus(t, rec, 200, "")
+	wantKeys(t, rec.Body.Bytes(), "domain", "service", "state", "results")
+	rec = e.as("POST", "/api/mail/domains/example.com/deliverability", "")
+	wantStatus(t, rec, 200, "")
+	wantKeys(t, rec.Body.Bytes(), "domain", "service", "state", "sender", "sent_to", "started", "answered", "results", "text")
+	got := decode[control.MailDeliverability](t, rec)
+	if got.State != control.CheckAnswered || len(got.Results) != 2 || got.Results[1].State != control.HealthError || len(mail.sent) != 1 {
+		t.Fatalf("check %s", rec.Body)
+	}
+	wantStatus(t, e.as("POST", "/api/mail/domains/example.com/deliverability", ""), 409, "a moment ago")
+	wantStatus(t, e.as("GET", "/api/mail/domains/unknown.example/deliverability", ""), 404, "")
+	wantStatus(t, e.do(req{method: "POST", path: "/api/mail/domains/example.com/deliverability"}), 401, "")
+	rec = e.as("PUT", "/api/settings", `{"mail_check_service":"check@verifier.example"}`)
+	wantStatus(t, rec, 200, "")
+	if s := decode[control.Settings](t, rec); s.MailCheckService != "check@verifier.example" || s.MailCheckServiceDefault {
+		t.Fatalf("settings %s", rec.Body)
+	}
 }
 
 func TestMailTraffic(t *testing.T) {

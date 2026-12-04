@@ -59,7 +59,8 @@ const (
 
 // IDs of notices; backups add ":<target id>", blocked mailboxes
 // ":<storage id>", the DNS records, the own name's certificate and the
-// TLS reports of a domain ":<domain>".
+// TLS reports of a domain ":<domain>", a server address in a blocklist
+// ":<address>".
 const (
 	noticeCertificate    = "certificate"
 	noticeDisk           = "disk"
@@ -68,6 +69,7 @@ const (
 	noticeBlocked        = "blocked"
 	noticeDNS            = "dns"
 	noticeOwnCertificate = "own-certificate"
+	noticeListed         = "listed"
 )
 
 // MailSender is the part of the mail service's admin socket that sends a
@@ -215,6 +217,10 @@ func (s *Service) currentProblems(ctx context.Context, now time.Time, reported m
 			}
 			if n, ok := diskNotice(st); ok {
 				list = append(list, n)
+			}
+			if n, ok := s.listedProblem(ctx); ok {
+				checked[noticeListed] = true
+				list = append(list, n...)
 			}
 			blocked, err := s.blockedProblems(ctx, st)
 			if err == nil {

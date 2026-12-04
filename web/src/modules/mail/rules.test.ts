@@ -33,6 +33,9 @@ import {
   validateLocalPart,
   validateMailDomain,
   tlsReportSummary,
+  checkLabel,
+  checkOutcome,
+  deliverabilitySummary,
   tlsResultText,
 } from './rules.ts'
 
@@ -337,5 +340,37 @@ describe('reports about encrypted delivery', () => {
   it('says what a failure means', () => {
     expect(tlsResultText('certificate-expired')).toBe('The certificate had expired')
     expect(tlsResultText('something-new')).toBe('Reported as “something-new”')
+  })
+})
+
+describe('the deliverability check', () => {
+  const result = (name: string, state: string, value = 'pass') => ({ name, result: value, state })
+
+  it('sums up the last check', () => {
+    expect(deliverabilitySummary({ domain: 'example.org', state: 'none', results: [] }).label).toBe('Not checked')
+    expect(deliverabilitySummary({ domain: 'example.org', state: 'waiting', results: [] }).label).toBe('Waiting')
+    expect(deliverabilitySummary({ domain: 'example.org', state: 'no_answer', results: [] }).tone).toBe('warning')
+    const fine = deliverabilitySummary({
+      domain: 'example.org',
+      state: 'answered',
+      results: [result('spf', 'ok'), result('dkim', 'ok'), result('x-new', 'unknown', 'odd')],
+    })
+    expect(fine).toEqual({ tone: 'positive', label: 'Passed', text: 'Receivers can tell that mail from example.org is genuine.' })
+    const bad = deliverabilitySummary({
+      domain: 'example.org',
+      state: 'answered',
+      results: [result('spf', 'ok'), result('dmarc', 'error', 'fail'), result('iprev', 'warning', 'fail')],
+    })
+    expect(bad.tone).toBe('warning')
+    expect(bad.text).toBe('2 checks did not pass: receivers may put mail from example.org in spam or refuse it.')
+  })
+
+  it('names checks and their outcome without the technical names', () => {
+    expect(checkLabel('spf')).toBe('Sent from a server the domain allows')
+    expect(checkLabel('x-new')).toBe('x-new')
+    expect(checkOutcome(result('dkim', 'error', 'fail'))).toEqual({ tone: 'warning', label: 'Failed' })
+    expect(checkOutcome(result('spamassassin', 'ok', 'ham')).label).toBe('Not spam')
+    expect(checkOutcome(result('spamassassin', 'error', 'spam')).label).toBe('Looks like spam')
+    expect(checkOutcome(result('x-new', 'unknown', 'odd'))).toEqual({ tone: 'neutral', label: 'odd' })
   })
 })

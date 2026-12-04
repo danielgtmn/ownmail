@@ -139,8 +139,8 @@ if the person wrote their filters in a mail program, the call fails until
 |------|------|
 | `get_mail_status` | whether the mail service runs and is up to date, ports, certificate, queue, settings for mail programs |
 | `get_mail_traffic` | how much mail was received, sent, turned away, put in junk and bounced in the last 24 hours or 7 days, totals and per hour; only counts |
-| `get_mail_health` | what decides whether mail from this server is accepted elsewhere (name, SPF, reverse name, port 25, certificate, ports, postmaster, blocklists) |
-| `get_settings`, `update_settings` | the mail server's name, public addresses, postmaster address, certificate notices, blocklists, junk score, greylisting |
+| `get_mail_health` | what decides whether mail from this server is accepted elsewhere (name, SPF, reverse name, port 25, certificate, ports, postmaster, blocklists, the server's addresses on blocklists) |
+| `get_settings`, `update_settings` | the mail server's name, public addresses, postmaster address, certificate notices, blocklists, junk score, greylisting, the checking service for test messages |
 | `list_activity` | the activity log, newest first |
 | `get_update_status` | the running version, whether a newer one is out (with what changed), how this server updates and how the last update went; read only, updates are started in the web interface ([Updates.md](Updates.md)) |
 
@@ -151,6 +151,7 @@ if the person wrote their filters in a mail program, the call fails until
 | `list_mail_domains` | domains with whether they receive mail and why not |
 | `enable_mail_domain` | add a domain |
 | `get_mail_records` | the DNS records to enter (MX, SPF, DKIM, DMARC, SRV, autoconfig), checked live, and the reverse name |
+| `check_deliverability`, `get_deliverability_check` | send a test message from a domain to a checking service, and read its answer: SPF, DKIM, DMARC, the sender's name and the spam verdict as another server saw them |
 | `get_tls_reports` | what other mail servers reported in the last 30 days about delivering to a domain encrypted: connections encrypted, failed, and why |
 | `check_mail_domain` | look at the MX record now and activate the domain if it points here |
 | `activate_mail_domain` | receive mail before the MX record points here (gateways, split DNS) |

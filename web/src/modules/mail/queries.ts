@@ -12,6 +12,7 @@ export const mailKeys = {
   allAliases: ['mail', 'aliases'] as const,
   records: (domain: string) => ['mail', 'domains', domain, 'records'] as const,
   tlsReports: (domain: string) => ['mail', 'domains', domain, 'tls-reports'] as const,
+  deliverability: (domain: string) => ['mail', 'domains', domain, 'deliverability'] as const,
   status: ['mail', 'status'] as const,
   kinds: ['mail', 'mailbox-kinds'] as const,
   organisations: ['mail', 'organisations'] as const,

@@ -777,3 +777,44 @@
   color: var(--ui-muted-foreground);
   font-size: 0.875rem;
 }
+
+.mail-check-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mail-check-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.mail-check-answer summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.mail-check-answer pre {
+  max-height: 20rem;
+  overflow: auto;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+  font-family: var(--ui-font-mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mail-check-actions {
+  align-items: center;
+  justify-content: flex-start;
+  margin-top: 1rem;
+}

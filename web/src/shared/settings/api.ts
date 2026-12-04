@@ -21,6 +21,9 @@ export type ServerSettings = {
   mail_greylisting: boolean
   // The server all mail to other servers goes through; null sends it directly.
   mail_relay: MailRelay | null
+  // Where test messages of the deliverability check go; mail_check_service_default when it is the built-in one.
+  mail_check_service: string
+  mail_check_service_default: boolean
 }
 
 export type MailRelay = { host: string; port: number; username: string; password_set: boolean }
@@ -40,6 +43,7 @@ export type SettingsChange = {
   mail_junk_score?: number
   mail_greylisting?: boolean
   mail_relay?: RelayInput
+  mail_check_service?: string
 }
 
 function normalize(settings: ServerSettings): ServerSettings {
@@ -59,6 +63,8 @@ function normalize(settings: ServerSettings): ServerSettings {
     mail_junk_score: settings.mail_junk_score ?? 5,
     mail_greylisting: settings.mail_greylisting ?? false,
     mail_relay: settings.mail_relay ?? null,
+    mail_check_service: settings.mail_check_service ?? '',
+    mail_check_service_default: settings.mail_check_service_default ?? true,
   }
 }
 
