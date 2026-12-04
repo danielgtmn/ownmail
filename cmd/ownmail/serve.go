@@ -59,7 +59,7 @@ func serveFlagSet(f *serveFlags) *flag.FlagSet {
 	fs := flag.NewFlagSet("serve", flag.ContinueOnError)
 	fs.StringVar(&f.data, "data", "/data", "data directory: database, secret key, mail, certificates")
 	fs.StringVar(&f.listen, "listen", ":8080", "address of the web interface, the administration API and the mailbox web access (plain HTTP, meant to sit behind a reverse proxy)")
-	fs.StringVar(&f.hostname, "hostname", "", "name of the mail server, e.g. mail.example.com (set here, it cannot be changed in the settings)")
+	fs.StringVar(&f.hostname, "hostname", "", "name of the mail server, e.g. mail.example.com; a URL such as https://mail.example.com is taken too (set here, it cannot be changed in the settings)")
 	fs.StringVar(&f.tls, "tls", control.TLSACME, "certificate of the mail server: acme (from Let's Encrypt over HTTP on -listen), internal (self-signed), files (-tls-cert, -tls-key) or auto (the files while they are there and valid, acme otherwise)")
 	fs.StringVar(&f.tlsCert, "tls-cert", "", "certificate chain (PEM) for -tls files and auto")
 	fs.StringVar(&f.tlsKey, "tls-key", "", "private key (PEM) for -tls files and auto")
@@ -93,6 +93,11 @@ func runServe(args []string) error {
 	if fs.NArg() > 0 {
 		return fmt.Errorf("serve takes no arguments, got %q", fs.Args())
 	}
+	host, err := cleanHostname(f.hostname)
+	if err != nil {
+		return fmt.Errorf("-hostname (%s): %w", envName("hostname"), err)
+	}
+	f.hostname = host
 	trusted, err := api.ParseTrustedProxies(f.trustedProxies)
 	if err != nil {
 		return fmt.Errorf("-trusted-proxies: %w", err)

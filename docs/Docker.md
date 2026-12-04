@@ -99,7 +99,9 @@ docker compose up -d
 
 Keep the settings in `.env` next to the compose file: every later
 `docker compose` command (`logs`, `pull`, `down`) reads them from there.
-`OWNMAIL_HOSTNAME` is required. `OWNMAIL_ACME_EMAIL` is optional but
+`OWNMAIL_HOSTNAME` is required: the name alone, without `https://`, since
+Caddy builds its addresses from it (OwnMail itself would take a URL too).
+`OWNMAIL_ACME_EMAIL` is optional but
 recommended: it is the certificate authority's contact, and only with it
 does Caddy fall back to ZeroSSL when Let's Encrypt cannot issue. Other
 settings, all optional:
