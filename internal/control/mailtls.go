@@ -39,7 +39,10 @@ import (
 // listener (MailChallengeHandler; the reverse proxy passes port 80 of the
 // mail host on to it); with -tls internal a self-signed one is made; with
 // -tls files it is read from -tls-cert and -tls-key (and read again when
-// they change). For ACME both an ECDSA and an RSA certificate are obtained,
+// they change); with -tls auto the files are used while they are usable
+// and ACME otherwise (a reverse proxy that shares its certificate, like
+// Traefik on Coolify through a helper, or one that does not, like Caddy).
+// For ACME both an ECDSA and an RSA certificate are obtained,
 // for old clients. Certificates and the ACME account are kept in
 // <data>/tls.
 //
@@ -67,6 +70,17 @@ const (
 	selfSignedLife = 2 * 365 * 24 * time.Hour
 )
 
+// tlsAutoWait is how long -tls auto waits for the files after a start (or
+// a new mail host) before it asks the CA: a helper that copies them may
+// need a moment. A variable for tests.
+var tlsAutoWait = 10 * time.Minute
+
+// Where the mail host's certificate in use comes from (-tls auto).
+const (
+	certSourceFiles = "files"
+	certSourceACME  = "acme"
+)
+
 // mailCerts holds the mail host's certificates.
 type mailCerts struct {
 	dir  string
@@ -88,6 +102,12 @@ type mailCerts struct {
 	nextTry  time.Time
 	backoff  time.Duration
 	lastGood time.Time
+	// With -tls auto: source is where certs come from (certSource*, ""
+	// for none yet), since when the files were looked for (waitFrom) and
+	// whether ACME's cache was looked at (acmeLoaded).
+	source     string
+	waitFrom   time.Time
+	acmeLoaded bool
 }
 
 func newMailCerts(dir, mode, certFile, keyFile string) *mailCerts {
@@ -99,10 +119,12 @@ func newMailCerts(dir, mode, certFile, keyFile string) *mailCerts {
 
 // ownCert is the certificate of one domain's own name for mail programs.
 type ownCert struct {
-	certs    []config.Certificate
-	notAfter time.Time
-	nextTry  time.Time
-	backoff  time.Duration
+	certs []config.Certificate
+	// fromFiles: certs are the files' (-tls auto).
+	fromFiles bool
+	notAfter  time.Time
+	nextTry   time.Time
+	backoff   time.Duration
 }
 
 // allowed: name is the mail host or a domain's own name (for the CA's
@@ -242,11 +264,12 @@ func (s *Service) refreshMailHostCert(ctx context.Context, issue bool) bool {
 		return false
 	}
 	host, email := s.MailHost(), s.acmeEmail()
-	isACME := c.mode == TLSACME
+	isACME := c.mode == TLSACME || c.mode == TLSAuto
 	c.mu.Lock()
 	if host != c.host || (isACME && email != c.email) {
 		c.host, c.email, c.certs, c.loaded = host, email, nil, false
 		c.nextTry, c.backoff, c.lastGood, c.mgr = time.Time{}, 0, time.Time{}, nil
+		c.source, c.waitFrom, c.acmeLoaded = "", time.Time{}, false
 		if host != "" && isACME {
 			c.mgr = &autocert.Manager{
 				Prompt: autocert.AcceptTOS,
@@ -294,6 +317,9 @@ func (s *Service) refreshMailHostCert(ctx context.Context, issue bool) bool {
 		c.certs = certs
 		return fingerprint(certs) != before
 	}
+	if c.mode == TLSAuto {
+		return s.refreshAuto(ctx, c, host, before, issue)
+	}
 	if !isACME {
 		certs, err := selfSigned(c.dir, host, s.now())
 		c.mu.Lock()
@@ -309,9 +335,83 @@ func (s *Service) refreshMailHostCert(ctx context.Context, issue bool) bool {
 	return s.refreshACME(ctx, c, host, before, issue)
 }
 
+// refreshAuto (-tls auto) uses the files while they are usable for host.
+// Once they are not (missing, broken, for another name, expired), the
+// certificate from them stays in use while it is valid, and after
+// tlsAutoWait the ACME path (with its checks and back-off) takes over as
+// soon as it has a certificate; the files win again once usable. Expired
+// certificates are never kept.
+func (s *Service) refreshAuto(ctx context.Context, c *mailCerts, host, before string, issue bool) bool {
+	now := s.now()
+	files, err := certFromFiles(c.certFile, c.keyFile, host, now)
+	c.mu.Lock()
+	c.loaded = true
+	if err == nil {
+		c.certs, c.waitFrom = files, time.Time{}
+		c.setSource(host, certSourceFiles, nil)
+		defer c.mu.Unlock()
+		return fingerprint(files) != before
+	}
+	if c.waitFrom.IsZero() {
+		// Since when the files are not usable (or since the start).
+		c.waitFrom = now
+	}
+	kept := ""
+	if c.source == certSourceFiles {
+		if !now.Before(notAfterOf(c.certs)) {
+			c.certs, c.source = nil, ""
+		} else {
+			kept = fingerprint(c.certs)
+		}
+		// ACME's certificates are read from its cache again.
+		c.acmeLoaded = false
+	}
+	if now.Sub(c.waitFrom) < tlsAutoWait {
+		defer c.mu.Unlock()
+		return fingerprint(c.certs) != before
+	}
+	c.mu.Unlock()
+	changed := s.refreshACME(ctx, c, host, before, issue)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.certs) > 0 && fingerprint(c.certs) != kept {
+		c.setSource(host, certSourceACME, err)
+	}
+	return changed
+}
+
+// setSource records where the mail host's certificate comes from and logs
+// a change once; why is why the files are not used. c.mu held.
+func (c *mailCerts) setSource(host, source string, why error) {
+	if c.source == source {
+		return
+	}
+	c.source = source
+	if source == certSourceFiles {
+		slog.Info("the mail host's certificate now comes from the certificate files", "host", host, "cert", c.certFile)
+		return
+	}
+	slog.Warn("the mail host's certificate now comes from the certificate authority, since the certificate files are missing or not usable", "host", host, "cert", c.certFile, "err", why)
+}
+
+// MailCertSource is where the mail host's certificate in use comes from
+// with -tls auto: "files", "acme" or "" (none yet, or another mode).
+func (s *Service) MailCertSource() string {
+	if s.certs == nil || s.certs.mode != TLSAuto {
+		return ""
+	}
+	s.certs.mu.Lock()
+	defer s.certs.mu.Unlock()
+	return s.certs.source
+}
+
 func (s *Service) refreshACME(ctx context.Context, c *mailCerts, host, before string, issue bool) bool {
 	c.mu.Lock()
 	mgr, loaded := c.mgr, c.loaded
+	if c.mode == TLSAuto {
+		// c.loaded is set by refreshAuto already.
+		loaded, c.acmeLoaded = c.acmeLoaded, true
+	}
 	c.mu.Unlock()
 	now := s.now()
 	if !loaded {
@@ -654,6 +754,31 @@ func (s *Service) refreshOwnCerts(ctx context.Context, issue bool) bool {
 				certs = nil
 			}
 			c.setOwn(n, certs)
+		case TLSAuto:
+			// The files when they are valid for the name; a certificate
+			// from them stays while it is valid; else ACME.
+			if certs, err := certFromFiles(c.certFile, c.keyFile, n, now); err == nil {
+				c.setOwn(n, certs)
+				c.mu.Lock()
+				if o := c.own[n]; o != nil {
+					o.fromFiles = true
+				}
+				c.mu.Unlock()
+				continue
+			}
+			c.mu.Lock()
+			o := c.own[n]
+			keep := o != nil && o.fromFiles && now.Before(o.notAfter)
+			if o != nil && o.fromFiles && !keep {
+				o.certs, o.notAfter, o.fromFiles = nil, time.Time{}, false
+			}
+			c.mu.Unlock()
+			if keep {
+				continue
+			}
+			if mgr != nil {
+				s.refreshOwnACME(ctx, c, mgr, n, issue)
+			}
 		case TLSACME:
 			if mgr != nil {
 				s.refreshOwnACME(ctx, c, mgr, n, issue)

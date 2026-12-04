@@ -33,8 +33,8 @@ on the command line wins.
 | `-data` | `/data` | database, secret key, mail, certificates |
 | `-listen` | `:8080` | web interface and API |
 | `-hostname` | | the mail server's name; set here, it cannot be changed in the settings. A URL is taken too: `https://mail.example.com/` is `mail.example.com` (only `http://` or `https://`; a port, a path or an address instead of a name stops the start with a message naming `OWNMAIL_HOSTNAME`) |
-| `-tls` | `acme` | `acme` (Let's Encrypt over HTTP on `-listen`), `internal` (self-signed) or `files` |
-| `-tls-cert`, `-tls-key` | | certificate and key for `-tls files` (read again when they change) |
+| `-tls` | `acme` | `acme` (Let's Encrypt over HTTP on `-listen`), `internal` (self-signed), `files`, or `auto`: the files while they are there, valid and for the mail server's name. When they are not (missing, for another name, expired), a certificate read from them before stays while it is valid, and after 10 minutes without usable files OwnMail gets its own as with `acme`; the files are used again once usable. An expired certificate is never used. The log says when the source changes, Server status which one is in use |
+| `-tls-cert`, `-tls-key` | | certificate and key for `-tls files` and `-tls auto` (read again when they change) |
 | `-acme-email` | | e-mail for the certificate authority |
 | `-acme-directory` | Let's Encrypt | another ACME certificate authority |
 | `-trusted-proxies` | | addresses or CIDRs whose `X-Forwarded-For`/`X-Forwarded-Proto` are believed ([below](#behind-a-reverse-proxy)) |

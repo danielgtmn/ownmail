@@ -13,7 +13,6 @@ package control
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -44,6 +43,10 @@ const (
 	// TLSFiles: a certificate and key from files (-tls-cert, -tls-key),
 	// read again when they change.
 	TLSFiles = "files"
+	// TLSAuto: the files when they are there and usable (valid for the
+	// name, not expired); otherwise, after tlsAutoWait, a certificate from
+	// the CA as with TLSACME, until the files are usable again.
+	TLSAuto = "auto"
 )
 
 // lookupTimeout bounds one round of DNS lookups.
@@ -61,11 +64,11 @@ type Config struct {
 	// MailHost, when set, comes from -hostname: it overrides (and locks)
 	// the setting.
 	MailHost string
-	// TLSMode is TLSACME, TLSInternal or TLSFiles; TLSDir keeps the ACME
+	// TLSMode is TLSACME, TLSInternal, TLSFiles or TLSAuto; TLSDir keeps the ACME
 	// account and the certificates ("" means none are obtained: tests).
 	TLSMode string
 	TLSDir  string
-	// TLSCertFile and TLSKeyFile are read with TLSFiles.
+	// TLSCertFile and TLSKeyFile are read with TLSFiles and TLSAuto.
 	TLSCertFile, TLSKeyFile string
 	// ACMEEmail, when set, comes from -acme-email: it overrides (and locks)
 	// the setting.
@@ -187,14 +190,14 @@ type options struct {
 // New returns a Service and loads the settings.
 func New(ctx context.Context, cfg Config) (*Service, error) {
 	switch cfg.TLSMode {
-	case TLSACME, TLSInternal, TLSFiles:
+	case TLSACME, TLSInternal, TLSFiles, TLSAuto:
 	case "":
 		cfg.TLSMode = TLSInternal
 	default:
-		return nil, fmt.Errorf("unknown TLS mode %q (acme, internal or files)", cfg.TLSMode)
+		return nil, fmt.Errorf("unknown TLS mode %q (acme, internal, files or auto)", cfg.TLSMode)
 	}
-	if cfg.TLSMode == TLSFiles && (cfg.TLSCertFile == "" || cfg.TLSKeyFile == "") {
-		return nil, errors.New("-tls files needs -tls-cert and -tls-key")
+	if (cfg.TLSMode == TLSFiles || cfg.TLSMode == TLSAuto) && (cfg.TLSCertFile == "" || cfg.TLSKeyFile == "") {
+		return nil, fmt.Errorf("-tls %s needs -tls-cert and -tls-key", cfg.TLSMode)
 	}
 	s := &Service{
 		store:   cfg.Store,
