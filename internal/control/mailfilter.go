@@ -375,12 +375,12 @@ func (s *Service) healthBlocklists(m map[string]string, mErr error) MailHealthCh
 	}
 	zones, _ := blocklistView(s.state().blocklists)
 	if len(zones) == 0 {
-		return check("", HealthOK, "Incoming mail is not checked against blocklists; they are turned off in the settings.")
+		return check("", HealthOK, say("blocklists_off", "Incoming mail is not checked against blocklists; they are turned off in the settings."))
 	}
 	if mErr != nil {
-		return check("", HealthUnknown, "The reports of the mail service could not be read.")
+		return check("", HealthUnknown, say("blocklists_reports_unreadable", "The reports of the mail service could not be read."))
 	}
-	c := check("", HealthOK, "")
+	c := check("", HealthOK, text{})
 	c.Expected = zones
 	now := s.now()
 	refused := blocklistRefusals(m)
@@ -390,13 +390,18 @@ func (s *Service) healthBlocklists(m map[string]string, mErr error) MailHealthCh
 		}
 	}
 	if len(c.Found) == 0 {
-		c.Detail = "Incoming mail is checked against " + strings.Join(zones, ", ") + "; no blocklist refused this server's queries in the last 7 days."
+		c.setDetail(say("blocklists_ok", "Incoming mail is checked against {lists}; no blocklist refused this server's queries in the last 7 days.", "lists", strings.Join(zones, ", ")))
 		return c
 	}
 	c.State = HealthWarning
-	c.Detail = fmt.Sprintf("%s refused to answer this server's queries in the last 7 days, so incoming mail is not checked against %s. "+
-		"Blocklists refuse queries that come through big public DNS resolvers. Let the server use its own resolver, "+
-		"or enter a Spamhaus DQS key (a blocklist like <key>.zen.dq.spamhaus.net) in the settings.",
-		strings.Join(c.Found, ", "), map[bool]string{true: "it", false: "them"}[len(c.Found) == 1])
+	if len(c.Found) == 1 {
+		c.setDetail(say("blocklist_refused", "{lists} refused to answer this server's queries in the last 7 days, so incoming mail is not checked against it. "+
+			"Blocklists refuse queries that come through big public DNS resolvers. Let the server use its own resolver, "+
+			"or enter a Spamhaus DQS key (a blocklist like {example}) in the settings.", "lists", c.Found[0], "example", "<key>.zen.dq.spamhaus.net"))
+	} else {
+		c.setDetail(say("blocklists_refused", "{lists} refused to answer this server's queries in the last 7 days, so incoming mail is not checked against them. "+
+			"Blocklists refuse queries that come through big public DNS resolvers. Let the server use its own resolver, "+
+			"or enter a Spamhaus DQS key (a blocklist like {example}) in the settings.", "lists", strings.Join(c.Found, ", "), "example", "<key>.zen.dq.spamhaus.net"))
+	}
 	return c
 }

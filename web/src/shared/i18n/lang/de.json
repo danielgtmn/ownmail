@@ -68,6 +68,9 @@
   "+cHju1": {
     "defaultMessage": "Name vom Programm selbst angegeben"
   },
+  "+cSR33": {
+    "defaultMessage": "Die Adresse des Mailservers konnte nicht nachgeschlagen werden; versuch es gleich noch einmal."
+  },
   "+eW40k": {
     "defaultMessage": "Organisationen werden geladen…"
   },
@@ -152,6 +155,9 @@
   "/Hp/Fm": {
     "defaultMessage": "Der Maildienst war nicht erreichbar."
   },
+  "/Ii2YL": {
+    "defaultMessage": "Der Name, mit dem die Adresse {addresses} antwortet, ist nicht {host}, daher werden Mails nur über IPv4 gesendet. Bitte deinen Hosting-Anbieter, ihn festzulegen (Reverse DNS), um auch über IPv6 zu senden."
+  },
   "/KBNZB": {
     "defaultMessage": "Listen bekannter Spam-Absender"
   },
@@ -203,6 +209,9 @@
   },
   "/ipjYU": {
     "defaultMessage": "Diese Anmeldung hat zu lange gedauert; bitte melde dich erneut an."
+  },
+  "/kew4O": {
+    "defaultMessage": "Der neue Signaturschlüssel. Sobald dieser Eintrag sichtbar ist, signiert er die Mails der Domain statt des aktuellen; sonst ist nichts zu tun."
   },
   "/mHagq": {
     "defaultMessage": "zen.spamhaus.org"
@@ -398,6 +407,9 @@
   "1W/fpk": {
     "defaultMessage": "Für {domain} wartet kein neuer Schlüssel."
   },
+  "1W1wKs": {
+    "defaultMessage": "Die Zertifikatsdateien fehlen oder sind nicht nutzbar, daher wurde es bei der Zertifizierungsstelle angefordert."
+  },
   "1Z1mAS": {
     "defaultMessage": "Gesuchter Text, Bedingung {number}"
   },
@@ -497,6 +509,9 @@
   "2AXs4g": {
     "defaultMessage": "Kopiert Mails aus einem anderen Konto oder einer Datei nach {address}. Mails, die schon da sind, bleiben."
   },
+  "2C2Hlt": {
+    "defaultMessage": "Der Maildienst konnte nicht gebeten werden, den ausgehenden Port 25 zu testen."
+  },
   "2CmOsm": {
     "defaultMessage": "Diese Datei lässt sich nicht als Kalender lesen. Wähle eine Datei, die auf .ics endet."
   },
@@ -505,6 +520,9 @@
   },
   "2GOzVX": {
     "defaultMessage": "Lege einen TXT-Eintrag für {name} mit dem Wert {value} an."
+  },
+  "2IPrbF": {
+    "defaultMessage": "{lists} hat sich in den letzten 7 Tagen geweigert, Anfragen dieses Servers zu beantworten, daher werden eingehende Mails nicht mit dieser Liste abgeglichen. Solche Listen lehnen Anfragen ab, die über große öffentliche DNS-Resolver kommen. Lass den Server seinen eigenen Resolver nutzen oder trag in den Einstellungen einen Spamhaus-DQS-Schlüssel ein (eine Liste wie {example})."
   },
   "2IdMXm": {
     "defaultMessage": "Ein Raum"
@@ -655,6 +673,9 @@
   "3Rx6Qo": {
     "defaultMessage": "Erweitert"
   },
+  "3Vv9Qq": {
+    "defaultMessage": "Die Richtlinie hat sich geändert, also auch ihre Kennung: Ersetze den Wert bei deinem DNS-Anbieter, damit Absender die neue Richtlinie holen."
+  },
   "3XakTL": {
     "defaultMessage": "Automatisch antworten"
   },
@@ -746,6 +767,9 @@
   "4DZ0Gj": {
     "defaultMessage": "„{title}“ löschen?"
   },
+  "4EOfn2": {
+    "defaultMessage": "Dieser Eintrag schickt Kalender- und Kontaktprogramme an eine andere Stelle des Servers. Ändere ihn bei deinem DNS-Anbieter auf den hier gezeigten Wert."
+  },
   "4KxD/Y": {
     "defaultMessage": "Es verwaltet diesen Mailserver für dich, als du, bis du es unter Zugangstokens trennst. Es kann keine Mails lesen, keine Passwörter sehen oder setzen und keine Administratoren hinzufügen."
   },
@@ -761,6 +785,9 @@
   "4MJAFD": {
     "defaultMessage": "Verwalte die Domains, Postfächer und Einstellungen dieses Mailservers."
   },
+  "4MlHtk": {
+    "defaultMessage": "Empfänger können die Signatur von Mails dieser Domain noch nicht prüfen. Trag diesen Eintrag bei deinem DNS-Anbieter ein."
+  },
   "4NwjuH": {
     "defaultMessage": "Personen der Organisation nutzen dieses Postfach mit ihrer eigenen Anmeldung. Es erscheint in ihrem Mailprogramm neben ihrem eigenen Postfach."
   },
@@ -769,6 +796,9 @@
   },
   "4OOSQA": {
     "defaultMessage": "Beim Start des Servers abgeschaltet und lässt sich deshalb hier nicht einschalten."
+  },
+  "4OVcW0": {
+    "defaultMessage": "Dasselbe gilt für {addresses} (IPv6)."
   },
   "4OoxCE": {
     "defaultMessage": "{hint} Lass das Feld leer, damit nur die Adresse angezeigt wird. Mailprogramme, die einen eigenen Namen setzen, verwenden weiter ihren."
@@ -805,6 +835,9 @@
   },
   "4fNKY7": {
     "defaultMessage": "{who} hat das Postfach {target} angelegt"
+  },
+  "4hK7dw": {
+    "defaultMessage": "Der Server hat keine Adresse dieser Art; entferne diesen Eintrag, damit Mailprogramme keine Adresse versuchen, die nicht hierher führt."
   },
   "4l6AKE": {
     "defaultMessage": "Füge die Adresse hinzu, die du angefangen hast zu tippen, oder entferne sie."
@@ -851,6 +884,9 @@
   "50ud1v": {
     "defaultMessage": "Steht für sich"
   },
+  "51Bpga": {
+    "defaultMessage": "Der Name, mit dem die Adresse {addresses} antwortet, ist nicht {host}; viele Empfänger lehnen Mails von solchen Adressen ab. Bitte deinen Hosting-Anbieter, ihn festzulegen (Reverse DNS)."
+  },
   "55STWq": {
     "defaultMessage": "Von Hand gestartet"
   },
@@ -881,6 +917,9 @@
   "5P4Vhh": {
     "defaultMessage": "Noch einmal fragen"
   },
+  "5Tr3mb": {
+    "defaultMessage": "Jede Adresse des Servers hat {host} als Rückwärtsnamen."
+  },
   "5Tsidf": {
     "defaultMessage": "Wer {mailbox, select, none {dir} other {an {mailbox}}} schreibt, bekommt diese Antwort, jede Person einmal in dem unten eingestellten Zeitraum."
   },
@@ -892,6 +931,9 @@
   },
   "5bOFRX": {
     "defaultMessage": "Aus der Liste entfernen"
+  },
+  "5e7cku": {
+    "defaultMessage": "Mails an andere Server gehen über das Relay {relay}, daher wird der ausgehende Port 25 nicht gebraucht. In den Einstellungen lässt sich die Verbindung dorthin testen; trag die Server des Relays so in den SPF-Eintrag jeder Domain ein, wie sein Anbieter es beschreibt."
   },
   "5ellW+": {
     "defaultMessage": "Ein Name enthält keine Leerzeichen."
@@ -958,6 +1000,9 @@
   },
   "69kmDG": {
     "defaultMessage": "Eine Sicherung an diesen Ort läuft bereits."
+  },
+  "69yEIe": {
+    "defaultMessage": "Dieser Name zeigt auf {addresses}, nicht auf die Adressen des Servers. Ändere ihn bei deinem DNS-Anbieter; er muss jedes Mal geändert werden, wenn sich die Adressen des Servers ändern."
   },
   "6BOYHx": {
     "defaultMessage": "Nur wer den ganzen Server verwaltet, kann den Empfang einschalten, bevor die Mails der Domain hierher zeigen."
@@ -1085,6 +1130,9 @@
   "79nfDn": {
     "defaultMessage": "Von {address}"
   },
+  "7Cu/G6": {
+    "defaultMessage": "{host} zeigt auf {addresses}, nicht (nur) auf diesen Server. Ändere seine A/AAAA-Einträge auf die Adressen des Servers."
+  },
   "7ELwPv": {
     "defaultMessage": "{who} hat den Mailserver eingerichtet"
   },
@@ -1111,6 +1159,12 @@
   },
   "7Pe/zU": {
     "defaultMessage": "Postfächer können nicht mehr aus den Sicherungen dort wiederhergestellt werden. Die Sicherungen selbst bleiben, wo sie sind. Fügst du den Ort später mit seinem Wiederherstellungsschlüssel wieder hinzu, sind sie wieder hier."
+  },
+  "7QgRXR": {
+    "defaultMessage": "Rückwärtsabfragen sind hier nicht möglich."
+  },
+  "7YByr5": {
+    "defaultMessage": "Empfohlen: Sendende Server berichten diesem Server, wenn sie nicht verschlüsselt zustellen können, damit du davon erfährst. Trag diesen Eintrag bei deinem DNS-Anbieter ein."
   },
   "7YcF7J": {
     "defaultMessage": "Einträge anzeigen"
@@ -1298,6 +1352,9 @@
   "983deu": {
     "defaultMessage": "Eine Sicherung an diesen Ort läuft gerade."
   },
+  "98FmjV": {
+    "defaultMessage": "Die Maildomains konnten nicht gelesen werden."
+  },
   "9BsMPU": {
     "defaultMessage": "Mails an {address} werden jetzt an {to} weitergeleitet."
   },
@@ -1325,6 +1382,9 @@
   "9KsO02": {
     "defaultMessage": "beendet {when}"
   },
+  "9M3UTX": {
+    "defaultMessage": "Es gibt mehrere Anweisungen für Empfänger, daher ignorieren sie alle. Behalte bei deinem DNS-Anbieter nur eine."
+  },
   "9MhSlC": {
     "defaultMessage": "Mails",
     "description": "Part of a backup, inside a sentence"
@@ -1347,6 +1407,9 @@
   "9TfqrF": {
     "defaultMessage": "Die Datei ist leer."
   },
+  "9VBBkN": {
+    "defaultMessage": "Der Maildienst läuft, aber die Einstellungen für ihn konnten nicht zusammengestellt werden."
+  },
   "9Wo+R3": {
     "defaultMessage": "{domain} gehört zu"
   },
@@ -1358,6 +1421,9 @@
   },
   "9a2tuv": {
     "defaultMessage": "Cache-Dauer"
+  },
+  "9di1MR": {
+    "defaultMessage": "Unter diesem Namen stehen mehrere Berichtseinträge; Absender ignorieren alle. Behalte bei deinem DNS-Anbieter nur den hier gezeigten Wert."
   },
   "9e9lYC": {
     "defaultMessage": "Uhrzeit hinzufügen"
@@ -1416,6 +1482,9 @@
   "9zLxPT": {
     "defaultMessage": "Weiterleitung löschen"
   },
+  "9zl+2R": {
+    "defaultMessage": "Die Adresse des Servers steht auf einer Liste: {listings}. Viele Empfänger lehnen Mails von gelisteten Adressen ab. Auf der Website jeder Liste steht, warum eine Adresse gelistet ist und wie sie wieder entfernt wird."
+  },
   "A+lv1i": {
     "defaultMessage": "{who} hat sich angemeldet"
   },
@@ -1449,6 +1518,9 @@
   },
   "A6zEVV": {
     "defaultMessage": "Leute deiner Organisation sehen diesen Kalender in ihrem Kalenderprogramm neben ihren eigenen, mit ihrer eigenen Anmeldung."
+  },
+  "A7ZLjx": {
+    "defaultMessage": "{lists} haben sich in den letzten 7 Tagen geweigert, Anfragen dieses Servers zu beantworten, daher werden eingehende Mails nicht mit ihnen abgeglichen. Solche Listen lehnen Anfragen ab, die über große öffentliche DNS-Resolver kommen. Lass den Server seinen eigenen Resolver nutzen oder trag in den Einstellungen einen Spamhaus-DQS-Schlüssel ein (eine Liste wie {example})."
   },
   "A92eO2": {
     "defaultMessage": "Die Adresse des Deploy-Hooks führt jetzt zu einer anderen Seite: Gib das Token dafür noch einmal ein oder entferne das gespeicherte Token."
@@ -1492,6 +1564,9 @@
   "Aa+FwK": {
     "defaultMessage": "Der Mailverkehr konnte nicht geladen werden"
   },
+  "Aa9mDN": {
+    "defaultMessage": "Anweisungen für Empfänger sind schon veröffentlicht; lass sie, wie sie sind."
+  },
   "AcKZqj": {
     "defaultMessage": "Die Datei braucht einen Namen mit höchstens 255 Zeichen."
   },
@@ -1524,6 +1599,9 @@
   },
   "Apmv0Y": {
     "defaultMessage": "Jede Adresse auf {domain}, die kein eigenes Postfach und keine eigene Weiterleitung hat."
+  },
+  "AsTYkt": {
+    "defaultMessage": "Unter diesem Namen steht ein anderer Signaturschlüssel. Ersetze ihn bei deinem DNS-Anbieter durch den hier gezeigten Wert."
   },
   "AtCjso": {
     "defaultMessage": "Dieser Server kann keine Versionen nachschlagen."
@@ -1619,6 +1697,9 @@
   "BYLRhQ": {
     "defaultMessage": "Was {email} verwaltet"
   },
+  "BcuGpP": {
+    "defaultMessage": "Unter diesem Namen stehen mehrere Werte. Behalte bei deinem DNS-Anbieter nur den hier gezeigten."
+  },
   "BegYoS": {
     "defaultMessage": "Gib die Region ein."
   },
@@ -1642,6 +1723,9 @@
   },
   "BvRyEw": {
     "defaultMessage": "Die Datei wird hochgeladen."
+  },
+  "BvcmNb": {
+    "defaultMessage": "Der Name des Mailservers ist noch nicht festgelegt; leg ihn in den Einstellungen fest."
   },
   "BzKBrQ": {
     "defaultMessage": "Optional. Ein bereits vorhandener Ordner, relativ zu dem Ort, an dem du nach der Anmeldung landest. Leer: genau dort."
@@ -1690,6 +1774,9 @@
   },
   "CHNGzF": {
     "defaultMessage": "Der Mailserver hat ein Postfach am Senden gehindert"
+  },
+  "CIQlCL": {
+    "defaultMessage": "Die Adresse des Servers steht auf einer Liste: {listings}. Mails an andere Server gehen über das Relay, daher sehen Empfänger diese Adresse nicht."
   },
   "CLPZEn": {
     "defaultMessage": "Läuft nie ab"
@@ -1777,6 +1864,9 @@
   },
   "D19Xgi": {
     "defaultMessage": "Die Adressen des Servers wurden gespeichert."
+  },
+  "D1P+Dj": {
+    "defaultMessage": "Mails an postmaster@ und abuse@, die kein Postfach haben, werden an {address} gesendet."
   },
   "D2Ql1R": {
     "defaultMessage": "der Name des {type}-Eintrags"
@@ -1901,6 +1991,9 @@
   "DvS6ku": {
     "defaultMessage": "Deine Tokens"
   },
+  "DvfE7V": {
+    "defaultMessage": "Mailprogramme, Kalender und Kontakte können sich mit {host} sicher verbinden, sobald der Mailserver ein Zertifikat hat."
+  },
   "Dvsr1I": {
     "defaultMessage": "Dein Passwort wurde geändert und alle App-Passwörter wurden gelöscht."
   },
@@ -1976,6 +2069,9 @@
   "ELaKBC": {
     "defaultMessage": "Nutze höchstens {count} Zeichen."
   },
+  "EOObFb": {
+    "defaultMessage": "Verbindungen zu Port 25 anderer Mailserver funktionieren."
+  },
   "EPS+mh": {
     "defaultMessage": "Kopiert."
   },
@@ -1990,6 +2086,9 @@
   },
   "ERGnXs": {
     "defaultMessage": "{name} ist erreichbar und seine Sicherungen sind dort."
+  },
+  "ETcial": {
+    "defaultMessage": "Eingehende Mails werden nicht mit Listen von Spam-Absendern abgeglichen; sie sind in den Einstellungen ausgeschaltet."
   },
   "ETpw5r": {
     "defaultMessage": "Programme, die du selbst einrichtest, nutzen ein eigenes App-Passwort; lösch es, um das Programm auszusperren. Sie dürfen alles, auch Mails senden."
@@ -2195,6 +2294,9 @@
   "Fs5Vmh": {
     "defaultMessage": "Deploy-Hook"
   },
+  "FsIfjw": {
+    "defaultMessage": "Dieser Eintrag schickt Mailprogramme an einen anderen Server. Ändere ihn bei deinem DNS-Anbieter auf den hier gezeigten Wert."
+  },
   "Ft9Chc": {
     "defaultMessage": "Mailserver benennen"
   },
@@ -2209,6 +2311,9 @@
   },
   "FyzT4g": {
     "defaultMessage": "Passwort des Schlüssels (falls er eins hat)"
+  },
+  "FzdJ3l": {
+    "defaultMessage": "Empfänger können noch nicht erkennen, dass Rückläufer und weitergeleitete Mails von diesem Server echt sind. Trag diesen Eintrag bei deinem DNS-Anbieter ein."
   },
   "G+7QTA": {
     "defaultMessage": "Funktioniert, sobald {domain} hier Mails empfängt. Du kannst das Gerät schon einrichten."
@@ -2325,8 +2430,14 @@
   "Gw6A+4": {
     "defaultMessage": "Keine Antwort"
   },
+  "GwbKh3": {
+    "defaultMessage": "Mails an postmaster@ und abuse@ von {domains} werden abgelehnt: Diese Domains haben kein Postfach, und es ist keine Postmaster-Adresse festgelegt. Leg eine in den Einstellungen fest."
+  },
   "Gwzrev": {
     "defaultMessage": "Google braucht hier ein App-Passwort, nicht dein normales Passwort: Schalte die Bestätigung in zwei Schritten ein und erstelle dann eins unter Sicherheit › App-Passwörter in deinem Google-Konto."
+  },
+  "GxMnjC": {
+    "defaultMessage": "Der Maildienst war nicht erreichbar. Prüfe, dass er auf dem Server läuft."
   },
   "GyUVfA": {
     "defaultMessage": "Zu geteiltem Postfach machen"
@@ -2562,6 +2673,9 @@
   "Ii0884": {
     "defaultMessage": "Gib den Server ein, über den Mails gesendet werden."
   },
+  "IlNt7U": {
+    "defaultMessage": "Das Zertifikat des Mailservers ist abgelaufen."
+  },
   "Ilhm+0": {
     "defaultMessage": "Sicherungen sind eingerichtet. Die erste läuft zur nächsten geplanten Zeit, oder starte jetzt eine."
   },
@@ -2644,8 +2758,14 @@
   "JIrvV2": {
     "defaultMessage": "Ein Postfach hinzufügen"
   },
+  "JJBoSA": {
+    "defaultMessage": "Kalender- und Kontaktprogramme finden den Server mit diesem Eintrag von selbst. Trag ihn bei deinem DNS-Anbieter ein."
+  },
   "JJivVd": {
     "defaultMessage": "Name des Mailservers"
+  },
+  "JMVvS6": {
+    "defaultMessage": "Die Adresse von {host} konnte nicht nachgeschlagen werden; versuch es gleich noch einmal."
   },
   "JMac37": {
     "defaultMessage": "Alle anzeigen"
@@ -2665,6 +2785,9 @@
   "JSgerw": {
     "defaultMessage": "Lege Einträge für {host} mit {addresses} an."
   },
+  "JThU63": {
+    "defaultMessage": "Der Maildienst konnte nicht nach seinem Zertifikat gefragt werden."
+  },
   "JTlYKX": {
     "defaultMessage": "Verfügbar, sobald die Domain hier Mails empfängt."
   },
@@ -2673,6 +2796,9 @@
   },
   "JVg5NV": {
     "defaultMessage": "Schlüssel wechseln"
+  },
+  "JWnYpO": {
+    "defaultMessage": "Die öffentlichen Adressen des Servers sind nicht festgelegt, daher können sie nicht in Listen von Spam-Absendern nachgeschlagen werden. Trag sie in den Einstellungen ein."
   },
   "JX9HrT": {
     "defaultMessage": "Verwaltet {domains}"
@@ -2697,6 +2823,9 @@
   },
   "JgWocQ": {
     "defaultMessage": "Lässt Kontaktprogramme den Server finden"
+  },
+  "JgZtQm": {
+    "defaultMessage": "Der Maildienst hat kein Zertifikat, daher können sich Mailprogramme nicht sicher verbinden. Es wird automatisch angefordert, sobald der Name des Mailservers hierher zeigt."
   },
   "JiaScE": {
     "defaultMessage": "Weitermachen"
@@ -2747,11 +2876,17 @@
   "KH37qN": {
     "defaultMessage": "Die App-Passwörter konnten nicht geladen werden"
   },
+  "KI+p72": {
+    "defaultMessage": "Dieser Name läuft über den Proxy von Cloudflare, daher lässt sich nicht prüfen, wohin er führt, und Mailprogramme finden ihre Einstellungen vielleicht nicht. Stell diesen Eintrag bei Cloudflare auf „DNS only“ (graue Wolke)."
+  },
   "KJdiFl": {
     "defaultMessage": "Ich bin bis Montag weg und antworte, wenn ich zurück bin."
   },
   "KLbTNM": {
     "defaultMessage": "App-Passwörter von {address}"
+  },
+  "KLnXJG": {
+    "defaultMessage": "{lists} hat Anfragen dieses Servers nicht beantwortet."
   },
   "KLtrTn": {
     "defaultMessage": "Mailingliste"
@@ -2782,6 +2917,9 @@
   },
   "Kb+4xf": {
     "defaultMessage": "Wie es dem Mailserver {host} geht."
+  },
+  "KbkKbn": {
+    "defaultMessage": "Dieser Eintrag schickt Kalender- und Kontaktprogramme an einen anderen Server. Ändere ihn bei deinem DNS-Anbieter auf den hier gezeigten Wert."
   },
   "KcijSp": {
     "defaultMessage": "Mails von Outlook.com und Microsoft 365 lassen sich auf diesem Weg noch nicht übernehmen. Exportiere sie stattdessen in Outlook als Datei, oder verschiebe sie mit einem Mailprogramm."
@@ -2845,6 +2983,9 @@
   },
   "LKSQX1": {
     "defaultMessage": "Er versucht es weiter von selbst."
+  },
+  "LKihE+": {
+    "defaultMessage": "Es gibt mehrere Einträge, die festlegen, wer für diesen Namen senden darf, daher ignorieren Empfänger alle. Fass sie bei deinem DNS-Anbieter zu einem zusammen und nimm {mechanism} auf."
   },
   "LL7Dmf": {
     "defaultMessage": "Mails an eine Adresse ohne eigenes Postfach gehen weiter an die Adressen, die du angibst."
@@ -3039,6 +3180,9 @@
   "MnmPSb": {
     "defaultMessage": "Die Adresse des Servers steht auf einer Liste von Spam-Absendern, aber Mails gehen über das Relay hinaus."
   },
+  "Mpw09J": {
+    "defaultMessage": "{host} läuft über den Proxy von Cloudflare, der nur Webseiten durchlässt, keine Mails. Stell seine A- und AAAA-Einträge bei Cloudflare auf „DNS only“ (graue Wolke)."
+  },
   "Ms3Gcc": {
     "defaultMessage": "Es wird geschaut, was die Datei enthält. Noch wird nichts kopiert."
   },
@@ -3053,6 +3197,9 @@
   },
   "Mu+b7i": {
     "defaultMessage": "Von Anfang an verschlüsselt (Port 993)"
+  },
+  "MwF7Xv": {
+    "defaultMessage": "Der Maildienst läuft, aber das Zertifikat des Mailservers wird noch geladen; die Einstellungen werden gesendet, sobald es da ist."
   },
   "MwkNbw": {
     "defaultMessage": "Prüfe, ob der Ort erreichbar ist (Verbindung testen), oder starte jetzt eine Sicherung."
@@ -3212,6 +3359,9 @@
   },
   "ONidfN": {
     "defaultMessage": "Bis er wieder läuft, werden keine Mails empfangen oder gesendet."
+  },
+  "OOagKA": {
+    "defaultMessage": "Dieser Name zeigt auf einen anderen Server, daher können Absender die Richtlinie der Domain nicht von diesem holen. Lass ihn auf den Namen des Mailservers zeigen."
   },
   "OPQ9C6": {
     "defaultMessage": "Mailserver umbenennen"
@@ -3373,6 +3523,9 @@
   "Pg+LLi": {
     "defaultMessage": "Nach oben"
   },
+  "PgDY7b": {
+    "defaultMessage": "Mails an postmaster@ und abuse@, die kein Postfach haben, werden an {address} weitergeleitet."
+  },
   "Pn4Gsu": {
     "defaultMessage": "Welche Bedingungen passen müssen"
   },
@@ -3469,6 +3622,9 @@
   },
   "QVuBKs": {
     "defaultMessage": "Unter dieser Adresse hat nichts geantwortet. Prüfe Servernamen und Port und ob der Speicher eingeschaltet ist."
+  },
+  "QXMo9T": {
+    "defaultMessage": "Mailprogramme finden den Server mit diesem Eintrag von selbst. Trag ihn bei deinem DNS-Anbieter ein."
   },
   "QbCPVk": {
     "defaultMessage": "Wartet auf die Mail-Einträge"
@@ -3676,6 +3832,9 @@
   "SHzrJ7": {
     "defaultMessage": "Abwesenheitsnotiz, Weiterleitung und Filter dieses Postfachs wurden in einem Mailprogramm eingerichtet."
   },
+  "SJ7ATs": {
+    "defaultMessage": "Mailprogramme und andere Mailserver finden diesen Server unter diesem Namen."
+  },
   "SJahsi": {
     "defaultMessage": "Einträge, die beim DNS-Anbieter von {domain} einzutragen sind."
   },
@@ -3837,6 +3996,9 @@
   },
   "THiIYg": {
     "defaultMessage": "Das gespeicherte Token entfernen"
+  },
+  "TKODfS": {
+    "defaultMessage": "Empfohlen: Mailprogramme wie Thunderbird und Outlook schlagen diesen Namen nach, um sich nur mit Adresse und Passwort einzurichten."
   },
   "TKt4o6": {
     "defaultMessage": "{domain}, {status}"
@@ -4027,6 +4189,9 @@
   "UhX5fY": {
     "defaultMessage": "Die Organisationen konnten nicht geladen werden"
   },
+  "UkZZSm": {
+    "defaultMessage": "Die Adressen des Servers sind keine öffentlichen, daher haben Listen von Spam-Absendern nichts über sie zu sagen."
+  },
   "UlE0Jc": {
     "defaultMessage": "Abwesenheit und Weiterleitung"
   },
@@ -4081,6 +4246,12 @@
   "VH3Xt/": {
     "defaultMessage": "Bucket"
   },
+  "VJrHOG": {
+    "defaultMessage": "Andere Server wissen noch nicht, dass dieser Server die Mails der Domain empfängt. Trag diesen Eintrag bei deinem DNS-Anbieter ein."
+  },
+  "VJzFto": {
+    "defaultMessage": "Der Eintrag, der festlegt, wer für diesen Namen senden darf, erlaubt jedem Server im Internet zu senden, schützt also nichts. Ändere sein Ende bei deinem DNS-Anbieter von +all auf -all oder ~all."
+  },
   "VL0u1W": {
     "defaultMessage": "{count, plural, one {Am letzten Tag nicht genutzt} other {In den letzten # Tagen nicht genutzt}}"
   },
@@ -4098,6 +4269,9 @@
   },
   "VWZyQf": {
     "defaultMessage": "Der Mailserver war nicht erreichbar oder hat ein Problem gemeldet; versuch es später noch einmal."
+  },
+  "VYfkCT": {
+    "defaultMessage": "Berichte gehen woandershin, daher sieht dieser Server sie nicht. Ersetze den Wert bei deinem DNS-Anbieter oder füge {address} zu seiner Liste von Adressen hinzu."
   },
   "VZODi/": {
     "defaultMessage": "Du kannst sie senken; wer den ganzen Server verwaltet, kann sie erhöhen."
@@ -4184,6 +4358,9 @@
   "W9wXRn": {
     "defaultMessage": "Gespeichert, wie dieser Server aktualisiert wird."
   },
+  "WAGZu0": {
+    "defaultMessage": "Der Eintrag, der festlegt, wer für diesen Namen senden darf, sagt nichts über andere Server, schützt also nichts. Ändere sein Ende bei deinem DNS-Anbieter von ?all auf -all oder ~all."
+  },
   "WAYoC6": {
     "defaultMessage": "Noch keine Postfächer."
   },
@@ -4204,6 +4381,9 @@
   },
   "WLZE3l": {
     "defaultMessage": "Wie viel ein Organisator in den kommenden Tagen gebucht haben darf, alle Buchungen zusammen."
+  },
+  "WLz0fE": {
+    "defaultMessage": "Leg in den Einstellungen eine Postmaster-Adresse fest, um auch Mails an postmaster@{host} zu bekommen."
   },
   "WNpMXw": {
     "defaultMessage": "Wird getrennt"
@@ -4268,6 +4448,9 @@
   "WxgpQ9": {
     "defaultMessage": "Der Name darf kein „/“ enthalten."
   },
+  "WyMnRq": {
+    "defaultMessage": "Der Maildienst lauscht noch auf keinem Port."
+  },
   "X/NzKz": {
     "defaultMessage": "Noch verlassen keine Sicherungen diesen Server"
   },
@@ -4289,6 +4472,9 @@
   "X5XWYP": {
     "defaultMessage": "Das hat zu lange gedauert. Melde dich noch einmal mit deinem Passwort an."
   },
+  "X63wJi": {
+    "defaultMessage": "Einige Ports des Maildienstes funktionieren nicht: {ports}. Vielleicht nutzt ein anderes Programm den Port."
+  },
   "X8id3V": {
     "defaultMessage": "Gib an, ob nur App-Passwörter genutzt werden dürfen."
   },
@@ -4308,6 +4494,9 @@
     "defaultMessage": "{field} erhöhen",
     "description": "Button that raises a number"
   },
+  "XLKmEz": {
+    "defaultMessage": "Empfänger können noch nicht erkennen, dass dieser Server für die Domain senden darf, daher landen ihre Mails vielleicht im Spam. Trag diesen Eintrag bei deinem DNS-Anbieter ein."
+  },
   "XMbchH": {
     "defaultMessage": "Namen entfernen"
   },
@@ -4316,6 +4505,9 @@
   },
   "XP1FRA": {
     "defaultMessage": "imap.example.org"
+  },
+  "XQDkgL": {
+    "defaultMessage": "Rückläufer und weitergeleitete Mails werden unter dem Namen {host} gesendet, aber Empfänger können noch nicht erkennen, dass dieser Server das darf, und halten sie vielleicht für Spam. Trag den Eintrag aus der Liste der DNS-Einträge einer beliebigen Domain bei deinem DNS-Anbieter ein ({record})."
   },
   "XSFy95": {
     "defaultMessage": "Gib den Code aus deiner App oder einen deiner Backup-Codes ein."
@@ -4381,6 +4573,9 @@
   "Xunxgk": {
     "defaultMessage": "Gib eine Anzahl GB ein, zum Beispiel 2 oder 0,5."
   },
+  "Xw/DPx": {
+    "defaultMessage": "Der Maildienst läuft mit den aktuellen Einstellungen."
+  },
   "Xw8Ujy": {
     "defaultMessage": "Bei einem geteilten Postfach oder einem Raum oder einer Ausstattung meldet sich niemand an."
   },
@@ -4392,6 +4587,9 @@
   },
   "Xzm6KN": {
     "defaultMessage": "Dieser Maildienst bewahrt keine Antworten von Prüfdiensten auf."
+  },
+  "Y/f0C7": {
+    "defaultMessage": "Der Name konnte nicht nachgeschlagen werden; versuch es gleich noch einmal."
   },
   "Y0k2VC": {
     "defaultMessage": "Du bekommst wieder eine Nachricht, wenn eine Einladung in deinem Kalender ankommt."
@@ -4429,6 +4627,9 @@
   "YKlLhh": {
     "defaultMessage": "Zwei-Faktor-Anmeldung ausschalten"
   },
+  "YNHFkE": {
+    "defaultMessage": "Der Name des Mailservers zeigt auf {addresses}. Trag die öffentlichen Adressen des Servers in den Einstellungen ein, um zu prüfen, dass das stimmt."
+  },
   "YQEP5H": {
     "defaultMessage": "Für {target} wurde ein App-Passwort angelegt"
   },
@@ -4443,6 +4644,9 @@
   },
   "YTCa49": {
     "defaultMessage": "Noch nicht geteilt. Nur du siehst es."
+  },
+  "YTc7Uc": {
+    "defaultMessage": "Die Domain gibt an, gar keine E-Mail zu empfangen. Ersetze diesen Eintrag bei deinem DNS-Anbieter durch den hier gezeigten Wert, damit Mails für die Domain auf diesem Server ankommen."
   },
   "YVqjfK": {
     "defaultMessage": "Token kopiert."
@@ -4556,6 +4760,9 @@
   "ZA6cIU": {
     "defaultMessage": "Organisation"
   },
+  "ZAsdfP": {
+    "defaultMessage": "Der Maildienst konnte nicht nach seinen Ports gefragt werden."
+  },
   "ZE4p6G": {
     "defaultMessage": "Das Kopieren hört auf. Bis jetzt kopierte Mails bleiben im Postfach."
   },
@@ -4567,6 +4774,9 @@
   },
   "ZFnLsw": {
     "defaultMessage": "Jetzt Teil von {name}"
+  },
+  "ZG+JST": {
+    "defaultMessage": "Das Zertifikat des Mailservers läuft in {days} Tagen ab und wurde noch nicht erneuert."
   },
   "ZLez05": {
     "defaultMessage": "Mails, die du aus einem Mailprogramm oder bei einem Anbieter exportiert hast."
@@ -4588,6 +4798,9 @@
   },
   "ZRf/Ah": {
     "defaultMessage": "Der Code hat nicht funktioniert. Codes aus der App wechseln alle 30 Sekunden und funktionieren je einmal; Backup-Codes funktionieren auch nur einmal."
+  },
+  "ZTLwiN": {
+    "defaultMessage": "Die öffentlichen Adressen des Servers sind nicht festgelegt; trag sie in den Einstellungen ein."
   },
   "ZTPTS0": {
     "defaultMessage": "Speicher- und Sendegrenzen von {address}."
@@ -4699,6 +4912,9 @@
   },
   "aR+cE+": {
     "defaultMessage": "Kein Spam"
+  },
+  "aSNXSl": {
+    "defaultMessage": "Die Adressen des Servers stehen nicht auf {lists}."
   },
   "aTSoPZ": {
     "defaultMessage": "Der Mailserver wurde neu gestartet; der Import läuft von selbst weiter."
@@ -4910,6 +5126,9 @@
   "cUDOpb": {
     "defaultMessage": "Die beiden Passwörter stimmen nicht überein."
   },
+  "cUjOie": {
+    "defaultMessage": "Seit {date} nicht mehr genutzt. Du kannst diesen Eintrag entfernen."
+  },
   "cV3skZ": {
     "defaultMessage": "Viele fehlgeschlagene Anmeldungen bei einem Postfach"
   },
@@ -4955,6 +5174,9 @@
   "ckejTs": {
     "defaultMessage": "„{title}“ wurde nach oben verschoben."
   },
+  "cl+P0U": {
+    "defaultMessage": "Der Wert ist länger als {max} Zeichen; wenn dein DNS-Anbieter danach fragt, teile ihn in mehrere Teile in Anführungszeichen mit höchstens je {max} Zeichen, direkt hintereinander geschrieben."
+  },
   "cl3IWk": {
     "defaultMessage": "{who} hat ein App-Passwort angelegt"
   },
@@ -4995,6 +5217,9 @@
   "d69Ty+": {
     "defaultMessage": "die Postfächer von {domain}"
   },
+  "d7xskP": {
+    "defaultMessage": "Empfänger können erkennen, dass Mails von diesem Server unter dem Namen {host} echt sind."
+  },
   "d8/f20": {
     "defaultMessage": "Ein Postfach ist persönlich, geteilt oder ein Raum oder eine Ausstattung."
   },
@@ -5010,6 +5235,9 @@
   "dBBxUZ": {
     "defaultMessage": "In der Datei wurden keine Einträge gefunden."
   },
+  "dDIevN": {
+    "defaultMessage": "Alle Ports des Maildienstes lauschen."
+  },
   "dF51+D": {
     "defaultMessage": "Passwort kopieren"
   },
@@ -5021,6 +5249,9 @@
   },
   "dIfctK": {
     "defaultMessage": "Der Name ist zu lang (höchstens {max} Zeichen)."
+  },
+  "dK7dOP": {
+    "defaultMessage": "Der Name des Mailservers hat noch keine Adresse, daher lässt sich nicht prüfen, wohin dieser Name zeigt."
   },
   "dKFAo0": {
     "defaultMessage": "Gib die vollständige Adresse des Deploy-Hooks ein, beginnend mit https://, ohne Benutzernamen oder Passwort."
@@ -5054,6 +5285,9 @@
   },
   "dc5bU9": {
     "defaultMessage": "* steht für jede Adresse (Catch-all) und geht nur für eine Weiterleitungsadresse."
+  },
+  "dcrU3l": {
+    "defaultMessage": "Der Maildienst hat nicht rechtzeitig geantwortet."
   },
   "dd8pU8": {
     "defaultMessage": "Warte auf die Antwort. Sie kommt meist innerhalb weniger Minuten."
@@ -5361,6 +5595,9 @@
   "gI7YhF": {
     "defaultMessage": "Mails im Papierkorb des anderen Kontos."
   },
+  "gIW+mB": {
+    "defaultMessage": "Der Eintrag konnte bei den Nameservern nicht nachgeschlagen werden; versuch es gleich noch einmal."
+  },
   "gK8Jxy": {
     "defaultMessage": "Die Anfrage wird geladen …"
   },
@@ -5408,6 +5645,9 @@
   },
   "gaDmvE": {
     "defaultMessage": "Namen ein- oder ausblenden"
+  },
+  "gc9IFE": {
+    "defaultMessage": "Der ausgehende Port 25 wird gerade geprüft; schau gleich noch einmal."
   },
   "gdySsj": {
     "defaultMessage": "{who} hat die Organisation von {target} geändert"
@@ -5569,6 +5809,9 @@
     "defaultMessage": "ist",
     "description": "A filter condition: the field is exactly the value"
   },
+  "hU+g57": {
+    "defaultMessage": "Die Postmaster-Adresse {address} gibt es auf diesem Server nicht, daher werden Mails an postmaster@ und abuse@, die kein Postfach haben, vorerst abgelehnt. Lege sie an oder leg in den Einstellungen eine andere Postmaster-Adresse fest."
+  },
   "hUoUJa": {
     "defaultMessage": "{who} hat die Zwei-Faktor-Anmeldung für ein Postfach ausgeschaltet"
   },
@@ -5618,6 +5861,9 @@
   },
   "hsYvDX": {
     "defaultMessage": "Wird hochgeladen"
+  },
+  "hsg0nx": {
+    "defaultMessage": "Dieser Name läuft über den Proxy von Cloudflare, der nur Webseiten durchlässt, keine Mails: Andere Mailserver und Mailprogramme erreichen diesen Server nicht. Stell diesen Eintrag bei Cloudflare auf „DNS only“ (graue Wolke) mit der Adresse des Servers."
   },
   "htCHRG": {
     "defaultMessage": "Eingestellt von {who}"
@@ -5688,6 +5934,9 @@
   "iND8AG": {
     "defaultMessage": "Der Mailserver braucht einen Namen wie mail.example.com, keine IP-Adresse."
   },
+  "iPAdhJ": {
+    "defaultMessage": "Verbindungen zu Port 25 anderer Mailserver kommen nicht durch, daher können keine Mails zugestellt werden. Viele Hosting-Anbieter sperren den Port für neue Konten; bitte deinen, ihn freizugeben."
+  },
   "iWZOLP": {
     "defaultMessage": "{who} hat eine Weiterleitung für {target} hinzugefügt"
   },
@@ -5742,6 +5991,9 @@
   "ivx9+T": {
     "defaultMessage": "Die Anfrage ist nicht durchgegangen (Status {status})."
   },
+  "izIvy4": {
+    "defaultMessage": "Dieser Name zeigt auf einen anderen Server. Lass ihn auf den Namen des Mailservers zeigen."
+  },
   "izkP7Q": {
     "defaultMessage": "Die Verbindung zum Speicher ist abgebrochen. Prüfe, ob er erreichbar ist, und versuch es noch einmal."
   },
@@ -5775,6 +6027,9 @@
   },
   "jD9VEU": {
     "defaultMessage": "Lässt Mailprogramme den Server zum Empfangen finden"
+  },
+  "jDfpNg": {
+    "defaultMessage": "Mailprogramme, Kalender und Kontakte der Postfachnutzer verbinden sich mit {host}."
   },
   "jDiUbh": {
     "defaultMessage": "Gib dem Token einen Namen, damit du es später wiedererkennst."
@@ -5845,6 +6100,9 @@
   "jyY/gh": {
     "defaultMessage": "Zu persönlichem Postfach machen"
   },
+  "jyeJd6": {
+    "defaultMessage": "Dieser Name zeigt auf einen anderen Server, daher werden Mailprogramme, die hier nachsehen, nicht für diesen eingerichtet. Lass ihn auf den Namen des Mailservers zeigen."
+  },
   "jyrKOm": {
     "defaultMessage": "Ordner im Bucket"
   },
@@ -5853,6 +6111,9 @@
   },
   "k+EMc/": {
     "defaultMessage": "Organisationen"
+  },
+  "k+c4e+": {
+    "defaultMessage": "Die Adressen des Servers sind in den Einstellungen nicht festgelegt, daher lässt sich nicht prüfen, wohin dieser Name zeigt."
   },
   "k0KcBp": {
     "defaultMessage": "Deine Sitzung ist abgelaufen. Melde dich wieder an."
@@ -5868,6 +6129,9 @@
   },
   "k2M6MX": {
     "defaultMessage": "Wer den ganzen Server verwaltet, kann es wieder senden lassen."
+  },
+  "k47+dI": {
+    "defaultMessage": "Der Eintrag, der festlegt, wer für diesen Namen senden darf, ist zu lang, als dass Empfänger ihm folgen, sobald dieser Server dazukommt ({count} Abfragen, höchstens {max} sind erlaubt). Entferne bei deinem DNS-Anbieter einige include:-Teile und füge {mechanism} hinzu."
   },
   "k4XTAz": {
     "defaultMessage": "{count, plural, one {# Nachricht wurde} other {# Nachrichten wurden}} weggelassen: als gelöscht markiert oder zu groß."
@@ -5921,8 +6185,14 @@
   "kS4hOx": {
     "defaultMessage": "{address} wird nirgendwohin weitergegeben."
   },
+  "kSx0vK": {
+    "defaultMessage": "Spamhaus führt die Adresse als eine, von der ihr Anbieter keine Mails senden will: Frag deinen Hosting-Anbieter oder entferne sie auf der Website von Spamhaus von dieser Liste."
+  },
   "kSxT9c": {
     "defaultMessage": "So sehen alle mit Zugriff, was davon gesendet wurde, egal wer es gesendet hat."
+  },
+  "kTMOAh": {
+    "defaultMessage": "Der Eintrag, der festlegt, wer für diesen Namen senden darf, verbietet die eigenen Mailserver der Domain ({part}). Entferne diesen Teil bei deinem DNS-Anbieter und nutze den hier gezeigten Wert."
   },
   "kUkIDR": {
     "defaultMessage": "Schritt für Schritt"
@@ -6014,6 +6284,9 @@
   },
   "lLbdc1": {
     "defaultMessage": "{used} von {limit} belegt"
+  },
+  "lLc4KV": {
+    "defaultMessage": "Es stammt aus den Zertifikatsdateien."
   },
   "lMIs1v": {
     "defaultMessage": "Ordner auf diesem Server"
@@ -6221,6 +6494,9 @@
     "defaultMessage": "Senden als",
     "description": "A right on a shared mailbox"
   },
+  "n9ZJvX": {
+    "defaultMessage": "Mails an postmaster@ und abuse@, die kein Postfach haben, werden an {address} zugestellt."
+  },
   "nCD+1/": {
     "defaultMessage": "Ein Postfach hat seine Sendegrenze erreicht"
   },
@@ -6366,6 +6642,9 @@
   "oBHmH2": {
     "defaultMessage": "{count, plural, one {# Empfänger nicht erreicht} other {# Empfänger nicht erreicht}}"
   },
+  "oBLVa7": {
+    "defaultMessage": "Empfohlen: Sendende Server holen die Verschlüsselungsrichtlinie der Domain unter diesem Namen. Trag ihn zusammen mit der Kennung der Richtlinie unten ein."
+  },
   "oCyRc3": {
     "defaultMessage": "Wähle ein neues Passwort für dein Postfach."
   },
@@ -6401,6 +6680,9 @@
   },
   "oRqGNr": {
     "defaultMessage": "Mail-Import fertig"
+  },
+  "oTIOOX": {
+    "defaultMessage": "Der Maildienst läuft, aber noch nicht mit den aktuellen Einstellungen; sie werden gleich noch einmal gesendet."
   },
   "oTRtTx": {
     "defaultMessage": "{who} hat die Organisation einer Domain geändert"
@@ -6450,6 +6732,9 @@
   "onR6va": {
     "defaultMessage": "Weder die eigenen Filter der Person noch eine hier eingestellte Weiterleitung geben seine Mails noch an andere Adressen weiter. Die Mails bleiben im Postfach."
   },
+  "oo4z3h": {
+    "defaultMessage": "Die öffentlichen Adressen des Servers sind nicht festgelegt, daher lässt sich nicht sagen, was hier einzutragen ist. Trag sie in den Einstellungen ein."
+  },
   "opLVe9": {
     "defaultMessage": "Auch Personen außerhalb der Organisation, zum Beispiel Kunden."
   },
@@ -6478,6 +6763,9 @@
   "oyO1gW": {
     "defaultMessage": "Absender müssen Mails an diese Domain verschlüsselt zustellen"
   },
+  "oyYkRv": {
+    "defaultMessage": "Kalender- und Kontaktprogramme lesen hier, wo sie auf dem Server anfangen."
+  },
   "p+Mv9+": {
     "defaultMessage": "Die Einstellungen und Konten des Servers sind immer dabei."
   },
@@ -6501,6 +6789,9 @@
   },
   "p5h5Dk": {
     "defaultMessage": "Hier passt nur eine Adresse. Entferne sie zuerst, um eine andere zu wählen."
+  },
+  "p6fkjJ": {
+    "defaultMessage": "Verbindungen zu Port 25 anderer Mailserver kommen nicht durch, daher können keine Mails zugestellt werden. Viele Hosting-Anbieter sperren den Port für neue Konten; bitte deinen, ihn freizugeben. ({error})"
   },
   "p71Saj": {
     "defaultMessage": "{who} hat Zugriff auf {target} gegeben"
@@ -6552,6 +6843,9 @@
   },
   "pRSOvT": {
     "defaultMessage": "Diese Seite gibt es nicht."
+  },
+  "pRfzWY": {
+    "defaultMessage": "Die Berichte des Maildienstes konnten nicht gelesen werden."
   },
   "pT+fwO": {
     "defaultMessage": "Der Name muss unter {domain} liegen, etwa mail.{domain}."
@@ -6745,6 +7039,9 @@
   "qs4GIN": {
     "defaultMessage": "Wird kopiert"
   },
+  "qsq05C": {
+    "defaultMessage": "{host} hat noch keinen A- oder AAAA-Eintrag. Lege sie mit den Adressen des Servers an."
+  },
   "qtEpw8": {
     "defaultMessage": "Dieses Zugangstoken kann nur lesen; nimm eines mit Schreibzugriff, um etwas zu ändern."
   },
@@ -6762,6 +7059,9 @@
   },
   "r/Q0Go": {
     "defaultMessage": "Alle Mails in diesem Postfach werden gelöscht, und Mails an die Adresse werden abgewiesen. Das lässt sich nicht rückgängig machen."
+  },
+  "r2Em/o": {
+    "defaultMessage": "Der Name des Mailservers ist noch nicht festgelegt."
   },
   "r3OjeP": {
     "defaultMessage": "Verwende eine Festplatte, die von anderswo eingebunden ist, etwa ein Netzlaufwerk oder eine zweite Festplatte. Ein Ordner auf derselben Festplatte wie OwnMail geht zusammen mit dem Server verloren. Der Ordner muss vorhanden sein, und OwnMail muss hineinschreiben dürfen."
@@ -6850,6 +7150,9 @@
   "rrR/KX": {
     "defaultMessage": "Falsche Adresse oder falsches Passwort."
   },
+  "rrUtq9": {
+    "defaultMessage": "Der Eintrag konnte bei den Nameservern der Domain nicht nachgeschlagen werden; versuch es gleich noch einmal."
+  },
   "rsSUP3": {
     "defaultMessage": "Port"
   },
@@ -6920,6 +7223,9 @@
   },
   "sKql9a": {
     "defaultMessage": "Füge ein Token hinzu, wenn ein KI-Assistent oder ein Skript Domains und Postfächer für dich verwalten soll."
+  },
+  "sMNLU8": {
+    "defaultMessage": "Es konnte nicht nachgeschlagen werden, welche Server unter dem Namen {host} senden dürfen; versuch es gleich noch einmal."
   },
   "sO3ADy": {
     "defaultMessage": "Die Filter aus deinem Mailprogramm ersetzen?"
@@ -7102,6 +7408,9 @@
   "tl0gJy": {
     "defaultMessage": "Nicht gesetzt. Die einzutragenden Einträge lassen die Adressen dann weg."
   },
+  "tl6msJ": {
+    "defaultMessage": "Dieser Name läuft über den Proxy von Cloudflare, der nur Webseiten durchlässt, keine Mails. Der Server hat keine Adresse dieser Art: Entferne diesen Eintrag bei Cloudflare, damit andere Mailserver und Mailprogramme die andere Adresse des Servers nutzen."
+  },
   "tmLccO": {
     "defaultMessage": "Behält jede Sicherung."
   },
@@ -7113,6 +7422,9 @@
   },
   "txquNY": {
     "defaultMessage": "Füge höchstens 32 Zeilen ein."
+  },
+  "ty9Fg2": {
+    "defaultMessage": "Die Listen von Spam-Absendern haben Anfragen dieses Servers nicht beantwortet; versuch es später noch einmal."
   },
   "u+v900": {
     "defaultMessage": "Seit mehr als {count, plural, one {# Tag} other {# Tagen}} hat keine Sicherung funktioniert."
@@ -7140,6 +7452,9 @@
   },
   "u6+EAR": {
     "defaultMessage": "Deine Mails ordnen"
+  },
+  "u6JHmT": {
+    "defaultMessage": "Die Adressen des Servers sind in den Einstellungen nicht festgelegt, daher lässt sich nicht sagen, was hier einzutragen ist."
   },
   "u6Kb+T": {
     "defaultMessage": "{who} hat die Weiterleitung von {target} geändert"
@@ -7170,6 +7485,9 @@
   },
   "uDEfae": {
     "defaultMessage": "Über {host}:{port} als {user}"
+  },
+  "uDdVGZ": {
+    "defaultMessage": "Der Eintrag, der festlegt, wer für diesen Namen senden darf, ist nicht gültig. Korrigiere ihn bei deinem DNS-Anbieter, sodass er mit dem hier gezeigten Wert beginnt."
   },
   "uEW64V": {
     "defaultMessage": "Nach deinem Passwort fragt diese Seite auch nach einem Code aus einer App auf deinem Handy. Wer dein Passwort erfährt, kann sich hier trotzdem nicht anmelden. {unaffected}"
@@ -7216,6 +7534,9 @@
   },
   "uX9Mu9": {
     "defaultMessage": "{target} hat geändert, wie sich Mailprogramme dort anmelden"
+  },
+  "uY3ZaN": {
+    "defaultMessage": "Empfänger haben keine Anweisungen für Mails, die die Prüfungen nicht bestehen. Der vorgeschlagene Wert bittet sie nur um Berichte und ändert nichts an der Zustellung. Trag ihn bei deinem DNS-Anbieter ein."
   },
   "uY7qbw": {
     "defaultMessage": "smtp.example.com"
@@ -7303,6 +7624,9 @@
   "vAbBwL": {
     "defaultMessage": "Bekommt Mails zu Problemen"
   },
+  "vCBSZA": {
+    "defaultMessage": "Mails für diese Domain gehen jetzt an {hosts}. Ersetze diese Einträge bei deinem DNS-Anbieter durch den hier gezeigten Wert, um die Mails der Domain auf diesen Server zu holen."
+  },
   "vCgQ1T": {
     "defaultMessage": "Auch Mailprogramme abmelden, die App-Passwörter nutzen"
   },
@@ -7383,6 +7707,9 @@
   "w/eSlO": {
     "defaultMessage": "{email} verwaltet jetzt {domains}."
   },
+  "w4c6u3": {
+    "defaultMessage": "Der vorige Signaturschlüssel. Behalte diesen Eintrag bis {date}, damit Mails, die vor dem Wechsel damit signiert wurden, weiter geprüft werden können."
+  },
   "w9pX3z": {
     "defaultMessage": "{who} hat einen Mail-Import nach {target} gestartet"
   },
@@ -7409,6 +7736,9 @@
   },
   "wKuMaX": {
     "defaultMessage": "Diesen Ort für Sicherungen gibt es nicht"
+  },
+  "wLYB0G": {
+    "defaultMessage": "Der Name des Mailservers zeigt auf {addresses}; er muss auf diesen Server zeigen."
   },
   "wNOTms": {
     "defaultMessage": "Mail-Import nach {target} fertig"
@@ -7442,6 +7772,9 @@
   },
   "wiUeaG": {
     "defaultMessage": "Der Teil nach dem @. Danach bekommst du die Einträge, die beim Anbieter einzutragen sind, bei dem das DNS der Domain verwaltet wird; Mails kommen hier an, sobald sie vorhanden sind."
+  },
+  "wlGc43": {
+    "defaultMessage": "Der Maildienst konnte die Adressen des Servers nicht in Listen von Spam-Absendern nachschlagen; versuch es gleich noch einmal."
   },
   "wlWpDz": {
     "defaultMessage": "Kalender und Kontakte"
@@ -7500,6 +7833,9 @@
   "x7a3yD": {
     "defaultMessage": "Sicherung wird gelesen…"
   },
+  "x8bz10": {
+    "defaultMessage": "Eingehende Mails werden mit {lists} abgeglichen; keine Liste hat in den letzten 7 Tagen Anfragen dieses Servers abgelehnt."
+  },
   "x8hyJs": {
     "defaultMessage": "Der Maildienst kann keine Filter verwalten."
   },
@@ -7514,6 +7850,9 @@
   },
   "xBrtnx": {
     "defaultMessage": "Adressen"
+  },
+  "xLadkW": {
+    "defaultMessage": "Der Eintrag, der festlegt, wer für diesen Namen senden darf, verbietet den Mailserver selbst ({part}). Entferne diesen Teil bei deinem DNS-Anbieter und nutze den hier gezeigten Wert."
   },
   "xNg7nj": {
     "defaultMessage": "Behalten"
@@ -7565,6 +7904,9 @@
   },
   "xkZ4xi": {
     "defaultMessage": "Postfächer, auf die du Zugriff hast"
+  },
+  "xkt4Oh": {
+    "defaultMessage": "Der Rückwärtsname von {addresses} konnte nicht nachgeschlagen werden; versuch es gleich noch einmal."
   },
   "xm/SXL": {
     "defaultMessage": "Nicht eingerichtet"
@@ -7622,6 +7964,9 @@
   },
   "yAiPpr": {
     "defaultMessage": "Beispiele für gängige Anbieter"
+  },
+  "yAtRsl": {
+    "defaultMessage": "Die Mailprogramme der Domain verbinden sich mit diesem Namen. Trag diesen Eintrag bei deinem DNS-Anbieter ein."
   },
   "yAxogP": {
     "defaultMessage": "Deine Kalender und Adressbücher werden geladen …"
@@ -7734,6 +8079,9 @@
   "z2k/Qd": {
     "defaultMessage": "Ordner wählen und starten"
   },
+  "z4Vgpu": {
+    "defaultMessage": "Der Eintrag, der festlegt, wer für diesen Namen senden darf, enthält diesen Server noch nicht. Ändere ihn bei deinem DNS-Anbieter auf den hier gezeigten Wert (nur {mechanism} kommt nach v=spf1 dazu)."
+  },
   "z6aDsw": {
     "defaultMessage": "Wie es dem Mailserver geht."
   },
@@ -7752,6 +8100,9 @@
   "zBbFho": {
     "defaultMessage": "Der neue Schlüssel wurde verworfen; der jetzige signiert weiter."
   },
+  "zDOnEx": {
+    "defaultMessage": "Sagt sendenden Servern, dass Mails der Domain verschlüsselt ankommen müssen. Trag diesen Eintrag zusammen mit dem Namen für die Richtlinie bei deinem DNS-Anbieter ein."
+  },
   "zDbrll": {
     "defaultMessage": "Mailprogramme, Kalender und Kontakte können sich noch nicht sicher mit {name} verbinden."
   },
@@ -7769,6 +8120,12 @@
   },
   "zMu7hG": {
     "defaultMessage": "für Mailprogramme von {domain}"
+  },
+  "zN/Lri": {
+    "defaultMessage": "Das Zertifikat des Mailservers gilt bis {date}."
+  },
+  "zP2CQu": {
+    "defaultMessage": "Die öffentlichen Adressen des Servers sind nicht festgelegt, daher lässt sich nicht prüfen, wohin {host} zeigt. Trag sie in den Einstellungen ein."
   },
   "zP9VjS": {
     "defaultMessage": "Der Import geht dort weiter, wo er aufgehört hat."
@@ -7790,6 +8147,9 @@
   },
   "zXTaoG": {
     "defaultMessage": "Der Sicherungsort hat die Anmeldung abgelehnt; prüfe Benutzernamen, Passwort oder Schlüssel."
+  },
+  "zbIJY2": {
+    "defaultMessage": "Jede aktive Domain hat ein Postfach für postmaster@ und abuse@."
   },
   "zcBcSH": {
     "defaultMessage": "{who} hat ein Postfach wieder senden lassen"

@@ -289,9 +289,13 @@ func TestMailRecordsAndHealthRoutes(t *testing.T) {
 	}
 	json.Unmarshal(rec.Body.Bytes(), &raw)
 	wantKeys(t, raw.Records[0], "kind", "type", "name", "fqdn", "want", "ttl", "found", "status", "note", "optional")
-	wantKeys(t, raw.PTR, "id", "state", "found", "expected", "detail", "can_apply")
+	wantKeys(t, raw.PTR, "id", "state", "found", "expected", "detail", "detail_words", "can_apply")
 	if r.Records[0].Kind != "mx" || r.Records[0].Status != "ok" || r.Records[0].TTL != 3600 || r.Records[1].Kind != "spf" || r.Records[1].Status != "missing" {
 		t.Fatalf("records %s", rec.Body)
+	}
+	// A note comes with its code too, for the web to word it in the person's language.
+	if w := r.Records[1].NoteWords; len(w) != 1 || w[0].Code != "spf_missing" || r.Records[1].Note == "" {
+		t.Fatalf("note words %+v", r.Records[1])
 	}
 	kinds := map[string]bool{}
 	for _, x := range r.Records {
@@ -321,7 +325,7 @@ func TestMailRecordsAndHealthRoutes(t *testing.T) {
 		Checks []json.RawMessage `json:"checks"`
 	}
 	json.Unmarshal(rec.Body.Bytes(), &rawH)
-	wantKeys(t, rawH.Checks[0], "id", "state", "found", "expected", "detail", "can_apply")
+	wantKeys(t, rawH.Checks[0], "id", "state", "found", "expected", "detail", "detail_words", "can_apply")
 
 	// The checks for a name that isn't saved yet, as the first-run setup shows them.
 	rec = e.as("GET", "/api/mail/readiness?host=mail.other.example", "")

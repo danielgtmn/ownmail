@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: notes on DNS records and details of health checks carry codes (`note_words`, `detail_words`) the web words in the chosen language (#111, second part) — [Languages of the web interface](/conventions/languages.md).
 * **Update**: error answers of the API and the mailbox area's API carry a stable `code` and `params`, and the web words them in the chosen language (#111, first part); `internal/textcode`, `web/src/shared/servertexts` — [Languages of the web interface](/conventions/languages.md).
 * **Update**: tests run in parallel (`t.Parallel()` at the top), tests that overwrite package variables stay serial, and the DKIM key of the tests is made once — [Testing](/conventions/testing.md).
 * **Update**: "Update now" is tested end to end (`scripts/update-e2e-test.sh`, workflow `update-e2e`): `e2etest` images, a local registry, a fake release list, the update container from `docker-compose.yml`, one update rolled back and one done — [Updates](/subsystems/updates.md), [Testing](/conventions/testing.md).

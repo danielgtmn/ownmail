@@ -281,12 +281,14 @@ export type MailRecord = {
   found: string[]
   status: MailRecordStatus | string
   note: string
+  // note as codes with values, worded in the chosen language (wordsText); the English note is the fallback.
+  note_words?: unknown
   // Recommended only: mail works without it (lets mail programs set themselves up).
   optional?: boolean
 }
 
 // A check of the server's reverse name (only the hosting provider can set it).
-export type PtrCheck = { id: string; state: string; found: string[]; expected: string[]; detail: string }
+export type PtrCheck = { id: string; state: string; found: string[]; expected: string[]; detail: string; detail_words?: unknown }
 
 export type MailRecords = {
   domain: string

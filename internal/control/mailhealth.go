@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -64,6 +65,8 @@ type MailHealthCheck struct {
 	Found    []string `json:"found"`
 	Expected []string `json:"expected"`
 	Detail   string   `json:"detail"`
+	// DetailWords is Detail as codes with values, for the web to word it.
+	DetailWords []Words `json:"detail_words,omitempty"`
 	// Cause names a known reason for the state, for a plainer sentence:
 	// "cloudflare_proxy" when the mail server name goes through Cloudflare's
 	// proxy (it passes only web pages, not mail).
@@ -108,8 +111,8 @@ func (h *mailHealthState) put(r *config.OutboundCheck, err error, now time.Time)
 	h.outbound, h.err, h.at = r, err, now
 }
 
-func check(id, state, detail string) MailHealthCheck {
-	return MailHealthCheck{ID: id, State: state, Found: []string{}, Expected: []string{}, Detail: detail}
+func check(id, state string, detail text) MailHealthCheck {
+	return MailHealthCheck{ID: id, State: state, Found: []string{}, Expected: []string{}, Detail: detail.en, DetailWords: detail.words}
 }
 
 // MailHealth runs the deliverability checks.
@@ -212,7 +215,7 @@ func (s *Service) MailReadiness(ctx context.Context, a Actor, host string) (Mail
 	return out, nil
 }
 
-const noService = "The mail service is not running."
+var noService = say("service_down", "The mail service is not running.")
 
 // healthSelfService: mailbox users sign in to their own account (and
 // calendars and contacts) at the mail host, served by the mail service's
@@ -222,12 +225,12 @@ func (s *Service) healthSelfService(host string, st *config.Status) MailHealthCh
 		return check("", HealthUnknown, noService)
 	}
 	if s.selfServiceProblem() == selfServiceNoHost {
-		return check("", HealthUnknown, "The name of the mail server is not set yet.")
+		return check("", HealthUnknown, say("host_unset", "The name of the mail server is not set yet."))
 	}
 	if len(s.mailCertificates()) == 0 {
-		return check("", HealthWarning, "Mail programs, calendars and contacts can connect to "+host+" securely once the mail server has a certificate.")
+		return check("", HealthWarning, say("self_service_no_certificate", "Mail programs, calendars and contacts can connect to {host} securely once the mail server has a certificate.", "host", host))
 	}
-	return check("", HealthOK, "Mail programs, calendars and contacts of mailbox users connect to "+host+".")
+	return check("", HealthOK, say("self_service_ok", "Mail programs, calendars and contacts of mailbox users connect to {host}.", "host", host))
 }
 
 func (s *Service) healthService(ctx context.Context, st *config.Status, stErr error) MailHealthCheck {
@@ -235,30 +238,30 @@ func (s *Service) healthService(ctx context.Context, st *config.Status, stErr er
 	case s.mail == nil:
 		return check("", HealthError, noService)
 	case st == nil:
-		c := check("", HealthError, "The mail service could not be reached. Check that it is running on the server.")
+		c := check("", HealthError, say("service_unreachable", "The mail service could not be reached. Check that it is running on the server."))
 		if errors.Is(stErr, context.DeadlineExceeded) {
-			c.Detail = "The mail service did not answer in time."
+			c.setDetail(say("service_timeout", "The mail service did not answer in time."))
 		}
 		return c
 	case !s.mailCertsLoaded():
-		return check("", HealthWarning, "The mail service runs, but the mail server's certificate is still being loaded; the settings are sent once it is.")
+		return check("", HealthWarning, say("service_loading_certificate", "The mail service runs, but the mail server's certificate is still being loaded; the settings are sent once it is."))
 	}
 	cfg, err := s.buildMailConfig(ctx)
 	if err != nil {
-		return check("", HealthUnknown, "The mail service runs, but the settings to send it could not be put together.")
+		return check("", HealthUnknown, say("service_config_failed", "The mail service runs, but the settings to send it could not be put together."))
 	}
 	if cfg.Hash() != st.ConfigHash {
-		return check("", HealthWarning, "The mail service runs, but not with the current settings yet; they are sent again shortly.")
+		return check("", HealthWarning, say("service_catching_up", "The mail service runs, but not with the current settings yet; they are sent again shortly."))
 	}
-	return check("", HealthOK, "The mail service runs with the current settings.")
+	return check("", HealthOK, say("service_ok", "The mail service runs with the current settings."))
 }
 
 func (s *Service) healthMailHostDNS(ctx context.Context, host string) MailHealthCheck {
 	if host == "" {
-		return check("", HealthError, "The name of the mail server is not set yet; set it in the settings.")
+		return check("", HealthError, say("host_unset_settings", "The name of the mail server is not set yet; set it in the settings."))
 	}
 	ips := s.effectiveServerIPs()
-	c := check("", HealthUnknown, "")
+	c := check("", HealthUnknown, text{})
 	c.Expected = ipStrings(ips)
 	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
 	defer cancel()
@@ -267,23 +270,26 @@ func (s *Service) healthMailHostDNS(ctx context.Context, host string) MailHealth
 	r := dns.CheckDomain(lctx, s.resolver, host, ips)
 	if r.State == dns.PointsElsewhere && dns.AnyCloudflareProxy(r.Found) {
 		c.Found, c.State, c.Cause = r.Found, HealthError, "cloudflare_proxy"
-		c.Detail = host + " goes through Cloudflare's proxy, which passes only web pages, not mail. At Cloudflare, set its A and AAAA records to \"DNS only\" (grey cloud)."
+		c.setDetail(say("host_cloudflare", "{host} goes through Cloudflare's proxy, which passes only web pages, not mail. At Cloudflare, set its A and AAAA records to \"DNS only\" (grey cloud).", "host", host))
 		return c
 	}
 	if len(ips) == 0 {
-		c.Detail = "The server's public addresses are not set, so it cannot be checked where " + host + " points. Enter them in the settings."
+		c.setDetail(say("check_host_addresses_unset", "The server's public addresses are not set, so it cannot be checked where {host} points. Enter them in the settings.", "host", host))
 		return c
 	}
 	c.Found = r.Found
 	switch r.State {
 	case dns.PointsHere:
-		c.State, c.Detail = HealthOK, host+" points to this server."
+		c.State = HealthOK
+		c.setDetail(say("host_ok", "{host} points to this server.", "host", host))
 	case dns.PointsElsewhere:
-		c.State, c.Detail = HealthError, fmt.Sprintf("%s points to %s, not (only) to this server. Change its A/AAAA records to the server's addresses.", host, strings.Join(r.Found, ", "))
+		c.State = HealthError
+		c.setDetail(say("host_elsewhere", "{host} points to {addresses}, not (only) to this server. Change its A/AAAA records to the server's addresses.", "host", host, "addresses", strings.Join(r.Found, ", ")))
 	case dns.NoRecord:
-		c.State, c.Detail = HealthError, host+" has no A or AAAA record yet. Create them with the server's addresses."
+		c.State = HealthError
+		c.setDetail(say("host_no_address", "{host} has no A or AAAA record yet. Create them with the server's addresses.", "host", host))
 	default:
-		c.Detail = "The address of " + host + " could not be looked up; try again in a moment."
+		c.setDetail(say("check_host_lookup_failed", "The address of {host} could not be looked up; try again in a moment.", "host", host))
 	}
 	return c
 }
@@ -293,30 +299,32 @@ func (s *Service) healthMailHostDNS(ctx context.Context, host string) MailHealth
 // SRS address of the mail host are sent under its name.
 func (s *Service) healthMailHostSPF(ctx context.Context, host string) MailHealthCheck {
 	if host == "" {
-		return check("", HealthUnknown, "The name of the mail server is not set yet.")
+		return check("", HealthUnknown, say("host_unset", "The name of the mail server is not set yet."))
 	}
 	lctx, cancel := context.WithTimeout(ctx, lookupTimeout)
 	defer cancel()
 	found, err := s.lookupRecord(lctx, hostSPFSpec, host)
-	c := check("", HealthUnknown, "")
+	c := check("", HealthUnknown, text{})
 	if err != nil {
-		c.Detail = "It could not be looked up which servers may send under the name " + host + "; try again in a moment."
+		c.setDetail(say("check_host_spf_lookup_failed", "It could not be looked up which servers may send under the name {host}; try again in a moment.", "host", host))
 		return c
 	}
 	j := judge(hostSPFSpec, host, found)
 	c.Found = keptValues(hostSPFSpec, found)
 	switch j.status {
 	case RecordOK:
-		c.State, c.Detail = HealthOK, "Receivers can tell that mail from this server under the name "+host+" is genuine."
+		c.State = HealthOK
+		c.setDetail(say("host_spf_ok", "Receivers can tell that mail from this server under the name {host} is genuine.", "host", host))
 		return c
 	case RecordConflict:
 		// Left to a person; there is no value to suggest.
-		c.State, c.Detail = HealthWarning, j.note
+		c.State = HealthWarning
+		c.setDetail(j.note)
 		return c
 	}
 	c.Expected = []string{j.want}
 	c.State = HealthWarning
-	c.Detail = fmt.Sprintf("Bounces and forwarded mail are sent under the name %s, but receivers cannot tell yet that this server may do so and may treat them as spam. Add the record from the list of DNS records of any domain at your DNS provider (%s).", host, j.want)
+	c.setDetail(say("check_host_spf_missing", "Bounces and forwarded mail are sent under the name {host}, but receivers cannot tell yet that this server may do so and may treat them as spam. Add the record from the list of DNS records of any domain at your DNS provider ({record}).", "host", host, "record", j.want))
 	return c
 }
 
@@ -329,18 +337,18 @@ func (s *Service) addrResolver() dns.AddrResolver {
 
 func (s *Service) healthPTR(ctx context.Context, host string) MailHealthCheck {
 	ips := s.effectiveServerIPs()
-	c := check("", HealthUnknown, "")
+	c := check("", HealthUnknown, text{})
 	switch {
 	case host == "":
-		c.Detail = "The name of the mail server is not set yet."
+		c.setDetail(say("host_unset", "The name of the mail server is not set yet."))
 		return c
 	case len(ips) == 0:
-		c.Detail = "The server's public addresses are not set; enter them in the settings."
+		c.setDetail(say("addresses_unset", "The server's public addresses are not set; enter them in the settings."))
 		return c
 	}
 	r := s.addrResolver()
 	if r == nil {
-		c.Detail = "Reverse lookups are not possible here."
+		c.setDetail(say("ptr_impossible", "Reverse lookups are not possible here."))
 		return c
 	}
 	type result struct {
@@ -392,17 +400,18 @@ func (s *Service) healthPTR(ctx context.Context, host string) MailHealthCheck {
 	switch {
 	case len(bad4) > 0:
 		c.State = HealthError
-		c.Detail = fmt.Sprintf("The name that the address %s answers with is not %s; many receivers refuse mail from such an address. Ask your hosting provider to set it (reverse DNS).", strings.Join(bad4, ", "), host)
+		c.setDetail(say("ptr_wrong", "The name that the address {addresses} answers with is not {host}; many receivers refuse mail from such an address. Ask your hosting provider to set it (reverse DNS).", "addresses", strings.Join(bad4, ", "), "host", host))
 	case len(bad6) > 0:
 		c.State = HealthWarning
-		c.Detail = fmt.Sprintf("The name that the address %s answers with is not %s, so mail is sent over IPv4 only. Ask your hosting provider to set it (reverse DNS) to send over IPv6 too.", strings.Join(bad6, ", "), host)
+		c.setDetail(say("ptr_wrong_ipv6", "The name that the address {addresses} answers with is not {host}, so mail is sent over IPv4 only. Ask your hosting provider to set it (reverse DNS) to send over IPv6 too.", "addresses", strings.Join(bad6, ", "), "host", host))
 	case len(unknown) > 0:
-		c.Detail = fmt.Sprintf("The reverse name of %s could not be looked up; try again in a moment.", strings.Join(unknown, ", "))
+		c.setDetail(say("ptr_lookup_failed", "The reverse name of {addresses} could not be looked up; try again in a moment.", "addresses", strings.Join(unknown, ", ")))
 	default:
-		c.State, c.Detail = HealthOK, "Every server address has "+host+" as its reverse name."
+		c.State = HealthOK
+		c.setDetail(say("ptr_ok", "Every server address has {host} as its reverse name.", "host", host))
 	}
 	if len(bad4) > 0 && len(bad6) > 0 {
-		c.Detail += fmt.Sprintf(" The same goes for %s (IPv6).", strings.Join(bad6, ", "))
+		c.setDetail(c.detail().also(say("ptr_wrong_also_ipv6", "The same goes for {addresses} (IPv6).", "addresses", strings.Join(bad6, ", "))))
 	}
 	return c
 }
@@ -449,29 +458,30 @@ func (s *Service) healthOutbound(ctx context.Context) MailHealthCheck {
 	}
 	if r := s.state().relay; r != nil {
 		// Port 25 is not used: mail goes through the relay.
-		c := check("", HealthOK, fmt.Sprintf("Mail to other servers goes through the relay %s:%d, so outgoing port 25 is not needed. Settings can test the connection to it; add the relay's servers to the SPF record of each domain as its provider describes.", r.Host, r.Port))
+		c := check("", HealthOK, say("outbound_relay", "Mail to other servers goes through the relay {relay}, so outgoing port 25 is not needed. Settings can test the connection to it; add the relay's servers to the SPF record of each domain as its provider describes.", "relay", fmt.Sprintf("%s:%d", r.Host, r.Port)))
 		c.Found = []string{fmt.Sprintf("%s:%d", r.Host, r.Port)}
 		return c
 	}
 	r, err, ok := s.outbound(ctx)
 	switch {
 	case !ok:
-		return check("", HealthUnknown, "Outgoing port 25 is being checked; look again in a moment.")
+		return check("", HealthUnknown, say("outbound_checking", "Outgoing port 25 is being checked; look again in a moment."))
 	case err != nil:
-		return check("", HealthUnknown, "The mail service could not be asked to try outgoing port 25.")
+		return check("", HealthUnknown, say("outbound_ask_failed", "The mail service could not be asked to try outgoing port 25."))
 	}
-	c := check("", HealthOK, "")
+	c := check("", HealthOK, text{})
 	if r.Target != "" {
 		c.Found = []string{r.Target}
 	}
 	if r.OK {
-		c.Detail = "Connections to port 25 of other mail servers work."
+		c.setDetail(say("outbound_ok", "Connections to port 25 of other mail servers work."))
 		return c
 	}
 	c.State = HealthError
-	c.Detail = "Connections to port 25 of other mail servers do not get through, so mail cannot be delivered. Many hosting providers block the port for new accounts; ask yours to unblock it."
 	if e := strings.TrimSpace(r.Error); e != "" {
-		c.Detail += " (" + e + ")"
+		c.setDetail(say("outbound_blocked_error", "Connections to port 25 of other mail servers do not get through, so mail cannot be delivered. Many hosting providers block the port for new accounts; ask yours to unblock it. ({error})", "error", e))
+	} else {
+		c.setDetail(say("outbound_blocked", "Connections to port 25 of other mail servers do not get through, so mail cannot be delivered. Many hosting providers block the port for new accounts; ask yours to unblock it."))
 	}
 	return c
 }
@@ -481,27 +491,29 @@ func (s *Service) healthCertificate(st *config.Status) MailHealthCheck {
 	case s.mail == nil:
 		return check("", HealthUnknown, noService)
 	case st == nil:
-		return check("", HealthUnknown, "The mail service could not be asked about its certificate.")
+		return check("", HealthUnknown, say("certificate_ask_failed", "The mail service could not be asked about its certificate."))
 	case st.CertificateExpires.IsZero():
-		return check("", HealthError, "The mail service has no certificate, so mail programs cannot connect securely. It is requested automatically once the mail server's name points here.")
+		return check("", HealthError, say("certificate_none", "The mail service has no certificate, so mail programs cannot connect securely. It is requested automatically once the mail server's name points here."))
 	}
 	exp := st.CertificateExpires
-	c := check("", HealthOK, "")
+	c := check("", HealthOK, text{})
 	c.Found = []string{exp.UTC().Format(time.RFC3339)}
 	left := exp.Sub(s.now())
 	switch {
 	case left <= 0:
-		c.State, c.Detail = HealthError, "The mail server's certificate has expired."
+		c.State = HealthError
+		c.setDetail(say("certificate_expired", "The mail server's certificate has expired."))
 	case left < certWarnBefore:
-		c.State, c.Detail = HealthWarning, fmt.Sprintf("The mail server's certificate expires in %d days and has not been renewed yet.", int(left.Hours()/24))
+		c.State = HealthWarning
+		c.setDetail(say("certificate_expiring", "The mail server's certificate expires in {days} days and has not been renewed yet.", "days", strconv.Itoa(int(left.Hours()/24))))
 	default:
-		c.Detail = "The mail server's certificate is valid until " + exp.UTC().Format("2006-01-02") + "."
+		c.setDetail(say("certificate_ok", "The mail server's certificate is valid until {date}.", "date", exp.UTC().Format(time.DateOnly)))
 	}
 	switch s.MailCertSource() {
 	case certSourceFiles:
-		c.Detail += " It comes from the certificate files."
+		c.setDetail(c.detail().also(say("certificate_from_files", "It comes from the certificate files.")))
 	case certSourceACME:
-		c.Detail += " The certificate files are missing or not usable, so it was requested from the certificate authority."
+		c.setDetail(c.detail().also(say("certificate_files_unusable", "The certificate files are missing or not usable, so it was requested from the certificate authority.")))
 	}
 	return c
 }
@@ -511,11 +523,11 @@ func (s *Service) healthListeners(st *config.Status) MailHealthCheck {
 	case s.mail == nil:
 		return check("", HealthUnknown, noService)
 	case st == nil:
-		return check("", HealthUnknown, "The mail service could not be asked about its ports.")
+		return check("", HealthUnknown, say("listeners_ask_failed", "The mail service could not be asked about its ports."))
 	case len(st.Listeners) == 0:
-		return check("", HealthWarning, "The mail service does not listen on any port yet.")
+		return check("", HealthWarning, say("listeners_none", "The mail service does not listen on any port yet."))
 	}
-	c := check("", HealthOK, "Every port of the mail service is listening.")
+	c := check("", HealthOK, say("listeners_ok", "Every port of the mail service is listening."))
 	var bad []string
 	for _, l := range st.Listeners {
 		label := l.Name + " " + l.Address
@@ -532,7 +544,7 @@ func (s *Service) healthListeners(st *config.Status) MailHealthCheck {
 	}
 	if len(bad) > 0 {
 		c.State = HealthError
-		c.Detail = "Some ports of the mail service do not work: " + strings.Join(bad, "; ") + ". Another program may be using the port."
+		c.setDetail(say("listeners_broken", "Some ports of the mail service do not work: {ports}. Another program may be using the port.", "ports", strings.Join(bad, "; ")))
 	}
 	return c
 }
@@ -543,19 +555,19 @@ func (s *Service) healthListeners(st *config.Status) MailHealthCheck {
 func (s *Service) healthPostmasterAddress(ctx context.Context, pm string) MailHealthCheck {
 	cfg, err := s.buildMailConfig(ctx)
 	if err != nil {
-		return check("", HealthUnknown, "The mail domains could not be read.")
+		return check("", HealthUnknown, say("domains_unreadable", "The mail domains could not be read."))
 	}
 	if cfg.Hostname == "" {
-		return check("", HealthOK, "Mail to postmaster@ and abuse@ that has no mailbox to go to is sent to "+pm+".")
+		return check("", HealthOK, say("postmaster_sent", "Mail to postmaster@ and abuse@ that has no mailbox to go to is sent to {address}.", "address", pm))
 	}
 	_, out := directory.New(cfg).Resolve("postmaster@" + cfg.Hostname)
 	switch out {
 	case directory.Deliver:
-		return check("", HealthOK, "Mail to postmaster@ and abuse@ that has no mailbox to go to is delivered to "+pm+".")
+		return check("", HealthOK, say("postmaster_delivered", "Mail to postmaster@ and abuse@ that has no mailbox to go to is delivered to {address}.", "address", pm))
 	case directory.ForwardOnly:
-		return check("", HealthOK, "Mail to postmaster@ and abuse@ that has no mailbox to go to is forwarded to "+pm+".")
+		return check("", HealthOK, say("postmaster_forwarded", "Mail to postmaster@ and abuse@ that has no mailbox to go to is forwarded to {address}.", "address", pm))
 	}
-	c := check("", HealthWarning, "The postmaster address "+pm+" does not exist on this server, so mail to postmaster@ and abuse@ that has no mailbox to go to is refused for now. Create it, or set another postmaster address in the settings.")
+	c := check("", HealthWarning, say("postmaster_missing", "The postmaster address {address} does not exist on this server, so mail to postmaster@ and abuse@ that has no mailbox to go to is refused for now. Create it, or set another postmaster address in the settings.", "address", pm))
 	c.Found = []string{pm}
 	return c
 }
@@ -566,11 +578,11 @@ func (s *Service) healthPostmaster(ctx context.Context) MailHealthCheck {
 	}
 	domains, err := s.store.MailDomains(ctx)
 	if err != nil {
-		return check("", HealthUnknown, "The mail domains could not be read.")
+		return check("", HealthUnknown, say("domains_unreadable", "The mail domains could not be read."))
 	}
 	aliases, err := s.store.MailAliases(ctx, "")
 	if err != nil {
-		return check("", HealthUnknown, "The mail domains could not be read.")
+		return check("", HealthUnknown, say("domains_unreadable", "The mail domains could not be read."))
 	}
 	var uncovered []string
 	for _, d := range domains {
@@ -584,13 +596,13 @@ func (s *Service) healthPostmaster(ctx context.Context) MailHealthCheck {
 	}
 	host := s.MailHost()
 	if len(uncovered) > 0 {
-		c := check("", HealthWarning, fmt.Sprintf("Mail to postmaster@ and abuse@ of %s is refused: these domains have no mailbox and no postmaster address is set. Set one in the settings.", strings.Join(uncovered, ", ")))
+		c := check("", HealthWarning, say("postmaster_uncovered", "Mail to postmaster@ and abuse@ of {domains} is refused: these domains have no mailbox and no postmaster address is set. Set one in the settings.", "domains", strings.Join(uncovered, ", ")))
 		c.Found = uncovered
 		return c
 	}
-	detail := "Every active domain has a mailbox for postmaster@ and abuse@."
+	detail := say("postmaster_mailboxes", "Every active domain has a mailbox for postmaster@ and abuse@.")
 	if host != "" {
-		detail += " Set a postmaster address in the settings to also receive mail to postmaster@" + host + "."
+		detail = detail.also(say("postmaster_host_hint", "Set a postmaster address in the settings to also receive mail to postmaster@{host}.", "host", host))
 	}
 	return check("", HealthOK, detail)
 }

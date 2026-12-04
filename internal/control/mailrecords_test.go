@@ -45,12 +45,12 @@ func TestMergeSPF(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			m := mergeSPF(c.in, "mx")
 			if c.conflict != "" {
-				if !strings.Contains(m.conflict, c.conflict) || m.value != c.in {
+				if !strings.Contains(m.conflict.en, c.conflict) || m.value != c.in {
 					t.Fatalf("want conflict %q, got %+v", c.conflict, m)
 				}
 				return
 			}
-			if m.conflict != "" || m.ok != c.ok || m.value != c.want {
+			if m.conflict.en != "" || m.ok != c.ok || m.value != c.want {
 				t.Fatalf("got %+v, want %q ok=%v", m, c.want, c.ok)
 			}
 		})
@@ -60,7 +60,7 @@ func TestMergeSPF(t *testing.T) {
 	if j := judge(spec, testMailHost, []string{"google-site-verification=x"}); j.status != RecordMissing || j.want != defaultSPF {
 		t.Fatalf("none: %+v", j)
 	}
-	if j := judge(spec, testMailHost, []string{"v=spf1 -all", "v=spf1 mx -all"}); j.status != RecordConflict || !strings.Contains(j.note, "several entries") {
+	if j := judge(spec, testMailHost, []string{"v=spf1 -all", "v=spf1 mx -all"}); j.status != RecordConflict || !strings.Contains(j.note.en, "several entries") {
 		t.Fatalf("two: %+v", j)
 	}
 	if j := judge(spec, testMailHost, []string{"v=spf1 a +all"}); j.status != RecordConflict {
@@ -357,29 +357,29 @@ func TestCloudflareProxy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordDifferent || a.Note != cloudflareMailHostNote || a.Optional {
+	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordDifferent || a.Note != cloudflareMailHostNote.en || a.Optional {
 		t.Fatalf("host A %+v", a)
 	}
-	if ac := recordOf(t, r, MailRecordAutoconfig); ac.Status != RecordDifferent || ac.Note != cloudflareSetupNote {
+	if ac := recordOf(t, r, MailRecordAutoconfig); ac.Status != RecordDifferent || ac.Note != cloudflareSetupNote.en {
 		t.Fatalf("autoconfig %+v", ac)
 	}
 	// Another foreign address keeps the usual note.
 	d.put("autoconfig.bobzone.org", "A", "198.51.100.7")
 	r, _ = w.svc.MailRecords(ctx, bob, "bobzone.org")
-	if ac := recordOf(t, r, MailRecordAutoconfig); ac.Note == cloudflareSetupNote {
+	if ac := recordOf(t, r, MailRecordAutoconfig); ac.Note == cloudflareSetupNote.en {
 		t.Fatalf("autoconfig elsewhere %+v", ac)
 	}
 
 	// A server with only IPv6: the proxied A record must go.
 	w.svc.serverIPs = []netip.Addr{serverV6}
 	r, _ = w.svc.MailRecords(ctx, bob, "bobzone.org")
-	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordDifferent || a.Note != cloudflareStrayNote || a.Optional || a.Want != "" {
+	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordDifferent || a.Note != cloudflareStrayNote.en || a.Optional || a.Want != "" {
 		t.Fatalf("host A of a server without IPv4 %+v", a)
 	}
 
 	w.svc.serverIPs = nil
 	r, _ = w.svc.MailRecords(ctx, bob, "bobzone.org")
-	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordUnknown || a.Note != cloudflareMailHostNote {
+	if a := recordOf(t, r, MailRecordHostA); a.Status != RecordUnknown || a.Note != cloudflareMailHostNote.en {
 		t.Fatalf("host A without addresses %+v", a)
 	}
 }

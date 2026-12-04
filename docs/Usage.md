@@ -424,7 +424,7 @@ programs through the mail service's account API at
 `https://<mail server name>/account/api/`. The page is in English or
 German: it follows the browser's language, and the switch on the sign-in
 and at the top of the page changes it for that browser (error messages from the server are in that
-language too; a few other texts from the server stay English for now). A mailbox can
+language too; mails the server sends stay English for now). A mailbox can
 
 - see how much room its mail takes and the storage limit, with a notice
   once it is nearly full (see [Nearly full mailboxes](#nearly-full-mailboxes));
@@ -1565,7 +1565,10 @@ example. Errors are `{"error": "…"}` in plain English words; most also
 have a stable `"code"` (like `"domain_invalid"`) and the values of the
 message in `"params"` (like `{"domain": "…"}`), which programs can use
 instead of the text. The web interface words them in the chosen language;
-a code it does not know keeps the English text.
+a code it does not know keeps the English text. The same goes for the
+notes on DNS records (`note`, with `note_words`) and the details of health
+checks (`detail`, with `detail_words`): each part of the text as a `code`
+with its `params`, read one after the other.
 
 | Area | Routes |
 |---|---|

@@ -10,6 +10,8 @@ export type HealthCheck = {
   found: string[]
   expected: string[]
   detail: string
+  // detail as codes with values, worded in the chosen language (wordsText); the English detail is the fallback.
+  detail_words?: unknown
   // A known reason for the state: 'cloudflare_proxy' when the name goes through Cloudflare's proxy.
   cause?: string
 }
