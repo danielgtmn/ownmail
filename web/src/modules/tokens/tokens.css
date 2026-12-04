@@ -15,3 +15,15 @@
 .token-address {
   overflow-wrap: anywhere;
 }
+
+/* The choice to let a token forward mail to outside addresses (TokenFormDialog). */
+.token-outside[data-slot='field'] {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.token-outside > [data-slot='checkbox'] {
+  flex: none;
+  margin-top: 0.125rem;
+}

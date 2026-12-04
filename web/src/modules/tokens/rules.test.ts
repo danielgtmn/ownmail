@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accessLabel, aiAddress, expiryLabel, lastUsedLabel, toNewToken, validateTokenDraft } from './rules.ts'
+import { accessLabel, aiAddress, expiryLabel, forwardingLabel, lastUsedLabel, toNewToken, validateTokenDraft } from './rules.ts'
 
 describe('token rules', () => {
   it('needs a name of at most 64 characters', () => {
@@ -13,8 +13,15 @@ describe('token rules', () => {
       name: 'Assistant',
       access: 'write',
       expires_in_days: 30,
+      may_forward_outside: false,
     })
     expect(toNewToken({ name: 'Reader', access: 'read', expiry: 'never' }).expires_in_days).toBeNull()
+    expect(toNewToken({ name: 'Relay', access: 'write', expiry: '30', forwardOutside: true }).may_forward_outside).toBe(true)
+    // Only a token that may change things can be allowed.
+    expect(toNewToken({ name: 'Reader', access: 'read', expiry: '30', forwardOutside: true }).may_forward_outside).toBe(false)
+    expect(forwardingLabel({ access: 'read', may_forward_outside: false })).toBeNull()
+    expect(forwardingLabel({ access: 'write', may_forward_outside: false })).toBe('Forwards only within this server')
+    expect(forwardingLabel({ access: 'write', may_forward_outside: true })).toBe('May forward mail to outside addresses')
   })
 
   it('describes a token', () => {

@@ -20,20 +20,22 @@ type AdminToken struct {
 	LastUsedAt *time.Time
 	// ExpiresAt nil means the token never expires.
 	ExpiresAt *time.Time
+	// NoOutsideForwarding: see adminTokenRow.
+	NoOutsideForwarding bool
 }
 
 var errTokenNotFound = notFoundf("access token not found")
 
 func adminTokenOf(r adminTokenRow) AdminToken {
 	return AdminToken{ID: r.ID, AdminID: r.AdminID, Name: r.Name, Hash: r.Hash, Access: r.Access, CreatedAt: r.CreatedAt,
-		LastUsedAt: r.LastUsedAt, ExpiresAt: r.ExpiresAt}
+		LastUsedAt: r.LastUsedAt, ExpiresAt: r.ExpiresAt, NoOutsideForwarding: r.NoOutsideForwarding}
 }
 
 // CreateAdminToken stores a new token of an admin; ID and CreatedAt are
 // set here.
 func (s *Store) CreateAdminToken(ctx context.Context, t AdminToken) (AdminToken, error) {
 	row := adminTokenRow{AdminID: t.AdminID, Name: t.Name, Hash: t.Hash, Access: t.Access, CreatedAt: s.now(),
-		ExpiresAt: secondsPtr(t.ExpiresAt)}
+		ExpiresAt: secondsPtr(t.ExpiresAt), NoOutsideForwarding: t.NoOutsideForwarding}
 	if err := s.r.adminTokens.Create(ctx, &row); err != nil {
 		if errors.Is(err, ablage.ErrReference) {
 			return AdminToken{}, errAdminNotFound

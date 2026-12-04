@@ -9,7 +9,7 @@ import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
 import { EmptyState, ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
 import { createToken, deleteToken, listTokens, tokensKey } from './api.ts'
-import { accessLabel, expiryLabel, lastUsedLabel } from './rules.ts'
+import { accessLabel, expiryLabel, forwardingLabel, lastUsedLabel } from './rules.ts'
 import { SecretDialog } from './SecretDialog.tsx'
 import { TokenFormDialog } from './TokenFormDialog.tsx'
 import type { NewToken, Token } from './types.ts'
@@ -26,6 +26,7 @@ function TokenRow({ token, onDelete }: { token: Token; onDelete: (token: Token) 
             </li>
           ) : null}
           <li>{accessLabel(token.access)}</li>
+          {forwardingLabel(token) ? <li>{forwardingLabel(token)}</li> : null}
           <li>
             Created <time dateTime={isoTimestamp(token.created_at)}>{formatDateTime(token.created_at)}</time>
           </li>

@@ -34,8 +34,15 @@ func TestTokens(t *testing.T) {
 		ExpiresAt         *string `json:"expires_at"`
 	}
 	json.Unmarshal([]byte(body), &w)
-	if !strings.HasPrefix(w.Token, "oma_") || w.Access != "write" || w.ExpiresAt == nil {
+	if !strings.HasPrefix(w.Token, "oma_") || w.Access != "write" || w.ExpiresAt == nil || !strings.Contains(body, `"may_forward_outside":false`) {
 		t.Fatalf("token: %s", body)
+	}
+	// Forwarding outside only when asked for, and only with write access.
+	if code, body := session("POST", "/api/tokens", jsonOf("name", "relay", "may_forward_outside", true)); code != 201 || !strings.Contains(body, `"may_forward_outside":true`) {
+		t.Fatalf("relay token: %d %s", code, body)
+	}
+	if code, body := session("POST", "/api/tokens", jsonOf("name", "relay-read", "access", "read", "may_forward_outside", true)); code != 400 {
+		t.Fatalf("read token that may forward: %d %s", code, body)
 	}
 	code, body = session("POST", "/api/tokens", jsonOf("name", "reader", "access", "read"))
 	var r struct{ ID, Token string }
