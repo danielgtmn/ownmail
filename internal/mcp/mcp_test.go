@@ -132,11 +132,12 @@ func (noRecords) LookupAddr(_ context.Context, addr string) ([]string, error) {
 }
 
 type env struct {
-	svc   *control.Service
-	srv   *httptest.Server
-	admin control.Actor // signed in with a password
-	write string        // write token
-	read  string        // read token
+	svc     *control.Service
+	srv     *httptest.Server
+	admin   control.Actor // signed in with a password
+	session string        // their session secret
+	write   string        // write token
+	read    string        // read token
 }
 
 func newEnv(t *testing.T) *env {
@@ -177,11 +178,22 @@ func newEnvWith(t *testing.T, cfg control.Config) *env {
 	if _, err := svc.UpdateSettings(ctx, admin, control.SettingsUpdate{MailHost: &host}); err != nil {
 		t.Fatal(err)
 	}
-	e := &env{svc: svc, admin: admin}
+	e := &env{svc: svc, admin: admin, session: session}
 	e.write = e.token(t, "write")
 	e.read = e.token(t, "read")
 	mux := http.NewServeMux()
 	mux.Handle(Path, Handler(svc, "test"))
+	// The authorization server, with the session in the cookie "s".
+	oauth := svc.OAuthHandler(func(r *http.Request) string {
+		c, err := r.Cookie("s")
+		if err != nil {
+			return ""
+		}
+		return c.Value
+	}, func(*http.Request) string { return "192.0.2.1" })
+	for _, p := range []string{control.OAuthBasePath + "/", control.OAuthServerMetadataPath, control.OAuthResourceMetadataPath} {
+		mux.Handle(p, oauth)
+	}
 	e.srv = httptest.NewServer(mux)
 	t.Cleanup(e.srv.Close)
 	return e

@@ -11,7 +11,10 @@ import (
 const (
 	ViaSession = "session"
 	ViaToken   = "token"
-	ViaSystem  = "system"
+	// ViaOAuth: a program connected with OAuth (oauth.go), treated like
+	// an access token.
+	ViaOAuth  = "oauth"
+	ViaSystem = "system"
 )
 
 // Actor is who performs an operation. Front doors get one from
@@ -68,7 +71,7 @@ var System = Actor{Name: "system", Admin: true, Via: ViaSystem}
 
 func (a Actor) authenticated() bool {
 	switch a.Via {
-	case ViaSession, ViaToken:
+	case ViaSession, ViaToken, ViaOAuth:
 		return a.UserID != ""
 	case ViaSystem:
 		return true
@@ -82,8 +85,11 @@ func (a Actor) administers() bool { return a.authenticated() && a.Admin && !a.Re
 
 // label names the actor in the activity log.
 func (a Actor) label() string {
-	if a.Via == ViaToken {
+	switch a.Via {
+	case ViaToken:
 		return a.Name + " via token " + a.tokenName
+	case ViaOAuth:
+		return a.Name + " via program " + a.tokenName
 	}
 	return a.Name
 }
@@ -132,7 +138,7 @@ func needPerson(a Actor, what string) error {
 	if err := needAuth(a); err != nil {
 		return err
 	}
-	if a.Via == ViaToken {
+	if a.Via == ViaToken || a.Via == ViaOAuth {
 		return errorf(Forbidden, "%s only works for an administrator signed in with a password, not with an access token", what)
 	}
 	return nil

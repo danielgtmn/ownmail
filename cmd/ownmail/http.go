@@ -19,6 +19,8 @@ var mailWebPaths = append([]string{"/account/api/", "/dav", "/dav/", "/.well-kno
 // handler routes the main HTTP listener:
 //
 //	/api/mcp                          the administration for AI programs
+//	/api/oauth/..., and their         connecting programs to it with OAuth
+//	/.well-known/oauth-...documents
 //	/api/...                          the administration API
 //	/account/api/, /dav, /mcp, ...    the mail service's web handler
 //	/.well-known/acme-challenge/...   the mail host's certificate (HTTP-01)
@@ -30,6 +32,10 @@ func handler(apiSrv *api.Server, svc *control.Service, mailWeb, ui http.Handler)
 	mux.Handle("/api/", apiSrv.Handler())
 	mux.Handle("/api", http.RedirectHandler("/api/", http.StatusMovedPermanently))
 	mux.Handle(mcp.Path, mcp.Handler(svc, version))
+	oauth := apiSrv.OAuthHandler()
+	for _, p := range []string{control.OAuthBasePath + "/", control.OAuthServerMetadataPath, control.OAuthResourceMetadataPath} {
+		mux.Handle(p, oauth)
+	}
 	mw := forwardedFor(apiSrv, mailWeb)
 	for _, p := range mailWebPaths {
 		mux.Handle(p, mw)

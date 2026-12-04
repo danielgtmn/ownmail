@@ -299,6 +299,24 @@ type noticeRow struct {
 	SentAt time.Time
 }
 
+// oauthGrantRow is what an admin allowed a program connected with OAuth
+// (sign-in at /api/mcp, internal/control/oauth.go): the access chosen on
+// the consent page. sesam's oauthserver plugin keeps the program, the
+// consent and the tokens (auth_oauth_*); ClientID is its client id (an
+// address for programs with a metadata document). Access is "read" or
+// "write", like an access token's.
+type oauthGrantRow struct {
+	ID       string
+	AdminID  string `db:",ref=admins,cascade,index"`
+	ClientID string
+	Access   string
+	// MayForwardOutside: the program may point forwarding and aliases at
+	// addresses outside this server's domains (off unless ticked).
+	MayForwardOutside bool
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+}
+
 type repos struct {
 	admins       *ablage.Repository[adminRow]
 	adminDomains *ablage.Repository[adminDomainRow]
@@ -319,6 +337,7 @@ type repos struct {
 	backupRuns   *ablage.Repository[backupRunRow]
 	backupKeys   *ablage.Repository[backupKeyRow]
 	notices      *ablage.Repository[noticeRow]
+	oauthGrants  *ablage.Repository[oauthGrantRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -367,6 +386,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.notices, err = ablage.NewRepository[noticeRow](st, "notices")
 	add(err)
+	r.oauthGrants, err = ablage.NewRepository[oauthGrantRow](st, "admin_oauth_grants", ablage.WithUniqueIndex("admin_id", "client_id"))
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -392,5 +413,6 @@ func (r repos) with(tx ablage.Store) repos {
 		backupRuns:   r.backupRuns.With(tx),
 		backupKeys:   r.backupKeys.With(tx),
 		notices:      r.notices.With(tx),
+		oauthGrants:  r.oauthGrants.With(tx),
 	}
 }

@@ -115,6 +115,11 @@
   text-align: center;
 }
 
+/* A page's empty state followed by another part of the page keeps the distance sections keep. */
+.empty-state:not([data-in-section]):has(+ .section) {
+  margin-bottom: 1.5rem;
+}
+
 .empty-state :is(h2, h3, h4) {
   margin: 0;
   font-size: 1.125rem;

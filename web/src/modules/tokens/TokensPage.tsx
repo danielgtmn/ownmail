@@ -9,7 +9,8 @@ import { usePageTitle } from '../../shared/hooks/index.ts'
 import { useMutation, useQuery, wentThrough } from '../../shared/query/index.ts'
 import { EmptyState, ErrorState, LoadingState, PageHeader, Section, StatusBadge } from '../../shared/ui/index.ts'
 import { createToken, deleteToken, listTokens, tokensKey } from './api.ts'
-import { accessLabel, expiryLabel, forwardingLabel, lastUsedLabel } from './rules.ts'
+import { connectedProgramsKey, disconnectProgram, listConnectedPrograms, type ConnectedProgram } from './connect.ts'
+import { accessLabel, aiAddress, expiryLabel, forwardingLabel, lastUsedLabel } from './rules.ts'
 import { SecretDialog } from './SecretDialog.tsx'
 import { TokenFormDialog } from './TokenFormDialog.tsx'
 import type { NewToken, Token } from './types.ts'
@@ -40,6 +41,65 @@ function TokenRow({ token, onDelete }: { token: Token; onDelete: (token: Token) 
         </Button>
       </div>
     </li>
+  )
+}
+
+// ConnectedPrograms lists the programs connected by signing in, each until it is disconnected.
+function ConnectedPrograms() {
+  const programs = useQuery({ queryKey: connectedProgramsKey, queryFn: listConnectedPrograms })
+  const disconnect = useMutation({ mutationFn: disconnectProgram, meta: { errorToast: true } })
+
+  async function remove(item: ConnectedProgram) {
+    const yes = await confirm({
+      title: `Disconnect ${item.program.name}?`,
+      description: 'The program is turned away right away. To use it again, connect it again from the program.',
+      confirmLabel: 'Disconnect',
+      cancelLabel: 'Cancel',
+    })
+    if (!yes) return
+    if (await wentThrough(disconnect.mutateAsync(item.program.id))) toast.success(`${item.program.name} was disconnected.`)
+  }
+
+  return (
+    <Section
+      title="Connected programs"
+      description="Programs such as Claude or ChatGPT that you connected by signing in here, instead of with a token."
+    >
+      {programs.status === 'pending' ? <LoadingState label="Loading connected programs…" /> : null}
+      {programs.status === 'error' ? (
+        <ErrorState title="Couldn't load connected programs" message={errorMessage(programs.error)} onRetry={() => programs.refetch()} />
+      ) : null}
+      {programs.status === 'success' && programs.data.length === 0 ? (
+        <p className="muted">
+          None yet. In the program, add <code className="token-address">{aiAddress(window.location.origin)}</code> as a
+          connector; it sends you here to sign in and agree.
+        </p>
+      ) : null}
+      {programs.status === 'success' && programs.data.length > 0 ? (
+        <ul className="record-list" aria-label="Connected programs">
+          {programs.data.map((item) => (
+            <li key={item.program.id} className="record-row">
+              <div className="record-main">
+                <h3 className="record-title">{item.program.name}</h3>
+                <ul className="record-facts">
+                  <li>{accessLabel(item.access)}</li>
+                  {forwardingLabel(item) ? <li>{forwardingLabel(item)}</li> : null}
+                  <li>
+                    Connected <time dateTime={isoTimestamp(item.connected_at)}>{formatDateTime(item.connected_at)}</time>
+                  </li>
+                  {item.program.self_registered ? <li>Name given by the program itself</li> : null}
+                </ul>
+              </div>
+              <div className="record-actions">
+                <Button data-variant="destructive" pendingAnnouncement="Disconnecting" onClick={() => void remove(item)}>
+                  Disconnect<span className="visually-hidden"> {item.program.name}</span>
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Section>
   )
 }
 
@@ -106,6 +166,7 @@ export function TokensPage() {
           </ul>
         </Section>
       ) : null}
+      <ConnectedPrograms />
       <TokenFormDialog open={creating} onOpenChange={setCreating} onSubmit={create} />
       <SecretDialog name={secretName} secret={secret} onClose={() => setSecret(null)} />
     </>

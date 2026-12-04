@@ -1,10 +1,10 @@
 ---
 type: Subsystem
 title: Administration for AI programs and access tokens
-description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, acting as their admin, read-only or read and change."
+description: "internal/mcp serves the administration's MCP endpoint at /api/mcp; admins' access tokens (oma_…) authenticate it and the administration API, and programs connected with OAuth (sesam's oauthserver plugin) authenticate /api/mcp, acting as their admin, read-only or read and change."
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mcp
 tags: [mcp, tokens, api, permissions, ai]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T23:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T06:00:00Z }
 sources:
   - id: mcp-handler
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mcp/handler.go
@@ -21,6 +21,12 @@ sources:
   - id: store-tokens
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/store/tokens.go
     title: internal/store/tokens.go
+  - id: control-oauth
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/oauth.go
+    title: internal/control/oauth.go
+  - id: issue-25
+    resource: https://github.com/ownlabs-dev/ownmail/issues/25
+    title: "Issue #25: OAuth sign-in for the admin MCP"
   - id: docs-mcp
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/MCP.md
     title: docs/MCP.md
@@ -67,6 +73,43 @@ server.[^mcp-handler] [^docs-mcp]
   a mailbox's forwarding; targets set before may stay (#22).[^control-tokens]
 * A read-only token's `CheckMailDomain` only reads (no activation). The activity log names the token ("… via token NAME").[^actor-go]
 
+# Programs connected with OAuth
+
+Connectors that cannot send a header (claude.ai, ChatGPT) sign in
+instead (#25).[^issue-25] The authorization server is sesam's
+`oauthserver` plugin on a sesam instance of its own, made for the current
+mail host and made again when it changes (`Service.oauth`): issuer
+`https://<host>/api/oauth`, endpoints below `/api/oauth/oauth2/`
+(authorize, token, revoke, register; the rest of sesam's handler is not
+served), resource `https://<host>/api/mcp`, one scope `admin`. The
+well-known documents carry the paths `/api/oauth` and `/api/mcp`, so they
+do not collide with the root ones of the mailboxes' authorization server
+(`internal/mail/oauth`). `/api/mcp` answers `401` with `resource_metadata`
+for discovery.[^control-oauth]
+
+* The authorize endpoint learns who is signed in from the
+  administration's cookie: `api.Server.OAuthHandler` passes the session
+  secret, and `sesam.WithCurrent` hands the session to the plugin.
+  Sign-in and consent are the administration's pages: `/admin/?return_to=`
+  (followed back only to the authorize endpoint) and `/admin/?request=`,
+  which uses OwnMail's own API (`/api/connect/...`, password session
+  only), not the plugin's consent endpoints.
+* What a program may do is not its scope but the grant chosen on the
+  consent page (`admin_oauth_grants`, unique per admin and client: access
+  `read`/`write`, `MayForwardOutside`), as for tokens. `OAuthActor` maps
+  a token (plugin `Verify` for the resource) to the admin by
+  `auth_user_id` and the grant; no grant, no access. The actor has
+  `Via: oauth`, which `needPerson` and `needSession` treat like a token;
+  the activity log says "… via program NAME" (the name the program gives
+  itself, cleaned).
+* Self-registration (RFC 7591) is on, for ChatGPT and older clients, at
+  most 20 per client address and hour; self-registered programs nobody
+  agreed to are removed after a day (`pruneOAuthClients`, with the
+  plugin's expired rows). Client ID metadata documents work too.
+* Disconnecting (`DisconnectProgram`) revokes the consent and every token
+  of the program for that admin and drops the grant. Tokens are bound to
+  the resource, so a new mail host needs connecting again.[^control-oauth]
+
 # Permission checks
 
 They stay in `internal/control`: `administers()` and `needMailWrite` refuse
@@ -105,4 +148,6 @@ cannot send the token.[^mcp-handler]
 [^actor-go]: internal/control/actor.go
 [^api-tokens]: internal/api/tokens.go
 [^store-tokens]: internal/store/tokens.go
+[^control-oauth]: internal/control/oauth.go
+[^issue-25]: https://github.com/ownlabs-dev/ownmail/issues/25
 [^docs-mcp]: docs/MCP.md
