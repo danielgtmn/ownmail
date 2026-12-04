@@ -174,7 +174,10 @@ on-demand certificates), but only after asking OwnMail
 (`GET /api/mail/proxy-certificate?domain=<name>`) whether the name belongs
 to an active domain here; nobody can make it request certificates for
 other names pointed at the server. Those names serve only the settings
-for mail programs (everything else is 404). The first request for a name
+for mail programs (everything else is 404). The same holds for
+`mta-sts.<domain>`, where sending servers fetch the domain's MTA-STS
+policy (`/.well-known/mta-sts.txt`, see
+[Usage.md](Usage.md#encrypted-delivery-mta-sts)). The first request for a name
 waits a few seconds for the certificate. Port 80 of those names
 redirects to HTTPS like the mail server's name.
 
@@ -355,7 +358,7 @@ https:// {
 	tls {
 		on_demand
 	}
-	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml
+	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml /.well-known/mta-sts.txt
 	handle @setup {
 		reverse_proxy 127.0.0.1:8080
 	}
@@ -365,9 +368,9 @@ https:// {
 }
 ```
 
-Another proxy needs the same: certificates for `autoconfig.<domain>` and
-`autodiscover.<domain>` of each domain, and those names passed on to
-port 8080 (at least the three paths above).
+Another proxy needs the same: certificates for `autoconfig.<domain>`,
+`autodiscover.<domain>` and `mta-sts.<domain>` of each domain, and those
+names passed on to port 8080 (at least the four paths above).
 
 The image runs as user 10001 with its data in `/data`, has a health check
 on port 8080, and is built with `docker build -t ownmail .` from the

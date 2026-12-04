@@ -41,6 +41,8 @@ export const checkMailDomain = (domain: string) =>
   request<MailDomain>(`${domainPath(domain)}/check`, { method: 'POST' })
 export const activateMailDomain = (domain: string) =>
   request<MailDomain>(`${domainPath(domain)}/activate`, { method: 'POST' })
+export const setMailDomainMTASTS = async (domain: string, mode: 'testing' | 'enforce') =>
+  withDomainLists(await request<MailDomain>(`${domainPath(domain)}/mta-sts`, { method: 'PUT', body: { mode } }))
 export const deleteMailDomain = (domain: string, confirm: string) =>
   request<void>(domainPath(domain), { method: 'DELETE', body: { confirm } })
 

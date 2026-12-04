@@ -118,6 +118,10 @@ type mailDomainRow struct {
 	// (to the mail host) or "address" (A/AAAA with the server's addresses).
 	ClientHost       string `db:"client_host"`
 	ClientHostRecord string `db:"client_host_record"`
+	// MTASTSMode is the mode of the domain's MTA-STS policy: "" is
+	// "testing" (the default), MTASTSEnforce asks senders to refuse
+	// delivery without a valid encrypted connection.
+	MTASTSMode string `db:"mta_sts_mode"`
 }
 
 // dkimKeyRow: ActiveDomain holds the domain while the key is active and is

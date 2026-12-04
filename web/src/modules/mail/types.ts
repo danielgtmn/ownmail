@@ -10,6 +10,10 @@ export type MailDomain = {
   aliases: number
   dkim_selector: string
   dkim_record: string
+  // The domain's MTA-STS policy: "testing" (senders report) or "enforce" (they refuse unencrypted delivery);
+  // missing from an older server.
+  mta_sts?: 'testing' | 'enforce'
+
   created_at: string
   // The group of domains whose mailboxes may share with each other; null: the domain stands alone.
   organisation: MailDomainOrganisation | null
@@ -242,6 +246,8 @@ export type MailRecordKind =
   | 'mx'
   | 'spf'
   | 'dkim'
+  | 'mta-sts'
+  | 'mta-sts-txt'
   | 'dmarc'
   | 'srv-submissions'
   | 'srv-imaps'

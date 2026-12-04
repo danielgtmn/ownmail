@@ -52,9 +52,13 @@ import (
 
 // Kinds of mail records.
 const (
-	MailRecordMX             = "mx"
-	MailRecordSPF            = "spf"
-	MailRecordDKIM           = "dkim"
+	MailRecordMX   = "mx"
+	MailRecordSPF  = "spf"
+	MailRecordDKIM = "dkim"
+	// MTA-STS: the name senders fetch the policy from (CNAME to the mail
+	// host) and the TXT record with the policy's id.
+	MailRecordMTASTS         = "mta-sts"
+	MailRecordMTASTSTXT      = "mta-sts-txt"
 	MailRecordDMARC          = "dmarc"
 	MailRecordSRVSubmissions = "srv-submissions"
 	MailRecordSRVIMAPS       = "srv-imaps"
@@ -186,6 +190,12 @@ func (s *Service) mailRecordSpecs(ctx context.Context, md store.MailDomain, host
 		mailRecordSpec{kind: MailRecordAutoconfig, typ: "CNAME", sub: "autoconfig", want: host + ".", optional: true},
 		mailRecordSpec{kind: MailRecordAutodiscover, typ: "CNAME", sub: "autodiscover", want: host + ".", optional: true},
 	)
+	if md.Active {
+		specs = append(specs,
+			mailRecordSpec{kind: MailRecordMTASTS, typ: "CNAME", sub: mtaSTSLabel, want: host + ".", optional: true},
+			mailRecordSpec{kind: MailRecordMTASTSTXT, typ: "TXT", sub: "_mta-sts", want: mtaSTSRecord(md, host), optional: true},
+		)
+	}
 	if md.ClientHost != "" && md.ClientHostRecord == ClientHostCNAME {
 		specs = append(specs, mailRecordSpec{kind: MailRecordClientHost, typ: "CNAME", sub: strings.TrimSuffix(md.ClientHost, "."+domain), want: host + ".", optional: true})
 	}
@@ -426,6 +436,25 @@ func judge(spec mailRecordSpec, host string, found []string) judgement {
 		if j.status != RecordOK {
 			j.values = []string{spec.want}
 		}
+	case MailRecordMTASTSTXT:
+		var sts []string
+		for _, v := range found {
+			if strings.HasPrefix(strings.ToLower(strings.TrimSpace(v)), "v=stsv1") {
+				sts = append(sts, v)
+			}
+		}
+		j.keepOthers = true
+		switch {
+		case len(sts) == 1 && dkimEqual(sts[0], spec.want):
+			j.status = RecordOK
+		case len(sts) == 0:
+			j.status, j.note = RecordMissing, "Tells sending servers that the domain's mail must arrive encrypted. Add this record, together with the name for the policy, at your DNS provider."
+		default:
+			j.status, j.note = RecordDifferent, "The policy changed, so its id did too: replace the value at your DNS provider, so senders fetch the new policy."
+		}
+		if j.status != RecordOK {
+			j.values = []string{spec.want}
+		}
 	case MailRecordDMARC:
 		var dmarcs []string
 		for _, v := range found {
@@ -638,6 +667,14 @@ func (s *Service) MailRecords(ctx context.Context, a Actor, domain string) (Mail
 		if spec.typ == "CNAME" {
 			c := res[i].check
 			r.Status, r.Note = judgeSetupName(c, len(setupTarget) > 0, hostErr)
+			if spec.kind == MailRecordMTASTS {
+				switch {
+				case r.Status == RecordMissing:
+					r.Note = "Recommended: sending servers fetch the domain's encryption policy from this name. Add it together with the policy's id below."
+				case r.Status == RecordDifferent && r.Note != cloudflareSetupNote:
+					r.Note = "This name points to another server, so senders cannot fetch the domain's policy from this one. Point it to the mail server's name."
+				}
+			}
 			if spec.kind == MailRecordClientHost {
 				switch {
 				case r.Status == RecordMissing:

@@ -27,7 +27,15 @@ type MailDomain struct {
 	// none); ClientHostRecord is ClientHostCNAME or ClientHostAddress.
 	ClientHost       string
 	ClientHostRecord string
+	// MTASTSMode: see mailDomainRow.
+	MTASTSMode string
 }
+
+// MTA-STS modes of a domain ("" is MTASTSTesting).
+const (
+	MTASTSTesting = "testing"
+	MTASTSEnforce = "enforce"
+)
 
 // How a domain's own name for mail programs points to the server.
 const (
@@ -173,7 +181,7 @@ func mailDomainsOf(ctx context.Context, r repos, rows []mailDomainRow) ([]MailDo
 	for i, d := range rows {
 		m := MailDomain{Domain: d.ID, Active: d.Active, ActivatedAt: d.ActivatedAt,
 			CheckedAt: d.CheckedAt, CheckError: d.CheckError, CreatedAt: d.CreatedAt, Mailboxes: mailboxes[d.ID], Aliases: aliases[d.ID], NoMCP: d.NoMCP,
-			ClientHost: d.ClientHost, ClientHostRecord: d.ClientHostRecord}
+			ClientHost: d.ClientHost, ClientHostRecord: d.ClientHostRecord, MTASTSMode: d.MTASTSMode}
 		if o, ok := orgs[deref(d.OrganisationID)]; ok {
 			m.OrganisationID, m.OrganisationName = o.ID, o.Name
 		}
@@ -498,6 +506,20 @@ func (s *Store) SetMailDomainNoMCP(ctx context.Context, domain string, off bool)
 		return errMailDomainNotFound
 	}
 	return missing(s.r.mailDomains.Patch(ctx, domain, ablage.Row{"no_mcp": off}), errMailDomainNotFound)
+}
+
+// SetMailDomainMTASTSMode sets the mode of the domain's MTA-STS policy.
+func (s *Store) SetMailDomainMTASTSMode(ctx context.Context, domain, mode string) error {
+	if domain == "" {
+		return errMailDomainNotFound
+	}
+	if mode == MTASTSTesting {
+		mode = ""
+	}
+	if mode != "" && mode != MTASTSEnforce {
+		return invalidf("unknown MTA-STS mode %q", mode)
+	}
+	return missing(s.r.mailDomains.Patch(ctx, domain, ablage.Row{"mta_sts_mode": mode}), errMailDomainNotFound)
 }
 
 // SetMailDomainClientHost sets the domain's own name for mail programs

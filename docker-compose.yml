@@ -193,7 +193,8 @@ configs:
 
       # autoconfig.<domain> and autodiscover.<domain> of every mail domain
       # (CNAME to the mail server's name): Thunderbird and Outlook fetch
-      # their settings there over HTTPS. Mail domains come and go, so Caddy
+      # their settings there over HTTPS; mta-sts.<domain>: sending servers
+      # fetch the domain's MTA-STS policy. Mail domains come and go, so Caddy
       # gets a certificate for such a name when a mail program first asks,
       # and only after OwnMail confirmed it belongs to an active mail domain
       # (no certificates for names anyone points here).
@@ -226,7 +227,7 @@ configs:
 
       https:// {
       	import on-demand-{$$CADDY_TLS}
-      	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml
+      	@setup path /mail/config-v1.1.xml /.well-known/autoconfig/mail/config-v1.1.xml /autodiscover/autodiscover.xml /.well-known/mta-sts.txt
       	handle @setup {
       		reverse_proxy ownmail:8080
       	}

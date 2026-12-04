@@ -125,9 +125,12 @@ type MailDomain struct {
 	Aliases   int        `json:"aliases"`
 	// DKIMSelector and DKIMRecord are the public DKIM record to publish
 	// at <selector>._domainkey.<domain>.
-	DKIMSelector string    `json:"dkim_selector"`
-	DKIMRecord   string    `json:"dkim_record"`
-	CreatedAt    time.Time `json:"created_at"`
+	DKIMSelector string `json:"dkim_selector"`
+	DKIMRecord   string `json:"dkim_record"`
+	// MTASTS is the mode of the domain's MTA-STS policy: "testing" or
+	// "enforce".
+	MTASTS    string    `json:"mta_sts"`
+	CreatedAt time.Time `json:"created_at"`
 	// Organisation the domain belongs to; nil when it stands alone.
 	Organisation *MailDomainOrganisation `json:"organisation"`
 	// MayUseAI: the domain's mailboxes may be used from AI programs (with
@@ -142,7 +145,7 @@ func (s *Service) mailDomainView(ctx context.Context, d store.MailDomain) (MailD
 	v := MailDomain{
 		Domain: d.Domain, Active: d.Active, ActivatedAt: d.ActivatedAt, CheckedAt: d.CheckedAt,
 		Problem: d.CheckError, Mailboxes: d.Mailboxes, Aliases: d.Aliases, CreatedAt: d.CreatedAt,
-		MayUseAI: !d.NoMCP, ClientHost: s.clientHostView(d),
+		MayUseAI: !d.NoMCP, ClientHost: s.clientHostView(d), MTASTS: mtaSTSMode(d),
 	}
 	if d.Active {
 		v.Problem = ""

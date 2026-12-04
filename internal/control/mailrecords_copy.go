@@ -253,6 +253,10 @@ func recordPurposeText(kind string) string {
 		return "DKIM: the key that signs mail from the domain"
 	case MailRecordDMARC:
 		return "DMARC: what receivers do with mail that fails the checks"
+	case MailRecordMTASTS:
+		return "MTA-STS: where sending servers fetch the domain's encryption policy"
+	case MailRecordMTASTSTXT:
+		return "MTA-STS: the id of the domain's encryption policy"
 	case MailRecordSRVSubmissions:
 		return "where mail programs send mail"
 	case MailRecordSRVIMAPS:

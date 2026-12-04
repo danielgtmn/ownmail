@@ -215,3 +215,27 @@ func TestMailDomainClientHost(t *testing.T) {
 		t.Fatalf("%+v", d.ClientHost)
 	}
 }
+
+// TestMTASTSPolicyServed: senders fetch the policy at
+// https://mta-sts.<domain>/.well-known/mta-sts.txt; other names, domains
+// and methods get nothing.
+func TestMTASTSPolicyServed(t *testing.T) {
+	_, h, _ := newSetupEnv(t)
+	rec := public(h, "GET", "MTA-STS.example.com:443", "/.well-known/mta-sts.txt", "")
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "text/plain; charset=utf-8" ||
+		rec.Body.String() != "version: STSv1\r\nmode: testing\r\nmx: mail.example.net\r\nmax_age: 604800\r\n" {
+		t.Fatalf("policy: %d %q %q", rec.Code, rec.Header().Get("Content-Type"), rec.Body)
+	}
+	for _, c := range []struct{ method, host string }{
+		{"GET", "mta-sts.unknown.example"},
+		{"GET", "example.com"},
+		{"GET", "autoconfig.example.com"},
+	} {
+		if rec := public(h, c.method, c.host, "/.well-known/mta-sts.txt", ""); rec.Code != 404 {
+			t.Fatalf("%s %s: %d", c.method, c.host, rec.Code)
+		}
+	}
+	if rec := public(h, "POST", "mta-sts.example.com", "/.well-known/mta-sts.txt", ""); rec.Code != 405 {
+		t.Fatalf("POST: %d", rec.Code)
+	}
+}
