@@ -121,6 +121,17 @@ The first part talks to the previous release, so it uses only parts of the
 API that every release has; the test (`internal/upgradetest`, build tag
 `upgrade`) says so where it matters.
 
+"Update now" itself is proven by the workflow **update-e2e**
+(`scripts/update-e2e-test.sh`) on pull requests that touch the update
+container, the update check, the image or the compose files: OwnMail runs
+from `docker-compose.yml` with the update container, built with the tag
+`e2etest` so it reads its releases from a fake release list and its images
+from a local registry. An admin starts the update over the API twice: to a
+release whose image never becomes healthy (the old container runs again,
+unchanged) and to a good one (the container is replaced, the data is
+still there, the old container is gone, `docker compose up` keeps it).
+Release images are never built with that tag.
+
 ## The MCP Registry
 
 OwnMail is listed in the official MCP Registry as two entries:

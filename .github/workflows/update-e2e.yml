@@ -1,0 +1,45 @@
+name: update-e2e
+
+# Proves the update an admin starts from the administration, end to end
+# (scripts/update-e2e-test.sh): OwnMail from docker-compose.yml with the
+# update container, images built here with the build tag e2etest, a local
+# registry and a fake release list. A release that never becomes healthy
+# is rolled back; a good one replaces the container and keeps the data.
+# Nothing is published.
+#
+# Runs on pull requests that touch the update container, the update check,
+# the start, the image or the compose files, and by hand (Actions ->
+# update-e2e).
+
+on:
+  pull_request:
+    paths:
+      - internal/updater/**
+      - internal/updates/**
+      - cmd/ownmail/**
+      - Dockerfile
+      - docker-compose.yml
+      - deploy/**
+      - go.mod
+      - go.sum
+      - scripts/update-e2e-test.sh
+      - .github/workflows/update-e2e.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Update and go back
+        run: scripts/update-e2e-test.sh
