@@ -35,7 +35,7 @@ describe('modulesFor', () => {
 })
 
 describe('routeFor', () => {
-  const admins: PanelModule = { id: 'admins', label: 'Administrators', basePath: '/admins', icon, group: 'server', wholeServer: true, ownPages: ['two-factor'], page }
+  const admins: PanelModule = { id: 'admins', label: 'Administrators', basePath: '/admins', icon, group: 'server', wholeServer: true, ownPages: ['two-factor', 'notices'], page }
   const all = [domains, admins]
 
   it('opens an area about the server only for an administrator of the whole server', () => {
@@ -46,6 +46,7 @@ describe('routeFor', () => {
 
   it('opens the pages about their own account for every administrator', () => {
     expect(routeFor(all, ['admins', 'two-factor'], { all_domains: false })).toEqual({ module: admins, rest: ['two-factor'] })
+    expect(routeFor(all, ['admins', 'notices'], { all_domains: false })).toEqual({ module: admins, rest: ['notices'] })
     expect(routeFor(all, ['domains'], { all_domains: false })).toEqual({ module: domains, rest: [] })
   })
 })

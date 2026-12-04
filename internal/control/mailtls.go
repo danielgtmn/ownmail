@@ -149,6 +149,21 @@ func (s *Service) ownCertValid(name string) bool {
 	return ok && len(o.certs) > 0 && s.now().Before(o.notAfter)
 }
 
+// ownCertNotAfter is when the certificate of a domain's own name ends
+// (zero without one).
+func (s *Service) ownCertNotAfter(name string) time.Time {
+	if s.certs == nil || name == "" {
+		return time.Time{}
+	}
+	s.certs.mu.Lock()
+	defer s.certs.mu.Unlock()
+	o, ok := s.certs.own[name]
+	if !ok || len(o.certs) == 0 {
+		return time.Time{}
+	}
+	return o.notAfter
+}
+
 // mailCertificates are the certificates to push (nil if none yet).
 func (s *Service) mailCertificates() []config.Certificate {
 	if s.certs == nil {

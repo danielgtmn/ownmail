@@ -21,12 +21,14 @@ type Admin struct {
 	// DomainsOnly: the admin manages only their domains (AdminDomains);
 	// false: everything.
 	DomainsOnly bool
+	// NoNotices: the admin gets no mails about problems.
+	NoNotices bool
 }
 
 var errAdminNotFound = notFoundf("admin not found")
 
 func adminOf(r adminRow) Admin {
-	a := Admin{ID: r.ID, Email: r.Email, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt, DomainsOnly: r.DomainsOnly}
+	a := Admin{ID: r.ID, Email: r.Email, CreatedAt: r.CreatedAt, PasswordAt: r.PasswordAt, DomainsOnly: r.DomainsOnly, NoNotices: r.NoNotices}
 	if r.AuthUserID != nil {
 		a.AuthUserID = *r.AuthUserID
 	}
@@ -138,6 +140,15 @@ func (s *Store) Admins(ctx context.Context) ([]Admin, error) {
 // password itself is sesam's (internal/control).
 func (s *Store) SetAdminPasswordAt(ctx context.Context, id string) error {
 	return missing(s.r.admins.Patch(ctx, id, ablage.Row{"password_at": s.now()}), errAdminNotFound)
+}
+
+// SetAdminNoNotices turns the mails about problems off (off) or on for
+// an admin.
+func (s *Store) SetAdminNoNotices(ctx context.Context, id string, off bool) (Admin, error) {
+	if err := s.r.admins.Patch(ctx, id, ablage.Row{"no_notices": off}); err != nil {
+		return Admin{}, missing(err, errAdminNotFound)
+	}
+	return s.Admin(ctx, id)
 }
 
 // DeleteAdmin removes an admin with their access tokens and domains. The

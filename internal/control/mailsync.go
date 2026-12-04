@@ -379,6 +379,10 @@ func (s *Service) recordMailEvents(ctx context.Context) error {
 		if !utf8.ValidString(detail) {
 			detail = ""
 		}
+		if e.Kind == config.EventBlocked {
+			// The admins get a mail about it at once (notify.go).
+			s.notices.poke()
+		}
 		action := "mail." + e.Kind
 		if a, ok := importEventActions[e.Kind]; ok {
 			action = a

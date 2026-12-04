@@ -8,6 +8,8 @@ export type Admin = {
   domains: string[]
   // Signs in with a code from an authenticator app after the password.
   two_factor: boolean
+  // Gets a mail when something on the server needs an administrator.
+  notices: boolean
 }
 
 export type SessionInfo = {

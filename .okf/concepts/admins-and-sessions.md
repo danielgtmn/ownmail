@@ -3,7 +3,7 @@ type: Core Concept
 title: Admins, sessions and the setup code
 description: "Admins of the whole server or of some domains; cookie sessions with lifetimes and sign-in limits; optional two-factor sign-in per admin; the first admin needs the one-time setup code from the log."
 tags: [auth, admins, sessions, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T17:00:00Z }
 sources:
   - id: signin-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/signin.go
@@ -57,6 +57,8 @@ The last admin of the whole server cannot be deleted or limited to some
 domains; removing an admin removes their sesam user and with it their
 sessions, and their domains. See
 [Sign-in with sesam](/decisions/sesam-sign-in.md).[^repos-go] [^auth-go] [^signin-go]
+`no_notices` turns off the [mails to administrators](/concepts/notifications.md)
+for the admin; they set it themselves with a password session.[^auth-go]
 
 Admins from before sesam are moved at start: the hash is imported as it
 is, running sessions are copied (sesam stores the same SHA-256 of the same
