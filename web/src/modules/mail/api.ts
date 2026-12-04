@@ -1,4 +1,5 @@
 import { ApiError, encodeSegment, fallbackMessage, isNotFound, request } from '../../shared/api/index.ts'
+import { t } from '../../shared/i18n/index.ts'
 import type {
   AppPassword,
   BookingChange,
@@ -287,9 +288,17 @@ export function uploadPart(
     xhr.setRequestHeader('Content-Type', 'application/octet-stream')
     xhr.withCredentials = true
     xhr.upload.onprogress = (event) => onBytes(event.loaded)
-    xhr.onerror = () => reject(new ApiError(0, "Can't reach OwnMail. Check your connection and try again."))
+    xhr.onerror = () =>
+      reject(
+        new ApiError(
+          0,
+          t({
+            defaultMessage: "Can't reach OwnMail. Check your connection and try again.",
+          }),
+        ),
+      )
     xhr.ontimeout = xhr.onerror
-    xhr.onabort = () => reject(new DOMException('The upload was stopped.', 'AbortError'))
+    xhr.onabort = () => reject(new DOMException(t({ defaultMessage: 'The upload was stopped.' }), 'AbortError'))
     xhr.onload = () => {
       let data: unknown = null
       try {

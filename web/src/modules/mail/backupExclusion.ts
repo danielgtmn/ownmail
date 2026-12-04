@@ -2,6 +2,7 @@ import { confirm } from '@ui-sdk/react/alert-dialog'
 import { toast } from '@ui-sdk/react/toast'
 import { wentThrough } from '../../shared/query/index.ts'
 import type { Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // changeMailboxBackup leaves a mailbox out of backups (after asking) or
 // takes it in again (at once). False when the person said no.
@@ -14,19 +15,19 @@ export async function changeMailboxBackup(
 ): Promise<boolean> {
   if (excluded) {
     const yes = await confirm({
-      title: `Leave ${mailbox.address} out of backups?`,
+      title: t({ defaultMessage: 'Leave {address} out of backups?' }, { address: mailbox.address }),
       description:
-        "Its mail, calendars and contacts won't be in backups made from now on, so they can't be brought back from there. Backups made before keep what they hold.",
-      confirmLabel: 'Leave out',
-      cancelLabel: 'Cancel',
+        t({ defaultMessage: "Its mail, calendars and contacts won't be in backups made from now on, so they can't be brought back from there. Backups made before keep what they hold." }),
+      confirmLabel: t({ defaultMessage: 'Leave out' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return false
   }
   if (await wentThrough(save(excluded))) {
     toast.success(
       excluded
-        ? `${mailbox.address} is left out of backups from now on.`
-        : `${mailbox.address} is backed up again from the next backup on.`,
+        ? t({ defaultMessage: '{address} is left out of backups from now on.' }, { address: mailbox.address })
+        : t({ defaultMessage: '{address} is backed up again from the next backup on.' }, { address: mailbox.address }),
     )
   }
   return true

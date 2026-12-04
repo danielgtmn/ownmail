@@ -6,6 +6,7 @@ import { Section } from '../../shared/ui/index.ts'
 import { changeAIAccess, mayUseAI } from './aiAccess.ts'
 import { setMailDomainMayUseAI } from './api.ts'
 import type { MailDomain } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // AIAccessSection lets the domain owner keep every mailbox of the domain from AI programs at once.
 // Single mailboxes have their own switch in their row.
@@ -20,7 +21,7 @@ export function AIAccessSection({ mail }: { mail: MailDomain }) {
   async function change(next: boolean) {
     setBusy(true)
     try {
-      await changeAIAccess(`the mailboxes of ${mail.domain}`, next, (value) =>
+      await changeAIAccess(t({ defaultMessage: 'the mailboxes of {domain}' }, { domain: mail.domain }), next, (value) =>
         allowAI.mutateAsync({ domain: mail.domain, allowed: value }),
       )
     } finally {
@@ -29,17 +30,15 @@ export function AIAccessSection({ mail }: { mail: MailDomain }) {
   }
 
   return (
-    <Section title="Connected programs">
+    <Section title={t({ defaultMessage: 'Connected programs' })}>
       <Field className="mail-apps-switch mail-ai-switch">
         <Switch checked={allowed} disabled={busy} onCheckedChange={(next) => void change(next === true)}>
           <SwitchThumb />
         </Switch>
         <div className="choice-text">
-          <FieldLabel>Mailboxes of this domain may be used by connected programs</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Mailboxes of this domain may be used by connected programs' })}</FieldLabel>
           <FieldDescription>
-            Programs such as AI assistants can read and organise the mail of these mailboxes with an app password.
-            When off, no mailbox of this domain can be used that way; when on, each mailbox can still be turned off
-            on its own.
+            {t({ defaultMessage: 'Programs such as AI assistants can read and organise the mail of these mailboxes with an app password. When off, no mailbox of this domain can be used that way; when on, each mailbox can still be turned off on its own.' })}
           </FieldDescription>
         </div>
       </Field>

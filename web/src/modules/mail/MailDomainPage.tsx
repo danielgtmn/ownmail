@@ -57,6 +57,7 @@ import {
   usageText,
 } from './rules.ts'
 import type { MailAlias, MailDomain, Mailbox, MailStatus, NewMailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 export type DomainTab = 'addresses' | 'dns' | 'settings'
 
@@ -64,14 +65,14 @@ const tabHref = (domain: string, tab: DomainTab) =>
   tab === 'addresses' ? hrefFor('domains', domain) : hrefFor('domains', domain, tab)
 
 // The sub-pages of a domain are reached through the sidebar; their own title says which one is open.
-const TAB_TITLE: Record<Exclude<DomainTab, 'addresses'>, string> = { dns: 'DNS records', settings: 'Settings' }
+const tabTitle = (tab: Exclude<DomainTab, 'addresses'>) => (tab === 'dns' ? t({ defaultMessage: 'DNS records' }) : t({ defaultMessage: 'Settings' }))
 
 const tabDescription = (domain: string, tab: Exclude<DomainTab, 'addresses'>, wholeServer: boolean) =>
   tab === 'dns'
-    ? `Records to enter at the DNS provider of ${domain}.`
+    ? t({ defaultMessage: 'Records to enter at the DNS provider of {domain}.' }, { domain })
     : wholeServer
-      ? `The name for mail programs, encrypted delivery, the delivery check, connected programs, the organisation and deleting ${domain}.`
-      : `The name for mail programs, encrypted delivery, the delivery check, connected programs and the organisation of ${domain}.`
+      ? t({ defaultMessage: 'The name for mail programs, encrypted delivery, the delivery check, connected programs, the organisation and deleting {domain}.' }, { domain })
+      : t({ defaultMessage: 'The name for mail programs, encrypted delivery, the delivery check, connected programs and the organisation of {domain}.' }, { domain })
 
 // ---- status ----
 
@@ -85,25 +86,25 @@ function StatusSection({ mail, serverNamed }: { mail: MailDomain; serverNamed: b
   async function activate() {
     const next = await activateDomain.mutateAsync(mail.domain).catch(() => null)
     if (!next) return
-    toast.success(`${mail.domain} now receives mail here.`)
+    toast.success(t({ defaultMessage: '{domain} now receives mail here.' }, { domain: mail.domain }))
   }
   async function check() {
     const next = await checkDomain.mutateAsync(mail.domain).catch(() => null)
     if (!next) return
-    if (next.active) toast.success(`${mail.domain} now receives mail here.`)
-    else toast.info('Not yet. The records are checked again every few minutes.')
+    if (next.active) toast.success(t({ defaultMessage: '{domain} now receives mail here.' }, { domain: mail.domain }))
+    else toast.info(t({ defaultMessage: 'Not yet. The records are checked again every few minutes.' }))
   }
   if (mail.active) return null
   return (
     <Section
-      title="Waiting for the mail records"
+      title={t({ defaultMessage: 'Waiting for the mail records' })}
       actions={
         // Without a server name the records can't point here, so checking can't succeed.
         serverNamed ? (
           <>
-            <Button render={<a href={tabHref(mail.domain, 'dns')} />}>Show the records</Button>
-            <Button pendingAnnouncement="Checking" onClick={check}>
-              Check now
+            <Button render={<a href={tabHref(mail.domain, 'dns')} />}>{t({ defaultMessage: 'Show the records' })}</Button>
+            <Button pendingAnnouncement={t({ defaultMessage: 'Checking' })} onClick={check}>
+              {t({ defaultMessage: 'Check now' })}
             </Button>
           </>
         ) : null
@@ -112,12 +113,12 @@ function StatusSection({ mail, serverNamed }: { mail: MailDomain; serverNamed: b
       <div className="mail-waiting">
         <p>{state.sentence}</p>
         {mail.problem && serverNamed ? <p className="notice">{mail.problem}</p> : null}
-        {mail.checked_at ? <p className="muted">Last checked {formatDateTime(mail.checked_at)}.</p> : null}
+        {mail.checked_at ? <p className="muted">{t({ defaultMessage: 'Last checked {when}.' }, { when: formatDateTime(mail.checked_at) })}</p> : null}
         {mayActivate ? (
           <p className="muted">
-            Mail reaches this server another way, for example through a gateway, or you are trying things out?{' '}
-            <Button pendingAnnouncement="Turning on" onClick={activate}>
-              Receive mail here now
+            {t({ defaultMessage: 'Mail reaches this server another way, for example through a gateway, or you are trying things out?' })}{' '}
+            <Button pendingAnnouncement={t({ defaultMessage: 'Turning on' })} onClick={activate}>
+              {t({ defaultMessage: 'Receive mail here now' })}
             </Button>
           </p>
         ) : null}
@@ -129,8 +130,9 @@ function StatusSection({ mail, serverNamed }: { mail: MailDomain; serverNamed: b
 // ---- mailboxes ----
 
 function kindBadge(mailbox: Mailbox): string | null {
-  if (mailbox.kind === 'resource') return mailbox.booking?.type === 'equipment' ? 'Equipment' : 'Room'
-  if (mailbox.kind === 'shared') return 'Shared'
+  if (mailbox.kind === 'resource')
+    return mailbox.booking?.type === 'equipment' ? t({ defaultMessage: 'Equipment' }) : t({ defaultMessage: 'Room' })
+  if (mailbox.kind === 'shared') return t({ defaultMessage: 'Shared' })
   return null
 }
 
@@ -141,11 +143,11 @@ export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: Ma
   const personal = mailbox.kind === 'personal'
   const badge = kindBadge(mailbox)
   const more: MoreAction[] = [
-    { id: 'open', label: 'Show details', href: mailboxHref(mailbox) },
-    ...(personal ? [{ id: 'connect', label: 'Connect a device', href: connectHref(mailbox) }] : []),
-    { id: 'limits', label: 'Limits', onSelect: () => actions.limits(mailbox) },
-    { id: 'import', label: 'Import mail', href: importHref(mailbox) },
-    { id: 'delete', label: 'Delete mailbox', destructive: true, onSelect: () => actions.remove(mailbox) },
+    { id: 'open', label: t({ defaultMessage: 'Show details' }), href: mailboxHref(mailbox) },
+    ...(personal ? [{ id: 'connect', label: t({ defaultMessage: 'Connect a device' }), href: connectHref(mailbox) }] : []),
+    { id: 'limits', label: t({ defaultMessage: 'Limits' }), onSelect: () => actions.limits(mailbox) },
+    { id: 'import', label: t({ defaultMessage: 'Import mail' }), href: importHref(mailbox) },
+    { id: 'delete', label: t({ defaultMessage: 'Delete mailbox' }), destructive: true, onSelect: () => actions.remove(mailbox) },
   ]
   return (
     <li className="record-row mail-mailbox-row">
@@ -153,12 +155,12 @@ export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: Ma
         <h3 className="record-title">
           <a href={mailboxHref(mailbox)}>{mailbox.address}</a>
           {badge ? <StatusBadge tone="neutral">{badge}</StatusBadge> : null}
-          {blocked ? <StatusBadge tone="warning">Can't send</StatusBadge> : null}
-          {mailbox.usage?.out_of_office ? <StatusBadge tone="neutral">Out of office</StatusBadge> : null}
+          {blocked ? <StatusBadge tone="warning">{t({ defaultMessage: "Can't send" })}</StatusBadge> : null}
+          {mailbox.usage?.out_of_office ? <StatusBadge tone="neutral">{t({ defaultMessage: 'Out of office' })}</StatusBadge> : null}
         </h3>
         <div className="mail-usage">
           {share !== null ? (
-            <Meter value={Math.round(share * 100)} aria-label={`Storage used by ${mailbox.address}`}>
+            <Meter value={Math.round(share * 100)} aria-label={t({ defaultMessage: 'Storage used by {address}' }, { address: mailbox.address })}>
               <MeterTrack>
                 <MeterIndicator />
               </MeterTrack>
@@ -170,18 +172,18 @@ export function MailboxRow({ mailbox, actions }: { mailbox: Mailbox; actions: Ma
       </div>
       <RowActions subject={mailbox.address} more={more}>
         {blocked && actions.wholeServer ? (
-          <Button pendingAnnouncement="Allowing" onClick={() => actions.unblock(mailbox)}>
-            Allow sending<span className="visually-hidden"> from {mailbox.address}</span>
+          <Button pendingAnnouncement={t({ defaultMessage: 'Allowing' })} onClick={() => actions.unblock(mailbox)}>
+            {t({ defaultMessage: 'Allow sending' })}<span className="visually-hidden"> {t({ defaultMessage: 'from {address}', description: 'Hidden words after a button label, for screen readers' }, { address: mailbox.address })}</span>
           </Button>
         ) : null}
         {personal ? (
           <Button onClick={() => actions.setPassword(mailbox)}>
-            Set password<span className="visually-hidden"> of {mailbox.address}</span>
+            {t({ defaultMessage: 'Set password' })}<span className="visually-hidden"> {t({ defaultMessage: 'of {address}', description: 'Hidden words after a button label, for screen readers' }, { address: mailbox.address })}</span>
           </Button>
         ) : (
           <Button render={<a href={mailboxHref(mailbox)} />}>
-            {mailbox.kind === 'resource' ? 'Booking and access' : 'People with access'}
-            <span className="visually-hidden"> of {mailbox.address}</span>
+            {mailbox.kind === 'resource' ? t({ defaultMessage: 'Booking and access' }) : t({ defaultMessage: 'People with access' })}
+            <span className="visually-hidden"> {t({ defaultMessage: 'of {address}', description: 'Hidden words after a button label, for screen readers' }, { address: mailbox.address })}</span>
           </Button>
         )}
       </RowActions>
@@ -205,10 +207,10 @@ function MailboxesSection({ domain, active }: { domain: string; active: boolean 
         result.created = await addMailbox.mutateAsync(mailbox)
       },
       mailbox.kind === 'shared'
-        ? `${address} was created. Choose who may use it on its page.`
+        ? t({ defaultMessage: '{address} was created. Choose who may use it on its page.' }, { address })
         : mailbox.kind === 'resource'
-          ? `${address} was created. Set its booking rules on its page.`
-          : `${address} was created.`,
+          ? t({ defaultMessage: '{address} was created. Set its booking rules on its page.' }, { address })
+          : t({ defaultMessage: '{address} was created.' }, { address }),
     )
     setCreating(false)
     clearQuery()
@@ -225,16 +227,16 @@ function MailboxesSection({ domain, active }: { domain: string; active: boolean 
   const list = mailboxes.status === 'success' ? mailboxes.data : []
 
   return (
-    <Section title="Mailboxes" description="Each mailbox keeps the mail of one address." actions={list.length > 0 ? addButton : null}>
-      {mailboxes.status === 'pending' ? <LoadingState label="Loading mailboxes…" /> : null}
+    <Section title={t({ defaultMessage: 'Mailboxes' })} description={t({ defaultMessage: 'Each mailbox keeps the mail of one address.' })} actions={list.length > 0 ? addButton : null}>
+      {mailboxes.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading mailboxes…' })} /> : null}
       {mailboxes.status === 'error' ? (
-        <ErrorState title="Couldn't load the mailboxes" message={errorMessage(mailboxes.error)} onRetry={() => mailboxes.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the mailboxes" })} message={errorMessage(mailboxes.error)} onRetry={() => mailboxes.refetch()} />
       ) : null}
       {mailboxes.status === 'success' && list.length === 0 ? (
-        <EmptyState inSection title="No mailboxes yet" description={`Create one, like info@${domain}.`} action={addButton} />
+        <EmptyState inSection title={t({ defaultMessage: 'No mailboxes yet' })} description={t({ defaultMessage: 'Create one, like info@{domain}.' }, { domain })} action={addButton} />
       ) : null}
       {list.length > 0 ? (
-        <ul className="record-list" aria-label={`Mailboxes on ${domain}`}>
+        <ul className="record-list" aria-label={t({ defaultMessage: 'Mailboxes on {domain}' }, { domain })}>
           {list.map((mailbox) => (
             <MailboxRow key={mailbox.id} mailbox={mailbox} actions={actions} />
           ))}
@@ -276,55 +278,55 @@ function AliasesSection({ domain }: { domain: string }) {
 
   async function remove(alias: MailAlias) {
     const yes = await confirm({
-      title: `Delete the forwarding of ${aliasTitle(alias)}?`,
-      description: 'Mail to this address is no longer passed on and is turned away, unless a mailbox has the address.',
-      confirmLabel: 'Delete forwarding',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Delete the forwarding of {value}?' }, { value: aliasTitle(alias) }),
+      description: t({ defaultMessage: 'Mail to this address is no longer passed on and is turned away, unless a mailbox has the address.' }),
+      confirmLabel: t({ defaultMessage: 'Delete forwarding' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
-    if (await wentThrough(removeAlias.mutateAsync(alias.id))) toast.success('The forwarding was deleted.')
+    if (await wentThrough(removeAlias.mutateAsync(alias.id))) toast.success(t({ defaultMessage: 'The forwarding was deleted.' }))
   }
 
   const addButton = <Button render={<a href={newForwardingHref(domain)} />}>{ADD.forwarding}</Button>
 
   return (
     <Section
-      title="Forwarding"
-      description="Addresses without a mailbox that pass mail on to other addresses."
+      title={t({ defaultMessage: 'Forwarding' })}
+      description={t({ defaultMessage: 'Addresses without a mailbox that pass mail on to other addresses.' })}
       actions={list.length > 0 ? addButton : null}
     >
-      {aliases.status === 'pending' ? <LoadingState label="Loading forwarding…" /> : null}
+      {aliases.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading forwarding…' })} /> : null}
       {aliases.status === 'error' ? (
-        <ErrorState title="Couldn't load the forwarding" message={errorMessage(aliases.error)} onRetry={() => aliases.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the forwarding" })} message={errorMessage(aliases.error)} onRetry={() => aliases.refetch()} />
       ) : null}
       {aliases.status === 'success' && list.length === 0 ? (
         <EmptyState
           inSection
-          title="No forwarding yet"
-          description={`Pass mail to sales@${domain} or to every unknown address on to a mailbox.`}
+          title={t({ defaultMessage: 'No forwarding yet' })}
+          description={t({ defaultMessage: 'Pass mail to sales@{domain} or to every unknown address on to a mailbox.' }, { domain })}
           action={addButton}
         />
       ) : null}
       {list.length > 0 ? (
-        <ul className="record-list" aria-label={`Forwarding on ${domain}`}>
+        <ul className="record-list" aria-label={t({ defaultMessage: 'Forwarding on {domain}' }, { domain })}>
           {list.map((alias) => (
             <li className="record-row" key={alias.id}>
               <div className="record-main">
                 <h3 className="record-title">{aliasTitle(alias)}</h3>
-                <p className="muted mail-targets">Goes to {alias.targets.join(', ')}</p>
+                <p className="muted mail-targets">{t({ defaultMessage: 'Goes to {targets}' }, { targets: alias.targets.join(', ') })}</p>
                 {senderPolicyText(alias.sender_policy) || alias.hide_from_directory ? (
                   <ul className="record-facts">
                     {senderPolicyText(alias.sender_policy) ? <li>{senderPolicyText(alias.sender_policy)}</li> : null}
-                    {alias.hide_from_directory ? <li>Hidden from the address book</li> : null}
+                    {alias.hide_from_directory ? <li>{t({ defaultMessage: 'Hidden from the address book' })}</li> : null}
                   </ul>
                 ) : null}
               </div>
               <div className="record-actions">
                 <Button render={<a href={forwardingHref(alias)} />}>
-                  Edit<span className="visually-hidden"> {aliasTitle(alias)}</span>
+                  {t({ defaultMessage: 'Edit' })}<span className="visually-hidden"> {aliasTitle(alias)}</span>
                 </Button>
-                <Button data-variant="destructive" pendingAnnouncement="Deleting" onClick={() => remove(alias)}>
-                  Delete<span className="visually-hidden"> {aliasTitle(alias)}</span>
+                <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Deleting' })} onClick={() => remove(alias)}>
+                  {t({ defaultMessage: 'Delete' })}<span className="visually-hidden"> {aliasTitle(alias)}</span>
                 </Button>
               </div>
             </li>
@@ -341,13 +343,12 @@ function ClientSection({ data }: { data: MailStatus }) {
   if (!data.client.server) return null
   return (
     <Section
-      title="Settings for mail programs"
-      description="Enter these in a mail program or on a phone to read and send mail of a mailbox."
+      title={t({ defaultMessage: 'Settings for mail programs' })}
+      description={t({ defaultMessage: 'Enter these in a mail program or on a phone to read and send mail of a mailbox.' })}
     >
       <ClientSettingsList client={data.client} />
       <p className="muted mail-client-auto">
-        Most mail programs fill these in by themselves from the address. For a step by step setup, open a mailbox and
-        choose Connect a device.
+        {t({ defaultMessage: 'Most mail programs fill these in by themselves from the address. For a step by step setup, open a mailbox and choose Connect a device.' })}
       </p>
       {data.problem ? <p className="notice mail-client-problem">{data.problem}</p> : null}
     </Section>
@@ -378,7 +379,7 @@ function DeleteForm({ domain, onDelete }: { domain: string; onDelete: (confirm: 
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="confirm">
-        <FieldLabel>Type {domain} to confirm</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Type {domain} to confirm' }, { domain })}</FieldLabel>
         <Input
           value={typed}
           autoComplete="off"
@@ -390,7 +391,7 @@ function DeleteForm({ domain, onDelete }: { domain: string; onDelete: (confirm: 
             setError(null)
           }}
         />
-        <FieldDescription>The Delete button works once the name matches.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'The Delete button works once the name matches.' })}</FieldDescription>
       </Field>
       {error ? (
         <p className="form-error" role="alert">
@@ -398,9 +399,9 @@ function DeleteForm({ domain, onDelete }: { domain: string; onDelete: (confirm: 
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="destructive" disabled={!matches || busy}>
-          {busy ? 'Deleting…' : 'Delete domain'}
+          {busy ? t({ defaultMessage: 'Deleting…' }) : t({ defaultMessage: 'Delete domain' })}
         </Button>
       </div>
     </form>
@@ -426,7 +427,7 @@ function DangerSection({ mail }: { mail: MailDomain }) {
   async function remove(typed: string) {
     try {
       await deleteDomain.mutateAsync({ domain: mail.domain, confirm: typed })
-      toast.success(`${mail.domain} was deleted.`)
+      toast.success(t({ defaultMessage: '{domain} was deleted.' }, { domain: mail.domain }))
     } catch (error) {
       if (!isSavedButNotApplied(error)) throw error
       toast.warning(errorMessage(error))
@@ -435,20 +436,20 @@ function DangerSection({ mail }: { mail: MailDomain }) {
 
   return (
     <Section
-      title="Delete this domain"
+      title={t({ defaultMessage: 'Delete this domain' })}
       tone="danger"
-      description="Deletes every mailbox with all its stored mail and every forwarding of the domain."
+      description={t({ defaultMessage: 'Deletes every mailbox with all its stored mail and every forwarding of the domain.' })}
       actions={
         <Button data-variant="destructive" onClick={() => setOpen(true)}>
-          Delete domain
+          {t({ defaultMessage: 'Delete domain' })}
         </Button>
       }
     >
       <FormDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Delete ${mail.domain}?`}
-        description={`Every mailbox of ${mail.domain} (now ${mail.mailboxes}) with all its stored mail, and every forwarding, is deleted. Mail to its addresses is turned away. This can't be undone.`}
+        title={t({ defaultMessage: 'Delete {domain}?' }, { domain: mail.domain })}
+        description={t({ defaultMessage: "Every mailbox of {domain} (now {mailboxes}) with all its stored mail, and every forwarding, is deleted. Mail to its addresses is turned away. This can't be undone." }, { domain: mail.domain, mailboxes: mail.mailboxes })}
       >
         <DeleteForm domain={mail.domain} onDelete={remove} />
       </FormDialog>
@@ -463,14 +464,14 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
   const resource = useQuery({ queryKey: mailKeys.domain(domain), queryFn: () => getMailDomain(domain) })
   // The mail service's own state: changes don't wait for it.
   const status = useQuery({ queryKey: mailKeys.status, queryFn: getMailStatus, meta: { slow: true } })
-  usePageTitle(tab === 'addresses' ? domain : `${TAB_TITLE[tab]} · ${domain}`)
+  usePageTitle(tab === 'addresses' ? domain : `${tabTitle(tab)} · ${domain}`)
 
   // A sub-page leads back to its domain, the domain to all domains.
   const back =
     tab === 'addresses' ? (
       <a className="inline-link" href={hrefFor('domains')}>
         <ArrowLeftIcon />
-        All domains
+        {t({ defaultMessage: 'All domains' })}
       </a>
     ) : (
       <a className="inline-link" href={hrefFor('domains', domain)}>
@@ -479,18 +480,18 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
       </a>
     )
 
-  if (resource.status === 'pending') return <LoadingState label="Loading the domain…" />
+  if (resource.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Loading the domain…' })} />
   if (resource.status === 'error') {
     if (isNotFound(resource.error)) {
       return (
         <EmptyState
-          title="No such domain"
-          description={`${domain} doesn't receive mail on this server.`}
-          action={<a href={hrefFor('domains')}>Show all domains</a>}
+          title={t({ defaultMessage: 'No such domain' })}
+          description={t({ defaultMessage: "{domain} doesn't receive mail on this server." }, { domain })}
+          action={<a href={hrefFor('domains')}>{t({ defaultMessage: 'Show all domains' })}</a>}
         />
       )
     }
-    return <ErrorState title="Couldn't load the domain" message={errorMessage(resource.error)} onRetry={() => resource.refetch()} />
+    return <ErrorState title={t({ defaultMessage: "Couldn't load the domain" })} message={errorMessage(resource.error)} onRetry={() => resource.refetch()} />
   }
 
   const mail = resource.data
@@ -504,22 +505,22 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
     <>
       <PageHeader
         back={back}
-        title={tab === 'addresses' ? mail.domain : TAB_TITLE[tab]}
-        description={tab === 'addresses' ? `Mailboxes and forwarding for addresses @${mail.domain}.` : tabDescription(mail.domain, tab, wholeServer)}
+        title={tab === 'addresses' ? mail.domain : tabTitle(tab)}
+        description={tab === 'addresses' ? t({ defaultMessage: 'Mailboxes and forwarding for addresses @{domain}.' }, { domain: mail.domain }) : tabDescription(mail.domain, tab, wholeServer)}
         meta={
           <>
             <StatusBadge tone={state.tone}>{state.label}</StatusBadge>
-            {mail.organisation ? <span className="muted">Part of {mail.organisation.name}</span> : null}
+            {mail.organisation ? <span className="muted">{t({ defaultMessage: 'Part of {name}.' }, { name: mail.organisation.name }).replace(/\.$/, '')}</span> : null}
           </>
         }
       />
       {serverNamed ? null : (
         <div className="notice mail-unnamed" role="status">
-          <p>E-mail can't work yet: the mail server has no name.</p>
+          <p>{t({ defaultMessage: "E-mail can't work yet: the mail server has no name." })}</p>
           {wholeServer ? (
-            <a href={hrefWithQuery(['settings'], { edit: 'name' })}>Name the mail server</a>
+            <a href={hrefWithQuery(['settings'], { edit: 'name' })}>{t({ defaultMessage: 'Name the mail server' })}</a>
           ) : (
-            <p className="muted">An administrator of the whole server names it.</p>
+            <p className="muted">{t({ defaultMessage: 'An administrator of the whole server names it.' })}</p>
           )}
         </div>
       )}
@@ -539,13 +540,13 @@ export function MailDomainPage({ domain, tab }: { domain: string; tab: DomainTab
           </>
         ) : (
           <EmptyState
-            title="No records yet"
+            title={t({ defaultMessage: 'No records yet' })}
             description={
               wholeServer
-                ? 'The records point to the name of the mail server. Name it first.'
-                : 'The records point to the name of the mail server. An administrator of the whole server names it first.'
+                ? t({ defaultMessage: 'The records point to the name of the mail server. Name it first.' })
+                : t({ defaultMessage: 'The records point to the name of the mail server. An administrator of the whole server names it first.' })
             }
-            action={wholeServer ? <a href={hrefWithQuery(['settings'], { edit: 'name' })}>Name the mail server</a> : undefined}
+            action={wholeServer ? <a href={hrefWithQuery(['settings'], { edit: 'name' })}>{t({ defaultMessage: 'Name the mail server' })}</a> : undefined}
           />
         )
       ) : null}

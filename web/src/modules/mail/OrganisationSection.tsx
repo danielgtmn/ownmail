@@ -23,11 +23,10 @@ import {
   organisationDomainsText,
   organisationSentence,
   validateOrganisationName,
+  boundaryText,
 } from './rules.ts'
 import type { MailDomain, MailOrganisation } from './types.ts'
-
-export const BOUNDARY =
-  'Mailboxes can only share mail, calendars and contacts with mailboxes of the same organisation. Group domains that belong to one company.'
+import { t } from '../../shared/i18n/index.ts'
 
 // The choice in the dialog: "" stands alone, "new" creates one, anything else is an organisation's id.
 const NEW = 'new'
@@ -42,7 +41,7 @@ function FormError({ message }: { message?: string }) {
 
 function organisationHint(organisation: MailOrganisation, domain: string): string {
   const others = organisation.domains.filter((name) => name !== domain)
-  return others.length > 0 ? `With ${others.join(', ')}.` : 'No other domains yet.'
+  return others.length > 0 ? `With ${others.join(', ')}.` : t({ defaultMessage: 'No other domains yet.' })
 }
 
 function ChooseForm({ mail, onSubmit }: { mail: MailDomain; onSubmit: (organisation: string) => Promise<void> }) {
@@ -92,25 +91,25 @@ function ChooseForm({ mail, onSubmit }: { mail: MailDomain; onSubmit: (organisat
 
   return (
     <form className="form" onSubmit={submit} noValidate>
-      {organisations.status === 'pending' ? <LoadingState label="Loading organisations…" /> : null}
+      {organisations.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading organisations…' })} /> : null}
       {organisations.status === 'error' ? (
         <ErrorState
-          title="Couldn't load the organisations"
+          title={t({ defaultMessage: "Couldn't load the organisations" })}
           message={errorMessage(organisations.error)}
           onRetry={() => organisations.refetch()}
         />
       ) : null}
       {organisations.status === 'success' ? (
         <Field>
-          <FieldLabel>{mail.domain} belongs to</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: '{domain} belongs to' }, { domain: mail.domain })}</FieldLabel>
           <RadioGroup value={choice} onValueChange={(value) => typeof value === 'string' && setChoice(value)}>
             <Field>
               <Radio value="">
                 <RadioIndicator />
               </Radio>
               <div className="choice-text">
-                <FieldLabel>Stands alone</FieldLabel>
-                <FieldDescription>Its mailboxes share only with each other.</FieldDescription>
+                <FieldLabel>{t({ defaultMessage: 'Stands alone' })}</FieldLabel>
+                <FieldDescription>{t({ defaultMessage: 'Its mailboxes share only with each other.' })}</FieldDescription>
               </div>
             </Field>
             {list.map((organisation) => (
@@ -129,8 +128,8 @@ function ChooseForm({ mail, onSubmit }: { mail: MailDomain; onSubmit: (organisat
                 <RadioIndicator />
               </Radio>
               <div className="choice-text">
-                <FieldLabel>A new organisation</FieldLabel>
-                <FieldDescription>Other domains can join it later.</FieldDescription>
+                <FieldLabel>{t({ defaultMessage: 'A new organisation' })}</FieldLabel>
+                <FieldDescription>{t({ defaultMessage: 'Other domains can join it later.' })}</FieldDescription>
               </div>
             </Field>
           </RadioGroup>
@@ -138,10 +137,10 @@ function ChooseForm({ mail, onSubmit }: { mail: MailDomain; onSubmit: (organisat
       ) : null}
       {choice === NEW ? (
         <Field name="organisation_name" invalid={errors.name ? true : undefined}>
-          <FieldLabel>Name of the organisation</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Name of the organisation' })}</FieldLabel>
           <Input
             value={name}
-            placeholder="Example Ltd"
+            placeholder={t({ defaultMessage: 'Example Ltd' })}
             maxLength={ORGANISATION_NAME_MAX}
             autoComplete="off"
             onValueChange={(value) => {
@@ -149,15 +148,15 @@ function ChooseForm({ mail, onSubmit }: { mail: MailDomain; onSubmit: (organisat
               setErrors({})
             }}
           />
-          <FieldDescription>Usually the name of the company.</FieldDescription>
+          <FieldDescription>{t({ defaultMessage: 'Usually the name of the company.' })}</FieldDescription>
           {errors.name ? <FieldError match>{errors.name}</FieldError> : null}
         </Field>
       ) : null}
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy || organisations.status !== 'success'}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save' })}
         </Button>
       </div>
     </form>
@@ -183,7 +182,7 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
     if (!organisation) return
     if (name !== organisation.name) {
       await changeName.mutateAsync({ id: organisation.id, name })
-      toast.success(`The organisation is now called ${name}.`)
+      toast.success(t({ defaultMessage: 'The organisation is now called {name}.' }, { name }))
     }
     setRenaming(false)
   }
@@ -191,14 +190,14 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
   async function remove() {
     if (!organisation) return
     const yes = await confirm({
-      title: `Delete the organisation ${organisation.name}?`,
-      description: 'Its domains then stand alone; their mailboxes can no longer share with each other.',
-      confirmLabel: 'Delete organisation',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Delete the organisation {name}?' }, { name: organisation.name }),
+      description: t({ defaultMessage: 'Its domains then stand alone; their mailboxes can no longer share with each other.' }),
+      confirmLabel: t({ defaultMessage: 'Delete organisation' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     if (await wentThrough(removeOrganisation.mutateAsync(organisation.id))) {
-      toast.success(`The organisation ${organisation.name} was deleted.`)
+      toast.success(t({ defaultMessage: 'The organisation {name} was deleted.' }, { name: organisation.name }))
     }
   }
 
@@ -210,7 +209,7 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
     try {
       const next = await chooseOrganisation.mutateAsync({ domain: mail.domain, organisation: id })
       toast.success(
-        next.organisation ? `${mail.domain} is now part of ${next.organisation.name}.` : `${mail.domain} now stands alone.`,
+        next.organisation ? t({ defaultMessage: '{domain} is now part of {name}.' }, { domain: mail.domain, name: next.organisation.name }) : t({ defaultMessage: '{domain} now stands alone.' }, { domain: mail.domain }),
       )
     } catch (error) {
       if (!isSavedButNotApplied(error)) throw error
@@ -221,21 +220,21 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
 
   return (
     <Section
-      title="Organisation"
-      description={BOUNDARY}
+      title={t({ defaultMessage: 'Organisation' })}
+      description={boundaryText()}
       actions={
         <>
           <Button onClick={() => setOpen(true)}>
-            Change
-            <span className="visually-hidden"> the organisation of {mail.domain}</span>
+            {t({ defaultMessage: 'Change' })}
+            <span className="visually-hidden"> {t({ defaultMessage: 'the organisation of {domain}' }, { domain: mail.domain })}</span>
           </Button>
           {manages && !renaming ? (
             <>
               <Button onClick={() => setRenaming(true)}>
-                Rename<span className="visually-hidden"> the organisation {organisation.name}</span>
+                {t({ defaultMessage: 'Rename' })}<span className="visually-hidden"> {t({ defaultMessage: 'the organisation {name}', description: 'Hidden words after a button label, for screen readers' }, { name: organisation.name })}</span>
               </Button>
-              <Button data-variant="destructive" pendingAnnouncement="Deleting" onClick={remove}>
-                Delete organisation
+              <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Deleting' })} onClick={remove}>
+                {t({ defaultMessage: 'Delete organisation' })}
               </Button>
             </>
           ) : null}
@@ -245,12 +244,12 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
       <div className="mail-organisation">
         {organisation && renaming ? (
           <InlineTextForm
-            label="Name of the organisation"
+            label={t({ defaultMessage: 'Name of the organisation' })}
             current={organisation.name}
             maxLength={ORGANISATION_NAME_MAX}
-            description="The new name is shown for every domain of the organisation."
+            description={t({ defaultMessage: 'The new name is shown for every domain of the organisation.' })}
             validate={validateOrganisationName}
-            saveLabel="Rename"
+            saveLabel={t({ defaultMessage: 'Rename' })}
             onSave={rename}
             onCancel={() => setRenaming(false)}
           />
@@ -262,8 +261,8 @@ export function OrganisationSection({ mail }: { mail: MailDomain }) {
       <FormDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Organisation of ${mail.domain}`}
-        description={BOUNDARY}
+        title={t({ defaultMessage: 'Organisation of {domain}' }, { domain: mail.domain })}
+        description={boundaryText()}
       >
         <ChooseForm mail={mail} onSubmit={save} />
       </FormDialog>

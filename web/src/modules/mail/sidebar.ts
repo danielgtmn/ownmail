@@ -7,6 +7,7 @@ import { forwardingHref, mailboxHref } from './links.ts'
 import { mailKeys } from './queries.ts'
 import { sortAliases } from './rules.ts'
 import type { MailAlias, MailDomain, Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // The domains are the families of the sidebar's rail: one tile each, with its mailboxes and forwarding
 // as the rows of its column.
@@ -20,26 +21,31 @@ export function familyStatus(family: Pick<Family, 'active'>): FamilyStatus {
   return family.active ? 'ok' : 'attention'
 }
 
+// Getters, so each read is in the current language.
 export const STATUS_TEXT: Record<FamilyStatus, string> = {
-  ok: 'receives mail',
-  attention: 'waits for its mail records',
+  get ok() {
+    return t({ defaultMessage: 'receives mail', description: 'A domain, after its name' })
+  },
+  get attention() {
+    return t({ defaultMessage: 'waits for its mail records', description: 'A domain, after its name' })
+  },
 }
 
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+const mailboxesText = (count: number) => t({ defaultMessage: '{count, plural, one {# mailbox} other {# mailboxes}}' }, { count })
+const aliasesText = (count: number) =>
+  t({ defaultMessage: '{count, plural, one {# forwarding address} other {# forwarding addresses}}' }, { count })
 
 export function familySummary(family: Pick<Family, 'mailboxes' | 'aliases'>): string {
-  return [plural(family.mailboxes, 'mailbox', 'mailboxes'), plural(family.aliases, 'forwarding address', 'forwarding addresses')].join(
-    ' · ',
-  )
+  return [mailboxesText(family.mailboxes), aliasesText(family.aliases)].join(' · ')
 }
 
 export function overviewSummary(families: Pick<Family, 'mailboxes' | 'aliases'>[]): string {
   const mailboxes = families.reduce((sum, family) => sum + family.mailboxes, 0)
   const aliases = families.reduce((sum, family) => sum + family.aliases, 0)
   return [
-    plural(families.length, 'domain', 'domains'),
-    plural(mailboxes, 'mailbox', 'mailboxes'),
-    plural(aliases, 'forwarding address', 'forwarding addresses'),
+    t({ defaultMessage: '{count, plural, one {# domain} other {# domains}}' }, { count: families.length }),
+    mailboxesText(mailboxes),
+    aliasesText(aliases),
   ].join(' · ')
 }
 
@@ -59,12 +65,12 @@ export function familyRows(
 ): NavRow[] {
   const { domain } = family
   const records = family.active
-    ? { status: 'live' as const, statusText: 'Mail arrives here' }
-    : { status: 'attention' as const, statusText: 'Waiting for its mail records' }
+    ? { status: 'live' as const, statusText: t({ defaultMessage: 'Mail arrives here' }) }
+    : { status: 'attention' as const, statusText: t({ defaultMessage: 'Waiting for its mail records' }) }
   const pages: NavRow[] = [
     {
       key: 'addresses',
-      label: 'Addresses',
+      label: t({ defaultMessage: 'Addresses' }),
       href: hrefFor('domains', domain),
       icon: ListIcon,
       detail: String(family.mailboxes + family.aliases),
@@ -72,7 +78,7 @@ export function familyRows(
     },
     {
       key: 'dns',
-      label: 'DNS records',
+      label: t({ defaultMessage: 'DNS records' }),
       href: hrefFor('domains', domain, 'dns'),
       icon: RecordsIcon,
       ...records,
@@ -80,7 +86,7 @@ export function familyRows(
     },
     {
       key: 'settings',
-      label: 'Settings',
+      label: t({ defaultMessage: 'Settings' }),
       href: hrefFor('domains', domain, 'settings'),
       icon: SettingsIcon,
       isCurrent: (route) => on(route, 'domains', domain, 'settings'),
@@ -90,25 +96,30 @@ export function familyRows(
     .sort((a, b) => a.local_part.localeCompare(b.local_part))
     .map((mailbox) => {
       const blocked = mailbox.usage?.blocked === true
-      const kind = mailbox.kind === 'shared' ? 'Shared' : mailbox.kind === 'resource' ? 'Room or equipment' : ''
+      const kind =
+        mailbox.kind === 'shared'
+          ? t({ defaultMessage: 'Shared' })
+          : mailbox.kind === 'resource'
+            ? t({ defaultMessage: 'Room or equipment' })
+            : ''
       return {
         key: `mailbox:${mailbox.id}`,
         label: `${mailbox.local_part}@`,
         href: mailboxHref(mailbox),
         icon: MailIcon,
         hint: mailbox.display_name || kind || undefined,
-        section: 'Mailboxes',
-        ...(blocked ? { status: 'attention' as const, statusText: "Can't send" } : {}),
+        section: t({ defaultMessage: 'Mailboxes' }),
+        ...(blocked ? { status: 'attention' as const, statusText: t({ defaultMessage: "Can't send" }) } : {}),
         isCurrent: (route) => within(route, 'domains', domain, 'mailboxes', mailbox.local_part),
       }
     })
   const forwarding: NavRow[] = sortAliases(aliases ?? []).map((alias) => ({
     key: `forwarding:${alias.id}`,
-    label: alias.catch_all ? 'All other addresses' : `${alias.local_part}@`,
+    label: alias.catch_all ? t({ defaultMessage: 'All other addresses' }) : `${alias.local_part}@`,
     href: forwardingHref(alias),
     icon: RedirectIcon,
-    hint: `To ${alias.targets.join(', ')}`,
-    section: 'Forwarding',
+    hint: t({ defaultMessage: 'To {targets}' }, { targets: alias.targets.join(', ') }),
+    section: t({ defaultMessage: 'Forwarding' }),
     isCurrent: (route) => on(route, 'domains', domain, 'forwarding', alias.address),
   }))
   return [...pages, ...boxes, ...forwarding]

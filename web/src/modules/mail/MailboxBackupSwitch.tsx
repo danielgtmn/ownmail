@@ -5,6 +5,7 @@ import { useMutation } from '../../shared/query/index.ts'
 import { setMailboxBackupExcluded } from './api.ts'
 import { changeMailboxBackup } from './backupExclusion.ts'
 import type { Mailbox } from './types.ts'
+import { FormattedMessage, t } from '../../shared/i18n/index.ts'
 
 // MailboxBackupSwitch leaves a mailbox out of every backup, or takes it in
 // again. The page shows it only where the server offers it
@@ -35,11 +36,14 @@ export function MailboxBackupSwitch({ mailbox }: { mailbox: Mailbox }) {
       </Switch>
       <div className="choice-text">
         <FieldLabel>
-          Leave<span className="visually-hidden"> {mailbox.address}</span> out of backups
+          <FormattedMessage
+            defaultMessage="Leave<hidden> {address}</hidden> out of backups"
+            description="The hidden part is read only by screen readers"
+            values={{ address: mailbox.address, hidden: (chunks) => <span className="visually-hidden">{chunks}</span> }}
+          />
         </FieldLabel>
         <FieldDescription>
-          Its mail, calendars and contacts are not in backups made from now on, so they can't be brought back from
-          there.
+          {t({ defaultMessage: "Its mail, calendars and contacts are not in backups made from now on, so they can't be brought back from there." })}
         </FieldDescription>
       </div>
     </Field>

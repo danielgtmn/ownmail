@@ -12,7 +12,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
 )
 
-// Abuse rules (docs/Architecture.md, "Limits and abuse").
+// Abuse rules (wiki/E-Mail-Architecture.md, "Limits and abuse").
 const (
 	// HitsToBlock hourly limit hits within HitWindow block a mailbox. At
 	// most one hit is counted per hour, so a client retrying a refused
@@ -27,25 +27,13 @@ const (
 	SendLogRetention = 48 * time.Hour
 )
 
-// InServerFactor: the limits for all messages a mailbox sends, those to
-// mailboxes on this server included, are this many times its own limits.
-// Chat programs that work over e-mail (Delta Chat) send a message for
-// every chat message, reaction and sync between a person's devices; most
-// of it stays on the server and must not end in a block.
-const InServerFactor = 10
-
 // Limiter applies the send limits and blocks mailboxes. Counting:
 //
-//   - One accepted message counts 1, whatever its number of recipients
-//     (the recipients per message are bounded separately by
-//     config.Limits.MaxRecipients).
-//   - Every message counts against the in-server limits (InServerFactor
-//     times the mailbox's hourly and daily limits). Reaching them refuses
-//     the message for now, but never counts towards a block.
-//   - A message with at least one recipient outside this server also
-//     counts against the mailbox's hourly and daily limits and the
-//     domain's hourly limit. Reaching the mailbox's hourly limit counts
-//     towards a block (HitsToBlock).
+//   - One accepted message counts 1 against the mailbox's hourly and daily
+//     limits and the domain's hourly limit, whatever its number of
+//     recipients (the recipients per message are bounded separately by
+//     config.Limits.MaxRecipients). Local and external recipients count
+//     alike.
 //   - The windows slide (the last 60 minutes, the last 24 hours) and are
 //     kept in mail.db, so a restart does not reset them.
 //   - The domain of the signed-in mailbox counts, not the domain of the
@@ -74,71 +62,50 @@ func NewLimiter(store *storage.Store, now func() time.Time, event func(config.Ev
 	return &Limiter{store: store, now: now, event: event, log: log}
 }
 
-// Kinds of limit; the values are stored in KeyNotices, keep them.
 const (
 	limitHour = iota
 	limitDay
 	limitDomain
-	limitAllHour
-	limitAllDay
 )
 
-// limit is one limit a message counts against, and whose it is.
-type limit struct {
-	storage.SendLimit
-	which int
-	box   config.Mailbox
-	dom   string
-}
-
-// limits returns the limits a message of the boxes counts against: those
-// for mail leaving the server first when outside, then those for all mail.
-func (l *Limiter) limits(dir *directory.Directory, outside bool, now time.Time, boxes []config.Mailbox) []limit {
-	var all []limit
-	for _, box := range boxes {
-		perHour := box.SendPerHour
-		if perHour <= 0 {
-			perHour = config.DefaultSendPerHour
-		}
-		perDay := box.SendPerDay
-		if perDay <= 0 {
-			perDay = config.DefaultSendPerDay
-		}
-		_, dom, _ := config.SplitAddress(box.Address)
-		add := func(which int, key string, window time.Duration, max int) {
-			all = append(all, limit{storage.SendLimit{Key: key, Since: now.Add(-window), Max: max}, which, box, dom})
-		}
-		if outside {
-			domHour := config.DefaultDomainSendPerHour
-			if d, ok := dir.Domain(dom); ok && d.SendPerHour > 0 {
-				domHour = d.SendPerHour
-			}
-			add(limitHour, storage.KeySends+box.StorageID, time.Hour, perHour)
-			add(limitDay, storage.KeySends+box.StorageID, 24*time.Hour, perDay)
-			add(limitDomain, storage.KeyDomainSends+dom, time.Hour, domHour)
-		}
-		add(limitAllHour, storage.KeyAllSends+box.StorageID, time.Hour, perHour*InServerFactor)
-		add(limitAllDay, storage.KeyAllSends+box.StorageID, 24*time.Hour, perDay*InServerFactor)
+func (l *Limiter) limits(dir *directory.Directory, box config.Mailbox, now time.Time) ([]storage.SendLimit, string) {
+	perHour := box.SendPerHour
+	if perHour <= 0 {
+		perHour = config.DefaultSendPerHour
 	}
-	return all
+	perDay := box.SendPerDay
+	if perDay <= 0 {
+		perDay = config.DefaultSendPerDay
+	}
+	_, dom, _ := config.SplitAddress(box.Address)
+	domHour := config.DefaultDomainSendPerHour
+	if d, ok := dir.Domain(dom); ok && d.SendPerHour > 0 {
+		domHour = d.SendPerHour
+	}
+	return []storage.SendLimit{
+		limitHour:   {Key: storage.KeySends + box.StorageID, Since: now.Add(-time.Hour), Max: perHour},
+		limitDay:    {Key: storage.KeySends + box.StorageID, Since: now.Add(-24 * time.Hour), Max: perDay},
+		limitDomain: {Key: storage.KeyDomainSends + dom, Since: now.Add(-time.Hour), Max: domHour},
+	}, dom
 }
 
-// Check refuses when a limit is already reached, without counting, so a
-// client learns early: at MAIL FROM for the in-server limits (outside
-// false), at the first recipient outside this server for all of them. The
-// limits of every box count: the signed-in mailbox and those it sends for
-// (shared mailboxes).
-func (l *Limiter) Check(ctx context.Context, dir *directory.Directory, outside bool, boxes ...config.Mailbox) error {
+// Check refuses when a limit is already reached, without counting (at
+// MAIL FROM, so a client learns early). The limits of every box count: the
+// signed-in mailbox and those it sends for (shared mailboxes).
+func (l *Limiter) Check(ctx context.Context, dir *directory.Directory, boxes ...config.Mailbox) error {
 	now := l.now()
-	for _, lim := range l.limits(dir, outside, now, boxes) {
-		n, err := l.store.CountMarks(ctx, lim.Key, lim.Since)
-		if err != nil {
-			l.log.Error("submission: count sends", "err", err)
-			return errLocal
-		}
-		if n >= lim.Max {
-			l.refused(ctx, lim.box, lim.dom, lim.which, lim.Max, now)
-			return errRateLimited
+	for _, box := range boxes {
+		limits, dom := l.limits(dir, box, now)
+		for i, lim := range limits {
+			n, err := l.store.CountMarks(ctx, lim.Key, lim.Since)
+			if err != nil {
+				l.log.Error("submission: count sends", "err", err)
+				return errLocal
+			}
+			if n >= lim.Max {
+				l.refused(ctx, box, dom, i, lim.Max, now)
+				return errRateLimited
+			}
 		}
 	}
 	return nil
@@ -146,13 +113,21 @@ func (l *Limiter) Check(ctx context.Context, dir *directory.Directory, outside b
 
 // Reserve counts one message against the limits of every box (all or
 // nothing; a domain counts once), or refuses it when a limit is reached.
-// outside: the message has a recipient outside this server.
-func (l *Limiter) Reserve(ctx context.Context, dir *directory.Directory, outside bool, boxes ...config.Mailbox) error {
+func (l *Limiter) Reserve(ctx context.Context, dir *directory.Directory, boxes ...config.Mailbox) error {
 	now := l.now()
-	limits := l.limits(dir, outside, now, boxes)
-	all := make([]storage.SendLimit, len(limits))
-	for i, lim := range limits {
-		all[i] = lim.SendLimit
+	var all []storage.SendLimit
+	type origin struct {
+		box   config.Mailbox
+		dom   string
+		which int
+	}
+	var from []origin
+	for _, box := range boxes {
+		limits, dom := l.limits(dir, box, now)
+		for i, lim := range limits {
+			all = append(all, lim)
+			from = append(from, origin{box, dom, i})
+		}
 	}
 	i, err := l.store.ReserveSend(ctx, all, now)
 	if err != nil {
@@ -160,7 +135,7 @@ func (l *Limiter) Reserve(ctx context.Context, dir *directory.Directory, outside
 		return errLocal
 	}
 	if i >= 0 {
-		l.refused(ctx, limits[i].box, limits[i].dom, limits[i].which, limits[i].Max, now)
+		l.refused(ctx, from[i].box, from[i].dom, from[i].which, all[i].Max, now)
 		return errRateLimited
 	}
 	return nil
@@ -170,11 +145,18 @@ func (l *Limiter) Reserve(ctx context.Context, dir *directory.Directory, outside
 var ErrBlocked error = errBlocked
 
 // ReserveInternal counts one change that delivers into calendars of the
-// organisation (G5b) against the in-server limits of every box (the
+// organisation (G5b) against the hourly and daily limits of every box (the
 // mailbox that made the change and the calendar's owner), as Reserve does
-// for a message that stays on the server. It refuses when any of the boxes
-// is blocked from sending.
+// for a message, but not against the domain: nothing leaves the server. It
+// refuses when any of the boxes is blocked from sending.
 func (l *Limiter) ReserveInternal(ctx context.Context, dir *directory.Directory, boxes ...config.Mailbox) error {
+	now := l.now()
+	var all []storage.SendLimit
+	type origin struct {
+		box   config.Mailbox
+		which int
+	}
+	var from []origin
 	for _, box := range boxes {
 		b, err := l.store.Blocked(ctx, box.StorageID)
 		if err != nil {
@@ -184,8 +166,22 @@ func (l *Limiter) ReserveInternal(ctx context.Context, dir *directory.Directory,
 		if b.Blocked {
 			return errBlocked
 		}
+		limits, _ := l.limits(dir, box, now)
+		for _, i := range []int{limitHour, limitDay} {
+			all = append(all, limits[i])
+			from = append(from, origin{box, i})
+		}
 	}
-	return l.Reserve(ctx, dir, false, boxes...)
+	i, err := l.store.ReserveSend(ctx, all, now)
+	if err != nil {
+		l.log.Error("submission: count sends", "err", err)
+		return errLocal
+	}
+	if i >= 0 {
+		l.refused(ctx, from[i].box, "", from[i].which, all[i].Max, now)
+		return errRateLimited
+	}
+	return nil
 }
 
 func (l *Limiter) refused(ctx context.Context, box config.Mailbox, dom string, which, max int, now time.Time) {
@@ -197,10 +193,6 @@ func (l *Limiter) refused(ctx context.Context, box config.Mailbox, dom string, w
 		detail = fmt.Sprintf("reached its limit of %d messages per day", max)
 	case limitDomain:
 		detail = fmt.Sprintf("was refused: the domain %s reached its limit of %d messages per hour", dom, max)
-	case limitAllHour:
-		detail = fmt.Sprintf("reached its limit of %d messages per hour, messages within this server included", max)
-	case limitAllDay:
-		detail = fmt.Sprintf("reached its limit of %d messages per day, messages within this server included", max)
 	}
 	added, _, err := l.store.MarkOnce(ctx, storage.KeyNotices+box.StorageID, fmt.Sprint(which), now.Add(-time.Hour), now)
 	if err != nil {

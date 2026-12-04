@@ -12,6 +12,7 @@ import { listAppPasswords, revokeAppPassword, updateMailbox } from './api.ts'
 import { mailKeys } from './queries.ts'
 import { appPasswordUse } from './rules.ts'
 import type { AppPassword, Mailbox } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // A change that went through says so. A failure is shown by the change itself (meta.errorToast): a change
 // that is saved but not yet passed on to the mail server is a warning, not a failure, for the person.
@@ -38,27 +39,30 @@ export function MailboxAppPasswords({ mailbox, onCreate }: { mailbox: Mailbox; o
   async function revoke(app: AppPassword) {
     const last = mailbox.app_passwords_only && list.length === 1
     const yes = await confirm({
-      title: `Delete the app password “${app.name}”?`,
-      description: `Mail programs using it will be signed out of ${mailbox.address} at once and can't sign in with it again.${
-        last ? ' It is the last one: until you create a new one, no mail program can sign in to this mailbox.' : ''
-      }`,
-      confirmLabel: 'Delete app password',
-      cancelLabel: 'Keep it',
+      title: t({ defaultMessage: 'Delete the app password “{name}”?' }, { name: app.name }),
+      description: last
+        ? t(
+            { defaultMessage: "Mail programs using it will be signed out of {address} at once and can't sign in with it again. It is the last one: until you create a new one, no mail program can sign in to this mailbox." },
+            { address: mailbox.address },
+          )
+        : t({ defaultMessage: "Mail programs using it will be signed out of {address} at once and can't sign in with it again." }, { address: mailbox.address }),
+      confirmLabel: t({ defaultMessage: 'Delete app password' }),
+      cancelLabel: t({ defaultMessage: 'Keep it' }),
     })
     if (!yes) return
-    await saved(revokeApp.mutateAsync({ id: mailbox.id, appId: app.id }), `The app password “${app.name}” was deleted.`)
+    await saved(revokeApp.mutateAsync({ id: mailbox.id, appId: app.id }), t({ defaultMessage: 'The app password “{name}” was deleted.' }, { name: app.name }))
   }
 
   async function setOnly(next: boolean) {
     if (next) {
       const none = apps.status === 'success' && list.length === 0
       const yes = await confirm({
-        title: `Allow only app passwords for ${mailbox.address}?`,
+        title: t({ defaultMessage: 'Allow only app passwords for {address}?' }, { address: mailbox.address }),
         description: none
-          ? 'This mailbox has no app passwords yet. Every mail program and phone signed in with the mailbox password stops working until you create an app password and enter it there.'
-          : 'Mail programs and phones signed in with the mailbox password stop working until you enter one of its app passwords there.',
-        confirmLabel: 'Allow only app passwords',
-        cancelLabel: 'Cancel',
+          ? t({ defaultMessage: 'This mailbox has no app passwords yet. Every mail program and phone signed in with the mailbox password stops working until you create an app password and enter it there.' })
+          : t({ defaultMessage: 'Mail programs and phones signed in with the mailbox password stop working until you enter one of its app passwords there.' }),
+        confirmLabel: t({ defaultMessage: 'Allow only app passwords' }),
+        cancelLabel: t({ defaultMessage: 'Cancel' }),
       })
       if (!yes) return
     }
@@ -66,8 +70,8 @@ export function MailboxAppPasswords({ mailbox, onCreate }: { mailbox: Mailbox; o
     await saved(
       onlyAppPasswords.mutateAsync({ id: mailbox.id, only: next }),
       next
-        ? `Mail programs now sign in to ${mailbox.address} with app passwords only.`
-        : `Mail programs can sign in to ${mailbox.address} with the mailbox password again.`,
+        ? t({ defaultMessage: 'Mail programs now sign in to {address} with app passwords only.' }, { address: mailbox.address })
+        : t({ defaultMessage: 'Mail programs can sign in to {address} with the mailbox password again.' }, { address: mailbox.address }),
     )
     setSwitching(false)
   }
@@ -83,35 +87,34 @@ export function MailboxAppPasswords({ mailbox, onCreate }: { mailbox: Mailbox; o
           <SwitchThumb />
         </Switch>
         <div className="choice-text">
-          <FieldLabel>Only allow mail programs with app passwords</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Only allow mail programs with app passwords' })}</FieldLabel>
           <FieldDescription>
-            The mailbox password then no longer works in mail programs and on phones; only app passwords do. A lost
-            device is locked out by revoking its app password, without changing the others.
+            {t({ defaultMessage: 'The mailbox password then no longer works in mail programs and on phones; only app passwords do. A lost device is locked out by revoking its app password, without changing the others.' })}
           </FieldDescription>
         </div>
       </Field>
-      {apps.status === 'pending' ? <LoadingState label="Loading app passwords…" /> : null}
+      {apps.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading app passwords…' })} /> : null}
       {apps.status === 'error' ? (
-        <ErrorState title="Couldn't load the app passwords" message={errorMessage(apps.error)} onRetry={() => apps.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the app passwords" })} message={errorMessage(apps.error)} onRetry={() => apps.refetch()} />
       ) : null}
       {apps.status === 'success' && list.length === 0 ? (
         <p className="muted mail-apps-empty">
-          No app passwords yet. Create one for each phone or mail program, so you can sign out one device on its own.
+          {t({ defaultMessage: 'No app passwords yet. Create one for each phone or mail program, so you can sign out one device on its own.' })}
         </p>
       ) : null}
       {list.length > 0 ? (
-        <ul aria-label={`App passwords of ${mailbox.address}`}>
+        <ul aria-label={t({ defaultMessage: 'App passwords of {address}' }, { address: mailbox.address })}>
           {list.map((app) => (
             <li className="mail-app" key={app.id}>
               <div className="mail-app-main">
                 <strong>{app.name}</strong>
                 <ul className="record-facts">
-                  <li>Created {formatDateTime(app.created_at)}</li>
+                  <li>{t({ defaultMessage: 'Created {when}' }, { when: formatDateTime(app.created_at) })}</li>
                   <li>{appPasswordUse(app, formatDateTime)}</li>
                 </ul>
               </div>
-              <Button data-variant="destructive" pendingAnnouncement="Deleting" onClick={() => revoke(app)}>
-                Delete<span className="visually-hidden"> {app.name}</span>
+              <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Deleting' })} onClick={() => revoke(app)}>
+                {t({ defaultMessage: 'Delete' })}<span className="visually-hidden"> {app.name}</span>
               </Button>
             </li>
           ))}
@@ -119,7 +122,7 @@ export function MailboxAppPasswords({ mailbox, onCreate }: { mailbox: Mailbox; o
       ) : null}
       <div className="record-actions">
         <Button onClick={() => onCreate(mailbox)}>
-          Add app password<span className="visually-hidden"> for {mailbox.address}</span>
+          {t({ defaultMessage: 'Add app password' })}<span className="visually-hidden"> for {mailbox.address}</span>
         </Button>
       </div>
     </div>

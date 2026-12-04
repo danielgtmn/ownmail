@@ -3,6 +3,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/f
 import { Input } from '@ui-sdk/react/input'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { errorMessage } from '../../shared/api/index.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // Changing one value that is already shown on the page happens where it is shown, not in a dialog.
 
@@ -28,7 +29,7 @@ export function InlineTextForm({
   placeholder,
   description,
   validate,
-  saveLabel = 'Save',
+  saveLabel = t({ defaultMessage: 'Save' }),
   onSave,
   onCancel,
 }: FormProps) {
@@ -77,10 +78,10 @@ export function InlineTextForm({
             }}
           />
           <Button type="submit" data-variant="solid" disabled={busy}>
-            {busy ? 'Saving…' : saveLabel}
+            {busy ? t({ defaultMessage: 'Saving…' }) : saveLabel}
           </Button>
           <Button disabled={busy} onClick={onCancel}>
-            Cancel
+            {t({ defaultMessage: 'Cancel' })}
           </Button>
         </div>
         {description ? <FieldDescription>{description}</FieldDescription> : null}
@@ -95,7 +96,7 @@ export function InlineText({
   label,
   value,
   empty,
-  editLabel = 'Change',
+  editLabel = t({ defaultMessage: 'Change' }),
   subject,
   editing,
   onEditingChange,

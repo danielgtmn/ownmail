@@ -2,7 +2,6 @@ package dav
 
 import (
 	"context"
-	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -12,7 +11,6 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/mail/mailtest"
 	"github.com/ownlabs-dev/ownmail/internal/mail/storage"
-	"github.com/ownlabs-dev/ownmail/internal/mail/submission"
 )
 
 // Scheduling between mailboxes (G5b-1a): invitations inside the
@@ -449,14 +447,8 @@ func TestAttendeeWritesDuringJob(t *testing.T) {
 }
 
 func TestInternalLimits(t *testing.T) {
-	// Invitations within the organisation count against the in-server
-	// limits, 10 times the mailbox's.
 	e := schedEnv(t, func(c *config.Config) { c.Mailboxes[0].SendPerHour = 1 })
 	expect(t, e.as("PUT", calPath+"a.ics", putHdr, invite("lim-a", "A", withBob)), http.StatusCreated)
-	for i := 1; i < submission.InServerFactor; i++ {
-		uid := fmt.Sprintf("lim-%d", i)
-		expect(t, e.as("PUT", calPath+uid+".ics", putHdr, invite(uid, "N", withBob)), http.StatusCreated)
-	}
 	expect(t, e.as("PUT", calPath+"b.ics", putHdr, invite("lim-b", "B", withBob)), http.StatusCreated)
 	if len(e.jobs("lim-b")) != 0 {
 		t.Fatal("a change over the sending limit wrote a job")

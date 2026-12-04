@@ -53,7 +53,7 @@ func TestOutsideTriggeredSendsDoNotBlock(t *testing.T) {
 			t.Fatalf("hour %d: %d replies counted, want the hourly limit", hour, got)
 		}
 		c := e.client(bob)
-		err := send(c, bob, []string{remote}, message(bob, remote, "own mail"))
+		err := send(c, bob, []string{alice}, message(bob, alice, "own mail"))
 		c.Close()
 		if err != nil {
 			t.Fatalf("hour %d: own mail refused: %v", hour, err)

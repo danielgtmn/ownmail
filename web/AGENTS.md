@@ -89,8 +89,12 @@ The interface is in English or German (#26): `react-intl` with FormatJS.
   of the mailbox page, a choice in the administration's account menu) is kept in the browser (`ownmail.language`); without a choice the browser's languages
   decide (German, else English). Changing it draws the interface again.
 - Texts from the server (error messages, health checks, notes on DNS records) are English for now.
-  Not translated yet: the domains, mailboxes and forwarding pages, backups, administrators, access tokens
-  and the activity log (they follow in their own pull requests).
+  Not translated yet: backups, administrators, access tokens and the activity log (they follow in their
+  own pull requests).
+- **Words for screen readers** after a button label (`<span className="visually-hidden">`) are their own
+  message with a description (`'of {address}'`); when the hidden part sits inside a sentence, write the
+  whole sentence with a tag (`'Leave<hidden> {address}</hidden> out of backups'`). A toast or sentence
+  is never put together from a phrase of another message: German needs the whole sentence to agree.
 - **Areas and module labels** are getters (`AREA`, `ADD`, `PanelModule.label`), so each read is in the
   current language.
 

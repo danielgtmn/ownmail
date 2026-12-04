@@ -8,6 +8,7 @@ import { getMailDeliverability, startDeliverabilityCheck } from './api.ts'
 import { mailKeys } from './queries.ts'
 import { checkLabel, checkOutcome, deliverabilitySummary } from './rules.ts'
 import type { MailDomain } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // DeliverabilitySection sends a test message from the domain to a checking service, which answers automatically;
 // the answer tells whether receivers can tell the domain's mail is genuine. While waiting, it asks again every
@@ -27,7 +28,7 @@ export function DeliverabilitySection({ mail }: { mail: MailDomain }) {
     try {
       const next = await start.mutateAsync()
       queryClient.setQueryData(key, next)
-      toast.success(`Sent a test message to ${next.sent_to}. The answer appears here.`)
+      toast.success(t({ defaultMessage: 'Sent a test message to {sent_to}. The answer appears here.' }, { sent_to: next.sent_to }))
     } catch (error) {
       toast.error(errorMessage(error))
     }
@@ -35,15 +36,15 @@ export function DeliverabilitySection({ mail }: { mail: MailDomain }) {
 
   return (
     <Section
-      title="Delivery check"
-      description="Sends a test message from this domain to a checking service, which answers automatically: whether receivers can tell the message is genuine, and whether it looks like spam."
+      title={t({ defaultMessage: 'Delivery check' })}
+      description={t({ defaultMessage: 'Sends a test message from this domain to a checking service, which answers automatically: whether receivers can tell the message is genuine, and whether it looks like spam.' })}
     >
       {!mail.active ? (
-        <p className="muted">Available once the domain receives mail here.</p>
+        <p className="muted">{t({ defaultMessage: 'Available once the domain receives mail here.' })}</p>
       ) : check.status === 'pending' ? (
-        <LoadingState label="Loading the last check…" />
+        <LoadingState label={t({ defaultMessage: 'Loading the last check…' })} />
       ) : check.status === 'error' ? (
-        <ErrorState title="The last check could not be loaded" message={errorMessage(check.error)} onRetry={() => check.refetch()} />
+        <ErrorState title={t({ defaultMessage: 'The last check could not be loaded' })} message={errorMessage(check.error)} onRetry={() => check.refetch()} />
       ) : (
         <CheckResult data={check.data} />
       )}
@@ -52,12 +53,12 @@ export function DeliverabilitySection({ mail }: { mail: MailDomain }) {
           <Button
             data-variant={check.data?.state === 'none' ? 'solid' : undefined}
             disabled={check.data?.state === 'waiting'}
-            pendingAnnouncement="Sending"
+            pendingAnnouncement={t({ defaultMessage: 'Sending' })}
             onClick={() => void send()}
           >
-            Send a test message
+            {t({ defaultMessage: 'Send a test message' })}
           </Button>
-          {check.data ? <span className="muted">Goes to {check.data.service}</span> : null}
+          {check.data ? <span className="muted">{t({ defaultMessage: 'Goes to {service}' }, { service: check.data.service })}</span> : null}
         </div>
       ) : null}
     </Section>
@@ -73,12 +74,13 @@ function CheckResult({ data }: { data: Awaited<ReturnType<typeof getMailDelivera
       </p>
       {data.started ? (
         <p className="mail-tls-reports-hint">
-          Sent {formatDateTime(data.started)} from {data.sender} to {data.sent_to}
-          {data.answered ? `; answered ${formatDateTime(data.answered)}` : ''}.
+          {data.answered
+            ? t({ defaultMessage: 'Sent {when} from {sender} to {to}; answered {answered}.' }, { when: formatDateTime(data.started), sender: data.sender, to: data.sent_to, answered: formatDateTime(data.answered) })
+            : t({ defaultMessage: 'Sent {when} from {sender} to {to}.' }, { when: formatDateTime(data.started), sender: data.sender, to: data.sent_to })}
         </p>
       ) : null}
       {data.results.length > 0 ? (
-        <ul className="mail-check-results" aria-label="Results of the check">
+        <ul className="mail-check-results" aria-label={t({ defaultMessage: 'Results of the check' })}>
           {data.results.map((result) => {
             const outcome = checkOutcome(result)
             return (
@@ -92,7 +94,7 @@ function CheckResult({ data }: { data: Awaited<ReturnType<typeof getMailDelivera
       ) : null}
       {data.text ? (
         <details className="mail-check-answer">
-          <summary>The full answer</summary>
+          <summary>{t({ defaultMessage: 'The full answer' })}</summary>
           <pre>{data.text}</pre>
         </details>
       ) : null}

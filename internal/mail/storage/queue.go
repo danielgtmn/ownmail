@@ -316,14 +316,9 @@ func (s *Store) reconcileQueue(ctx context.Context, tx *repos) (missing, stray i
 // Send log keys. Entries are counted in sliding windows by the submission
 // server; Unblock clears those of a mailbox.
 const (
-	// KeySends + storage id: one entry per accepted message with a
-	// recipient outside this server.
+	// KeySends + storage id: one entry per accepted message.
 	KeySends = "send:"
-	// KeyAllSends + storage id: one entry per accepted message, also those
-	// that stay on this server (KeySends counts only those that leave it).
-	KeyAllSends = "all:"
-	// KeyDomainSends + domain: one entry per accepted message with a
-	// recipient outside this server.
+	// KeyDomainSends + domain: one entry per accepted message.
 	KeyDomainSends = "domain:"
 	// KeyAutoSends + storage id: one entry per message a mailbox sends
 	// because outside mail arrived (a redirect, an out-of-office reply).
@@ -506,5 +501,5 @@ func (s *Store) Blocked(ctx context.Context, id string) (Block, error) {
 
 // mailboxSendKeys are the send log keys that belong to a mailbox.
 func mailboxSendKeys(id string) []string {
-	return []string{KeySends + id, KeyAllSends + id, KeyAutoSends + id, KeyHourlyHits + id, KeyNetworks + id, KeyNotices + id}
+	return []string{KeySends + id, KeyAutoSends + id, KeyHourlyHits + id, KeyNetworks + id, KeyNotices + id}
 }

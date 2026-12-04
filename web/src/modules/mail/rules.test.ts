@@ -296,7 +296,7 @@ describe('shared mailboxes', () => {
     expect(senderPolicyText('anyone')).toBe('')
     expect(senderPolicyText('organisation')).toBe('Only the organisation may write to it')
     expect(senderPolicyText('members')).toBe('Only its members may write to it')
-    expect(SENDER_POLICIES.map((policy) => policy.value)).toEqual(['anyone', 'organisation', 'members'])
+    expect(SENDER_POLICIES().map((policy) => policy.value)).toEqual(['anyone', 'organisation', 'members'])
   })
 })
 

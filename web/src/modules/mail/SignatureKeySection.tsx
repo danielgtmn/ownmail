@@ -7,6 +7,7 @@ import { useMutation } from '../../shared/query/index.ts'
 import { Section } from '../../shared/ui/index.ts'
 import { cancelDKIMKeyChange, startDKIMKeyChange } from './api.ts'
 import type { MailDomain } from './types.ts'
+import { FormattedMessage, t } from '../../shared/i18n/index.ts'
 
 // SignatureKeySection changes the key that signs the domain's mail: a new key waits until its DNS record
 // is visible, then it signs and the old one is replaced (the records above show both meanwhile).
@@ -27,52 +28,69 @@ export function SignatureKeySection({ mail }: { mail: MailDomain }) {
 
   async function startChange() {
     const yes = await confirm({
-      title: `Change the signature key of ${mail.domain}?`,
+      title: t({ defaultMessage: 'Change the signature key of {domain}?' }, { domain: mail.domain }),
       description:
-        'A new key is made, and a new record appears in the list above. Enter it at your DNS provider. As soon as it is visible, the new key signs the mail and the current one is replaced; until then nothing changes.',
-      confirmLabel: 'Make a new key',
-      cancelLabel: 'Cancel',
+        t({ defaultMessage: 'A new key is made, and a new record appears in the list above. Enter it at your DNS provider. As soon as it is visible, the new key signs the mail and the current one is replaced; until then nothing changes.' }),
+      confirmLabel: t({ defaultMessage: 'Make a new key' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
-    await run(() => start.mutateAsync(), 'A new key was made. Enter its record at your DNS provider.')
+    await run(
+      () => start.mutateAsync(),
+      t({
+        defaultMessage: 'A new key was made. Enter its record at your DNS provider.',
+      }),
+    )
   }
 
   async function cancelChange() {
     const yes = await confirm({
-      title: 'Drop the new key?',
-      description: 'The current key keeps signing. A record you entered for the new key can be removed again.',
-      confirmLabel: 'Drop the new key',
-      cancelLabel: 'Keep it',
+      title: t({ defaultMessage: 'Drop the new key?' }),
+      description: t({ defaultMessage: 'The current key keeps signing. A record you entered for the new key can be removed again.' }),
+      confirmLabel: t({ defaultMessage: 'Drop the new key' }),
+      cancelLabel: t({ defaultMessage: 'Keep it' }),
     })
     if (!yes) return
-    await run(() => cancel.mutateAsync(), 'The new key was dropped; the current one keeps signing.')
+    await run(
+      () => cancel.mutateAsync(),
+      t({
+        defaultMessage: 'The new key was dropped; the current one keeps signing.',
+      }),
+    )
   }
 
   return (
     <Section
-      title="Signature key"
-      description="Mail from this domain is signed, so receivers can tell it really comes from here. Changing the key now and then limits the harm if it ever leaks."
+      title={t({ defaultMessage: 'Signature key' })}
+      description={t({ defaultMessage: 'Mail from this domain is signed, so receivers can tell it really comes from here. Changing the key now and then limits the harm if it ever leaks.' })}
       actions={
         change ? (
-          <Button data-variant="destructive" pendingAnnouncement="Dropping" onClick={cancelChange}>
-            Drop the new key
+          <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Dropping' })} onClick={cancelChange}>
+            {t({ defaultMessage: 'Drop the new key' })}
           </Button>
         ) : (
-          <Button pendingAnnouncement="Making a new key" onClick={startChange}>
-            Change the key
+          <Button pendingAnnouncement={t({ defaultMessage: 'Making a new key' })} onClick={startChange}>
+            {t({ defaultMessage: 'Change the key' })}
           </Button>
         )
       }
     >
       {change ? (
         <p className="notice">
-          A new key ({change.selector}, made {formatDate(change.started_at)}) waits for its record. Enter the record
-          marked as the new signature key above. Once it is visible, the new key signs the mail; the list is checked
-          every few minutes and each time this page opens.
+          {t(
+            {
+              defaultMessage:
+                'A new key ({selector}, made {date}) waits for its record. Enter the record marked as the new signature key above. Once it is visible, the new key signs the mail; the list is checked every few minutes and each time this page opens.',
+            },
+            { selector: change.selector, date: formatDate(change.started_at) },
+          )}
         </p>
       ) : (
         <p>
-          The key in use is <code>{mail.dkim_selector}</code>.
+          <FormattedMessage
+            defaultMessage="The key in use is <code>{selector}</code>."
+            values={{ selector: mail.dkim_selector, code: (chunks) => <code>{chunks}</code> }}
+          />
         </p>
       )}
     </Section>

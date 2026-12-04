@@ -1,11 +1,11 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: the domains, mailboxes, forwarding and organisations pages speak German (#26, third part); words for screen readers and whole sentences as messages — [Languages of the web interface](/conventions/languages.md).
 * **Update**: the administration's sign-in, setup, start page, sidebar, settings, updates and server status speak German (#26, second part); the language is chosen in the account menu; `AREA`/`ADD` and module labels became getters — [Languages of the web interface](/conventions/languages.md).
 * **Creation**: languages of the web interface (#26, first part) — react-intl with ids from the build, English source, German catalog by hand (du), the switch and the browser's language, the mailbox area translated — [Languages of the web interface](/conventions/languages.md).
 
 ## 2026-12-04
-* **Update**: send limits fit chat programs over e-mail (#100) — every message counts against `all:` at 10 times the mailbox's limits (refuses for now, never blocks), only messages with a recipient on another server against `send:`/`domain:` and the block; calendar invitations within the organisation count like mail within the server — [Mail service](/subsystems/mail-service.md).
 * **Update**: programs connect to `/api/mcp` by signing in (#25) — sesam's `oauthserver` plugin on its own instance for the mail host (issuer `/api/oauth`, resource `/api/mcp`, self-registration limited and pruned), consent page and list of connected programs in the administration, the access chosen there kept in `admin_oauth_grants`, actors with `Via: oauth` treated like tokens — [Administration for AI programs](/subsystems/admin-mcp.md).
 * **Creation**: checking delivery from outside (#20) — a test message from `ownmail-check-<token>@<domain>` to an auto-answering checking service (default Port25's verifier), the answer taken in by the mail service and kept in `mail.db`, the server's public addresses looked up in sender blocklists (health check `listed`, notice `listed:<address>`) — [Checking delivery from outside](/concepts/deliverability-check.md), [Mails to administrators](/concepts/notifications.md).
 * **Update**: TLS reports (second part of #17) — the `_smtp._tls` record, reports taken in at `tls-reports@<mail host>` and kept in `mail.db`, a 30-day summary per domain (settings page, API, MCP tool) and a notice when deliveries fail — [DNS records to enter](/concepts/dns-records-to-enter.md), [Mails to administrators](/concepts/notifications.md).

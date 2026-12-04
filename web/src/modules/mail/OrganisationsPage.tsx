@@ -13,10 +13,10 @@ import { hrefFor } from '../../shared/routing/index.ts'
 import { EmptyState, ErrorState, FormDialog, LoadingState, PageHeader, RowActions } from '../../shared/ui/index.ts'
 import { createOrganisation, deleteOrganisation, listOrganisations, renameOrganisation } from './api.ts'
 import { InlineTextForm } from './InlineText.tsx'
-import { BOUNDARY } from './OrganisationSection.tsx'
 import { mailKeys } from './queries.ts'
-import { ORGANISATION_NAME_MAX, validateOrganisationName } from './rules.ts'
+import { boundaryText, ORGANISATION_NAME_MAX, validateOrganisationName } from './rules.ts'
 import type { MailOrganisation } from './types.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 function AddForm({ onSubmit }: { onSubmit: (name: string) => Promise<void> }) {
   const [name, setName] = useState('')
@@ -42,10 +42,10 @@ function AddForm({ onSubmit }: { onSubmit: (name: string) => Promise<void> }) {
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="organisation_name" invalid={error ? true : undefined}>
-        <FieldLabel>Name of the organisation</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Name of the organisation' })}</FieldLabel>
         <Input
           value={name}
-          placeholder="Example Ltd"
+          placeholder={t({ defaultMessage: 'Example Ltd' })}
           maxLength={ORGANISATION_NAME_MAX}
           autoComplete="off"
           autoFocus
@@ -54,13 +54,13 @@ function AddForm({ onSubmit }: { onSubmit: (name: string) => Promise<void> }) {
             setError(null)
           }}
         />
-        <FieldDescription>Usually the name of the company. Add domains to it on each domain's Settings page.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: "Usually the name of the company. Add domains to it on each domain's Settings page." })}</FieldDescription>
         {error ? <FieldError match>{error}</FieldError> : null}
       </Field>
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Adding…' : ADD.organisation}
+          {busy ? t({ defaultMessage: 'Adding…' }) : ADD.organisation}
         </Button>
       </div>
     </form>
@@ -79,28 +79,28 @@ export function OrganisationsPage() {
   async function add(name: string) {
     await addOrganisation.mutateAsync(name)
     setAdding(false)
-    toast.success(`${name} was added.`)
+    toast.success(t({ defaultMessage: '{name} was added.' }, { name }))
   }
 
   async function rename(name: string) {
     if (!renaming) return
     if (name !== renaming.name) {
       await changeName.mutateAsync({ id: renaming.id, name })
-      toast.success(`The organisation is now called ${name}.`)
+      toast.success(t({ defaultMessage: 'The organisation is now called {name}.' }, { name }))
     }
     setRenaming(null)
   }
 
   async function remove(organisation: MailOrganisation) {
     const yes = await confirm({
-      title: `Delete the organisation ${organisation.name}?`,
-      description: 'Its domains then stand alone; their mailboxes can no longer share with each other.',
-      confirmLabel: 'Delete organisation',
-      cancelLabel: 'Cancel',
+      title: t({ defaultMessage: 'Delete the organisation {name}?' }, { name: organisation.name }),
+      description: t({ defaultMessage: 'Its domains then stand alone; their mailboxes can no longer share with each other.' }),
+      confirmLabel: t({ defaultMessage: 'Delete organisation' }),
+      cancelLabel: t({ defaultMessage: 'Cancel' }),
     })
     if (!yes) return
     if (await wentThrough(removeOrganisation.mutateAsync(organisation.id))) {
-      toast.success(`The organisation ${organisation.name} was deleted.`)
+      toast.success(t({ defaultMessage: 'The organisation {name} was deleted.' }, { name: organisation.name }))
     }
   }
 
@@ -113,19 +113,19 @@ export function OrganisationsPage() {
 
   return (
     <>
-      <PageHeader title={AREA.organisations} description={BOUNDARY} actions={list.length > 0 ? addButton : null} />
-      {organisations.status === 'pending' ? <LoadingState label="Loading organisations…" /> : null}
+      <PageHeader title={AREA.organisations} description={boundaryText()} actions={list.length > 0 ? addButton : null} />
+      {organisations.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading organisations…' })} /> : null}
       {organisations.status === 'error' ? (
         <ErrorState
-          title="Couldn't load the organisations"
+          title={t({ defaultMessage: "Couldn't load the organisations" })}
           message={errorMessage(organisations.error)}
           onRetry={() => organisations.refetch()}
         />
       ) : null}
       {organisations.status === 'success' && list.length === 0 ? (
         <EmptyState
-          title="No organisations yet"
-          description="Group the domains of one company, so their mailboxes can share mail, calendars and contacts."
+          title={t({ defaultMessage: 'No organisations yet' })}
+          description={t({ defaultMessage: 'Group the domains of one company, so their mailboxes can share mail, calendars and contacts.' })}
           action={addButton}
         />
       ) : null}
@@ -136,12 +136,12 @@ export function OrganisationsPage() {
               <div className="record-main">
                 {renaming?.id === organisation.id ? (
                   <InlineTextForm
-                    label="Name of the organisation"
+                    label={t({ defaultMessage: 'Name of the organisation' })}
                     current={organisation.name}
                     maxLength={ORGANISATION_NAME_MAX}
-                    description="The new name is shown for every domain of the organisation."
+                    description={t({ defaultMessage: 'The new name is shown for every domain of the organisation.' })}
                     validate={validateOrganisationName}
-                    saveLabel="Rename"
+                    saveLabel={t({ defaultMessage: 'Rename' })}
                     onSave={rename}
                     onCancel={() => setRenaming(null)}
                   />
@@ -157,20 +157,20 @@ export function OrganisationsPage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="muted record-note">No domains yet. Add one on a domain's Settings page.</p>
+                  <p className="muted record-note">{t({ defaultMessage: "No domains yet. Add one on a domain's Settings page." })}</p>
                 )}
                 {organisation.own === false ? (
-                  <p className="muted record-note">It also has domains you don't manage, so an administrator of the whole server changes it.</p>
+                  <p className="muted record-note">{t({ defaultMessage: "It also has domains you don't manage, so an administrator of the whole server changes it." })}</p>
                 ) : null}
               </div>
               {organisation.own === false ? null : (
                 <RowActions
                   subject={organisation.name}
-                  more={[{ id: 'delete', label: 'Delete organisation', destructive: true, onSelect: () => remove(organisation) }]}
+                  more={[{ id: 'delete', label: t({ defaultMessage: 'Delete organisation' }), destructive: true, onSelect: () => remove(organisation) }]}
                 >
                   {renaming?.id === organisation.id ? null : (
                     <Button onClick={() => setRenaming(organisation)}>
-                      Rename<span className="visually-hidden"> {organisation.name}</span>
+                      {t({ defaultMessage: 'Rename' })}<span className="visually-hidden"> {organisation.name}</span>
                     </Button>
                   )}
                 </RowActions>
@@ -179,7 +179,7 @@ export function OrganisationsPage() {
           ))}
         </ul>
       ) : null}
-      <FormDialog open={adding} onOpenChange={setAdding} title={ADD.organisation} description={BOUNDARY}>
+      <FormDialog open={adding} onOpenChange={setAdding} title={ADD.organisation} description={boundaryText()}>
         <AddForm onSubmit={add} />
       </FormDialog>
     </>
