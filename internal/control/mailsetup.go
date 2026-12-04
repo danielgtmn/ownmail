@@ -86,6 +86,9 @@ func (s *Service) MailSetupFor(ctx context.Context, domain string) (MailClientSe
 // failures (the proxy then gets no certificate this time).
 func (s *Service) ProxyCertificateAllowed(ctx context.Context, name string) (bool, error) {
 	n := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(name), "."))
+	if _, ok, err := s.MTASTSPolicyFor(ctx, n); ok || err != nil {
+		return ok, err
+	}
 	for _, label := range []string{autoconfigLabel, autodiscoverLabel} {
 		d, ok := strings.CutPrefix(n, label+".")
 		if !ok {

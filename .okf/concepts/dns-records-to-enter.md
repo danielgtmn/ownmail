@@ -3,7 +3,7 @@ type: Core Concept
 title: DNS records to enter
 description: OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
 tags: [dns, mail, records]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T02:00:00Z }
 sources:
   - id: mailrecords
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailrecords.go
@@ -51,6 +51,14 @@ domain it also lists the mail host's own A/AAAA and SPF records, plus a hint
 for the reverse name (PTR) of the server's addresses, which only the
 hoster can set.[^mailrecords]
 
+**MTA-STS** (#17, `internal/control/mtasts.go`): for an active domain the
+list has two recommended records, `mta-sts` (CNAME to the mail host) and
+`_mta-sts` TXT `v=STSv1; id=<id>`, the id a hash of the policy, so it
+changes with the mode. The policy (`mode: testing` or `enforce`, `mx:` the
+mail host, `max_age: 604800`) is served at
+`https://mta-sts.<domain>/.well-known/mta-sts.txt` through the proxy, which
+gets the name's certificate after `ProxyCertificateAllowed` confirms it,
+like `autoconfig.`. `enforce` is refused with `-tls internal`.[^mailrecords]
 A **DKIM key change** (#18, `internal/control/dkim.go`): an admin starts it
 (`StartDKIMKeyChange`, `POST …/dkim-change`); a new key is stored as
 `pending` (pushed, never signing; selector `op` + date, a letter added
