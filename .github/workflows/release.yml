@@ -5,9 +5,11 @@
 # Run by hand from main (Actions -> release -> Run workflow), when the
 # maintainer decides a version should go out:
 #   dry-run  computes the version and the notes and shows them in the run's
-#            summary; publishes nothing (the default).
+#            summary, and proves the update from the previous release
+#            (upgrade.yml); publishes nothing (the default).
 #   release  builds and pushes the image, then pushes the tag and publishes
-#            the release (as "latest").
+#            the release (as "latest"), then lists it in the MCP Registry
+#            (mcp-registry.yml).
 #
 # The version comes from the Conventional Commits since the last tag
 # vX.Y.Z (scripts/next-version.sh: fix:/perf: patch, feat: minor, "!" or
@@ -86,9 +88,23 @@ jobs:
           path: notes.md
           retention-days: 7
 
-  image:
+  # The update from the previous release must work before anything is
+  # published (skipped for the first release).
+  upgrade:
     needs: plan
-    if: inputs.mode == 'release' && needs.plan.outputs.version != ''
+    if: needs.plan.outputs.version != '' && needs.plan.outputs.previous != ''
+    uses: ./.github/workflows/upgrade.yml
+    with:
+      previous: ${{ needs.plan.outputs.previous }}
+
+  image:
+    needs: [plan, upgrade]
+    # always(): run also when upgrade was skipped (the first release), but
+    # never when it failed.
+    if: >-
+      always() && inputs.mode == 'release' && needs.plan.result == 'success' &&
+      needs.plan.outputs.version != '' &&
+      (needs.upgrade.result == 'success' || needs.upgrade.result == 'skipped')
     permissions:
       contents: read
       packages: write # push the image
@@ -98,7 +114,9 @@ jobs:
 
   publish:
     needs: [plan, image]
-    if: inputs.mode == 'release' && needs.plan.outputs.version != ''
+    # always() with the results: a skipped upgrade (first release) further
+    # up must not skip the rest.
+    if: always() && inputs.mode == 'release' && needs.plan.outputs.version != '' && needs.image.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -149,3 +167,15 @@ jobs:
           esac
           gh release create "$tag" "${flags[@]}"
           echo "Released $tag (image $DIGEST)." >> "$GITHUB_STEP_SUMMARY"
+
+  # Lists the published release in the MCP Registry. Runs after the release
+  # and changes nothing in it; if it fails, run mcp-registry by hand.
+  mcp-registry:
+    needs: [plan, publish]
+    if: always() && inputs.mode == 'release' && needs.plan.outputs.version != '' && needs.publish.result == 'success'
+    permissions:
+      contents: read
+      id-token: write # sign in to the MCP Registry
+    uses: ./.github/workflows/mcp-registry.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}

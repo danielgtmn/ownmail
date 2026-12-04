@@ -483,6 +483,7 @@ const CERTIFICATE_TEXT: Record<string, string> = {
   acme: 'Requested and renewed automatically once the name points to this server.',
   internal: "The server's own certificate. Mail programs warn about it until a trusted one is used.",
   files: 'Read from files given when the server starts.',
+  auto: 'Read from files given when the server starts. While they are missing or out of date, requested and renewed automatically once the name points to this server.',
 }
 
 function SettingsForms({ settings, onSaved }: FormProps) {
@@ -545,7 +546,7 @@ function SettingsForms({ settings, onSaved }: FormProps) {
               <p className="muted">Set when the server starts.</p>
             </div>
           </li>
-          {settings.tls_mode === 'acme' ? (
+          {settings.tls_mode === 'acme' || settings.tls_mode === 'auto' ? (
             <SettingRow
               label={CERTIFICATE_LABEL}
               description="The service that issues the certificate may write to this address, for example before it expires."
