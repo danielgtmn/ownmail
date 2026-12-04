@@ -1,12 +1,12 @@
 // Package oauth lets programs connect to a mailbox by its address: the
-// authorization server of the MCP endpoint (wiki/Groupware-Architecture.md,
+// authorization server of the MCP endpoint (docs/Groupware.md,
 // G7b).
 package oauth
 
 import "strings"
 
 // Rights are what a person allowed a connected program to do with the
-// mailbox (wiki/Groupware-Architecture.md, G7). They are stored with the
+// mailbox (docs/Groupware.md, G7). They are stored with the
 // grant and decided on the consent page, never taken from OAuth scopes.
 // App passwords used as bearer tokens have AllRights.
 type Rights uint8

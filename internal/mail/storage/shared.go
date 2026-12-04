@@ -15,7 +15,7 @@ import (
 	"github.com/ownlabs-dev/ablage"
 )
 
-// Shared mailboxes (G3 in wiki/Groupware-Architecture.md): the read state
+// Shared mailboxes (G3 in docs/Groupware.md): the read state
 // of each reader, copies between mailboxes, and copies of sent mail kept
 // once.
 

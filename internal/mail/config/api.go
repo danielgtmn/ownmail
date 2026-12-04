@@ -35,7 +35,7 @@ import (
 //	GET    /check-replies?domain=<domain>   []CheckReply to CheckReplyPrefix addresses of the domain, newest first
 //
 // Import and export of a mailbox (the mailbox must be configured, else
-// 404; see "Import and export" in wiki/E-Mail-Architecture.md):
+// 404; see "Import and export" in docs/Architecture.md):
 //
 //	POST   /mailboxes/{sid}/imports/check         body ImportSource → ImportCheck
 //	POST   /mailboxes/{sid}/imports               body ImportStart → ImportJob (waiting)

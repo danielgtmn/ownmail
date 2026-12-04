@@ -148,6 +148,8 @@ quality score before installing it.
 
 ## Documentation
 
+All of it is also in the [wiki](https://github.com/ownlabs-dev/ownmail/wiki).
+
 - [Usage](docs/Usage.md): domains and DNS records, mailboxes, forwarding,
   sharing, filters, mail programs, AI programs, administrators.
 - [Docker](docs/Docker.md), [systemd](docs/systemd.md),

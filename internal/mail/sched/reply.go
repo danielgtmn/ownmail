@@ -288,7 +288,7 @@ func (s *stripSpace) Read(p []byte) (int, error) {
 
 // HandleReply applies a REPLY that arrived for mailbox box (by mail, as
 // deliver hands it over) to the organiser's copy, when all of these hold
-// (wiki/Groupware-Architecture.md, G5a): the UID is one of the mailbox's
+// (docs/Groupware.md, G5a): the UID is one of the mailbox's
 // own calendars' events whose organiser is the mailbox, the replying
 // attendee is listed, the message's From equals that attendee, and the
 // message is From-aligned (aligned: SPF or DKIM passed for exactly the

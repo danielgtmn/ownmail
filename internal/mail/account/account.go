@@ -1,6 +1,6 @@
 // Package account is the self-service API of the mail service: a mailbox
 // signs in with its address and main password at https://<mail host>/ and
-// manages its own account (wiki/Groupware-Architecture.md, G1). Caddy
+// manages its own account (docs/Groupware.md, G1). Caddy
 // passes /account/api/… to the mail service's web socket (package web),
 // which hands it to this handler.
 //

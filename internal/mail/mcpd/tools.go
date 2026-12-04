@@ -30,7 +30,7 @@ type tools struct {
 	o      Options
 }
 
-// toolRights is the right each tool needs (wiki/Groupware-Architecture.md,
+// toolRights is the right each tool needs (docs/Groupware.md,
 // G7 "Tools"). A tool missing here is a programming mistake: register
 // panics. The sending tools need RightSendInside here and check sending
 // outside the organisation themselves, recipient by recipient.

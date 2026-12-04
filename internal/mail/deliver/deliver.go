@@ -1,5 +1,5 @@
 // Package deliver stores a message in a local mailbox and runs the
-// mailbox's filters on the way (G2 in wiki/Groupware-Architecture.md).
+// mailbox's filters on the way (G2 in docs/Groupware.md).
 // Port 25 (smtpd) and submission (mail between mailboxes of this server)
 // deliver through it, once per recipient mailbox, after their own checks.
 //

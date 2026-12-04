@@ -1,7 +1,7 @@
 package config
 
 // Shared mailboxes, delegation and distribution groups (G3 in
-// wiki/Groupware-Architecture.md).
+// docs/Groupware.md).
 //
 // A mailbox is personal (people sign in to it) or shared (nobody signs in;
 // personal mailboxes of the same organisation get rights on it through

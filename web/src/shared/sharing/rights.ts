@@ -1,9 +1,9 @@
 import { defineMessages, t } from '../i18n/index.ts'
 
 // What a person may do with a mailbox someone shares with them, as OwnMail
-// and the account area both show it (internal/mail/config: grants; wiki
-// Groupware-Architecture.md, G3). The values are the API's; people only see
-// the labels.
+// and the account area both show it (internal/mail/config: grants;
+// docs/Groupware.md, G3). The values are the API's; people only see the
+// labels.
 
 export const RIGHTS = ['read', 'write', 'manage', 'send-as', 'send-on-behalf'] as const
 export type Right = (typeof RIGHTS)[number]

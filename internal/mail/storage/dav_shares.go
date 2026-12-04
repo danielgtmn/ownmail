@@ -10,7 +10,7 @@ import (
 	"github.com/ownlabs-dev/ablage"
 )
 
-// Shares of calendars and address books (wiki/Groupware-Architecture.md,
+// Shares of calendars and address books (docs/Groupware.md,
 // G4b). A share is user data: the owner of a collection shares it with
 // another mailbox, read or read-write; the receiver may give it its own
 // name and colour, and may remove it from its list. Whether a share is in
