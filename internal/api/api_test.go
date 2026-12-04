@@ -379,12 +379,23 @@ func TestSettingsRoutes(t *testing.T) {
 	rec := e.as("GET", "/api/settings", "")
 	wantStatus(t, rec, 200, "")
 	wantKeys(t, rec.Body.Bytes(), "mail_host", "mail_host_locked", "postmaster_address", "server_ips", "server_ips_locked", "detected_ips",
-		"acme_email", "acme_email_locked", "tls_mode", "mail_blocklists", "mail_blocklists_default", "mail_junk_score", "mail_greylisting")
+		"acme_email", "acme_email_locked", "tls_mode", "mail_blocklists", "mail_blocklists_default", "mail_junk_score", "mail_greylisting", "mail_relay")
 	rec = e.as("PUT", "/api/settings", `{"mail_host":"Mail.Example.net","server_ips":["203.0.113.5"],"mail_greylisting":true}`)
 	wantStatus(t, rec, 200, "")
 	s := decode[control.Settings](t, rec)
 	if s.MailHost != "mail.example.net" || !slices.Equal(s.ServerIPs, []string{"203.0.113.5"}) || !s.MailGreylisting || s.TLSMode != "internal" {
 		t.Fatalf("settings %s", rec.Body)
+	}
+	// The relay: saved with its password, which never comes back.
+	rec = e.as("PUT", "/api/settings", `{"mail_relay":{"host":"smtp.relay.example","port":587,"username":"me","password":"relay-secret"}}`)
+	wantStatus(t, rec, 200, "")
+	if s := decode[control.Settings](t, rec); s.MailRelay == nil || !s.MailRelay.PasswordSet || strings.Contains(rec.Body.String(), "relay-secret") {
+		t.Fatalf("relay %s", rec.Body)
+	}
+	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_relay":{"host":"other.example","port":587,"username":"me"}}`), 400, "password")
+	rec = e.as("PUT", "/api/settings", `{"mail_relay":{"host":""}}`)
+	if s := decode[control.Settings](t, rec); rec.Code != 200 || s.MailRelay != nil {
+		t.Fatalf("relay removed %s", rec.Body)
 	}
 	wantStatus(t, e.as("PUT", "/api/settings", `{"server_ips":"x"}`), 400, "server addresses")
 	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"203.0.113.5"}`), 400, "not an IP address")

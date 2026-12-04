@@ -20,6 +20,7 @@ export function settingsFixture(overrides: Partial<ServerSettings> = {}): Server
     mail_blocklists_default: true,
     mail_junk_score: 5,
     mail_greylisting: false,
+    mail_relay: null,
     ...overrides,
   }
 }

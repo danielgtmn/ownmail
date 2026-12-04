@@ -24,6 +24,7 @@ package queue
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -96,11 +97,18 @@ type Options struct {
 	Now func() time.Time
 	// Event records an event for the panel; nil drops them.
 	Event func(config.Event)
+	// RelayRootCAs are the certificate authorities a relay's certificate
+	// is checked against; nil means the system's (tests set their own).
+	RelayRootCAs *x509.CertPool
 	// ReturnTo maps the envelope sender of a message without a local
 	// mailbox (forwarded mail with an SRS sender) to the original sender a
 	// bounce is sent to over the internet; nil, or false, sends none.
 	ReturnTo func(sender string) (string, bool)
 	Logger   *slog.Logger
+
+	// implicitTLSPort is the relay port that starts with TLS; 0 means
+	// config.RelayImplicitTLSPort (tests cannot listen there).
+	implicitTLSPort int
 }
 
 // Queue is the outbound queue. Call Start to deliver in the background.
@@ -442,6 +450,9 @@ func (q *Queue) deliverDomain(ctx context.Context, m storage.QueuedMessage, doma
 			out[i] = r
 		}
 		return out
+	}
+	if relay := q.opts.Directory().Config().Relay; relay != nil {
+		return q.deliverRelay(ctx, *relay, m, rcpts)
 	}
 	hosts, res := q.mxHosts(ctx, domain)
 	if res != nil {
