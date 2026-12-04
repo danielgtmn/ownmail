@@ -3,7 +3,7 @@ type: Decision
 title: Releases by hand from main, versions from Conventional Commits
 description: A release is a manual workflow run on main (dry run first); the version is computed from the Conventional Commits since the last tag, the image is pushed before the release is published and the release notes carry its digest.
 tags: [decision, releases, ci, versions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T20:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T22:00:00Z }
 sources:
   - id: issue-23
     resource: https://github.com/ownlabs-dev/ownmail/issues/23
@@ -39,6 +39,14 @@ version comes from the Conventional Commits since the last tag `vX.Y.Z`
 (`fix:`/`perf:` patch, `feat:` minor, `!` or `BREAKING CHANGE:` major;
 the first release is `0.1.0`), computed by `scripts/next-version.sh`, which
 also writes the notes.[^release-yml] [^next-version] [^issue-23]
+
+From `1.0.0` on, the first number only rises for a release that breaks
+stored data, the backup format, flags and `OWNMAIL_*` variables, the
+administration API or its MCP tools; within one first number, updates and
+restores of earlier backups work without changes (docs/Releases.md, "What
+1.0 promises"). 1.0 itself came from a commit marked breaking (`docs!:`)
+after the visible names were renamed, since the version is only ever
+computed from commits.[^docs-releases]
 
 Before anything else, both modes prove the update from the previous
 release (`upgrade.yml`, see [Testing](/conventions/testing.md)); if it

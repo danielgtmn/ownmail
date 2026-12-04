@@ -161,11 +161,13 @@ The full index is [docs/README.md](docs/README.md).
 
 ## Status
 
-OwnMail is a young project (current release
-[v0.4.0](https://github.com/ownlabs-dev/ownmail/releases/latest)) and
-changes quickly. Release versions are computed from Conventional Commits,
-see [docs/Releases.md](docs/Releases.md). Read the release notes
-before you update, and keep backups.
+OwnMail is stable since 1.0: your data, the configuration and the
+administration API stay compatible within a major version, and every
+update from the previous release is tested before it is published (see
+[What 1.0 promises](docs/Releases.md#what-10-promises)). The
+[newest release](https://github.com/ownlabs-dev/ownmail/releases/latest)
+says what changed. Release versions are computed from Conventional
+Commits. Read the release notes before you update, and keep backups.
 
 ## Contributing
 
