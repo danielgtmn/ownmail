@@ -128,6 +128,9 @@
   "/9/gTR": {
     "defaultMessage": "Dort hat noch keine Sicherung geklappt."
   },
+  "/AgDPu": {
+    "defaultMessage": "{email} verwaltet jetzt den ganzen Server."
+  },
   "/BZsy6": {
     "defaultMessage": "Seine Filter und seine Abwesenheitsnotiz ändern."
   },
@@ -234,6 +237,9 @@
   },
   "0EzuJS": {
     "defaultMessage": "Optional, zur Information. Buchungen werden nicht dagegen geprüft."
+  },
+  "0HDxYm": {
+    "defaultMessage": "{email} verwaltet jetzt keine Domain."
   },
   "0HnZAt": {
     "defaultMessage": "An vom {from} bis {to}"
@@ -1435,6 +1441,9 @@
   },
   "BY343C": {
     "defaultMessage": "Ändern"
+  },
+  "BYLRhQ": {
+    "defaultMessage": "Was {email} verwaltet"
   },
   "BegYoS": {
     "defaultMessage": "Gib die Region ein."
@@ -4409,6 +4418,9 @@
   "cdLaTt": {
     "defaultMessage": "Sortiere neue Mails, sobald sie ankommen. Regeln werden von oben nach unten geprüft; nur die erste passende Regel wird angewendet."
   },
+  "ce5ZKu": {
+    "defaultMessage": "Der Mailserver konnte nicht geprüft werden. {reason}"
+  },
   "cfG8G4": {
     "defaultMessage": "{who} hat ein App-Passwort gelöscht"
   },
@@ -6590,6 +6602,9 @@
   },
   "w/Fm5f": {
     "defaultMessage": "Lass KI-Assistenten und deine eigenen Skripte diesen Mailserver für dich verwalten, ohne dein Passwort."
+  },
+  "w/eSlO": {
+    "defaultMessage": "{email} verwaltet jetzt {domains}."
   },
   "w9pX3z": {
     "defaultMessage": "{who} hat einen Mail-Import nach {target} gestartet"
