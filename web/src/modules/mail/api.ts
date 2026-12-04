@@ -41,6 +41,10 @@ export const checkMailDomain = (domain: string) =>
   request<MailDomain>(`${domainPath(domain)}/check`, { method: 'POST' })
 export const activateMailDomain = (domain: string) =>
   request<MailDomain>(`${domainPath(domain)}/activate`, { method: 'POST' })
+export const startDKIMKeyChange = async (domain: string) =>
+  withDomainLists(await request<MailDomain>(`${domainPath(domain)}/dkim-change`, { method: 'POST' }))
+export const cancelDKIMKeyChange = async (domain: string) =>
+  withDomainLists(await request<MailDomain>(`${domainPath(domain)}/dkim-change`, { method: 'DELETE' }))
 export const deleteMailDomain = (domain: string, confirm: string) =>
   request<void>(domainPath(domain), { method: 'DELETE', body: { confirm } })
 
