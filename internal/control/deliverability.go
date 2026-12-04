@@ -138,7 +138,7 @@ func updateCheckService(u SettingsUpdate, cur settingsState, next *settingsState
 		e = ""
 	}
 	if e != "" && !config.ValidAddress(e) {
-		return errorf(Invalid, "%q is not a valid e-mail address", strings.TrimSpace(*u.MailCheckService))
+		return coded(Invalid, "address_invalid", `"{address}" is not a valid e-mail address`, "address", strings.TrimSpace(*u.MailCheckService))
 	}
 	if e == cur.checkService {
 		return nil
@@ -191,17 +191,17 @@ func (s *Service) deliverability(ctx context.Context, domain string) (MailDelive
 	out.Sender = config.CheckReplyPrefix + lc.Token + "@" + domain
 	out.SentTo, out.Started, out.State = lc.Service, lc.Started, CheckWaiting
 	if s.mail == nil {
-		return MailDeliverability{}, errorf(Conflict, "the mail service is not running")
+		return MailDeliverability{}, coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	src, ok := s.mail.(MailCheckReplySource)
 	if !ok {
-		return MailDeliverability{}, errorf(Conflict, "this mail service does not keep answers of checking services")
+		return MailDeliverability{}, coded(Conflict, "no_check_answers", "this mail service does not keep answers of checking services")
 	}
 	sctx, cancel := context.WithTimeout(ctx, mailStatusTimeout)
 	defer cancel()
 	list, err := src.CheckReplies(sctx, domain)
 	if err != nil {
-		return MailDeliverability{}, errorf(Unavailable, "the mail service could not be reached")
+		return MailDeliverability{}, coded(Unavailable, "mail_service_unreachable", "the mail service could not be reached")
 	}
 	i := slices.IndexFunc(list, func(r config.CheckReply) bool { return r.Token == lc.Token })
 	if i < 0 {
@@ -230,17 +230,17 @@ func (s *Service) StartDeliverabilityCheck(ctx context.Context, a Actor, domain 
 		return MailDeliverability{}, err
 	}
 	if !md.Active {
-		return MailDeliverability{}, errorf(Conflict, "%s does not receive mail here yet; activate it first", md.Domain)
+		return MailDeliverability{}, coded(Conflict, "domain_not_active", "{domain} does not receive mail here yet; activate it first", "domain", md.Domain)
 	}
 	if s.mail == nil {
-		return MailDeliverability{}, errorf(Conflict, "the mail service is not running")
+		return MailDeliverability{}, coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	sender, ok := s.mail.(MailSender)
 	if !ok {
-		return MailDeliverability{}, errorf(Conflict, "this mail service cannot send test messages")
+		return MailDeliverability{}, coded(Conflict, "no_test_messages", "this mail service cannot send test messages")
 	}
 	if _, ok := s.mail.(MailCheckReplySource); !ok {
-		return MailDeliverability{}, errorf(Conflict, "this mail service does not keep answers of checking services")
+		return MailDeliverability{}, coded(Conflict, "no_check_answers", "this mail service does not keep answers of checking services")
 	}
 	s.checks.mu.Lock()
 	defer s.checks.mu.Unlock()
@@ -250,7 +250,7 @@ func (s *Service) StartDeliverabilityCheck(ctx context.Context, a Actor, domain 
 	}
 	now := s.now()
 	if prev.Token != "" && now.Sub(prev.Started) < checkAgainAfter && !now.Before(prev.Started) {
-		return MailDeliverability{}, errorf(Conflict, "a test message was sent a moment ago; wait for its answer")
+		return MailDeliverability{}, coded(Conflict, "test_message_recent", "a test message was sent a moment ago; wait for its answer")
 	}
 	b := make([]byte, config.CheckTokenLen/2)
 	rand.Read(b)
@@ -337,7 +337,7 @@ func (s *Service) listed(ctx context.Context, addrs []string) ([]config.ListedRe
 	}
 	lc, ok := s.mail.(ListedChecker)
 	if !ok {
-		return nil, errorf(Conflict, "this mail service cannot look up blocklists")
+		return nil, coded(Conflict, "no_blocklist_lookup", "this mail service cannot look up blocklists")
 	}
 	sctx, cancel := context.WithTimeout(ctx, listedTimeout)
 	list, err := lc.CheckListed(sctx, addrs)

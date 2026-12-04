@@ -83,7 +83,7 @@ type oauthState struct {
 func (s *Service) oauth(ctx context.Context) (*oauthServer, error) {
 	host := s.MailHost()
 	if host == "" {
-		return nil, errorf(Conflict, "the mail server's name is not set yet")
+		return nil, coded(Conflict, "server_name_unset", "the mail server's name is not set yet")
 	}
 	s.oauthSt.mu.Lock()
 	defer s.oauthSt.mu.Unlock()
@@ -184,7 +184,7 @@ func (s *Service) OAuthHandler(session func(*http.Request) string, clientIP func
 // when the token is unknown, expired or for another server name, or the
 // grant is gone.
 func (s *Service) OAuthActor(ctx context.Context, token string) (Actor, error) {
-	invalid := errorf(Unauthenticated, "the access token is not valid")
+	invalid := coded(Unauthenticated, "token_invalid", "the access token is not valid")
 	o, err := s.oauth(ctx)
 	if err != nil {
 		return Actor{}, invalid
@@ -289,12 +289,12 @@ func (s *Service) oauthUser(ctx context.Context, a Actor) (string, error) {
 		return "", storeError(err)
 	}
 	if ad.AuthUserID == "" {
-		return "", errorf(Conflict, "sign in again first")
+		return "", coded(Conflict, "sign_in_again", "sign in again first")
 	}
 	return ad.AuthUserID, nil
 }
 
-var errRequestEnded = errorf(NotFound, "this request has ended; start again from the program")
+var errRequestEnded = coded(NotFound, "oauth_request_ended", "this request has ended; start again from the program")
 
 // PendingOAuthRequest returns the request the consent page asks about.
 // Only with a password session.
@@ -424,7 +424,7 @@ func (s *Service) DisconnectProgram(ctx context.Context, a Actor, clientID strin
 	err = o.plugin.RevokeConsent(ctx, uid, clientID)
 	if errors.Is(err, sesam.ErrNotFound) {
 		if _, gerr := s.store.OAuthGrant(ctx, a.UserID, clientID); gerr != nil {
-			return errorf(NotFound, "program not connected")
+			return coded(NotFound, "program_not_connected", "program not connected")
 		}
 	} else if err != nil {
 		return newError(Internal, err)

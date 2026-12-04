@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
@@ -199,7 +200,7 @@ func (s *Service) mailKinds(ctx context.Context) []string {
 // equipment.
 func (s *Service) needResourceKind(ctx context.Context) error {
 	if !slices.Contains(s.mailKinds(ctx), config.KindResource) {
-		return errorf(Invalid, "the mail server does not offer rooms and equipment yet; update it first")
+		return coded(Invalid, "resources_unsupported", "the mail server does not offer rooms and equipment yet; update it first")
 	}
 	return nil
 }
@@ -210,10 +211,10 @@ func (s *Service) needResourceKind(ctx context.Context) error {
 // domains shows.
 func (s *Service) bookerFor(ctx context.Context, a Actor, m store.Mailbox, address string, orgs map[string]string) (store.Mailbox, error) {
 	addr := strings.ToLower(strings.TrimSpace(address))
-	notHere := errorf(Invalid, "there is no mailbox %s in this organisation that could book", strings.TrimSpace(address))
+	notHere := coded(Invalid, "booker_unknown", "there is no mailbox {address} in this organisation that could book", "address", strings.TrimSpace(address))
 	local, domain, ok := config.SplitAddress(addr)
 	if !ok || !config.ValidAddress(addr) {
-		return store.Mailbox{}, errorf(Invalid, "%q is not a valid e-mail address", strings.TrimSpace(address))
+		return store.Mailbox{}, coded(Invalid, "address_invalid", `"{address}" is not a valid e-mail address`, "address", strings.TrimSpace(address))
 	}
 	b, err := s.store.MailboxByAddress(ctx, domain, local)
 	if errors.Is(err, store.ErrNotFound) {
@@ -238,34 +239,34 @@ func (s *Service) SetResourceBooking(ctx context.Context, a Actor, id string, in
 		return Mailbox{}, err
 	}
 	if m.Kind != config.KindResource {
-		return Mailbox{}, errorf(Invalid, "only rooms and equipment have booking rules; make the mailbox a room or equipment first")
+		return Mailbox{}, coded(Invalid, "booking_rules_resources_only", "only rooms and equipment have booking rules; make the mailbox a room or equipment first")
 	}
 	next := storedBooking{Type: strings.ToLower(strings.TrimSpace(in.Type)), Auto: strings.ToLower(strings.TrimSpace(in.Auto)),
 		WindowDays: in.WindowDays, MaxMinutes: in.MaxMinutes, MaxBookedMinutes: in.MaxBookedMinutes, Capacity: in.Capacity}
 	switch next.Type {
 	case config.ResourceRoom, config.ResourceEquipment:
 	default:
-		return Mailbox{}, errorf(Invalid, "choose whether it is a room or equipment")
+		return Mailbox{}, coded(Invalid, "resource_kind_needed", "choose whether it is a room or equipment")
 	}
 	switch next.Auto {
 	case "", config.BookAccept:
 		next.Auto = ""
 	case config.BookManual:
 	default:
-		return Mailbox{}, errorf(Invalid, "bookings are accepted at once or wait for approval")
+		return Mailbox{}, coded(Invalid, "booking_mode", "bookings are accepted at once or wait for approval")
 	}
 	switch {
 	case next.WindowDays < 0 || next.WindowDays > config.MaxWindowDays:
-		return Mailbox{}, errorf(Invalid, "bookings can reach 1 to %d days ahead", config.MaxWindowDays)
+		return Mailbox{}, coded(Invalid, "booking_window", "bookings can reach 1 to {max} days ahead", "max", strconv.Itoa(config.MaxWindowDays))
 	case next.MaxMinutes < 0 || next.MaxMinutes > config.MaxBookingMinutes:
-		return Mailbox{}, errorf(Invalid, "the longest booking is between 1 and %d minutes", config.MaxBookingMinutes)
+		return Mailbox{}, coded(Invalid, "booking_longest", "the longest booking is between 1 and {max} minutes", "max", strconv.Itoa(config.MaxBookingMinutes))
 	case next.MaxBookedMinutes < 0 || next.MaxBookedMinutes > config.MaxBookingMinutes:
-		return Mailbox{}, errorf(Invalid, "the minutes one organiser may book are between 1 and %d", config.MaxBookingMinutes)
+		return Mailbox{}, coded(Invalid, "booking_per_organiser", "the minutes one organiser may book are between 1 and {max}", "max", strconv.Itoa(config.MaxBookingMinutes))
 	case next.Capacity < 0 || next.Capacity > config.MaxCapacity:
-		return Mailbox{}, errorf(Invalid, "the capacity is between 0 and %d people", config.MaxCapacity)
+		return Mailbox{}, coded(Invalid, "capacity_range", "the capacity is between 0 and {max} people", "max", strconv.Itoa(config.MaxCapacity))
 	}
 	if len(in.Bookers) > config.MaxBookers {
-		return Mailbox{}, errorf(Invalid, "at most %d mailboxes may be listed as bookers", config.MaxBookers)
+		return Mailbox{}, coded(Invalid, "bookers_max", "at most {max} mailboxes may be listed as bookers", "max", strconv.Itoa(config.MaxBookers))
 	}
 	var names []string
 	if len(in.Bookers) > 0 {

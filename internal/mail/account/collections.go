@@ -65,12 +65,12 @@ func (h *Handler) collections(w http.ResponseWriter, r *http.Request, s *session
 func (h *Handler) collectionOf(w http.ResponseWriter, r *http.Request, s *session) (storage.DAVCollection, bool) {
 	kind := r.PathValue("kind")
 	if kind != davobj.Calendar && kind != davobj.AddressBook {
-		writeError(w, http.StatusNotFound, "That calendar or address book doesn't exist (anymore).")
+		writeCoded(w, http.StatusNotFound, "collection_gone", "That calendar or address book doesn't exist (anymore).")
 		return storage.DAVCollection{}, false
 	}
 	c, err := h.opts.Backend.Store().DAVCollection(r.Context(), s.mailbox.StorageID, kind, r.PathValue("name"))
 	if errors.Is(err, storage.ErrNoCollection) || errors.Is(err, storage.ErrInvalidID) {
-		writeError(w, http.StatusNotFound, "That calendar or address book doesn't exist (anymore).")
+		writeCoded(w, http.StatusNotFound, "collection_gone", "That calendar or address book doesn't exist (anymore).")
 		return c, false
 	}
 	if err != nil {
@@ -107,9 +107,9 @@ func (h *Handler) importCollection(w http.ResponseWriter, r *http.Request, s *se
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			writeError(w, http.StatusRequestEntityTooLarge, "The file is larger than "+strconv.Itoa(davobj.MaxFileBytes>>20)+" MB. Split it into smaller files.")
+			writeCoded(w, http.StatusRequestEntityTooLarge, "file_too_large", "The file is larger than {max} MB. Split it into smaller files.", "max", strconv.Itoa(davobj.MaxFileBytes>>20))
 		} else {
-			writeError(w, http.StatusBadRequest, "The file couldn't be read.")
+			writeCoded(w, http.StatusBadRequest, "file_unreadable", "The file couldn't be read.")
 		}
 		return
 	}
@@ -118,11 +118,11 @@ func (h *Handler) importCollection(w http.ResponseWriter, r *http.Request, s *se
 	case err == nil:
 		writeJSON(w, http.StatusOK, res)
 	case davobj.IsInvalid(err):
-		msg := "This file can't be read as a calendar. Choose a file ending in .ics."
 		if c.Kind == davobj.AddressBook {
-			msg = "This file can't be read as contacts. Choose a file ending in .vcf."
+			writeCoded(w, http.StatusBadRequest, "file_not_contacts", "This file can't be read as contacts. Choose a file ending in .vcf.")
+		} else {
+			writeCoded(w, http.StatusBadRequest, "file_not_calendar", "This file can't be read as a calendar. Choose a file ending in .ics.")
 		}
-		writeError(w, http.StatusBadRequest, msg)
 	case errors.Is(err, storage.ErrOverQuota):
 		writeJSON(w, http.StatusInsufficientStorage, struct {
 			dav.ImportResult

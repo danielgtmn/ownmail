@@ -1,6 +1,9 @@
 package control
 
 import (
+	"errors"
+	"strconv"
+
 	"github.com/ownlabs-dev/ownmail/internal/mail/config"
 	"github.com/ownlabs-dev/ownmail/internal/passwd"
 )
@@ -15,7 +18,13 @@ const (
 // mail service's self-service area, including the one against the form of
 // app passwords.
 func validatePassword(pw string) error {
-	if err := config.CheckNewPassword(pw); err != nil {
+	switch err := config.CheckNewPassword(pw); {
+	case errors.Is(err, passwd.ErrLength):
+		return coded(Invalid, "password_length", "the password must be between {min} and {max} characters long",
+			"min", strconv.Itoa(passwd.MinLength), "max", strconv.Itoa(passwd.MaxLength))
+	case errors.Is(err, config.ErrLooksLikeAppPassword):
+		return coded(Invalid, "password_like_app_password", "this looks like an app password; choose another password")
+	case err != nil:
 		return errorf(Invalid, "%s", err.Error())
 	}
 	return nil

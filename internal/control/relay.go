@@ -100,10 +100,10 @@ func (s *Service) relayFrom(in RelayInput, cur *relaySettings) (config.Relay, er
 		}
 		r.Password = string(p)
 	case r.Username != "":
-		return config.Relay{}, errorf(Invalid, "enter the relay's password (it is kept only for the same relay and user name)")
+		return config.Relay{}, coded(Invalid, "relay_password_again", "enter the relay's password (it is kept only for the same relay and user name)")
 	}
 	if r.Username != "" && r.Password == "" {
-		return config.Relay{}, errorf(Invalid, "enter the relay's password")
+		return config.Relay{}, coded(Invalid, "relay_password_needed", "enter the relay's password")
 	}
 	if err := config.CheckRelay(&r); err != nil {
 		return config.Relay{}, errorf(Invalid, "%s", err.Error())
@@ -188,7 +188,7 @@ func (s *Service) TestMailRelay(ctx context.Context, a Actor, in RelayInput) (co
 	}
 	rc, ok := s.mail.(RelayChecker)
 	if !ok {
-		return config.RelayCheck{}, errorf(Unavailable, "the mail service is not running")
+		return config.RelayCheck{}, coded(Unavailable, "mail_service_down", "the mail service is not running")
 	}
 	cctx, cancel := context.WithTimeout(ctx, mailTimeout)
 	defer cancel()

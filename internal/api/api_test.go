@@ -228,7 +228,17 @@ func TestSetupAndSession(t *testing.T) {
 	if len(code) < 20 {
 		t.Fatalf("setup code %q", code)
 	}
-	wantStatus(t, e.do(req{method: "POST", path: "/api/setup", body: jsonOf("code", code, "email", "not an address", "password", pw)}), 400, "valid e-mail")
+	rec = e.do(req{method: "POST", path: "/api/setup", body: jsonOf("code", code, "email", "not an address", "password", pw)})
+	wantStatus(t, rec, 400, "valid e-mail")
+	// Besides the English text, the code and its values, which the web words in the person's language.
+	coded := decode[struct {
+		Error  string            `json:"error"`
+		Code   string            `json:"code"`
+		Params map[string]string `json:"params"`
+	}](t, rec)
+	if coded.Error != `"not an address" is not a valid e-mail address` || coded.Code != "address_invalid" || coded.Params["address"] != "not an address" {
+		t.Fatalf("error answer %+v", coded)
+	}
 
 	e.setUp()
 	rec = e.do(req{method: "GET", path: "/api/session", cookie: e.cookie})

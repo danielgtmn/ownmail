@@ -1,5 +1,6 @@
 import { BUILD_HEADER, createBuildWatch } from './build.ts'
 import { t } from '../i18n/index.ts'
+import { API_ERRORS, paramsOf, serverText } from '../servertexts/index.ts'
 
 const BASE_PATH = '/api'
 
@@ -81,6 +82,8 @@ async function readError(response: Response): Promise<ApiError> {
     }
     if (data && typeof data === 'object' && 'code' in data && typeof data.code === 'string') {
       code = data.code
+      // A code the web knows is worded in the person's language; else the server's English text stays.
+      if (message) message = serverText(API_ERRORS, code, paramsOf('params' in data ? data.params : null), message)
     }
   } catch {
     // Body was empty or not JSON; fall back to a generic message.

@@ -628,7 +628,7 @@ func (s *Service) lookupRecord(ctx context.Context, spec mailRecordSpec, domain 
 func (s *Service) mailHostOrConflict() (string, error) {
 	host := s.MailHost()
 	if host == "" {
-		return "", errorf(Conflict, "set the mail server name in Settings first")
+		return "", coded(Conflict, "server_name_needed", "set the mail server name in Settings first")
 	}
 	return host, nil
 }

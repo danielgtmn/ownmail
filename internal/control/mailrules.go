@@ -144,11 +144,11 @@ func setByName(a Actor) string {
 
 func (s *Service) mailRules() (MailRules, error) {
 	if s.mail == nil {
-		return nil, errorf(Conflict, "the mail service is not running")
+		return nil, coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	r, ok := s.mail.(MailRules)
 	if !ok {
-		return nil, errorf(Conflict, "the mail service cannot manage filters")
+		return nil, coded(Conflict, "no_filters", "the mail service cannot manage filters")
 	}
 	return r, nil
 }
@@ -159,7 +159,7 @@ func rulesError(err error) error {
 	if errors.As(err, &e) {
 		switch e.Status {
 		case 409:
-			return &Error{Kind: Conflict, Code: CodeHandWrittenFilters, Msg: "the person's filters were written in a mail program; confirm to replace them", Err: err}
+			return coded(Conflict, CodeHandWrittenFilters, "the person's filters were written in a mail program; confirm to replace them").wrap(err)
 		case 400:
 			return &Error{Kind: Invalid, Msg: strings.TrimSpace(e.Msg), Err: err}
 		}
@@ -253,13 +253,13 @@ func (s *Service) SetMailboxForwarding(ctx context.Context, a Actor, id string, 
 	f := config.Forwarding{Enabled: in.Enabled, To: in.To, KeepCopy: in.KeepCopy, SetBy: setByName(a)}
 	if in.Enabled {
 		if !may {
-			return MailboxRules{}, errorf(Conflict, "forwarding is turned off for this mailbox; allow it first")
+			return MailboxRules{}, coded(Conflict, "forwarding_off", "forwarding is turned off for this mailbox; allow it first")
 		}
 		if err := config.CheckForwarding(&f); err != nil {
 			return MailboxRules{}, errorf(Invalid, "%s", err.Error())
 		}
 		if f.To == m.LocalPart+"@"+m.Domain {
-			return MailboxRules{}, errorf(Invalid, "a mailbox cannot forward to itself")
+			return MailboxRules{}, coded(Invalid, "forward_to_self", "a mailbox cannot forward to itself")
 		}
 	} else {
 		f = config.Forwarding{}

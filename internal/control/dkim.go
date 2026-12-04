@@ -104,7 +104,7 @@ func (s *Service) StartDKIMKeyChange(ctx context.Context, a Actor, domain string
 		return MailDomain{}, storeError(err)
 	}
 	if keyChangeView(keys) != nil {
-		return MailDomain{}, errorf(Conflict, "a new key waits for its DNS record already; enter it, or cancel the change")
+		return MailDomain{}, coded(Conflict, "dkim_new_key_waiting", "a new key waits for its DNS record already; enter it, or cancel the change")
 	}
 	k, err := s.newDKIMKey()
 	if err != nil {
@@ -136,7 +136,7 @@ func (s *Service) CancelDKIMKeyChange(ctx context.Context, a Actor, domain strin
 		return MailDomain{}, storeError(err)
 	}
 	if !removed {
-		return MailDomain{}, errorf(NotFound, "no new key waits for %s", md.Domain)
+		return MailDomain{}, coded(NotFound, "dkim_no_new_key", "no new key waits for {domain}", "domain", md.Domain)
 	}
 	s.record(ctx, a, "mail.domain.dkim-change-cancel", md.Domain, "")
 	if err := s.mailChanged(ctx, md.Domain); err != nil {

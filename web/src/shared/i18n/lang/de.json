@@ -8,11 +8,17 @@
   "+8z/3/": {
     "defaultMessage": "Das Update wurde angefordert."
   },
+  "+96nlS": {
+    "defaultMessage": "Nur wer den ganzen Server verwaltet, kann Domains löschen."
+  },
   "+9JS15": {
     "defaultMessage": "(kein Betreff)"
   },
   "+Cegy+": {
     "defaultMessage": "Verschlüsselt"
+  },
+  "+D3UpI": {
+    "defaultMessage": "An diesem Ort liegen Sicherungen eines anderen Servers; OwnMail stellt nur daraus wieder her."
   },
   "+DwB3N": {
     "defaultMessage": "Jetzt ein Raum oder eine Ausstattung"
@@ -107,6 +113,12 @@
   "+vVZ/G": {
     "defaultMessage": "Verbinden"
   },
+  "+y/Pld": {
+    "defaultMessage": "Diese Änderung ist nicht möglich."
+  },
+  "/+Gl4e": {
+    "defaultMessage": "Eben wurde schon eine Testnachricht gesendet; warte auf ihre Antwort."
+  },
   "//2jjF": {
     "defaultMessage": "Läuft nicht"
   },
@@ -137,8 +149,14 @@
   "/FzWvN": {
     "defaultMessage": "{used} belegt, kein Speicherlimit"
   },
+  "/Hp/Fm": {
+    "defaultMessage": "Der Maildienst war nicht erreichbar."
+  },
   "/KBNZB": {
     "defaultMessage": "Listen bekannter Spam-Absender"
+  },
+  "/M6Kw4": {
+    "defaultMessage": "Gib das Passwort des anderen Mailkontos ein."
   },
   "/ROvs8": {
     "defaultMessage": "Wird entfernt"
@@ -167,6 +185,9 @@
   "/c+tVQ": {
     "defaultMessage": "{count, plural, one {Trag diesen Eintrag} other {Trag diese # Einträge}} dort ein, wo das DNS von {domain} verwaltet wird, meist bei dem Unternehmen, bei dem du die Domain registriert hast. Es kann eine Weile dauern, bis Änderungen überall sichtbar sind."
   },
+  "/cXLzY": {
+    "defaultMessage": "Der Sicherungsort hat nicht rechtzeitig geantwortet."
+  },
   "/gpZru": {
     "defaultMessage": "Wie es dem Mailserver geht"
   },
@@ -174,8 +195,14 @@
     "defaultMessage": "für {address}",
     "description": "Hidden words after a button label, for screen readers"
   },
+  "/hYO1l": {
+    "defaultMessage": "Es wurde noch kein Wiederherstellungsschlüssel erstellt."
+  },
   "/hdbhB": {
     "defaultMessage": "Wird verworfen"
+  },
+  "/ipjYU": {
+    "defaultMessage": "Diese Anmeldung hat zu lange gedauert; bitte melde dich erneut an."
   },
   "/mHagq": {
     "defaultMessage": "zen.spamhaus.org"
@@ -359,11 +386,17 @@
   "1QZ02D": {
     "defaultMessage": "Verschlüsselung für Mails an {domain} verlangen?"
   },
+  "1SCIhB": {
+    "defaultMessage": "{name} wird auf diesem Server schon genutzt; wähle einen anderen Namen."
+  },
   "1Sgd6S": {
     "defaultMessage": "Steht auf der Seite der Storage Box, etwa u12345 (oder u12345-sub1 für ein Unterkonto)."
   },
   "1TyUy/": {
     "defaultMessage": "Sagt Kalenderprogrammen, wo die Kalender beginnen"
+  },
+  "1W/fpk": {
+    "defaultMessage": "Für {domain} wartet kein neuer Schlüssel."
   },
   "1Z1mAS": {
     "defaultMessage": "Gesuchter Text, Bedingung {number}"
@@ -385,6 +418,9 @@
   },
   "1fpb5a": {
     "defaultMessage": "{count, plural, one {die neueste Sicherung} other {die neuesten # Sicherungen}}"
+  },
+  "1gDF8r": {
+    "defaultMessage": "Das Zugangstoken wurde nicht gefunden."
   },
   "1gm/KG": {
     "defaultMessage": "Programm verbinden · {host}"
@@ -440,6 +476,9 @@
   "22t5xY": {
     "defaultMessage": "Testnachricht senden"
   },
+  "24SwrC": {
+    "defaultMessage": "Der Name des Mailservers ist noch nicht festgelegt."
+  },
   "26O/ql": {
     "defaultMessage": "Eingestellt von {who}."
   },
@@ -449,11 +488,17 @@
   "26f81y": {
     "defaultMessage": "Abgewiesen"
   },
+  "28iCiO": {
+    "defaultMessage": "Der Update-Container läuft nicht; starte ihn auf dem Server (docker compose up -d)."
+  },
   "29odz7": {
     "defaultMessage": "Du meldest dich hier nur mit deinem Passwort an."
   },
   "2AXs4g": {
     "defaultMessage": "Kopiert Mails aus einem anderen Konto oder einer Datei nach {address}. Mails, die schon da sind, bleiben."
+  },
+  "2CmOsm": {
+    "defaultMessage": "Diese Datei lässt sich nicht als Kalender lesen. Wähle eine Datei, die auf .ics endet."
   },
   "2CvWNh": {
     "defaultMessage": "Noch nicht. Die Einträge werden alle paar Minuten erneut geprüft."
@@ -498,6 +543,9 @@
   "2bgavo": {
     "defaultMessage": "Ich habe es eingegeben"
   },
+  "2cFQMV": {
+    "defaultMessage": "Dein aktuelles Passwort stimmt nicht."
+  },
   "2cMEx7": {
     "defaultMessage": "ABCDE-FGHIJ-…"
   },
@@ -522,8 +570,14 @@
   "2juq7J": {
     "defaultMessage": "Nicht wirksam"
   },
+  "2kVr74": {
+    "defaultMessage": "Wähle eine Sicherung zum Wiederherstellen."
+  },
   "2mL1aT": {
     "defaultMessage": "{failed, number} von {total, number} Verbindungen konnten nicht verschlüsselt werden ({reports} in den letzten {days} Tagen)."
+  },
+  "2mqQck": {
+    "defaultMessage": "Die Filter der Person wurden in einem Mailprogramm geschrieben; bestätige, dass sie ersetzt werden."
   },
   "2nP55j": {
     "defaultMessage": "{count, plural, one {# Eintrag} other {# Einträge}}"
@@ -533,6 +587,9 @@
   },
   "2s5nRT": {
     "defaultMessage": "Mails von dieser Domain werden signiert, damit Empfänger erkennen, dass sie wirklich von hier kommen. Den Schlüssel ab und zu zu wechseln begrenzt den Schaden, falls er einmal bekannt wird."
+  },
+  "2t/F8g": {
+    "defaultMessage": "Gib an, ob du eine Nachricht über Einladungen möchtest."
   },
   "2tHTH5": {
     "defaultMessage": "der Mailserver"
@@ -547,11 +604,17 @@
   "2wo5Uw": {
     "defaultMessage": "Die letzten 7 Tage."
   },
+  "2yjj2i": {
+    "defaultMessage": "„{domain}“ ist kein gültiger Domainname; gib einen wie example.com ein."
+  },
   "3/YJkO": {
     "defaultMessage": "Erste Schritte"
   },
   "32FLht": {
     "defaultMessage": "{count, number} nicht kopiert"
+  },
+  "32j+7E": {
+    "defaultMessage": "Gerade nutzt eine Sicherung oder Bereinigung den Sicherungsort; versuch es später noch einmal."
   },
   "350GlF": {
     "defaultMessage": "Jetzt: {values}."
@@ -598,6 +661,9 @@
   "3Zxs3M": {
     "defaultMessage": "Alle anderen Adressen"
   },
+  "3clkqm": {
+    "defaultMessage": "Der Host-Schlüssel des Servers passt nicht zum angegebenen; prüfe den Host-Schlüssel."
+  },
   "3flHbk": {
     "defaultMessage": "Sieht nach Spam aus"
   },
@@ -625,6 +691,9 @@
   "3r/BMq": {
     "defaultMessage": "Die Adresse des Speichers konnte nicht sicher überprüft werden. Prüfe die Adresse."
   },
+  "3tTjgw": {
+    "defaultMessage": "Eine Weiterleitungsadresse kann an höchstens {max} Adressen zustellen."
+  },
   "3vcLDd": {
     "defaultMessage": "{count, plural, one {# Stunde} other {# Stunden}}"
   },
@@ -635,11 +704,17 @@
   "3wsVWF": {
     "defaultMessage": "Abgebrochen"
   },
+  "3yEBs1": {
+    "defaultMessage": "An die Adresse schreiben dürfen alle, die Organisation oder die Mitglieder."
+  },
   "3ykbNN": {
     "defaultMessage": "Domain wartet auf ihre Mail-Einträge"
   },
   "4+zeip": {
     "defaultMessage": "Einträge werden geprüft…"
+  },
+  "4/XEuU": {
+    "defaultMessage": "Version {version} ist keine veröffentlichte Version von OwnMail."
   },
   "40ut58": {
     "defaultMessage": "{who} hat geändert, ob ein Postfach gesichert wird"
@@ -761,6 +836,9 @@
   "4v8WIr": {
     "defaultMessage": "{who} hat das Postfach {target} gelöscht"
   },
+  "4wdZnY": {
+    "defaultMessage": "Eine Datei zum Importieren darf höchstens {max} GB groß sein."
+  },
   "4yucHB": {
     "defaultMessage": "{who} hat ein App-Passwort für {target} angelegt"
   },
@@ -797,6 +875,9 @@
   "5MzRBz": {
     "defaultMessage": "{name} wurde gespeichert."
   },
+  "5OPksZ": {
+    "defaultMessage": "Am Sicherungsort liegen andere Sicherungen als beim Einrichten; wurden seine Einstellungen geändert?"
+  },
   "5P4Vhh": {
     "defaultMessage": "Noch einmal fragen"
   },
@@ -815,14 +896,26 @@
   "5ellW+": {
     "defaultMessage": "Ein Name enthält keine Leerzeichen."
   },
+  "5gRPSo": {
+    "defaultMessage": "Dieses Programm ist nicht (mehr) verbunden."
+  },
   "5iLzyR": {
     "defaultMessage": "Die letzte, die geklappt hat, war {when}."
   },
   "5jkVtY": {
     "defaultMessage": "DNS-Einträge"
   },
+  "5mMYSC": {
+    "defaultMessage": "Auf diesem Server können keine Sicherungen laufen."
+  },
   "5mv1GX": {
     "defaultMessage": "Dieser Server läuft ohne seinen Maildienst."
+  },
+  "5ngQ9S": {
+    "defaultMessage": "Nur das Postfach einer Person meldet sich im Postfachbereich an."
+  },
+  "5pRfkp": {
+    "defaultMessage": "Die Sicherungen dort wurden mit einem anderen Wiederherstellungsschlüssel gemacht."
   },
   "5q3qC0": {
     "defaultMessage": "Herunterladen"
@@ -851,6 +944,9 @@
   "64Hq/+": {
     "defaultMessage": "Als gelesen markieren"
   },
+  "64Z31D": {
+    "defaultMessage": "Gib das Passwort des Relays ein (es wird nur für dasselbe Relay und denselben Benutzernamen behalten)."
+  },
   "64hn5e": {
     "defaultMessage": "Fortschritt des Imports von {value}"
   },
@@ -862,6 +958,12 @@
   },
   "69kmDG": {
     "defaultMessage": "Eine Sicherung an diesen Ort läuft bereits."
+  },
+  "6BOYHx": {
+    "defaultMessage": "Nur wer den ganzen Server verwaltet, kann den Empfang einschalten, bevor die Mails der Domain hierher zeigen."
+  },
+  "6BPDEN": {
+    "defaultMessage": "Die Sicherung wurde nicht gefunden."
   },
   "6Ba5pL": {
     "defaultMessage": "Diese Seite konnte nicht geladen werden."
@@ -877,6 +979,9 @@
   },
   "6FCi6L": {
     "defaultMessage": "Behält {list}."
+  },
+  "6G5IEV": {
+    "defaultMessage": "{domain} ist der Name des Mailservers selbst und kann keine Maildomain sein."
   },
   "6JwMan": {
     "defaultMessage": "Ein Programm wurde mit {target} verbunden"
@@ -905,11 +1010,17 @@
   "6WjuBV": {
     "defaultMessage": "Manches Teilen ist nicht wirksam"
   },
+  "6YMwxO": {
+    "defaultMessage": "Du kannst ein Adressbuch nicht mit dir selbst teilen."
+  },
   "6YPJ3+": {
     "defaultMessage": "Programme mit KI, die für die Person Mails lesen und schreiben."
   },
   "6YtC5g": {
     "defaultMessage": "Fehlgeschlagene Verbindungen nach Ursache"
+  },
+  "6Z52Ad": {
+    "defaultMessage": "Dieser Kalender oder dieses Adressbuch ist nicht (mehr) mit dir geteilt."
   },
   "6ZEACW": {
     "defaultMessage": "{count, plural, one {# Eintrag hinzugefügt} other {# Einträge hinzugefügt}}"
@@ -926,6 +1037,9 @@
   "6g5cOV": {
     "defaultMessage": "{name} verbinden"
   },
+  "6gv19d": {
+    "defaultMessage": "Die Nachrichten pro Tag müssen zwischen 1 und {max} liegen."
+  },
   "6o3jNB": {
     "defaultMessage": "{who} hat das Zugangstoken {target} gelöscht"
   },
@@ -934,6 +1048,9 @@
   },
   "6rTBR3": {
     "defaultMessage": "Sicherungen werden auf diesem Server verschlüsselt, bevor sie ihn verlassen. Der Speicher sieht immer nur unlesbare Daten."
+  },
+  "6t6grB": {
+    "defaultMessage": "Deine Sitzung ist abgelaufen; bitte melde dich erneut an."
   },
   "6tHdsm": {
     "defaultMessage": "Deine Sicherungen sind mit diesem Schlüssel verschlossen. Geht dieser Server einmal verloren, brauchst du ihn, um deine Mails, Postfächer und Einstellungen zurückzubekommen. Ohne ihn kann niemand die Sicherungen öffnen, auch du nicht."
@@ -949,6 +1066,9 @@
   },
   "7/FAVV": {
     "defaultMessage": "Gib nur den Teil vor dem @ ein."
+  },
+  "7/tLAw": {
+    "defaultMessage": "Der private Schlüssel ist zu lang."
   },
   "70hc/i": {
     "defaultMessage": "Domains verschiedener Eigentümer"
@@ -973,6 +1093,9 @@
   },
   "7HJjlY": {
     "defaultMessage": "Mit den beiden Einträgen für verschlüsselte Zustellung in den DNS-Einträgen erfahren sendende Server, dass Mails für diese Domain nur an diesen Server gehen, verschlüsselt. Solange das aus ist, melden sie nur Probleme; ist es an, verweigern sie die Zustellung ohne Verschlüsselung, sodass niemand dazwischen die Mails lesen oder umleiten kann. Ihre Berichte erscheinen unten."
+  },
+  "7HaV17": {
+    "defaultMessage": "Die Mails dieses Postfachs sind größer, als eine Wiederherstellung aufnehmen kann."
   },
   "7Jncdk": {
     "defaultMessage": "(erledigt)"
@@ -1013,6 +1136,9 @@
   "7iD8O7": {
     "defaultMessage": "{used} von {quota} belegt"
   },
+  "7j2VNb": {
+    "defaultMessage": "An diesem Ort liegen Sicherungen mit einem anderen Wiederherstellungsschlüssel; wähle einen leeren Ort (einen anderen Bucket oder Ordner) oder füge ihn als Ort mit Sicherungen eines anderen Servers hinzu, um Postfächer daraus wiederherzustellen."
+  },
   "7jDgLV": {
     "defaultMessage": "Codes kopieren"
   },
@@ -1048,6 +1174,9 @@
   },
   "83iNhN": {
     "defaultMessage": "Die Weiterleitung von {value} löschen?"
+  },
+  "83uZYb": {
+    "defaultMessage": "Dieses App-Passwort gibt es nicht (mehr)."
   },
   "86L79C": {
     "defaultMessage": "Neue Backup-Codes"
@@ -1093,6 +1222,9 @@
   },
   "8PHbdv": {
     "defaultMessage": "Bei einer Storage Box immer 23."
+  },
+  "8Pyrcx": {
+    "defaultMessage": "Die Anfrage ist nicht gültig."
   },
   "8RpME3": {
     "defaultMessage": "Auf einem iPhone, iPad oder Mac richtet die Einrichtung für Apple-Geräte oben auch Kalender und Kontakte ein. Die meisten anderen Programme brauchen nur deine E-Mail-Adresse und dein Passwort und finden den Rest selbst."
@@ -1151,11 +1283,20 @@
   "9+VZZz": {
     "defaultMessage": "Die Adressen des Servers"
   },
+  "90JNPg": {
+    "defaultMessage": "Die Verbindung zum Sicherungsort ist abgebrochen; versuch es später noch einmal."
+  },
+  "96IcA/": {
+    "defaultMessage": "Dieser Maildienst kann keine Mails importieren oder exportieren."
+  },
   "96sRn5": {
     "defaultMessage": "Kann auch Domains und Postfächer hinzufügen und löschen und Einstellungen ändern, wie du."
   },
   "981OX+": {
     "defaultMessage": "Der Upload wurde angehalten."
+  },
+  "983deu": {
+    "defaultMessage": "Eine Sicherung an diesen Ort läuft gerade."
   },
   "9BsMPU": {
     "defaultMessage": "Mails an {address} werden jetzt an {to} weitergeleitet."
@@ -1212,6 +1353,9 @@
   "9X5cYI": {
     "defaultMessage": "{count, plural, one {Eine Prüfung ist} other {# Prüfungen sind}} nicht bestanden: Empfänger legen Mails von {domain} womöglich in den Spam oder weisen sie ab."
   },
+  "9YtfOi": {
+    "defaultMessage": "Ein neuer Schlüssel wartet schon auf seinen DNS-Eintrag; trag ihn ein oder brich die Änderung ab."
+  },
   "9a2tuv": {
     "defaultMessage": "Cache-Dauer"
   },
@@ -1221,8 +1365,14 @@
   "9edF4+": {
     "defaultMessage": "Geht an {targets}"
   },
+  "9eutux": {
+    "defaultMessage": "In deiner Organisation gibt es kein Postfach {address}."
+  },
   "9g1PE1": {
     "defaultMessage": "Mails kommen hier an"
+  },
+  "9gaPoa": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung ist schon eingeschaltet."
   },
   "9iusXS": {
     "defaultMessage": "Das Zurückholen von Mails von {target} aus einer Sicherung ist fehlgeschlagen"
@@ -1300,6 +1450,9 @@
   "A6zEVV": {
     "defaultMessage": "Leute deiner Organisation sehen diesen Kalender in ihrem Kalenderprogramm neben ihren eigenen, mit ihrer eigenen Anmeldung."
   },
+  "A92eO2": {
+    "defaultMessage": "Die Adresse des Deploy-Hooks führt jetzt zu einer anderen Seite: Gib das Token dafür noch einmal ein oder entferne das gespeicherte Token."
+  },
   "A9vwVG": {
     "defaultMessage": "Was die Verbindungen zum Mailserver sicher hält. Gehen sie verloren, können sie neu ausgestellt werden; sie aufzubewahren erspart nach einer Wiederherstellung das Warten."
   },
@@ -1324,11 +1477,23 @@
   "AItiK7": {
     "defaultMessage": "Spamfilter"
   },
+  "ANx2Jr": {
+    "defaultMessage": "Wähle, was das Postfach darf: lesen, schreiben, verwalten, senden als, senden im Auftrag."
+  },
+  "APwFA0": {
+    "defaultMessage": "„{name}“ ist kein gültiger Name für eine Adresse: Nutze Buchstaben, Ziffern und . - _ + (keine Leerzeichen, höchstens 64 Zeichen)."
+  },
+  "AS+Qpu": {
+    "defaultMessage": "„{version}“ ist keine Version wie 1.2.3."
+  },
   "AVv0Me": {
     "defaultMessage": "Adressen ohne Postfach, die Mails an andere Adressen weitergeben."
   },
   "Aa+FwK": {
     "defaultMessage": "Der Mailverkehr konnte nicht geladen werden"
+  },
+  "AcKZqj": {
+    "defaultMessage": "Die Datei braucht einen Namen mit höchstens 255 Zeichen."
   },
   "AcNH/T": {
     "defaultMessage": "{address} kann {address2} nicht mehr lesen und nicht mehr davon senden. Seine Ordner verschwinden aus dem Mailprogramm."
@@ -1360,6 +1525,9 @@
   "Apmv0Y": {
     "defaultMessage": "Jede Adresse auf {domain}, die kein eigenes Postfach und keine eigene Weiterleitung hat."
   },
+  "AtCjso": {
+    "defaultMessage": "Dieser Server kann keine Versionen nachschlagen."
+  },
   "AvZXGA": {
     "defaultMessage": "Leer lassen für Amazon S3. Andere Anbieter zeigen sie neben dem Bucket an."
   },
@@ -1380,6 +1548,9 @@
   },
   "B55IEX": {
     "defaultMessage": "Leer lassen, um den gespeicherten Schlüssel zu behalten. Gib ihn erneut ein, wenn du den Server, die Zeilen, die ihn ausweisen, den Benutzernamen oder den Ordner änderst. Die private Hälfte des Schlüssels, dessen öffentliche Hälfte du beim Speicher hinterlegt hast. Verschlüsselt auf diesem Server gespeichert und nie wieder angezeigt."
+  },
+  "B5C5Yg": {
+    "defaultMessage": "Nur Räume und Ausstattung haben Buchungsregeln; mach das Postfach zuerst zu einem Raum oder einer Ausstattung."
   },
   "B6QDKO": {
     "defaultMessage": "Postfächer werden geladen…"
@@ -1439,6 +1610,9 @@
     "defaultMessage": "{field} anzeigen",
     "description": "Button that reveals a password field; field is its label (lower case in English)"
   },
+  "BXMfJ2": {
+    "defaultMessage": "Nur geteilte Postfächer behalten Kopien der für sie gesendeten Mails."
+  },
   "BY343C": {
     "defaultMessage": "Ändern"
   },
@@ -1472,6 +1646,9 @@
   "BzKBrQ": {
     "defaultMessage": "Optional. Ein bereits vorhandener Ordner, relativ zu dem Ort, an dem du nach der Anmeldung landest. Leer: genau dort."
   },
+  "C13bim": {
+    "defaultMessage": "Der Sicherungsort erlaubt das nicht; prüfe die Rechte des Kontos, Schlüssels oder Ordners."
+  },
   "C22888": {
     "defaultMessage": "{who} hat sich den Wiederherstellungsschlüssel der Sicherungen angesehen"
   },
@@ -1483,6 +1660,12 @@
   },
   "C2pkAf": {
     "defaultMessage": "was {address} darf"
+  },
+  "C6sI8b": {
+    "defaultMessage": "Nur Administratoren können die Nachrichten pro Stunde erhöhen (jetzt {count})."
+  },
+  "C7x8lB": {
+    "defaultMessage": "{name} ist der eigene Name des Mailservers; Mailprogramme nutzen ihn ohnehin."
   },
   "C9E8gL": {
     "defaultMessage": "Personen mit Lesezugriff sehen seinen Kalender mit jeder Buchung. Wer Schreibzugriff hat, nimmt dort außerdem Buchungen an, lehnt sie ab und sagt sie ab und bekommt eine Mail, wenn eine Buchung auf Zustimmung wartet. Alle in der Organisation sehen, wann es frei ist."
@@ -1510,6 +1693,9 @@
   },
   "CLPZEn": {
     "defaultMessage": "Läuft nie ab"
+  },
+  "CLSQCQ": {
+    "defaultMessage": "Die Sicherung wurde angehalten, bevor sie fertig war (der Server wurde beendet)."
   },
   "CLfSRf": {
     "defaultMessage": "Deine Mails"
@@ -1551,12 +1737,18 @@
   "Ck/++7": {
     "defaultMessage": "Eingehende Mails werden mit {lists} abgeglichen."
   },
+  "CnUe+j": {
+    "defaultMessage": "Der Mailserver war nicht erreichbar; versuch es später noch einmal."
+  },
   "CoDkjW": {
     "defaultMessage": "Absender",
     "description": "A filter condition looks at the sender"
   },
   "Cq/low": {
     "defaultMessage": "Eine Sicherung pro Tag für"
+  },
+  "Cq6SWi": {
+    "defaultMessage": "Gib mindestens eine Adresse ein, an die die Weiterleitungsadresse zustellt."
   },
   "CrZzZI": {
     "defaultMessage": "{count, plural, one {Woche} other {Wochen}}",
@@ -1664,6 +1856,9 @@
   "DjExPf": {
     "defaultMessage": "Die Sicherungen bei „{name}“ konnten nicht gelesen werden: {error}"
   },
+  "DkB3qu": {
+    "defaultMessage": "Du kannst einen Kalender nicht mit dir selbst teilen."
+  },
   "DkVAQp": {
     "defaultMessage": "Der Speicher hat nicht rechtzeitig geantwortet. Prüfe Servernamen und Port und ob er erreichbar ist."
   },
@@ -1675,6 +1870,9 @@
   },
   "DlwtUP": {
     "defaultMessage": "Weiterleitungsadressen"
+  },
+  "DoKMsa": {
+    "defaultMessage": "Du kannst dein Postfach nicht mit dir selbst teilen."
   },
   "DpHjlk": {
     "defaultMessage": "In deinem Mailprogramm: der Ordner {folder}"
@@ -1694,6 +1892,9 @@
   "Ds7gQX": {
     "defaultMessage": "Updates werden geladen …"
   },
+  "DsNkZv": {
+    "defaultMessage": "Gib an, ob andere sehen dürfen, wann du beschäftigt bist."
+  },
   "Dts2lm": {
     "defaultMessage": "Konnte das nicht prüfen."
   },
@@ -1702,6 +1903,9 @@
   },
   "Dvsr1I": {
     "defaultMessage": "Dein Passwort wurde geändert und alle App-Passwörter wurden gelöscht."
+  },
+  "DwMoaJ": {
+    "defaultMessage": "Für dieses Postfach läuft keine Wiederherstellung."
   },
   "Dxy8BG": {
     "defaultMessage": "{target} hat ein App-Passwort gelöscht"
@@ -1747,6 +1951,9 @@
   },
   "EDgQN5": {
     "defaultMessage": "Gib eine Domain ein."
+  },
+  "EFeXCO": {
+    "defaultMessage": "Die Sicherung enthält keine Nachrichten dieses Postfachs, die sich wiederherstellen ließen."
   },
   "EFow0W": {
     "defaultMessage": "{count, plural, one {# Eintrag aktualisiert} other {# Einträge aktualisiert}}"
@@ -1799,6 +2006,9 @@
   "EZrtNE": {
     "defaultMessage": "{who} hat die Zwei-Faktor-Anmeldung ausgeschaltet"
   },
+  "EaUDtU": {
+    "defaultMessage": "Ein Adressbuch kann mit höchstens {max} Personen geteilt werden."
+  },
   "EcMgS8": {
     "defaultMessage": "Alles",
     "description": "What is backed up"
@@ -1811,6 +2021,9 @@
   },
   "EhDAjo": {
     "defaultMessage": "App-Passwort"
+  },
+  "EjIyjM": {
+    "defaultMessage": "Das Zertifikat des Sicherungsorts gilt nicht für seine Adresse."
   },
   "EkcNZU": {
     "defaultMessage": "Domain hinzufügen"
@@ -1836,8 +2049,14 @@
   "EtMxIc": {
     "defaultMessage": "Die letzte war {when}."
   },
+  "EwCYyx": {
+    "defaultMessage": "Nur Administratoren können die Nachrichten pro Tag erhöhen (jetzt {count})."
+  },
   "EwwOGr": {
     "defaultMessage": "Die Sicherung hat funktioniert, aber das Entfernen alter Sicherungen nicht:"
+  },
+  "Eyr7vl": {
+    "defaultMessage": "Es gibt schon einen Administrator mit dieser Adresse."
   },
   "F+dpEJ": {
     "defaultMessage": "Die Mails werden zurückgelegt"
@@ -1850,6 +2069,9 @@
   },
   "F1JRT+": {
     "defaultMessage": "Ein persönliches Postfach derselben Organisation. Die Person verwendet ihre eigene Anmeldung."
+  },
+  "F3lOni": {
+    "defaultMessage": "Dieses Postfach hat so viele verbundene Programme, wie es haben darf. Entferne zuerst eines auf der Seite deines Postfachs."
   },
   "F4PgAk": {
     "defaultMessage": "{who} hat geändert, ob verbundene Programme ein Postfach verwenden dürfen"
@@ -1864,8 +2086,17 @@
     "defaultMessage": "für {subject}",
     "description": "Follows the More button for screen readers"
   },
+  "F7jmFc": {
+    "defaultMessage": "E-Mail muss von einer Person verwaltet werden."
+  },
   "FB4HLx": {
     "defaultMessage": "Die Domain konnte nicht geladen werden"
+  },
+  "FBC4i6": {
+    "defaultMessage": "Die Verbindung klappt, aber diese Einstellungen führen nicht zu den Sicherungen dieses Orts."
+  },
+  "FDpXBo": {
+    "defaultMessage": "Nutze eine Zeile mit höchstens {max} Zeichen, ohne < > und \"."
   },
   "FE930b": {
     "defaultMessage": "Adresse: <code>{address}</code>"
@@ -1921,6 +2152,9 @@
   "FazwRl": {
     "defaultMessage": "Noch einmal versuchen"
   },
+  "FbUZDX": {
+    "defaultMessage": "{address} hat schon so viele geteilte Kalender und Adressbücher, wie es geben kann ({max})."
+  },
   "Fc8ppk": {
     "defaultMessage": "Meine Mails weiterleiten"
   },
@@ -1935,6 +2169,9 @@
   },
   "Fis99X": {
     "defaultMessage": "Der Maildienst läuft."
+  },
+  "Fj4Wlt": {
+    "defaultMessage": "Zu viele falsche Passwörter. Versuch es in 15 Minuten noch einmal."
   },
   "FkzJtI": {
     "defaultMessage": "Domain kopieren"
@@ -1981,6 +2218,9 @@
   },
   "G42wbV": {
     "defaultMessage": "Ändern, was sie dürfen"
+  },
+  "G4cOj2": {
+    "defaultMessage": "Gib deine Adresse und dein Passwort ein."
   },
   "G932xA": {
     "defaultMessage": "eine pro Monat für {count, plural, one {# Monat} other {# Monate}}"
@@ -2070,6 +2310,12 @@
   "GrhhRe": {
     "defaultMessage": "(öffnet in einem neuen Tab)"
   },
+  "GtBsnk": {
+    "defaultMessage": "Der Mailserver konnte die Mails nicht importieren."
+  },
+  "GtQ1F4": {
+    "defaultMessage": "Dieser Wert wird beim Start des Servers festgelegt ({flag}) und kann hier nicht geändert werden."
+  },
   "GufXy5": {
     "defaultMessage": "Wert"
   },
@@ -2094,6 +2340,9 @@
   "GzSuEe": {
     "defaultMessage": "{who} hat das Update auf Version {target} gestartet"
   },
+  "H+PKH+": {
+    "defaultMessage": "Die Datei ist größer als {max} MB. Teile sie in kleinere Dateien auf."
+  },
   "H2Sbsr": {
     "defaultMessage": "{who} hat eine Sicherung an {target} gestartet"
   },
@@ -2105,6 +2354,9 @@
   },
   "HAlOn1": {
     "defaultMessage": "Name"
+  },
+  "HEKpWb": {
+    "defaultMessage": "Wiederherstellen aus Sicherungen ist auf diesem Server nicht verfügbar."
   },
   "HEuLk5": {
     "defaultMessage": "Storage Box"
@@ -2124,8 +2376,14 @@
   "HLUKgW": {
     "defaultMessage": "Update-Container"
   },
+  "HM/yNW": {
+    "defaultMessage": "„{name}“ ist kein gültiger Name; gib einen wie mail.{domain} ein."
+  },
   "HOEVcx": {
     "defaultMessage": "Ein Postfach speichert die Mails für eine Adresse auf {domain} und kann von ihr senden."
+  },
+  "HP9j+v": {
+    "defaultMessage": "Die Catch-all-Adresse nimmt Mails von allen an; beschränke stattdessen bei einer benannten Adresse, wer schreiben darf."
   },
   "HPuqfw": {
     "defaultMessage": "Schreib deinen Wiederherstellungsschlüssel auf"
@@ -2157,6 +2415,9 @@
   },
   "HeNn8Q": {
     "defaultMessage": "Ein Punkt darf nicht am Anfang, am Ende oder zweimal hintereinander stehen."
+  },
+  "HeoBlF": {
+    "defaultMessage": "Der Ordner darf nicht im Datenordner des Servers liegen; wähle einen Ordner woanders, am besten auf einer anderen Festplatte."
   },
   "HfNP+f": {
     "defaultMessage": "Postmaster-Adresse"
@@ -2201,6 +2462,9 @@
   "I3b4hn": {
     "defaultMessage": "Version"
   },
+  "I3tKlg": {
+    "defaultMessage": "Gib den Namen des anderen Mailservers ein."
+  },
   "I8j/zi": {
     "defaultMessage": "Wähle mindestens eine Domain, oder lass die Person den ganzen Server verwalten."
   },
@@ -2234,6 +2498,9 @@
   "IKOL8K": {
     "defaultMessage": "An {forward_to} weiterleiten"
   },
+  "IKiXdH": {
+    "defaultMessage": "Melde dich zuerst erneut an."
+  },
   "ILOsaK": {
     "defaultMessage": "{name} verbinden?"
   },
@@ -2242,6 +2509,9 @@
   },
   "IMDsls": {
     "defaultMessage": "Domain löschen"
+  },
+  "IMlz/a": {
+    "defaultMessage": "Der Sicherungsort konnte nicht genutzt werden; die Einzelheiten stehen im Server-Log."
   },
   "IMohzU": {
     "defaultMessage": "<hidden>{address} </hidden>Aus Sicherungen herausnehmen",
@@ -2255,6 +2525,9 @@
   },
   "IOyBA5": {
     "defaultMessage": "Wenn jemand bucht"
+  },
+  "IPXgMy": {
+    "defaultMessage": "Der Sicherungsort wurde nicht gefunden."
   },
   "IQX0eV": {
     "defaultMessage": "Letzte Sicherungen von {name}"
@@ -2313,6 +2586,9 @@
   "IvjoDS": {
     "defaultMessage": "Verbunden"
   },
+  "IxY36I": {
+    "defaultMessage": "Buchungen können 1 bis {max} Tage im Voraus liegen."
+  },
   "Iy+uoC": {
     "defaultMessage": "{who} hat eine Weiterleitung gelöscht"
   },
@@ -2321,6 +2597,9 @@
   },
   "Izq3/f": {
     "defaultMessage": "{target} wurde per Mail über Probleme auf dem Server informiert"
+  },
+  "J0A6q9": {
+    "defaultMessage": "Das Passwort muss zwischen {min} und {max} Zeichen lang sein."
   },
   "J4V+5N": {
     "defaultMessage": "Zum Beispiel sales@{domain}."
@@ -2355,6 +2634,9 @@
   },
   "JGw04h": {
     "defaultMessage": "Mailprogramme und Handys sind nicht betroffen: Sie melden sich weiter mit deinem Passwort oder App-Passwörtern an, ohne Code."
+  },
+  "JI2jdg": {
+    "defaultMessage": "Dieses Postfach darf nicht aus KI-Programmen genutzt werden; die Personen, die es verwalten, haben das ausgeschaltet."
   },
   "JIbDbS": {
     "defaultMessage": "{who} hat eine Domain hinzugefügt"
@@ -2419,6 +2701,9 @@
   "JiaScE": {
     "defaultMessage": "Weitermachen"
   },
+  "JnI+kw": {
+    "defaultMessage": "Zu viele Änderungen in kurzer Zeit. Warte ein paar Minuten und versuch es noch einmal."
+  },
   "Jo00+8": {
     "defaultMessage": "Die Person, die dieses Postfach nutzt, teilt es in ihren eigenen Kontoeinstellungen. Hier kannst du Zugriff nur entziehen."
   },
@@ -2477,6 +2762,9 @@
   "KOKmTr": {
     "defaultMessage": "Was die Person darf"
   },
+  "KRwbtw": {
+    "defaultMessage": "Bei einem geteilten Postfach oder einem Raum oder einer Ausstattung meldet sich niemand an, daher hat es kein Passwort."
+  },
   "KSiMFw": {
     "defaultMessage": "Der Mailserver liest die Mails."
   },
@@ -2522,8 +2810,14 @@
   "L/m8t+": {
     "defaultMessage": "Aus einer Datei"
   },
+  "L2+UXs": {
+    "defaultMessage": "Wähle für den neuen Ordner einen anderen Namen als INBOX."
+  },
   "L2ufbn": {
     "defaultMessage": "Läuft am {when} ab"
+  },
+  "L4Gy+d": {
+    "defaultMessage": "Gib einen Code aus deiner Authenticator-App oder einen deiner Backup-Codes ein."
   },
   "L4nXIc": {
     "defaultMessage": "Passwort ändern"
@@ -2533,6 +2827,9 @@
   },
   "L9pSja": {
     "defaultMessage": "Seiten der Einstellungen"
+  },
+  "LANbpj": {
+    "defaultMessage": "Das sieht aus wie ein App-Passwort; wähle ein anderes Passwort."
   },
   "LCL//I": {
     "defaultMessage": "und {count, number} weitere"
@@ -2585,6 +2882,9 @@
   "LYKGw4": {
     "defaultMessage": "Grenzen ändern"
   },
+  "LaI9e7": {
+    "defaultMessage": "Andere Wiederherstellungen laufen gerade; versuch es später noch einmal."
+  },
   "LeL87a": {
     "defaultMessage": "Nach Zeitplan"
   },
@@ -2596,6 +2896,9 @@
   },
   "LmRQpt": {
     "defaultMessage": "Mails lesen in Mailprogrammen"
+  },
+  "LnOHEP": {
+    "defaultMessage": "Den Ordner gibt es nicht; lege ihn zuerst an oder prüfe den Pfad."
   },
   "LqhGvt": {
     "defaultMessage": "Namen ausblenden"
@@ -2620,6 +2923,9 @@
   },
   "LyQse5": {
     "defaultMessage": "Jemanden hinzufügen"
+  },
+  "LzOz8t": {
+    "defaultMessage": "Der Mailserver hat ein Problem gemeldet; versuch es später noch einmal."
   },
   "M0vCGv": {
     "defaultMessage": "Überfällig"
@@ -2715,11 +3021,20 @@
   "MdFdbd": {
     "defaultMessage": "Regel löschen"
   },
+  "MdhfRj": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung kann gerade nicht geprüft werden; der Grund steht im Log des Servers."
+  },
   "Mg4C6q": {
     "defaultMessage": "{who} hat einen Ort für Sicherungen hinzugefügt"
   },
   "MhjagJ": {
     "defaultMessage": "Der Mailserver ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal."
+  },
+  "MihCs8": {
+    "defaultMessage": "Der Mailserver bietet noch keine Räume und Ausstattung an; aktualisiere ihn zuerst."
+  },
+  "MkRvI4": {
+    "defaultMessage": "Weiterleiten ist für dieses Postfach ausgeschaltet; erlaube es zuerst."
   },
   "MnmPSb": {
     "defaultMessage": "Die Adresse des Servers steht auf einer Liste von Spam-Absendern, aber Mails gehen über das Relay hinaus."
@@ -2745,6 +3060,9 @@
   "My5IcG": {
     "defaultMessage": "OwnMail, Startseite"
   },
+  "N+DyDK": {
+    "defaultMessage": "Auf diesem Server ist kein geheimer Schlüssel eingerichtet, daher kann eine Liste mit Schlüssel nicht gespeichert werden."
+  },
   "N/5QTB": {
     "defaultMessage": "Suchst du dein eigenes Postfach?"
   },
@@ -2765,6 +3083,9 @@
   },
   "NA4pRX": {
     "defaultMessage": "Auf diesem Server lassen sich noch keine App-Passwörter anlegen. Frag die Leute, die ihn verwalten."
+  },
+  "NBlXhI": {
+    "defaultMessage": "Dort liegen keine Sicherungen: Der Ort ist nicht eingerichtet (oder die Einstellungen zeigen auf einen anderen Ort)."
   },
   "NCr2qc": {
     "defaultMessage": "Nicht kopierte Nachrichten ausblenden"
@@ -2853,6 +3174,9 @@
   "O88hmg": {
     "defaultMessage": "Alle Domains anzeigen"
   },
+  "O8DI+l": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung ist nicht eingeschaltet."
+  },
   "O8vUA5": {
     "defaultMessage": "Wie viele Nachrichten das Postfach in einer Stunde senden darf.{lowerOnly}"
   },
@@ -2910,17 +3234,26 @@
   "Ob8gKI": {
     "defaultMessage": "Wird vorbereitet …"
   },
+  "ObKJFw": {
+    "defaultMessage": "Das Kontingent muss zwischen 1 MiB und 1 TiB liegen."
+  },
   "ObmXRc": {
     "defaultMessage": "{who} hat die Zwei-Faktor-Anmeldung eingeschaltet"
   },
   "Oc1gYj": {
     "defaultMessage": "Mailprogramme können sich wieder mit deinem Postfach-Passwort anmelden."
   },
+  "OcdOpI": {
+    "defaultMessage": "{name} wird schon von der Domain {domain} genutzt."
+  },
   "OeUIze": {
     "defaultMessage": "Wiederherstellungsschlüssel"
   },
   "Ojwgvj": {
     "defaultMessage": "{count, plural, one {# Kontakt aktualisiert} other {# Kontakte aktualisiert}}"
+  },
+  "OmE2Mj": {
+    "defaultMessage": "Das ist kein gültiger Wiederherstellungsschlüssel (prüfe ihn auf Tippfehler)."
   },
   "OokXh5": {
     "defaultMessage": "Senden im Auftrag",
@@ -2947,8 +3280,14 @@
   "OwgAZ1": {
     "defaultMessage": "Vom {start} bis {end}"
   },
+  "Ox/d3L": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung kann gerade nicht geprüft werden. Frag die Personen, die diesen Server verwalten."
+  },
   "Ox4Bp+": {
     "defaultMessage": "Um ein Programm wie Claude oder ChatGPT zu verbinden, gib ihm die Adresse unten. Es schickt dich hierher, damit du dich anmeldest und auswählst, was es darf."
+  },
+  "OxKQEu": {
+    "defaultMessage": "Ein Update auf Version {version} läuft schon."
   },
   "P+abn+": {
     "defaultMessage": "Mails senden, die nur diese Adresse als Absender zeigen."
@@ -2968,11 +3307,23 @@
   "PBOtJ7": {
     "defaultMessage": "Für eine Person, die sich mit dem Passwort des Postfachs anmeldet."
   },
+  "PCaoj8": {
+    "defaultMessage": "Der Name darf höchstens {max} Zeichen haben, ohne Zeilenumbrüche und ohne < > oder \"."
+  },
   "PL84OH": {
     "defaultMessage": "Mailinglisten, automatische Nachrichten und Spam bekommen nie eine Antwort."
   },
+  "PLmfqX": {
+    "defaultMessage": "Zu viele fehlgeschlagene Anmeldungen. Versuch es in 15 Minuten noch einmal."
+  },
   "PLvnT+": {
     "defaultMessage": "E-Mail kann noch nicht funktionieren: Der Mailserver hat keinen Namen."
+  },
+  "PN+5cB": {
+    "defaultMessage": "Die Spam-Schwelle muss zwischen {min} und {max} liegen."
+  },
+  "PNjkrL": {
+    "defaultMessage": "Dieser Server hat keinen Update-Container; in der Anleitung steht, wie du einen einrichtest."
   },
   "PQmUaR": {
     "defaultMessage": "Mehr Tage"
@@ -2989,6 +3340,9 @@
   "PU0+HW": {
     "defaultMessage": "{count, plural, one {# Datei} other {# Dateien}} bisher in dieser Sicherung, davon {size} neu"
   },
+  "PXF6uz": {
+    "defaultMessage": "Höchstens {max} Server-Fingerabdrücke."
+  },
   "PYMmjk": {
     "defaultMessage": "Domain wird geladen…"
   },
@@ -2997,6 +3351,9 @@
   },
   "ParVH4": {
     "defaultMessage": "Die letzten 24 Stunden."
+  },
+  "PdMZSg": {
+    "defaultMessage": "Der Mailserver hat nur sein eigenes Zertifikat, dem andere Server nicht vertrauen; müssten sie verschlüsselt zustellen, würden sie gar keine Mails mehr zustellen."
   },
   "PdVWon": {
     "defaultMessage": "Nicht verbinden"
@@ -3068,6 +3425,9 @@
   "QF9M38": {
     "defaultMessage": "{address} leitet keine Mails mehr weiter."
   },
+  "QFiXLK": {
+    "defaultMessage": "Dort gibt es keine Sicherungen, aus denen sich wiederherstellen ließe."
+  },
   "QG0kYc": {
     "defaultMessage": "Mails werden nicht mehr nach dieser Regel sortiert."
   },
@@ -3100,6 +3460,9 @@
   },
   "QSOsS3": {
     "defaultMessage": "Zugangstokens"
+  },
+  "QToFKJ": {
+    "defaultMessage": "Wähle für die Sicherungen einen Cloud-Speicher, einen anderen Server oder einen Ordner auf diesem Server."
   },
   "QVO9y1": {
     "defaultMessage": "Für jedes Postfach von {domain} ausgeschaltet."
@@ -3198,6 +3561,9 @@
   "RKoMdx": {
     "defaultMessage": "{address} aus den Sicherungen herausnehmen?"
   },
+  "RLR2jS": {
+    "defaultMessage": "Nur Administratoren können das Kontingent erhöhen (jetzt {bytes} Bytes)."
+  },
   "RLb5jG": {
     "defaultMessage": "{count, plural, one {# Datei} other {# Dateien}}, {size}, nichts Neues"
   },
@@ -3228,8 +3594,14 @@
   "RXPxVT": {
     "defaultMessage": "Für {address} nur App-Passwörter erlauben?"
   },
+  "RYDTr4": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung kann auf diesem Server nicht genutzt werden."
+  },
   "Rc2d8r": {
     "defaultMessage": "Der Teil vor @{domain}. Buchstaben, Ziffern und . - _ +"
+  },
+  "RcpQUB": {
+    "defaultMessage": "Diesen Kalender oder dieses Adressbuch gibt es nicht (mehr)."
   },
   "ReZqh8": {
     "defaultMessage": "Postfächer, auf die {address} Zugriff hat"
@@ -3260,6 +3632,9 @@
   },
   "Rz7uYt": {
     "defaultMessage": "Dieses Postfach ist fast voll: Sobald es voll ist, werden neue Mails an dieses Postfach abgelehnt und gehen an den Absender zurück. Es bekommt einmal eine Mail, die darauf hinweist."
+  },
+  "RzqhGZ": {
+    "defaultMessage": "Die Nachrichten pro Stunde müssen zwischen 1 und {max} liegen."
   },
   "S1Q+YL": {
     "defaultMessage": "Die vollständige E-Mail-Adresse"
@@ -3349,8 +3724,17 @@
   "SbX1H5": {
     "defaultMessage": "Die Wiederherstellung der Mails von {address} hat begonnen. Sie läuft weiter, wenn du diese Seite verlässt."
   },
+  "SbXzkl": {
+    "defaultMessage": "Die Kapazität liegt zwischen 0 und {max} Personen."
+  },
+  "ScwydS": {
+    "defaultMessage": "Die Tage ohne Sicherung, nach denen ein Ort als überfällig gilt, müssen zwischen 0 (nie) und {max} liegen."
+  },
   "SdKBDR": {
     "defaultMessage": "Gib eine IP-Adresse wie 203.0.113.5 oder 2001:db8::1 ein."
+  },
+  "SexvTw": {
+    "defaultMessage": "Du hast in der letzten Stunde zu viele Importe gestartet; versuch es später noch einmal."
   },
   "Sf+rqc": {
     "defaultMessage": "{name} wurde gelöscht."
@@ -3476,6 +3860,9 @@
     "defaultMessage": "Gesendet",
     "description": "Mail sent, next to a number"
   },
+  "TVVxim": {
+    "defaultMessage": "Ein geteiltes Postfach oder ein Raum oder eine Ausstattung hat kein Passwort; mach es persönlich, um ihm eines zu geben."
+  },
   "TWQ5zm": {
     "defaultMessage": "Ein neuer Schlüssel wurde erzeugt. Trag seinen Eintrag bei deinem DNS-Anbieter ein."
   },
@@ -3533,6 +3920,9 @@
   "Ts3DKV": {
     "defaultMessage": "Ein App-Passwort wurde gelöscht"
   },
+  "TurPup": {
+    "defaultMessage": "Daten am Sicherungsort sind beschädigt oder stammen nicht von einer Sicherung dieser Art."
+  },
   "TwOQsk": {
     "defaultMessage": "Ohne das werden weitergeleitete Mails hier nicht behalten."
   },
@@ -3567,11 +3957,17 @@
   "UAmDXd": {
     "defaultMessage": "Sendet eine Testnachricht von dieser Domain an einen Prüfdienst, der automatisch antwortet: ob Empfänger erkennen, dass die Nachricht echt ist, und ob sie nach Spam aussieht."
   },
+  "UDQ2na": {
+    "defaultMessage": "Der Mailserver hat die Mails auf unerwartete Weise angenommen."
+  },
   "UDwIEm": {
     "defaultMessage": "als gelesen markieren"
   },
   "UEYG/c": {
     "defaultMessage": "Ihre E-Mail-Adresse"
+  },
+  "UFqxW4": {
+    "defaultMessage": "{address} steht zweimal da."
   },
   "UGkJi3": {
     "defaultMessage": "{count, number} kopiert"
@@ -3640,6 +4036,9 @@
   "UqI/pC": {
     "defaultMessage": "Wer den ganzen Server verwaltet, legt ihn fest."
   },
+  "UqXAn4": {
+    "defaultMessage": "Wähle, wohin die Sicherungen gehen."
+  },
   "UtNvfq": {
     "defaultMessage": "Dienst speichern"
   },
@@ -3676,6 +4075,9 @@
   "VCHJad": {
     "defaultMessage": "Neuer Ordner"
   },
+  "VDcc6p": {
+    "defaultMessage": "Leg zuerst in den Einstellungen den Namen des Mailservers fest."
+  },
   "VH3Xt/": {
     "defaultMessage": "Bucket"
   },
@@ -3694,6 +4096,9 @@
   "VVc+bK": {
     "defaultMessage": "· Geteiltes Postfach"
   },
+  "VWZyQf": {
+    "defaultMessage": "Der Mailserver war nicht erreichbar oder hat ein Problem gemeldet; versuch es später noch einmal."
+  },
   "VZODi/": {
     "defaultMessage": "Du kannst sie senken; wer den ganzen Server verwaltet, kann sie erhöhen."
   },
@@ -3702,6 +4107,9 @@
   },
   "Vfn14n": {
     "defaultMessage": "{who} hat den Administrator {target} entfernt"
+  },
+  "Vg9XYn": {
+    "defaultMessage": "Es können höchstens {max} Postfächer als buchend eingetragen werden."
   },
   "VhAk6V": {
     "defaultMessage": "Unbekanntes Datum"
@@ -3758,6 +4166,9 @@
   "W3FDlx": {
     "defaultMessage": "Du bekommst wieder Mails zu Problemen."
   },
+  "W5ad27": {
+    "defaultMessage": "„{name}“ ist kein gültiger Name für eine Liste von Spam-Absendern; gib einen wie zen.spamhaus.org ein."
+  },
   "W6kBcz": {
     "defaultMessage": "Code zum Scannen mit deiner Authenticator-App"
   },
@@ -3766,6 +4177,9 @@
   },
   "W9RyHH": {
     "defaultMessage": "{who} hat alle Mails von {target} heruntergeladen"
+  },
+  "W9S9Sd": {
+    "defaultMessage": "Nur wer den ganzen Server verwaltet, kann aus Sicherungen wiederherstellen."
   },
   "W9wXRn": {
     "defaultMessage": "Gespeichert, wie dieser Server aktualisiert wird."
@@ -3794,6 +4208,9 @@
   "WNpMXw": {
     "defaultMessage": "Wird getrennt"
   },
+  "WOPGeJ": {
+    "defaultMessage": "Der Deploy-Hook wird genutzt; wähle eine andere Art zu aktualisieren, bevor du seine Adresse entfernst."
+  },
   "WOVCZG": {
     "defaultMessage": "Alle Bedingungen"
   },
@@ -3803,11 +4220,17 @@
   "WT7LUS": {
     "defaultMessage": ", nimmt Verbindungen an"
   },
+  "WTLSja": {
+    "defaultMessage": "Nicht gefunden."
+  },
   "WTn/vd": {
     "defaultMessage": "Hat Zugriff auf"
   },
   "WUV28A": {
     "defaultMessage": "Wird gespeichert …"
+  },
+  "WWe6OS": {
+    "defaultMessage": "„{name}“ ist kein gültiger Name; gib einen wie mail.example.com ein."
   },
   "WXJ9/1": {
     "defaultMessage": "Jeder Server oder Speicher, den du mit Benutzernamen und Passwort oder Schlüssel erreichst, etwa ein NAS."
@@ -3824,11 +4247,17 @@
   "Wm57Lg": {
     "defaultMessage": "<b>KI-Assistenten:</b> Füge diesen Server mit dieser Adresse und dem Token hinzu: <code>{address}</code>"
   },
+  "Wmuwma": {
+    "defaultMessage": "Der Server ist schon eingerichtet; melde dich stattdessen an."
+  },
   "WqIWQZ": {
     "defaultMessage": "Nur zum Wiederherstellen. OwnMail liest die Sicherungen dort und fügt nie welche hinzu, ändert oder entfernt sie."
   },
   "WthY6B": {
     "defaultMessage": "Meldet sich bei deinem alten Anbieter an und kopiert die Ordner, die du wählst."
+  },
+  "WvPNGL": {
+    "defaultMessage": "Das App-Passwort wurde nicht gefunden."
   },
   "WvmKWO": {
     "defaultMessage": "Dieses Postfach hat noch keine App-Passwörter. Jedes Mailprogramm und Telefon, das mit dem Passwort des Postfachs angemeldet ist, funktioniert nicht mehr, bis du ein App-Passwort anlegst und dort eingibst."
@@ -3860,6 +4289,9 @@
   "X5XWYP": {
     "defaultMessage": "Das hat zu lange gedauert. Melde dich noch einmal mit deinem Passwort an."
   },
+  "X8id3V": {
+    "defaultMessage": "Gib an, ob nur App-Passwörter genutzt werden dürfen."
+  },
   "X9fzWY": {
     "defaultMessage": "{name} nicht mehr verwenden?"
   },
@@ -3869,12 +4301,18 @@
   "XAXe1M": {
     "defaultMessage": "Alle deine App-Passwörter funktionieren dann nicht mehr. Nutze das, wenn ein Gerät verloren ging oder jemand anderes eines kennen könnte."
   },
+  "XHg5It": {
+    "defaultMessage": "Der Name darf keine Steuerzeichen enthalten."
+  },
   "XHsYAF": {
     "defaultMessage": "{field} erhöhen",
     "description": "Button that raises a number"
   },
   "XMbchH": {
     "defaultMessage": "Namen entfernen"
+  },
+  "XOMy63": {
+    "defaultMessage": "Gib das Passwort des anderen Mailkontos ein, um weiterzumachen."
   },
   "XP1FRA": {
     "defaultMessage": "imap.example.org"
@@ -3897,6 +4335,9 @@
   "XZ+Fx6": {
     "defaultMessage": "Ausschalten"
   },
+  "XaVphP": {
+    "defaultMessage": "Es können höchstens {max} Listen von Spam-Absendern genutzt werden."
+  },
   "XcJ2i6": {
     "defaultMessage": "Wird eingeschaltet"
   },
@@ -3908,6 +4349,9 @@
   },
   "XfKNCg": {
     "defaultMessage": "Teilen"
+  },
+  "XiklRw": {
+    "defaultMessage": "Der Deploy-Hook hat mit {status} geantwortet; prüfe das Token."
   },
   "XlF80l": {
     "defaultMessage": "Gib ein, wonach gesucht werden soll."
@@ -3937,11 +4381,17 @@
   "Xunxgk": {
     "defaultMessage": "Gib eine Anzahl GB ein, zum Beispiel 2 oder 0,5."
   },
+  "Xw8Ujy": {
+    "defaultMessage": "Bei einem geteilten Postfach oder einem Raum oder einer Ausstattung meldet sich niemand an."
+  },
   "Xx8bVP": {
     "defaultMessage": "Was Empfänger mit gefälschten Mails tun"
   },
   "XzNfy5": {
     "defaultMessage": "Dieser Server kann Mails an andere Mailserver zustellen."
+  },
+  "Xzm6KN": {
+    "defaultMessage": "Dieser Maildienst bewahrt keine Antworten von Prüfdiensten auf."
   },
   "Y0k2VC": {
     "defaultMessage": "Du bekommst wieder eine Nachricht, wenn eine Einladung in deinem Kalender ankommt."
@@ -3985,6 +4435,12 @@
   "YQGR8o": {
     "defaultMessage": "Die Spam-Prüfungen wurden gespeichert."
   },
+  "YQzceO": {
+    "defaultMessage": "E-Mail braucht einen Domainnamen wie example.com, keine IP-Adresse."
+  },
+  "YS30U/": {
+    "defaultMessage": "Der Deploy-Hook hat nicht innerhalb von {seconds} Sekunden geantwortet."
+  },
   "YTCa49": {
     "defaultMessage": "Noch nicht geteilt. Nur du siehst es."
   },
@@ -4015,6 +4471,9 @@
   "YeWcHy": {
     "defaultMessage": "Wiederholt nur Mails aus anderen Ordnern"
   },
+  "Yfe+uu": {
+    "defaultMessage": "Die Liste {name} steht zweimal da."
+  },
   "YfgN3J": {
     "defaultMessage": "Testnachricht an {sent_to} gesendet. Die Antwort erscheint hier."
   },
@@ -4029,6 +4488,9 @@
   },
   "YkR4BA": {
     "defaultMessage": "Die Datei konnte nicht gelesen werden."
+  },
+  "Ynazya": {
+    "defaultMessage": "In dieser Organisation gibt es kein Postfach {address}, das buchen könnte."
   },
   "Yoz0/g": {
     "defaultMessage": "Kopien der Mails, der Postfächer und der Einstellungen dieses Servers, an einem anderen Ort aufbewahrt."
@@ -4048,6 +4510,9 @@
   "Yu4I6o": {
     "defaultMessage": "Lesen und schreiben"
   },
+  "YurAhB": {
+    "defaultMessage": "Es gibt keinen Wiederherstellungsschlüssel zum Anzeigen."
+  },
   "YyfMbQ": {
     "defaultMessage": "Die Berichte konnten nicht geladen werden"
   },
@@ -4057,6 +4522,9 @@
   },
   "Yzv1jP": {
     "defaultMessage": "Verwende höchstens {DISPLAY_NAME_MAX} Zeichen."
+  },
+  "Z+EGDR": {
+    "defaultMessage": "Gib den ganzen Namen der Liste {name} noch einmal ein, mit dem Schlüssel."
   },
   "Z1CDQy": {
     "defaultMessage": "Deine E-Mail-Adresse"
@@ -4072,6 +4540,9 @@
   },
   "Z4ZVrN": {
     "defaultMessage": "Nötig für MinIO und für Bucket-Namen mit Punkten."
+  },
+  "Z4l0Sr": {
+    "defaultMessage": "Diese Datei lässt sich nicht als Kontakte lesen. Wähle eine Datei, die auf .vcf endet."
   },
   "Z8/DQi": {
     "defaultMessage": "Kein Handy zur Hand? Gib stattdessen einen deiner Backup-Codes ein."
@@ -4175,8 +4646,17 @@
   "a0brvq": {
     "defaultMessage": "Noch niemand betreut seine Buchungen"
   },
+  "a0qtGs": {
+    "defaultMessage": "Für {domain} ist E-Mail als Maildomain eingeschaltet; der Mailserver braucht einen eigenen Namen, etwa mail.{domain}."
+  },
   "a2WJGp": {
     "defaultMessage": "Code aus der App"
+  },
+  "a2lrix": {
+    "defaultMessage": "Das aktuelle Passwort ist falsch."
+  },
+  "a3Z2HD": {
+    "defaultMessage": "Dieser Maildienst zählt seine Mails nicht."
   },
   "a3jzLr": {
     "defaultMessage": "{count, plural, one {# Nachricht} other {# Nachrichten}}"
@@ -4184,8 +4664,14 @@
   "a4Qi+N": {
     "defaultMessage": "Dein Benutzername, gefolgt von .your-storagebox.de."
   },
+  "a7lnZ0": {
+    "defaultMessage": "{domain} empfängt hier noch keine Mails; aktiviere die Domain zuerst."
+  },
   "a9z6Af": {
     "defaultMessage": "Eine Datei aus „Alle Mails herunterladen“ bringt hier jeden Ordner zurück, wie er war."
+  },
+  "aA9lBv": {
+    "defaultMessage": "Schon {count} Postfächer sind von Sicherungen ausgenommen, mehr geht nicht; nimm zuerst eines wieder auf."
   },
   "aAINYP": {
     "defaultMessage": "<b>Deine eigenen Skripte:</b> Sende es mit jeder Anfrage, siehe <a>die Anleitung<hidden> (öffnet in einem neuen Tab)</hidden></a>."
@@ -4207,6 +4693,9 @@
   },
   "aLQsSQ": {
     "defaultMessage": "Ein Postfach hat die Zwei-Faktor-Anmeldung ausgeschaltet"
+  },
+  "aOA6Af": {
+    "defaultMessage": "Diese Anfrage ist beendet; fang im Programm noch einmal an."
   },
   "aR+cE+": {
     "defaultMessage": "Kein Spam"
@@ -4238,6 +4727,9 @@
   },
   "am8Jma": {
     "defaultMessage": "Danach werden Programme, die es verwenden, abgewiesen. Füge dann ein neues Token hinzu."
+  },
+  "anEwR8": {
+    "defaultMessage": "Der Speicher oder sein Zugangsschlüssel hat sich geändert: Gib den geheimen Schlüssel noch einmal ein."
   },
   "angwak": {
     "defaultMessage": "{name} trennen?"
@@ -4294,6 +4786,9 @@
   "bKUgBC": {
     "defaultMessage": "Gib den Servernamen ein."
   },
+  "bNuMXd": {
+    "defaultMessage": "Das ist eine Entwicklungsversion; aktualisiere sie von Hand."
+  },
   "bPkvmV": {
     "defaultMessage": "Lass den Teil nach # weg."
   },
@@ -4305,6 +4800,9 @@
   },
   "bXsKZ1": {
     "defaultMessage": "Jetzt prüfen"
+  },
+  "bg2ni1": {
+    "defaultMessage": "Das Passwort wird hier erzeugt; lass das Feld leer."
   },
   "bigz5W": {
     "defaultMessage": "Gib einen Domainnamen wie mail.example.com ein, keine IP-Adresse."
@@ -4336,12 +4834,18 @@
   "byrYfz": {
     "defaultMessage": "Domains ändern"
   },
+  "c+p7ue": {
+    "defaultMessage": "{name} wird schon zum Einrichten von Mailprogrammen genutzt; wähle einen anderen Namen, etwa mail.{domain}."
+  },
   "c11Q8Z": {
     "defaultMessage": "{count, number} pro Tag",
     "description": "Messages a mailbox may send"
   },
   "c1AxAg": {
     "defaultMessage": "Spam"
+  },
+  "c1h3j1": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung kann hier nicht eingerichtet werden."
   },
   "c46Abh": {
     "defaultMessage": "{who} hat geändert, wie sich Mailprogramme bei einem Postfach anmelden"
@@ -4385,8 +4889,14 @@
   "cLI4+b": {
     "defaultMessage": "Zuletzt ins Archiv kopiert, ohne das, was andere Ordner schon gebracht haben"
   },
+  "cPYo2K": {
+    "defaultMessage": "Nur wer den ganzen Server verwaltet, kann das tun."
+  },
   "cQuP3m": {
     "defaultMessage": "Eingehende Mails werden nicht damit abgeglichen, bis sie wieder antwortet. Wie es dem Mailserver geht, siehst du unter Serverstatus."
+  },
+  "cRAuhb": {
+    "defaultMessage": "Gib den Wiederherstellungsschlüssel der Sicherungen dort ein."
   },
   "cRuzvd": {
     "defaultMessage": "Andere Mailserver erkennen, dass Rückläufer und weitergeleitete Mails von {name} echt sind."
@@ -4408,6 +4918,9 @@
   },
   "cYcfV3": {
     "defaultMessage": "Die Anfrage des Programms ist ungültig."
+  },
+  "cb+QWn": {
+    "defaultMessage": "Gib den Benutzernamen des anderen Mailkontos ein."
   },
   "cbXrIF": {
     "defaultMessage": "Günstiger Speicherplatz bei Hetzner, getrennt von deinem Server."
@@ -4452,6 +4965,9 @@
     "defaultMessage": "Empfohlen",
     "description": "Status of an optional DNS record"
   },
+  "cric07": {
+    "defaultMessage": "Zu viele fehlgeschlagene Versuche; warte ein paar Minuten und versuch es noch einmal."
+  },
   "cvnQoB": {
     "defaultMessage": "Deine Filter werden geladen …"
   },
@@ -4479,6 +4995,9 @@
   "d69Ty+": {
     "defaultMessage": "die Postfächer von {domain}"
   },
+  "d8/f20": {
+    "defaultMessage": "Ein Postfach ist persönlich, geteilt oder ein Raum oder eine Ausstattung."
+  },
   "d88RCU": {
     "defaultMessage": "Verwende höchstens {ORGANISATION_NAME_MAX} Zeichen."
   },
@@ -4499,6 +5018,12 @@
   },
   "dHiwp4": {
     "defaultMessage": "Mails werden wiederhergestellt"
+  },
+  "dIfctK": {
+    "defaultMessage": "Der Name ist zu lang (höchstens {max} Zeichen)."
+  },
+  "dKFAo0": {
+    "defaultMessage": "Gib die vollständige Adresse des Deploy-Hooks ein, beginnend mit https://, ohne Benutzernamen oder Passwort."
   },
   "dKUUyT": {
     "defaultMessage": "Löschen funktioniert, sobald der Name übereinstimmt."
@@ -4527,6 +5052,9 @@
   "dZd8H/": {
     "defaultMessage": "Wartet"
   },
+  "dc5bU9": {
+    "defaultMessage": "* steht für jede Adresse (Catch-all) und geht nur für eine Weiterleitungsadresse."
+  },
   "dd8pU8": {
     "defaultMessage": "Warte auf die Antwort. Sie kommt meist innerhalb weniger Minuten."
   },
@@ -4542,6 +5070,12 @@
   },
   "dgNvlf": {
     "defaultMessage": "Geräte und Mailprogramme"
+  },
+  "dh08Ts": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung ist nicht eingeschaltet."
+  },
+  "di0p+c": {
+    "defaultMessage": "„{address}“ ist keine gültige E-Mail-Adresse."
   },
   "dlDiO7": {
     "defaultMessage": "Nutze einen eigenen Namen wie mail.example.com, der auf diesen Server zeigt."
@@ -4586,11 +5120,17 @@
   "e6Ph5+": {
     "defaultMessage": "Adresse"
   },
+  "e89F8S": {
+    "defaultMessage": "Das Zugangstoken ist nicht gültig."
+  },
   "e9fnjA": {
     "defaultMessage": "Adresse des Deploy-Hooks"
   },
   "eA5WVe": {
     "defaultMessage": "Nicht geprüft"
+  },
+  "eB6nuh": {
+    "defaultMessage": "Auf der Festplatte dieses Servers ist nicht genug Platz für die Wiederherstellung frei."
   },
   "eC/OTG": {
     "defaultMessage": "{who} hat die Abwesenheitsnotiz von {target} geändert"
@@ -4619,6 +5159,9 @@
   "ePh+YC": {
     "defaultMessage": "Im Adressbuch verbergen"
   },
+  "eRNq6F": {
+    "defaultMessage": "Die Minuten, die eine organisierende Person buchen darf, liegen zwischen 1 und {max}."
+  },
   "eRWB7p": {
     "defaultMessage": "Füge eine deiner Domains hinzu, um darauf Postfächer wie info@ oder du@ anzulegen."
   },
@@ -4638,6 +5181,9 @@
   "eb5prg": {
     "defaultMessage": "„{name}“ ist zu groß. Die Grenze liegt bei 20 GB."
   },
+  "ecvVxh": {
+    "defaultMessage": "Die Organisation hat auch Domains, die du nicht verwaltest; frag jemanden, der den ganzen Server verwaltet."
+  },
   "eebu2i": {
     "defaultMessage": "Einladungen, Änderungen und Absagen von Leuten aus deiner Organisation landen direkt in deinem Kalender. Damit bekommst du zusätzlich eine kurze Nachricht, damit du sie bemerkst."
   },
@@ -4646,6 +5192,9 @@
   },
   "ekf96V": {
     "defaultMessage": "Signaturschlüssel"
+  },
+  "emk7i8": {
+    "defaultMessage": "Gib den Code aus deiner Authenticator-App oder einen deiner Backup-Codes ein."
   },
   "eqNDhk": {
     "defaultMessage": "Einstellung für {label}"
@@ -4656,8 +5205,17 @@
   "eyw34W": {
     "defaultMessage": "Aus meiner Liste entfernen"
   },
+  "f+vLWO": {
+    "defaultMessage": "Bei {address} meldet sich niemand an; gib stattdessen den Personen selbst Zugriff."
+  },
   "f/gb01": {
     "defaultMessage": "Jetzt: <b>{method}</b>"
+  },
+  "f1GBiT": {
+    "defaultMessage": "Eine Einstellung ist zu lang."
+  },
+  "f2wFE5": {
+    "defaultMessage": "Ein Token kann nach 1 bis {max} Tagen ablaufen; lass den Ablauf weg für eines, das nie abläuft."
   },
   "f4nTlf": {
     "defaultMessage": "wie eingerichtet, oft us-east-1"
@@ -4697,6 +5255,9 @@
   "fTHhSB": {
     "defaultMessage": "Neues Passwort"
   },
+  "fUqcin": {
+    "defaultMessage": "Bei einem geteilten Postfach oder einem Raum oder einer Ausstattung meldet sich niemand an: Personen nutzen es mit ihrem eigenen Postfach und dessen App-Passwörtern."
+  },
   "fXNISp": {
     "defaultMessage": "Was fast jeder Anbieter bietet."
   },
@@ -4723,6 +5284,9 @@
   },
   "fkFfMk": {
     "defaultMessage": "Konnte nicht prüfen: {things}."
+  },
+  "fpLs9r": {
+    "defaultMessage": "Diese Sicherung liegt nicht mehr am Sicherungsort."
   },
   "fs1nU7": {
     "defaultMessage": "Die Leute, die diesen Server verwalten, können dein Passwort zurücksetzen."
@@ -4775,6 +5339,9 @@
   "g5Ssgk": {
     "defaultMessage": "Melde dich erneut an, um das Einrichten der Sicherungen abzuschließen. Der Wiederherstellungsschlüssel wird dann noch einmal angezeigt."
   },
+  "g6jxIz": {
+    "defaultMessage": "Die Anfrage ist zu groß."
+  },
   "g7BxCX": {
     "defaultMessage": "Der letzte Tag liegt vor dem ersten Tag."
   },
@@ -4812,6 +5379,9 @@
   "gO59Kr": {
     "defaultMessage": "Datei importieren"
   },
+  "gO94pQ": {
+    "defaultMessage": "Dieser Maildienst bewahrt keine Berichte anderer Server auf."
+  },
   "gPn5AT": {
     "defaultMessage": "Schreib die Antwort, die Leute bekommen."
   },
@@ -4842,6 +5412,9 @@
   "gdySsj": {
     "defaultMessage": "{who} hat die Organisation von {target} geändert"
   },
+  "gfKXg2": {
+    "defaultMessage": "Der andere Mailserver muss über Port 993 oder 143 erreichbar sein."
+  },
   "gfNrfR": {
     "defaultMessage": "Konnte das Zertifikat des Mailservers nicht prüfen."
   },
@@ -4866,6 +5439,9 @@
   "gl1NeW": {
     "defaultMessage": "Listen"
   },
+  "glMu/t": {
+    "defaultMessage": "Nur wer den ganzen Server verwaltet, kann Domains hinzufügen."
+  },
   "gn+xCc": {
     "defaultMessage": "An diesem Ort gibt es keine Sicherungen. Prüfe den Ordner (oder den Bucket und den Ordner darin)."
   },
@@ -4880,6 +5456,9 @@
   },
   "gtVL4F": {
     "defaultMessage": "Ändere dein Passwort, lege Passwörter für dein Handy und deine Mailprogramme an und sieh, wie viel Platz deine Mails brauchen."
+  },
+  "gtfEa/": {
+    "defaultMessage": "Die Daten des Servers konnten für die Sicherung nicht gelesen werden."
   },
   "guqDSi": {
     "defaultMessage": "Die neuesten {count, number} Einträge werden angezeigt."
@@ -4911,6 +5490,9 @@
   "h/ftND": {
     "defaultMessage": "Datei wählen"
   },
+  "h/nVd4": {
+    "defaultMessage": "Wähle, was das Programm darf."
+  },
   "h0nb+F": {
     "defaultMessage": "Die Regel „{name}“ wurde gespeichert."
   },
@@ -4941,6 +5523,9 @@
   "hCqiJt": {
     "defaultMessage": "Es gehen keine Sicherungen mehr dorthin. Die bereits gespeicherten Sicherungen bleiben beim Anbieter: Lösch sie dort, wenn du sie nicht mehr brauchst. Fügst du denselben Ort später wieder hinzu, werden sie wieder aufgegriffen."
   },
+  "hD+x5w": {
+    "defaultMessage": "Der Ordnername ist zu lang (höchstens {max} Zeichen)."
+  },
   "hDauia": {
     "defaultMessage": "OwnMail wurde vielleicht inzwischen aktualisiert. Lade neu, um mit der aktuellen Version weiterzumachen."
   },
@@ -4958,6 +5543,9 @@
   },
   "hLTgll": {
     "defaultMessage": "Was gesichert wird"
+  },
+  "hMa7Yy": {
+    "defaultMessage": "Der Deploy-Hook unter {host} war nicht erreichbar."
   },
   "hNK98s": {
     "defaultMessage": "Serverstatus öffnen"
@@ -5022,6 +5610,12 @@
   "hlOXB/": {
     "defaultMessage": "Gib das Gerät oder Programm ein, zum Beispiel „Handy“."
   },
+  "hovqb9": {
+    "defaultMessage": "Das ist eine Entwicklungsversion; nach neuen Versionen wird nicht gesucht."
+  },
+  "hsBikM": {
+    "defaultMessage": "Die Weiterleitungsadresse wurde nicht gefunden."
+  },
   "hsYvDX": {
     "defaultMessage": "Wird hochgeladen"
   },
@@ -5061,6 +5655,9 @@
   "i5traS": {
     "defaultMessage": "Leitet nur innerhalb dieses Servers weiter"
   },
+  "i92kJ7": {
+    "defaultMessage": "Dieser Maildienst kann keine Listen von Spam-Absendern abfragen."
+  },
   "i9ZCma": {
     "defaultMessage": "Setze eine Postmaster-Adresse in den Einstellungen."
   },
@@ -5076,6 +5673,9 @@
   "iDei9v": {
     "defaultMessage": "Noch keine Weiterleitungen"
   },
+  "iELudp": {
+    "defaultMessage": "Der Mailserver kennt dieses Postfach noch nicht."
+  },
   "iFIPUL": {
     "defaultMessage": "Wie weit im Voraus es gebucht werden kann. Eine längere Serie wird angenommen, wenn ihre Termine bis dahin frei sind."
   },
@@ -5084,6 +5684,9 @@
   },
   "iG0+bf": {
     "defaultMessage": "Das Passwort von {address} wurde geändert."
+  },
+  "iND8AG": {
+    "defaultMessage": "Der Mailserver braucht einen Namen wie mail.example.com, keine IP-Adresse."
   },
   "iWZOLP": {
     "defaultMessage": "{who} hat eine Weiterleitung für {target} hinzugefügt"
@@ -5100,6 +5703,12 @@
   "ifD5Qx": {
     "defaultMessage": "Freie Zeiten werden sofort gebucht"
   },
+  "ih3liy": {
+    "defaultMessage": "Hier gibt es keine Einstellungen für Mailprogramme."
+  },
+  "ik7lng": {
+    "defaultMessage": "Wähle, was {address} darf."
+  },
   "imObGL": {
     "defaultMessage": "An diesem Ort liegen Sicherungen eines anderen Servers. Um Postfächer daraus zurückzuholen, verwende ihn zum Wiederherstellen. Um diesen Server zu sichern, wähle einen anderen Ordner (oder einen anderen Bucket oder Ordner im Bucket), damit nichts durcheinandergerät."
   },
@@ -5115,8 +5724,14 @@
   "iqnmdw": {
     "defaultMessage": "Trag die Mail-Einträge bei deinem DNS-Anbieter ein"
   },
+  "isChPU": {
+    "defaultMessage": "Die längste Buchung liegt zwischen 1 und {max} Minuten."
+  },
   "it2jKW": {
     "defaultMessage": "Lässt Kalenderprogramme den Server finden"
+  },
+  "iu/ZUZ": {
+    "defaultMessage": "Diese Sicherung wurde gemacht, bevor es das Postfach gab."
   },
   "iuY8kx": {
     "defaultMessage": "Etwas ist schiefgegangen."
@@ -5164,6 +5779,9 @@
   "jDiUbh": {
     "defaultMessage": "Gib dem Token einen Namen, damit du es später wiedererkennst."
   },
+  "jIbTyp": {
+    "defaultMessage": "Für „{domain}“ ist E-Mail nicht eingeschaltet."
+  },
   "jOKhUG": {
     "defaultMessage": "Die Adressen des Servers wurden entfernt."
   },
@@ -5199,6 +5817,9 @@
   },
   "jkkILI": {
     "defaultMessage": "Funktioniert nicht mehr nach {count, plural, one {# Tag} other {# Tagen}}"
+  },
+  "jm7pLi": {
+    "defaultMessage": "Bitte melde dich an."
   },
   "jnI5xH": {
     "defaultMessage": "Das Zertifikat konnte nicht geprüft werden"
@@ -5257,6 +5878,9 @@
   "k6imcy": {
     "defaultMessage": "Anna Beispiel"
   },
+  "k7/AEC": {
+    "defaultMessage": "Höchstens {max} Orte für Sicherungen."
+  },
   "k85C78": {
     "defaultMessage": "Noch keine Einträge"
   },
@@ -5306,12 +5930,18 @@
   "kWI6zX": {
     "defaultMessage": "Geteilt"
   },
+  "kapgIv": {
+    "defaultMessage": "Der Wiederherstellungsschlüssel öffnet die Sicherungen dort nicht."
+  },
   "karj3c": {
     "defaultMessage": "Gib nur den Namen ein, etwa u12345.your-storagebox.de."
   },
   "kbH4mN": {
     "defaultMessage": "{field} verringern",
     "description": "Button that lowers a number"
+  },
+  "kdvXTh": {
+    "defaultMessage": "Ein Server-Fingerabdruck ist zu lang."
   },
   "ke468t": {
     "defaultMessage": "{count, plural, one {# Verbindung} other {# Verbindungen}}, gemeldet von {orgs}"
@@ -5330,6 +5960,9 @@
   },
   "kmEQOp": {
     "defaultMessage": "Mails an andere Server gehen jetzt über {host}."
+  },
+  "kmPmeB": {
+    "defaultMessage": "Der Import wurde nicht gefunden."
   },
   "kr+xVj": {
     "defaultMessage": "Optional. Leer: ab jetzt."
@@ -5436,6 +6069,9 @@
   "lfZEb9": {
     "defaultMessage": "Programme wie KI-Assistenten können die Mails dieser Postfächer mit einem App-Passwort lesen und ordnen. Wenn aus, kann kein Postfach dieser Domain so verwendet werden; wenn an, lässt sich jedes Postfach noch einzeln ausschalten."
   },
+  "ll6pKg": {
+    "defaultMessage": "Was du selbst verwaltest, kannst du nicht ändern; frag einen anderen Administrator."
+  },
   "llqNKB": {
     "defaultMessage": "Was mit neuen Mails passiert, die passen. Regeln werden von oben nach unten geprüft; nur die erste passende Regel wird angewendet."
   },
@@ -5448,8 +6084,14 @@
   "lpgKt2": {
     "defaultMessage": "die Organisation von {domain}"
   },
+  "lq6jI2": {
+    "defaultMessage": "Zu viele falsche Codes. Versuch es in 15 Minuten noch einmal."
+  },
   "lrMkd6": {
     "defaultMessage": "Gib jede Uhrzeit ein, oder entferne sie."
+  },
+  "lrzDu7": {
+    "defaultMessage": "Gib das Passwort des Relays ein."
   },
   "lsGagv": {
     "defaultMessage": "Gib den Einrichtungscode ein."
@@ -5461,8 +6103,17 @@
     "defaultMessage": "den Servernamen",
     "description": "Hidden words after Copy"
   },
+  "m0iJ8R": {
+    "defaultMessage": "Ein Wiederherstellungsschlüssel wird nur für einen Ort mit Sicherungen eines anderen Servers angegeben."
+  },
+  "m2nhFK": {
+    "defaultMessage": "Ein Postfach kann nicht an sich selbst weiterleiten."
+  },
   "m4+jsj": {
     "defaultMessage": "0 schaltet die Warnung aus. Eine fehlgeschlagene Sicherung wird immer angezeigt."
+  },
+  "m51Q2n": {
+    "defaultMessage": "Die Adresse des Sicherungsorts ist nicht erreichbar; prüfe Hostnamen oder Adresse und den Port."
   },
   "m7aAJk": {
     "defaultMessage": "Der Import wurde abgebrochen."
@@ -5484,6 +6135,12 @@
   },
   "mMPnLy": {
     "defaultMessage": "Ein verbundenes Programm wurde von {target} entfernt"
+  },
+  "mMQ+uP": {
+    "defaultMessage": "Diese Verbindungsanfrage ist abgelaufen. Verbinde dich noch einmal aus dem Programm heraus."
+  },
+  "mNafSH": {
+    "defaultMessage": "An diesem Ort liegen schon Sicherungen."
   },
   "mOMRU+": {
     "defaultMessage": "Deine alten Backup-Codes funktionieren nicht mehr."
@@ -5509,6 +6166,12 @@
   "mhKPTz": {
     "defaultMessage": "Deine Kalender und Adressbücher bleiben auf deinen Handys und Computern synchron. Füge dieses Konto mit diesen Einstellungen in einem Kalender- oder Kontaktprogramm hinzu."
   },
+  "mixzC9": {
+    "defaultMessage": "Es wurde bestätigt, dass der Wiederherstellungsschlüssel sicher aufbewahrt ist; er wird nicht mehr angezeigt."
+  },
+  "mk/Jbw": {
+    "defaultMessage": "Den Ordner gibt es auf diesem Server nicht; lege ihn zuerst an."
+  },
   "mkGluE": {
     "defaultMessage": "Ich habe sie gespeichert"
   },
@@ -5530,6 +6193,9 @@
   "mxNiBm": {
     "defaultMessage": "Adressen speichern"
   },
+  "mxQD8G": {
+    "defaultMessage": "Du hast so viele App-Passwörter, wie es geben kann ({max}). Widerrufe zuerst eines, das du nicht mehr nutzt."
+  },
   "mzDSI+": {
     "defaultMessage": "Verwende höchstens {RESTORE_FOLDER_MAX} Zeichen."
   },
@@ -5544,6 +6210,9 @@
   },
   "n1r5GG": {
     "defaultMessage": "{address} (privat)"
+  },
+  "n4Ei1j": {
+    "defaultMessage": "Dein Postfach kann mit höchstens {max} Personen geteilt werden."
   },
   "n59Zsd": {
     "defaultMessage": "Einträge von {domain}, die Mails brauchen"
@@ -5574,6 +6243,9 @@
   "nLi5a3": {
     "defaultMessage": "Speichern ersetzt hier die Antwort, die die Person geschrieben hat."
   },
+  "nLvZRT": {
+    "defaultMessage": "Eine Bereinigung hat während der Sicherung Daten entfernt; nichts wurde gespeichert, die nächste Sicherung versucht es erneut."
+  },
   "nOFjWm": {
     "defaultMessage": "Verwende höchstens 100 Zeichen."
   },
@@ -5590,6 +6262,12 @@
     "defaultMessage": "Token {name}",
     "description": "Hidden words after a button label, for screen readers"
   },
+  "nVM+nO": {
+    "defaultMessage": "Die E-Mail-Adresse oder das Passwort ist falsch."
+  },
+  "nVpiWE": {
+    "defaultMessage": "Die Anzahl der aufzubewahrenden Sicherungen muss zwischen 0 und {max} liegen."
+  },
   "nWLhBL": {
     "defaultMessage": "Das Zurückholen von Mails von {target} aus einer Sicherung wurde angehalten"
   },
@@ -5601,6 +6279,9 @@
   },
   "na86SL": {
     "defaultMessage": "{name} wurde hinzugefügt. Postfächer lassen sich jetzt auf ihren Seiten aus seinen Sicherungen wiederherstellen."
+  },
+  "nadMNG": {
+    "defaultMessage": "Die Organisation wurde nicht gefunden."
   },
   "ncs+j6": {
     "defaultMessage": "Keiner, Mails zeigen nur die Adresse"
@@ -5652,6 +6333,9 @@
     "defaultMessage": "{organise, select, yes {{send, select, anyone {Darf lesen, ordnen und an alle senden} inside {Darf lesen, ordnen und innerhalb deiner Organisation senden} other {Darf lesen und ordnen}}} other {{send, select, anyone {Darf lesen und an alle senden} inside {Darf lesen und innerhalb deiner Organisation senden} other {Darf lesen}}}}",
     "description": "What a connected program may do"
   },
+  "o1wF3f": {
+    "defaultMessage": "Am Sicherungsort ist kein Platz mehr frei."
+  },
   "o5/ypX": {
     "defaultMessage": "Der Name, den Leute bei den Mails sehen, die du sendest. Leer lassen, um ohne Namen zu senden."
   },
@@ -5669,6 +6353,9 @@
   },
   "o7nzDs": {
     "defaultMessage": "Benutzername"
+  },
+  "o83Ku2": {
+    "defaultMessage": "Den Bucket gibt es nicht; prüfe seinen Namen und die Region."
   },
   "oAFgOq": {
     "defaultMessage": "Domain"
@@ -5694,6 +6381,9 @@
   "oKp2qM": {
     "defaultMessage": "Senden aus Mailprogrammen"
   },
+  "oL6KSr": {
+    "defaultMessage": "Diese Sicherung enthält keine Mails dieses Postfachs."
+  },
   "oM3yjO": {
     "defaultMessage": "Navigation öffnen"
   },
@@ -5715,11 +6405,17 @@
   "oTRtTx": {
     "defaultMessage": "{who} hat die Organisation einer Domain geändert"
   },
+  "oUC38H": {
+    "defaultMessage": "Der Einrichtungscode ist falsch; er steht im Log des Servers."
+  },
   "oUdGDm": {
     "defaultMessage": "Eine Adresse"
   },
   "oVHn4s": {
     "defaultMessage": "Letztes Update"
+  },
+  "oX7BvW": {
+    "defaultMessage": "Dieses Postfach hat keinen solchen Zugriff."
   },
   "oYUJAw": {
     "defaultMessage": "{who} hat die Grenzen von {target} geändert"
@@ -5756,6 +6452,9 @@
   },
   "opLVe9": {
     "defaultMessage": "Auch Personen außerhalb der Organisation, zum Beispiel Kunden."
+  },
+  "oqkGg3": {
+    "defaultMessage": "Eine Sicherung an diesen Ort ist schon angefordert und beginnt, wenn die laufende fertig ist."
   },
   "orcEE9": {
     "defaultMessage": "Deine Filter konnten nicht geladen werden"
@@ -5842,11 +6541,20 @@
   "pOA6k/": {
     "defaultMessage": "Name für Mailprogramme von {domain}"
   },
+  "pOKuOp": {
+    "defaultMessage": "Gib dem Ort einen Namen."
+  },
   "pOSk5a": {
     "defaultMessage": "Änderungen werden vor dem Speichern getestet. Sie müssen zum selben Ort führen, mit denselben Sicherungen."
   },
+  "pPRbOI": {
+    "defaultMessage": "In dieser Organisation gibt es kein persönliches Postfach {address}."
+  },
   "pRSOvT": {
     "defaultMessage": "Diese Seite gibt es nicht."
+  },
+  "pT+fwO": {
+    "defaultMessage": "Der Name muss unter {domain} liegen, etwa mail.{domain}."
   },
   "pVpNLD": {
     "defaultMessage": "Verwende nur Buchstaben, Ziffern und . - _ +, ohne Leerzeichen."
@@ -5897,6 +6605,9 @@
     "defaultMessage": "Von Hand",
     "description": "How updates are installed"
   },
+  "pmvJ1Y": {
+    "defaultMessage": "Der Import wurde aus dem Postfach entfernt."
+  },
   "pmxZGF": {
     "defaultMessage": "Eine Kopie bleibt im Postfach"
   },
@@ -5914,6 +6625,9 @@
   },
   "pru+m1": {
     "defaultMessage": "Zurückgekehrt"
+  },
+  "ps68aS": {
+    "defaultMessage": "Der Sicherungsort hat die Anfrage abgelehnt; prüfe seine Einstellungen."
   },
   "pt893B": {
     "defaultMessage": "Ausgehende Mails (SMTP)"
@@ -5943,11 +6657,20 @@
   "q/uwLT": {
     "defaultMessage": "Anhalten"
   },
+  "q0Tbz/": {
+    "defaultMessage": "Buchungen werden sofort angenommen oder warten auf Freigabe."
+  },
   "q3M1JD": {
     "defaultMessage": "Die Datei ist gelesen. Wähle die Ordner und starte."
   },
+  "q3Ycxa": {
+    "defaultMessage": "Wähle, ob es ein Raum oder eine Ausstattung ist."
+  },
   "q46BGE": {
     "defaultMessage": "Verbindung testen"
+  },
+  "q4HYEz": {
+    "defaultMessage": "Das Token muss eine Zeile mit höchstens {max} Zeichen ohne Leerzeichen sein."
   },
   "q6Tcyy": {
     "defaultMessage": "Wo die Sicherungen liegen"
@@ -5988,6 +6711,9 @@
   "qWCV5e": {
     "defaultMessage": "Seit einer Weile keine Sicherung nach {name}."
   },
+  "qZgdnz": {
+    "defaultMessage": "Ein geteiltes Postfach oder ein Raum oder eine Ausstattung hat kein Passwort: Personen nutzen es mit ihrem eigenen Postfach."
+  },
   "qZpz/W": {
     "defaultMessage": "Ob der Mailserver läuft und was andere Mailserver von ihm sehen."
   },
@@ -6019,11 +6745,17 @@
   "qs4GIN": {
     "defaultMessage": "Wird kopiert"
   },
+  "qtEpw8": {
+    "defaultMessage": "Dieses Zugangstoken kann nur lesen; nimm eines mit Schreibzugriff, um etwas zu ändern."
+  },
   "qtVUij": {
     "defaultMessage": "Wähle eine Kontaktdatei mit der Endung .vcf."
   },
   "quaHgj": {
     "defaultMessage": "{who} hat ein Zugangstoken hinzugefügt"
+  },
+  "qxvJqs": {
+    "defaultMessage": "Das Postfach wurde nicht gefunden."
   },
   "qzPSUR": {
     "defaultMessage": "In einen Ordner verschieben"
@@ -6051,6 +6783,9 @@
   },
   "rJQDml": {
     "defaultMessage": "Unterbrochen"
+  },
+  "rJcEIQ": {
+    "defaultMessage": "Der Deploy-Hook hat mit {status} geantwortet."
   },
   "rK4tKf": {
     "defaultMessage": "Wie eingehende Mails geprüft werden, bevor sie ein Postfach erreichen."
@@ -6112,6 +6847,9 @@
   "rrGMSx": {
     "defaultMessage": "Einrichten"
   },
+  "rrR/KX": {
+    "defaultMessage": "Falsche Adresse oder falsches Passwort."
+  },
   "rsSUP3": {
     "defaultMessage": "Port"
   },
@@ -6137,6 +6875,9 @@
   "rz8Nhc": {
     "defaultMessage": "Eine Adresse auf {domain}"
   },
+  "s+jsmX": {
+    "defaultMessage": "Die Zwei-Faktor-Anmeldung ist schon eingeschaltet."
+  },
   "s2XIgr": {
     "defaultMessage": "Details anzeigen"
   },
@@ -6149,6 +6890,9 @@
   "s6vNTF": {
     "defaultMessage": "von {count, number}",
     "description": "After the counts of an import: of how many messages"
+  },
+  "s8IEXM": {
+    "defaultMessage": "Fang zuerst mit dem Einrichten der Zwei-Faktor-Anmeldung an."
   },
   "s9+J7F": {
     "defaultMessage": "Melde dich an, um ein Programm mit diesem Mailserver zu verbinden."
@@ -6222,6 +6966,9 @@
   "shBirr": {
     "defaultMessage": "Wird aus der Sicherung geholt"
   },
+  "shUKC6": {
+    "defaultMessage": "Der Ordnername ist nicht gültig."
+  },
   "si/eGS": {
     "defaultMessage": "Zum Beispiel, wenn das Zertifikat bald abläuft, die Festplatte fast voll ist, eine Sicherung fehlgeschlagen ist, ein Postfach am Senden gehindert wurde oder die DNS-Einträge einer Domain falsch sind."
   },
@@ -6261,8 +7008,14 @@
   "t/3xm6": {
     "defaultMessage": "Geräte können sich noch nicht verbinden: Der Mailserver hat keinen Namen."
   },
+  "t/Qq4v": {
+    "defaultMessage": "Dieser Server wird von Hand aktualisiert; folge der Anleitung auf dieser Seite."
+  },
   "t/sl7U": {
     "defaultMessage": "Tage im Voraus"
+  },
+  "t1/LPQ": {
+    "defaultMessage": "Das Programm ist nicht verbunden."
   },
   "t21Kc9": {
     "defaultMessage": "die Postfächer"
@@ -6321,6 +7074,9 @@
   },
   "tWh6TO": {
     "defaultMessage": "Eine der Bedingungen"
+  },
+  "tWiIOv": {
+    "defaultMessage": "Es gibt schon einen Administrator mit der Adresse {address}."
   },
   "tZ/fT+": {
     "defaultMessage": "Den Mailserver in {host} umbenennen?"
@@ -6430,6 +7186,12 @@
   "uKsWNT": {
     "defaultMessage": "{address} wurde gelöscht."
   },
+  "uLGFB5": {
+    "defaultMessage": "{address} ist ein geteiltes Postfach; teile stattdessen mit den Personen, die es nutzen."
+  },
+  "uLuFqJ": {
+    "defaultMessage": "Der Code ist falsch oder wurde schon benutzt."
+  },
   "uM3FzP": {
     "defaultMessage": "Das Postfach der Person"
   },
@@ -6467,6 +7229,9 @@
   "ud3dcF": {
     "defaultMessage": "Postfach löschen"
   },
+  "ugcQMv": {
+    "defaultMessage": "Sende die Anfrage als JSON."
+  },
   "ugv/Qt": {
     "defaultMessage": "Die Seite deines Postfachs lässt sich nicht öffnen"
   },
@@ -6476,8 +7241,14 @@
   "ujaB7H": {
     "defaultMessage": "Wo"
   },
+  "ukKYm4": {
+    "defaultMessage": "Ein Postfach kann keinen Zugriff auf sich selbst bekommen."
+  },
   "ukQpDs": {
     "defaultMessage": "Ordner"
+  },
+  "ul7bid": {
+    "defaultMessage": "Die Datei konnte nicht gelesen werden."
   },
   "uo5QfX": {
     "defaultMessage": "Mindestens {PASSWORD_MIN} Zeichen. Es kommt zusammen mit der Adresse ins Mailprogramm."
@@ -6488,6 +7259,9 @@
   "ur/V9A": {
     "defaultMessage": "Filter und Abwesenheitsnotiz verwalten",
     "description": "A right on a shared mailbox"
+  },
+  "uu3t7q": {
+    "defaultMessage": "Dieser Maildienst kann keine Testnachrichten senden."
   },
   "uu9oaz": {
     "defaultMessage": "Schreiben",
@@ -6594,6 +7368,9 @@
   "vu4+3b": {
     "defaultMessage": "Dein Postfach ist jetzt mit {address} geteilt."
   },
+  "vu7jMD": {
+    "defaultMessage": "Ein persönliches Postfach teilen die Personen selbst, in ihren eigenen Einstellungen; mach das Postfach zu einem geteilten, um hier Zugriff zu geben."
+  },
   "vxFJTQ": {
     "defaultMessage": "Serveradresse"
   },
@@ -6642,6 +7419,9 @@
   "wQhYfC": {
     "defaultMessage": "Deine Backup-Codes"
   },
+  "wXPIUS": {
+    "defaultMessage": "Der Ordnername darf kein „{char}“ enthalten."
+  },
   "wXs0vx": {
     "defaultMessage": "Das Zertifikat von {host} ist abgelaufen."
   },
@@ -6653,6 +7433,9 @@
   },
   "wfPYva": {
     "defaultMessage": "{count, plural, one {# Byte} other {# Bytes}}"
+  },
+  "wfbj7I": {
+    "defaultMessage": "Ein Kalender kann mit höchstens {max} Personen geteilt werden."
   },
   "wiDGnK": {
     "defaultMessage": "Meist der Name des Unternehmens. Füge auf der Einstellungsseite jeder Domain Domains hinzu."
@@ -6699,6 +7482,9 @@
   "x5FYnM": {
     "defaultMessage": "OwnMail ruft diese Adresse auf, damit deine Hosting-Plattform die neueste Version herunterlädt und neu startet. Auf Coolify ist es der Deploy-Webhook der Ressource. Weil sie ein Geheimnis enthalten kann, wird nur angezeigt, wohin sie geht."
   },
+  "x5qQC4": {
+    "defaultMessage": "Der Server, die Zeilen, die ihn ausweisen, der Benutzername oder der Ordner haben sich geändert: Gib das Passwort oder den Schlüssel noch einmal ein."
+  },
   "x66s+O": {
     "defaultMessage": "Wird gesichert…"
   },
@@ -6713,6 +7499,9 @@
   },
   "x7a3yD": {
     "defaultMessage": "Sicherung wird gelesen…"
+  },
+  "x8hyJs": {
+    "defaultMessage": "Der Maildienst kann keine Filter verwalten."
   },
   "x8zIww": {
     "defaultMessage": "Was Administratoren und der Mailserver getan haben, das Neueste zuerst."
@@ -6798,6 +7587,9 @@
   "xyNyJv": {
     "defaultMessage": "Von {name} ({address})"
   },
+  "y+xjId": {
+    "defaultMessage": "Version {version} ist nicht neuer als die laufende {running}."
+  },
   "y/bmsG": {
     "defaultMessage": "Erlauben"
   },
@@ -6818,6 +7610,9 @@
   },
   "y61ZJ9": {
     "defaultMessage": "Gib eine Domain wie mail.example.com ein, ohne Leerzeichen oder andere Zeichen."
+  },
+  "y7Wc7o": {
+    "defaultMessage": "Um E-Mail für {domain} mit allen Postfächern und gespeicherten Mails zu löschen, gib den Domainnamen genau noch einmal ein."
   },
   "y9RWqI": {
     "defaultMessage": "Was"
@@ -6894,6 +7689,9 @@
   "yfODku": {
     "defaultMessage": "Dann"
   },
+  "yfxmub": {
+    "defaultMessage": "Der Maildienst läuft nicht."
+  },
   "yhdpUa": {
     "defaultMessage": "Dieser Mailserver ist schon eingerichtet. Melde dich an, um weiterzumachen."
   },
@@ -6927,6 +7725,9 @@
   "z1EBTl": {
     "defaultMessage": "Sicherungen eines anderen Servers hinzufügen"
   },
+  "z1Spxt": {
+    "defaultMessage": "Nur einem Token mit Schreibzugriff kann erlaubt werden, Mails an Adressen außerhalb weiterzuleiten."
+  },
   "z2Qd/Z": {
     "defaultMessage": "Noch keine. Füge im Programm <code>{address}</code> als Connector hinzu; es schickt dich hierher, um dich anzumelden und zuzustimmen."
   },
@@ -6944,6 +7745,9 @@
   },
   "zB8AIz": {
     "defaultMessage": "{target} hat seinen Anzeigenamen geändert"
+  },
+  "zBFwNa": {
+    "defaultMessage": "Gib zuerst die Adresse des Deploy-Hooks ein."
   },
   "zBbFho": {
     "defaultMessage": "Der neue Schlüssel wurde verworfen; der jetzige signiert weiter."
@@ -6984,6 +7788,9 @@
   "zWWRiu": {
     "defaultMessage": "Stattdessen zum Sichern verwenden"
   },
+  "zXTaoG": {
+    "defaultMessage": "Der Sicherungsort hat die Anmeldung abgelehnt; prüfe Benutzernamen, Passwort oder Schlüssel."
+  },
   "zcBcSH": {
     "defaultMessage": "{who} hat ein Postfach wieder senden lassen"
   },
@@ -6992,6 +7799,9 @@
   },
   "zib5X8": {
     "defaultMessage": "Abgelaufen"
+  },
+  "zlrqLj": {
+    "defaultMessage": "Die Adresse des Deploy-Hooks ist nicht gültig."
   },
   "zmTfqG": {
     "defaultMessage": "Mailprogramme und Handys, die dein Postfach-Passwort nutzen, brauchen das neue. Hier bleibst du angemeldet, in anderen Browsern wirst du von dieser Seite abgemeldet."
@@ -7004,6 +7814,9 @@
   },
   "zrN6Y/": {
     "defaultMessage": "Berichte über Mail-Probleme gehen an {address}."
+  },
+  "zsuWBp": {
+    "defaultMessage": "Für dieses Postfach läuft gerade eine Wiederherstellung."
   },
   "ztM7Af": {
     "defaultMessage": "Der Name muss auf .{domain} enden, etwa {value}."

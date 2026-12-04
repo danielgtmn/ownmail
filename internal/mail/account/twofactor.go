@@ -81,21 +81,21 @@ func (h *Handler) twoFactorFailed(w http.ResponseWriter, err error) {
 	var rl *sesam.RateLimitError
 	switch {
 	case errors.Is(err, twofactor.ErrInvalidCode):
-		writeErrorCode(w, http.StatusUnauthorized, msgInvalidCode, codeInvalidCode)
+		writeCoded(w, http.StatusUnauthorized, codeInvalidCode, msgInvalidCode)
 	case errors.Is(err, twofactor.ErrSignInExpired):
 		h.clearPendingCookie(w)
-		writeErrorCode(w, http.StatusUnauthorized, msgSignInExpired, codeSignInExpired)
+		writeCoded(w, http.StatusUnauthorized, codeSignInExpired, msgSignInExpired)
 	case errors.As(err, &rl), errors.Is(err, sesam.ErrRateLimited):
-		writeError(w, http.StatusTooManyRequests, "Too many wrong codes. Try again in 15 minutes.")
+		writeCoded(w, http.StatusTooManyRequests, "too_many_wrong_codes", "Too many wrong codes. Try again in 15 minutes.")
 	case errors.Is(err, twofactor.ErrNotEnabled):
-		writeError(w, http.StatusConflict, "Two-factor sign-in is not on.")
+		writeCoded(w, http.StatusConflict, "two_factor_off", "Two-factor sign-in is not on.")
 	case errors.Is(err, twofactor.ErrAlreadyEnabled):
-		writeError(w, http.StatusConflict, "Two-factor sign-in is already on.")
+		writeCoded(w, http.StatusConflict, "two_factor_on", "Two-factor sign-in is already on.")
 	case errors.Is(err, twofactor.ErrNotSetUp):
-		writeError(w, http.StatusConflict, "Start setting up two-factor sign-in first.")
+		writeCoded(w, http.StatusConflict, "two_factor_setup_first", "Start setting up two-factor sign-in first.")
 	case errors.Is(err, twofactor.ErrUnavailable):
 		// The cause (usually another key than before) is logged by sesam.
-		writeError(w, http.StatusServiceUnavailable, "Two-factor sign-in can't be checked right now. Ask the people who manage this server.")
+		writeCoded(w, http.StatusServiceUnavailable, "two_factor_unavailable", "Two-factor sign-in can't be checked right now. Ask the people who manage this server.")
 	default:
 		h.fail(w, err)
 	}
@@ -141,11 +141,11 @@ func (h *Handler) verifySignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.tf == nil {
-		writeError(w, http.StatusNotFound, "Not found.")
+		writeCoded(w, http.StatusNotFound, "not_found", "Not found.")
 		return
 	}
 	if strings.TrimSpace(in.Code) == "" {
-		writeError(w, http.StatusBadRequest, msgCodeNeeded)
+		writeCoded(w, http.StatusBadRequest, "code_needed", msgCodeNeeded)
 		return
 	}
 	pending := ""
@@ -168,7 +168,7 @@ func (h *Handler) verifySignIn(w http.ResponseWriter, r *http.Request) {
 	if err == nil && !ok {
 		err = h.auth.SignOut(ctx, token)
 		if err == nil {
-			writeError(w, http.StatusUnauthorized, "Wrong address or password.")
+			writeCoded(w, http.StatusUnauthorized, "wrong_credentials", "Wrong address or password.")
 			return
 		}
 	}
@@ -195,7 +195,7 @@ type twoFactorStatusView struct {
 // admin's reset fails; it reports whether the request may go on.
 func (h *Handler) twoFactorReady(w http.ResponseWriter, r *http.Request, s *session) bool {
 	if h.tf == nil {
-		writeError(w, http.StatusConflict, msgTwoFactorUnset)
+		writeCoded(w, http.StatusConflict, "two_factor_unset", msgTwoFactorUnset)
 		return false
 	}
 	if err := h.applyTwoFactorOff(r.Context(), &s.mailbox, s.userID); err != nil {
@@ -263,7 +263,7 @@ func readCode(w http.ResponseWriter, r *http.Request) (string, bool) {
 		return "", false
 	}
 	if strings.TrimSpace(in.Code) == "" {
-		writeError(w, http.StatusBadRequest, msgCodeNeeded)
+		writeCoded(w, http.StatusBadRequest, "code_needed", msgCodeNeeded)
 		return "", false
 	}
 	return in.Code, true

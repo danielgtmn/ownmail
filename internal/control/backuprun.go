@@ -108,24 +108,24 @@ func (s *Service) RunBackupNow(ctx context.Context, a Actor, id string) (BackupT
 	}
 	b := s.backups
 	if b.dataDir == "" {
-		return BackupTarget{}, errorf(Conflict, "backups cannot run on this server")
+		return BackupTarget{}, coded(Conflict, "backups_unavailable", "backups cannot run on this server")
 	}
 	t, err := s.backupTargetByID(ctx, id)
 	if err != nil {
 		return BackupTarget{}, err
 	}
 	if t.RestoreOnly {
-		return BackupTarget{}, errorf(Conflict, "this target holds backups of another server; OwnMail only restores from it")
+		return BackupTarget{}, coded(Conflict, "target_other_server", "this target holds backups of another server; OwnMail only restores from it")
 	}
 	r := &b.run
 	r.mu.Lock()
 	switch {
 	case r.running != nil && r.running.target == id:
 		r.mu.Unlock()
-		return BackupTarget{}, errorf(Conflict, "a backup to this target is under way")
+		return BackupTarget{}, coded(Conflict, "backup_running", "a backup to this target is under way")
 	case slices.Contains(r.requested, id):
 		r.mu.Unlock()
-		return BackupTarget{}, errorf(Conflict, "a backup to this target was asked for already and starts when the one under way ends")
+		return BackupTarget{}, coded(Conflict, "backup_queued", "a backup to this target was asked for already and starts when the one under way ends")
 	}
 	r.requested = append(r.requested, id)
 	r.mu.Unlock()

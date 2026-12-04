@@ -57,7 +57,7 @@ func (s *Service) clientSettings(host string, d store.MailDomain) MailClientSett
 
 // errNoMailSetup is the answer of the public setup for everything that is
 // not an active mail domain here.
-var errNoMailSetup = errorf(NotFound, "no settings for mail programs here")
+var errNoMailSetup = coded(NotFound, "mail_setup_none", "no settings for mail programs here")
 
 // MailSetupFor returns the settings for mail programs of an active mail
 // domain. It needs no sign-in: mail programs ask before they have a

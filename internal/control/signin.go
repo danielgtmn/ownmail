@@ -35,7 +35,7 @@ import (
 const noClientLimit = 1 << 30
 
 // errWrongCredentials is the answer to a wrong address or password.
-var errWrongCredentials = errorf(Unauthenticated, "the e-mail address or the password is wrong")
+var errWrongCredentials = coded(Unauthenticated, "wrong_credentials", "the e-mail address or the password is wrong")
 
 func (c Credentials) meta() sesam.SessionMeta {
 	return sesam.SessionMeta{IP: c.ClientIP, UserAgent: c.UserAgent}
@@ -254,9 +254,9 @@ func authError(err error) error {
 	case errors.As(err, &rl):
 		return errThrottled
 	case errors.Is(err, sesam.ErrEmailTaken):
-		return errorf(Conflict, "there is an admin with this address already")
+		return coded(Conflict, "admin_exists", "there is an admin with this address already")
 	case errors.Is(err, sesam.ErrWrongPassword):
-		return errorf(Invalid, "the current password is wrong")
+		return coded(Invalid, "current_password_wrong", "the current password is wrong")
 	case errors.Is(err, sesam.ErrInvalidCredentials):
 		return errWrongCredentials
 	case errors.Is(err, sesam.ErrInvalidInput):

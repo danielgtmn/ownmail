@@ -95,19 +95,19 @@ func twoFactorError(err error) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, twofactor.ErrInvalidCode):
-		return &Error{Kind: Unauthenticated, Msg: "the code is wrong or was already used", Code: CodeInvalidCode}
+		return coded(Unauthenticated, CodeInvalidCode, "the code is wrong or was already used")
 	case errors.Is(err, twofactor.ErrSignInExpired):
-		return &Error{Kind: Unauthenticated, Msg: "this sign-in took too long; please sign in again", Code: CodeSignInExpired}
+		return coded(Unauthenticated, CodeSignInExpired, "this sign-in took too long; please sign in again")
 	case errors.Is(err, twofactor.ErrNotEnabled):
-		return errorf(Conflict, "two-factor sign-in is not turned on")
+		return coded(Conflict, "two_factor_off", "two-factor sign-in is not turned on")
 	case errors.Is(err, twofactor.ErrAlreadyEnabled):
-		return errorf(Conflict, "two-factor sign-in is already turned on")
+		return coded(Conflict, "two_factor_on", "two-factor sign-in is already turned on")
 	case errors.Is(err, twofactor.ErrNotSetUp):
-		return errorf(Conflict, "start setting up two-factor sign-in first")
+		return coded(Conflict, "two_factor_setup_first", "start setting up two-factor sign-in first")
 	case errors.Is(err, twofactor.ErrUnavailable):
 		// The cause (usually another secret.key than before) is logged by
 		// sesam.
-		return errorf(Unavailable, "two-factor sign-in cannot be checked right now; the reason is in the server's log")
+		return coded(Unavailable, "two_factor_unavailable", "two-factor sign-in cannot be checked right now; the reason is in the server's log")
 	}
 	return authError(err)
 }
@@ -188,7 +188,7 @@ func (s *Service) StartTwoFactor(ctx context.Context, a Actor) (TwoFactorSetup, 
 		return TwoFactorSetup{}, err
 	}
 	if s.twoFactorSetupOff {
-		return TwoFactorSetup{}, errorf(Unavailable, "two-factor sign-in cannot be set up here")
+		return TwoFactorSetup{}, coded(Unavailable, "two_factor_no_setup", "two-factor sign-in cannot be set up here")
 	}
 	_, id, err := s.actorAuthUser(ctx, a)
 	if err != nil {
@@ -284,7 +284,7 @@ func (s *Service) twoFactorOn(ctx context.Context, authUserID string) (bool, err
 
 func needCode(code string) error {
 	if strings.TrimSpace(code) == "" {
-		return errorf(Invalid, "enter a code from your authenticator app or one of your backup codes")
+		return coded(Invalid, "two_factor_code_needed", "enter a code from your authenticator app or one of your backup codes")
 	}
 	return nil
 }

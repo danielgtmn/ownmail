@@ -96,7 +96,7 @@ func (a Actor) label() string {
 
 func needAuth(a Actor) error {
 	if !a.authenticated() {
-		return errorf(Unauthenticated, "please sign in")
+		return coded(Unauthenticated, "sign_in_needed", "please sign in")
 	}
 	return nil
 }
@@ -114,7 +114,7 @@ func needAdmin(a Actor) error {
 	return nil
 }
 
-var errReadOnly = errorf(Forbidden, "this access token can only read; use one with write access to change anything")
+var errReadOnly = coded(Forbidden, "token_read_only", "this access token can only read; use one with write access to change anything")
 
 // needAdminRead: reading what only admins who manage everything see,
 // also with a read-only access token.
@@ -128,7 +128,7 @@ func needAdminRead(a Actor) error {
 	return nil
 }
 
-var errWholeServer = errorf(Forbidden, "only administrators who manage the whole server can do this")
+var errWholeServer = coded(Forbidden, "whole_server_only", "only administrators who manage the whole server can do this")
 
 // needPerson: what an access token may never do, whatever its access:
 // anything that sets or reveals a password or app password, or reads or

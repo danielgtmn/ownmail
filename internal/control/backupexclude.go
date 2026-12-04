@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/ownlabs-dev/ownmail/internal/backup"
 )
@@ -40,7 +41,7 @@ func (s *Service) SetMailboxBackupExcluded(ctx context.Context, a Actor, id stri
 			}
 			if len(list) >= maxExcludedMailboxes {
 				b.mu.Unlock()
-				return Mailbox{}, errorf(Conflict, "%d mailboxes are left out of backups already, the most there can be; take one in again first", len(list))
+				return Mailbox{}, coded(Conflict, "backup_exclude_limit", "{count} mailboxes are left out of backups already, the most there can be; take one in again first", "count", strconv.Itoa(len(list)))
 			}
 		}
 		if err := s.store.SetMailboxBackupExcluded(ctx, m.ID, excluded); err != nil {

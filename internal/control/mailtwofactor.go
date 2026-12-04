@@ -31,7 +31,7 @@ func (s *Service) TurnOffMailboxTwoFactor(ctx context.Context, a Actor, id strin
 		return Mailbox{}, err
 	}
 	if m.Kind != "" && m.Kind != config.KindPersonal {
-		return Mailbox{}, errorf(Conflict, "only a person's mailbox signs in to the mailbox area")
+		return Mailbox{}, coded(Conflict, "personal_only_two_factor", "only a person's mailbox signs in to the mailbox area")
 	}
 	at := s.now()
 	if err := s.store.SetMailboxTwoFactorOff(ctx, m.ID, at); err != nil {

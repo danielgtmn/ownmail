@@ -151,7 +151,7 @@ func describeBlocklists(e []blocklistEntry) string {
 // stands for the stored zone with the same suffix.
 func (s *Service) resolveBlocklists(input []string, cur []blocklistEntry) ([]blocklistEntry, error) {
 	if len(input) > config.MaxBlocklists {
-		return nil, errorf(Invalid, "at most %d blocklists can be used", config.MaxBlocklists)
+		return nil, coded(Invalid, "blocklists_max", "at most {max} blocklists can be used", "max", strconv.Itoa(config.MaxBlocklists))
 	}
 	used := make([]bool, len(cur))
 	seen := map[string]bool{}
@@ -167,17 +167,17 @@ func (s *Service) resolveBlocklists(input []string, cur []blocklistEntry) ([]blo
 				}
 			}
 			if i < 0 {
-				return nil, errorf(Invalid, "enter the whole name of the blocklist %s again, with the key", z)
+				return nil, coded(Invalid, "blocklist_key_again", "enter the whole name of the blocklist {name} again, with the key", "name", z)
 			}
 			used[i] = true
 			out = append(out, cur[i])
 			continue
 		}
 		if !config.ValidDomain(z) {
-			return nil, errorf(Invalid, "%q is not a valid blocklist name; enter one like zen.spamhaus.org", maskZone(strings.TrimSpace(raw)))
+			return nil, coded(Invalid, "blocklist_invalid", `"{name}" is not a valid blocklist name; enter one like zen.spamhaus.org`, "name", maskZone(strings.TrimSpace(raw)))
 		}
 		if seen[z] {
-			return nil, errorf(Invalid, "the blocklist %s is listed twice", maskZone(z))
+			return nil, coded(Invalid, "blocklist_twice", "the blocklist {name} is listed twice", "name", maskZone(z))
 		}
 		seen[z] = true
 		if !isSecretZone(z) {
@@ -185,7 +185,7 @@ func (s *Service) resolveBlocklists(input []string, cur []blocklistEntry) ([]blo
 			continue
 		}
 		if s.secrets == nil {
-			return nil, errorf(Conflict, "no secret key is configured on this server, so a blocklist with a key cannot be stored")
+			return nil, coded(Conflict, "blocklist_key_no_secret", "no secret key is configured on this server, so a blocklist with a key cannot be stored")
 		}
 		out = append(out, blocklistEntry{Suffix: z[strings.IndexByte(z, '.'):], Sealed: s.secrets.Seal([]byte(z), blocklistPurpose)})
 	}
@@ -202,7 +202,7 @@ func (s *Service) resolveBlocklists(input []string, cur []blocklistEntry) ([]blo
 			}
 			if p, err := s.secrets.Open(c.Sealed, blocklistPurpose); err == nil && bytes.Equal(p, plain) {
 				if used[j] {
-					return nil, errorf(Invalid, "the blocklist %s is listed twice", e.masked())
+					return nil, coded(Invalid, "blocklist_twice", "the blocklist {name} is listed twice", "name", e.masked())
 				}
 				out[i], used[j] = c, true
 				break
@@ -311,7 +311,7 @@ func (s *Service) updateFilterSettings(u SettingsUpdate, cur settingsState, next
 	if u.MailJunkScore != nil {
 		f := *u.MailJunkScore
 		if !validJunkScore(f) {
-			return errorf(Invalid, "the junk threshold must be between %d and %d", minJunkScore, maxJunkScore)
+			return coded(Invalid, "junk_threshold_range", "the junk threshold must be between {min} and {max}", "min", strconv.Itoa(minJunkScore), "max", strconv.Itoa(maxJunkScore))
 		}
 		if f == config.DefaultJunkScore {
 			f = 0

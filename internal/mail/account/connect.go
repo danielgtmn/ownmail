@@ -8,6 +8,14 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/oauth"
 )
 
+// The texts of oauth's errors, written out so the page's list of codes has them
+// (TestServerTexts checks they are the same).
+const (
+	msgRequestGone        = "This connection request has expired. Start connecting again from the program."
+	msgProgramsNotAllowed = "This mailbox may not be used from AI programs; the people who manage it turned this off."
+	msgProgramsMax        = "This mailbox has as many connected programs as it may have. Remove one on your mailbox's page first."
+)
+
 // Connecting AI programs by address (G7b): the consent page reads the
 // request (no session needed: it shows what is asking before the person
 // signs in) and answers it with the mailbox's session; the account page
@@ -29,12 +37,12 @@ func (h *Handler) connectRoutes(mux *http.ServeMux) {
 
 func (h *Handler) connectRequest(w http.ResponseWriter, r *http.Request) {
 	if h.opts.OAuth == nil {
-		writeError(w, http.StatusNotFound, oauth.ErrRequestGone.Error())
+		writeCoded(w, http.StatusNotFound, "connect_request_gone", msgRequestGone)
 		return
 	}
 	v, ok := h.opts.OAuth.Request(r.PathValue("request"))
 	if !ok {
-		writeError(w, http.StatusNotFound, oauth.ErrRequestGone.Error())
+		writeCoded(w, http.StatusNotFound, "connect_request_gone", msgRequestGone)
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -53,21 +61,21 @@ func (h *Handler) connectDecide(w http.ResponseWriter, r *http.Request, s *sessi
 	}
 	rights, ok := oauth.ParseRights(in.Rights)
 	if !ok {
-		writeError(w, http.StatusBadRequest, "Choose what the program may do.")
+		writeCoded(w, http.StatusBadRequest, "program_rights_needed", "Choose what the program may do.")
 		return
 	}
 	if h.opts.OAuth == nil {
-		writeError(w, http.StatusNotFound, oauth.ErrRequestGone.Error())
+		writeCoded(w, http.StatusNotFound, "connect_request_gone", msgRequestGone)
 		return
 	}
 	to, err := h.opts.OAuth.Decide(r.Context(), r.PathValue("request"), &s.mailbox, in.Accept, rights)
 	switch {
 	case errors.Is(err, oauth.ErrRequestGone):
-		writeError(w, http.StatusNotFound, err.Error())
+		writeCoded(w, http.StatusNotFound, "connect_request_gone", msgRequestGone)
 	case errors.Is(err, oauth.ErrNotAllowed):
-		writeError(w, http.StatusForbidden, err.Error())
+		writeCoded(w, http.StatusForbidden, "programs_not_allowed", msgProgramsNotAllowed)
 	case errors.Is(err, oauth.ErrTooMany):
-		writeError(w, http.StatusConflict, err.Error())
+		writeCoded(w, http.StatusConflict, "programs_max", msgProgramsMax)
 	case err != nil:
 		h.fail(w, err)
 	default:
@@ -116,7 +124,7 @@ func (h *Handler) disconnectProgram(w http.ResponseWriter, r *http.Request, s *s
 		}
 	}
 	if !ok {
-		writeError(w, http.StatusNotFound, "This program is not connected (any more).")
+		writeCoded(w, http.StatusNotFound, "program_gone", "This program is not connected (any more).")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

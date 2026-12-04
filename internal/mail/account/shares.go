@@ -75,12 +75,14 @@ func (h *Handler) setCollectionShares(w http.ResponseWriter, r *http.Request, s 
 	if !ok {
 		return
 	}
-	what := "calendar"
-	if c.Kind != davobj.Calendar {
-		what = "address book"
-	}
+	calendar := c.Kind == davobj.Calendar
 	if len(in.Shares) > storage.MaxDAVSharesPerCollection {
-		writeError(w, http.StatusBadRequest, "A "+what+" can be shared with at most "+strconv.Itoa(storage.MaxDAVSharesPerCollection)+" people.")
+		max := strconv.Itoa(storage.MaxDAVSharesPerCollection)
+		if calendar {
+			writeCoded(w, http.StatusBadRequest, "calendar_shares_max", "A calendar can be shared with at most {max} people.", "max", max)
+		} else {
+			writeCoded(w, http.StatusBadRequest, "address_book_shares_max", "An address book can be shared with at most {max} people.", "max", max)
+		}
 		return
 	}
 	st := h.opts.Backend.Store()
@@ -92,13 +94,17 @@ func (h *Handler) setCollectionShares(w http.ResponseWriter, r *http.Request, s 
 	dir := h.opts.Backend.Directory()
 	ownOrg, _ := dir.OrganisationOf(s.mailbox.StorageID)
 	noMailbox := func(addr string) {
-		writeError(w, http.StatusBadRequest, "There is no mailbox "+addr+" in your organisation.")
+		writeCoded(w, http.StatusBadRequest, "mailbox_unknown", "There is no mailbox {address} in your organisation.", "address", addr)
 	}
 	specs := []storage.DAVShareSpec{}
 	for _, x := range in.Shares {
 		addr := directory.Normalize(x.Address)
 		if addr == s.mailbox.Address {
-			writeError(w, http.StatusBadRequest, "You can't share a "+what+" with yourself.")
+			if calendar {
+				writeCoded(w, http.StatusBadRequest, "calendar_share_self", "You can't share a calendar with yourself.")
+			} else {
+				writeCoded(w, http.StatusBadRequest, "address_book_share_self", "You can't share an address book with yourself.")
+			}
 			return
 		}
 		other, ok := dir.Mailbox(addr)
@@ -119,16 +125,16 @@ func (h *Handler) setCollectionShares(w http.ResponseWriter, r *http.Request, s 
 			noMailbox(addr)
 			return
 		case !kept && other.NoSignIn():
-			writeError(w, http.StatusBadRequest, addr+" is a shared mailbox; share with the people who use it instead.")
+			writeCoded(w, http.StatusBadRequest, "share_with_shared", "{address} is a shared mailbox; share with the people who use it instead.", "address", addr)
 			return
 		case !kept && !dir.MayShareCollection(s.mailbox.StorageID, other.StorageID):
 			noMailbox(addr)
 			return
 		case !storage.ValidShareAccess(x.Access):
-			writeError(w, http.StatusBadRequest, "Choose what "+addr+" may do.")
+			writeCoded(w, http.StatusBadRequest, "rights_needed", "Choose what {address} may do.", "address", addr)
 			return
 		case slices.ContainsFunc(specs, func(sp storage.DAVShareSpec) bool { return sp.Receiver == other.StorageID }):
-			writeError(w, http.StatusBadRequest, addr+" is listed twice.")
+			writeCoded(w, http.StatusBadRequest, "listed_twice", "{address} is listed twice.", "address", addr)
 			return
 		}
 		specs = append(specs, storage.DAVShareSpec{Receiver: other.StorageID, Access: x.Access})
@@ -151,10 +157,10 @@ func (h *Handler) setCollectionShares(w http.ResponseWriter, r *http.Request, s 
 		if m, ok := dir.MailboxByStorageID(tooMany.Receiver); ok {
 			addr = m.Address
 		}
-		writeError(w, http.StatusConflict, addr+" already has as many shared calendars and address books as there can be ("+strconv.Itoa(storage.MaxDAVSharesReceived)+").")
+		writeCoded(w, http.StatusConflict, "shares_received_max", "{address} already has as many shared calendars and address books as there can be ({max}).", "address", addr, "max", strconv.Itoa(storage.MaxDAVSharesReceived))
 		return
 	case errors.Is(err, storage.ErrNoCollection):
-		writeError(w, http.StatusNotFound, "That calendar or address book doesn't exist (anymore).")
+		writeCoded(w, http.StatusNotFound, "collection_gone", "That calendar or address book doesn't exist (anymore).")
 		return
 	case err != nil:
 		h.fail(w, err)
@@ -207,7 +213,7 @@ func (h *Handler) receivedCollections(w http.ResponseWriter, r *http.Request, s 
 func (h *Handler) removeReceived(w http.ResponseWriter, r *http.Request, s *session) {
 	err := h.opts.Backend.Store().DeleteReceivedDAVShare(r.Context(), s.mailbox.StorageID, r.PathValue("id"))
 	if errors.Is(err, storage.ErrNoShare) {
-		writeError(w, http.StatusNotFound, "That calendar or address book isn't shared with you (anymore).")
+		writeCoded(w, http.StatusNotFound, "collection_not_shared", "That calendar or address book isn't shared with you (anymore).")
 		return
 	}
 	if err != nil {

@@ -218,6 +218,11 @@ func scrubBackupError(text string, c target.Config, keys ...string) string {
 	return strings.TrimSpace(text)
 }
 
+// CodeBackupTarget is the code of every problem with a backup target; the
+// parameter "problem" says which one (a key of targetProblems, or
+// "unknown").
+const CodeBackupTarget = "backup_target"
+
 // targetProblems are the problems with a target, in words for people.
 var targetProblems = map[string]struct {
 	kind Kind
@@ -264,7 +269,11 @@ func backupFailure(err error, c target.Config, keys ...string) *Error {
 	code := backupCode(err)
 	logTargetError("could not use a backup target", code, err.Error(), c, keys...)
 	kind, msg := targetProblem(code)
-	return &Error{Kind: kind, Msg: msg, Code: "backup_target"}
+	if _, known := targetProblems[code]; !known {
+		code = codeUnknown
+	}
+	// "problem" tells the web which of targetProblems it is, to word it.
+	return &Error{Kind: kind, Msg: msg, Code: CodeBackupTarget, Params: map[string]string{"problem": code}}
 }
 
 // logTargetError writes the technical text of a problem with a target to

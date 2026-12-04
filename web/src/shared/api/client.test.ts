@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import de from '../i18n/lang/de.json'
+import { setCurrentIntl, toMessages, type Catalog } from '../i18n/messages.ts'
 import { ApiError, errorMessage, isSavedButNotApplied, onDataChange, request, setUnauthorizedHandler } from './client.ts'
 
 function mockFetch(response: Response | Error) {
@@ -24,6 +26,19 @@ afterEach(() => {
 })
 
 describe('request', () => {
+  it("words an error the server sends with a code in the chosen language, else keeps the server's text", async () => {
+    setCurrentIntl('de', toMessages(de as Catalog))
+    try {
+      const body = { error: 'Mailbox not found', code: 'mailbox_not_found' }
+      mockFetch(json(body, 404))
+      await expect(request('/mail/domains/a/mailboxes/b')).rejects.toMatchObject({ message: 'Das Postfach wurde nicht gefunden.', code: 'mailbox_not_found' })
+      mockFetch(json({ error: 'Something new', code: 'something_new', params: { a: 'b' } }, 409))
+      await expect(request('/x', { method: 'POST' })).rejects.toMatchObject({ message: 'Something new' })
+    } finally {
+      setCurrentIntl('en', {})
+    }
+  })
+
   it('sends JSON bodies and parses the response', async () => {
     const fetchMock = mockFetch(json({ name: 'a' }))
     const result = await request<{ name: string }>('/sites/a', { method: 'PUT', body: { domains: ['a.com'] } })

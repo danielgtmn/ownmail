@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,7 +54,7 @@ func displayName(v string) (string, error) {
 	// characters are refused, not folded, so nobody is surprised.
 	d := strings.Join(strings.FieldsFunc(v, func(r rune) bool { return r == ' ' }), " ")
 	if !config.ValidDisplayName(d) {
-		return "", errorf(Invalid, "the name can have at most %d characters, without line breaks and without < > or \"", config.MaxDisplayName)
+		return "", coded(Invalid, "display_name_invalid", `the name can have at most {max} characters, without line breaks and without < > or "`, "max", strconv.Itoa(config.MaxDisplayName))
 	}
 	return d, nil
 }
@@ -137,7 +138,7 @@ func ownsOrganisation(a Actor, o store.Organisation) bool {
 // but that also has domains of others.
 func needOwnOrganisation(a Actor, o store.Organisation) error {
 	if !ownsOrganisation(a, o) {
-		return errorf(Forbidden, "the organisation also has domains you don't manage; ask an administrator of the whole server")
+		return coded(Forbidden, "organisation_other_domains", "the organisation also has domains you don't manage; ask an administrator of the whole server")
 	}
 	return nil
 }
@@ -150,7 +151,7 @@ func (s *Service) visibleOrganisation(ctx context.Context, a Actor, id string) (
 	}
 	o, err := s.store.Organisation(ctx, strings.TrimSpace(id))
 	if errors.Is(err, store.ErrNotFound) || err == nil && !seesOrganisation(a, o) {
-		return store.Organisation{}, errorf(NotFound, "organisation not found")
+		return store.Organisation{}, coded(NotFound, "organisation_not_found", "organisation not found")
 	}
 	if err != nil {
 		return store.Organisation{}, storeError(err)
@@ -349,7 +350,7 @@ func (s *Service) SetMailboxAccount(ctx context.Context, a Actor, id string, in 
 		}
 	}
 	if in.AppPasswordsOnly != nil && *in.AppPasswordsOnly && store.NoSignInKind(m.Kind) {
-		return Mailbox{}, errorf(Invalid, "nobody signs in to a shared mailbox or a room or equipment")
+		return Mailbox{}, coded(Invalid, "shared_no_sign_in", "nobody signs in to a shared mailbox or a room or equipment")
 	}
 	next := m
 	if in.DisplayName != nil {
@@ -451,7 +452,7 @@ func (s *Service) CreateAppPassword(ctx context.Context, a Actor, mailboxID stri
 		return NewAppPassword{}, err
 	}
 	if store.NoSignInKind(m.Kind) {
-		return NewAppPassword{}, errorf(Invalid, "nobody signs in to a shared mailbox or a room or equipment: people use it with their own mailbox and its app passwords")
+		return NewAppPassword{}, coded(Invalid, "shared_no_app_passwords", "nobody signs in to a shared mailbox or a room or equipment: people use it with their own mailbox and its app passwords")
 	}
 	n, err := shortName(name, "app password (the device or program it is for)")
 	if err != nil {
@@ -484,7 +485,7 @@ func (s *Service) RevokeAppPassword(ctx context.Context, a Actor, mailboxID stri
 	}
 	ap, err := s.store.DeleteAppPassword(ctx, m.ID, strings.TrimSpace(id))
 	if errors.Is(err, store.ErrNotFound) {
-		return errorf(NotFound, "app password not found")
+		return coded(NotFound, "app_password_not_found", "app password not found")
 	}
 	if err != nil {
 		return storeError(err)

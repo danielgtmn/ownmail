@@ -104,7 +104,7 @@ func (s *Service) SetMailDomainMTASTS(ctx context.Context, a Actor, domain, mode
 		return MailDomain{}, errorf(Invalid, "the mode is %q or %q", MTASTSTesting, MTASTSEnforce)
 	}
 	if mode == MTASTSEnforce && s.opts.TLSMode == TLSInternal {
-		return MailDomain{}, errorf(Conflict, "the mail server has only its own certificate, which other servers do not trust; if they had to deliver encrypted, they would refuse to deliver any mail")
+		return MailDomain{}, coded(Conflict, "mta_sts_own_certificate", "the mail server has only its own certificate, which other servers do not trust; if they had to deliver encrypted, they would refuse to deliver any mail")
 	}
 	if mode != mtaSTSMode(md) {
 		if err := s.store.SetMailDomainMTASTSMode(ctx, md.Domain, mode); err != nil {

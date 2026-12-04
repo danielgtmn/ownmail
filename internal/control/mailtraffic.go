@@ -83,17 +83,17 @@ func (s *Service) MailTraffic(ctx context.Context, a Actor, rng string) (MailTra
 		return MailTraffic{}, errorf(Invalid, "range must be 24h or 7d")
 	}
 	if s.mail == nil {
-		return MailTraffic{}, errorf(Conflict, "the mail service is not running")
+		return MailTraffic{}, coded(Conflict, "mail_service_down", "the mail service is not running")
 	}
 	src, ok := s.mail.(MailTrafficSource)
 	if !ok {
-		return MailTraffic{}, errorf(Conflict, "this mail service does not count its mail")
+		return MailTraffic{}, coded(Conflict, "no_traffic_counts", "this mail service does not count its mail")
 	}
 	sctx, cancel := context.WithTimeout(ctx, mailStatusTimeout)
 	defer cancel()
 	list, err := src.Traffic(sctx)
 	if err != nil {
-		return MailTraffic{}, errorf(Unavailable, "the mail service could not be reached")
+		return MailTraffic{}, coded(Unavailable, "mail_service_unreachable", "the mail service could not be reached")
 	}
 	last := s.now().UTC().Truncate(time.Hour)
 	first := last.Add(-time.Duration(hours-1) * time.Hour)

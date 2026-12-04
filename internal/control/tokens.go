@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -106,7 +107,7 @@ func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string,
 		return NewToken{}, errorf(Invalid, "access must be \"read\" or \"write\"")
 	}
 	if expiresInDays < 0 || expiresInDays > MaxTokenDays {
-		return NewToken{}, errorf(Invalid, "a token can expire after 1 to %d days; leave the expiry out for one that never expires", MaxTokenDays)
+		return NewToken{}, coded(Invalid, "token_expiry_range", "a token can expire after 1 to {max} days; leave the expiry out for one that never expires", "max", strconv.Itoa(MaxTokenDays))
 	}
 	var expires *time.Time
 	if expiresInDays > 0 {
@@ -118,7 +119,7 @@ func (s *Service) CreateToken(ctx context.Context, a Actor, name, access string,
 		o = opts[0]
 	}
 	if o.MayForwardOutside && access != "write" {
-		return NewToken{}, errorf(Invalid, "only a token with write access can be allowed to forward mail to outside addresses")
+		return NewToken{}, coded(Invalid, "token_forward_needs_write", "only a token with write access can be allowed to forward mail to outside addresses")
 	}
 	secret := TokenPrefix + randomString(32)
 	t, err := s.store.CreateAdminToken(ctx, store.AdminToken{AdminID: a.UserID, Name: name, Hash: sha256Hex(secret), Access: access,
@@ -158,14 +159,14 @@ func (s *Service) DeleteToken(ctx context.Context, a Actor, id string) error {
 		s.record(ctx, a, "token.delete", t.Name, "")
 		return nil
 	}
-	return errorf(NotFound, "access token not found")
+	return coded(NotFound, "token_not_found", "access token not found")
 }
 
 // TokenActor returns the actor of an access token: the admin who made it,
 // read-only for a token with access "read". A revoked or expired token,
 // or one of a removed admin, is Unauthenticated.
 func (s *Service) TokenActor(ctx context.Context, token string) (Actor, error) {
-	invalid := errorf(Unauthenticated, "the access token is not valid")
+	invalid := coded(Unauthenticated, "token_invalid", "the access token is not valid")
 	if !strings.HasPrefix(token, TokenPrefix) || len(token) > 128 {
 		return Actor{}, invalid
 	}

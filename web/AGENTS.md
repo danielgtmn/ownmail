@@ -88,8 +88,11 @@ The interface is in English or German (#26): `react-intl` with FormatJS.
 - **Choosing the language:** the switch (`LanguageSwitch` on the sign-in and setup screens and at the top
   of the mailbox page, a choice in the administration's account menu) is kept in the browser (`ownmail.language`); without a choice the browser's languages
   decide (German, else English). Changing it draws the interface again.
-- Texts from the server (error messages, health checks, notes on DNS records, the details of some
-  activity entries) are English for now. Details the server records in a fixed shape (limits, tokens,
+- **Texts from the server** come in English with a stable `code` and named `params`: the web words the
+  codes it knows (`src/shared/servertexts`, `serverText`) and keeps the English text for others. Error
+  answers of both APIs do this; a Go test writes `servertexts/*.json` with every code and its English
+  text, and `servertexts.test.ts` fails when a code has no message or a message other values. Health
+  checks, notes on DNS records and the details of some activity entries are English for now. Details the server records in a fixed shape (limits, tokens,
   forwarding, imports) are read and put into words in `modules/activity/sentences.ts`.
 - **Lists** go through `currentIntl().formatList` ("a, b and c" in German, "a, b, and c" in English),
   numbers through `{count, number}` or `toLocaleString(currentIntl().locale)`, never a fixed `'en'`.

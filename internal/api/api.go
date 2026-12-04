@@ -398,7 +398,7 @@ func writeFailure(w http.ResponseWriter, err error) {
 		return
 	}
 	if code := errorCode(err); code != "" {
-		writeErrorCode(w, status, err.Error(), code)
+		writeJSON(w, status, errorBody{Error: capitalize(err.Error()), Code: code, Params: control.ParamsOf(err)})
 		return
 	}
 	writeError(w, status, err.Error())
@@ -417,9 +417,18 @@ func errorCode(err error) string {
 	return ""
 }
 
+// errorBody is an error answer: the message in English, and for many a
+// machine-readable "code" with the message's named values in "params", so
+// a program (the web) can word it in the person's language.
+type errorBody struct {
+	Error  string            `json:"error"`
+	Code   string            `json:"code,omitempty"`
+	Params map[string]string `json:"params,omitempty"`
+}
+
 // writeErrorCode is writeError with a machine-readable "code".
 func writeErrorCode(w http.ResponseWriter, status int, msg, code string) {
-	writeJSON(w, status, map[string]string{"error": capitalize(msg), "code": code})
+	writeJSON(w, status, errorBody{Error: capitalize(msg), Code: code})
 }
 
 // capitalize: messages are shown to people as they are; Go errors start lowercase.

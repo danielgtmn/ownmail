@@ -65,6 +65,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/mail/web"
 	"github.com/ownlabs-dev/ownmail/internal/mailsetup"
 	"github.com/ownlabs-dev/ownmail/internal/passwd"
+	"github.com/ownlabs-dev/ownmail/internal/textcode"
 )
 
 // Names and limits.
@@ -208,7 +209,7 @@ func New(opts Options) *Handler {
 	h.filterRoutes(mux)
 	h.connectRoutes(mux)
 	mux.HandleFunc("/account/api/", func(w http.ResponseWriter, r *http.Request) {
-		writeError(w, http.StatusNotFound, "Not found.")
+		writeCoded(w, http.StatusNotFound, "not_found", "Not found.")
 	})
 	h.mux = mux
 	return h
@@ -296,7 +297,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	host := h.opts.Backend.Directory().Hostname()
 	if host == "" || !strings.EqualFold(hostOnly(r.Host), host) {
-		writeError(w, http.StatusNotFound, "Not found.")
+		writeCoded(w, http.StatusNotFound, "not_found", "Not found.")
 		return
 	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -382,7 +383,7 @@ func sessionToken(r *http.Request) string {
 	return c.Value
 }
 
-var errEnded = "Your session has ended. Sign in again."
+const errEnded = "Your session has ended. Sign in again."
 
 // authed runs fn for a valid session; otherwise it answers 401 and ends
 // what is left of the session. Changes are limited per session.
@@ -390,7 +391,7 @@ func (h *Handler) authed(fn func(http.ResponseWriter, *http.Request, *session)) 
 	return func(w http.ResponseWriter, r *http.Request) {
 		ended := func() {
 			h.clearCookie(w)
-			writeError(w, http.StatusUnauthorized, errEnded)
+			writeCoded(w, http.StatusUnauthorized, "session_ended", errEnded)
 		}
 		token := sessionToken(r)
 		sess, u, err := h.auth.Session(r.Context(), token)
@@ -416,7 +417,7 @@ func (h *Handler) authed(fn func(http.ResponseWriter, *http.Request, *session)) 
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && !h.allowWrite(sess.ID, h.opts.Now()) {
-			writeError(w, http.StatusTooManyRequests, "Too many changes in a short time. Wait a few minutes and try again.")
+			writeCoded(w, http.StatusTooManyRequests, "too_many_changes", "Too many changes in a short time. Wait a few minutes and try again.")
 			return
 		}
 		fn(w, r, &session{id: sess.ID, userID: u.ID, mailbox: *m})
@@ -460,7 +461,7 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(in.Address) == "" || in.Password == "" {
-		writeError(w, http.StatusBadRequest, "Enter your address and password.")
+		writeCoded(w, http.StatusBadRequest, "credentials_needed", "Enter your address and password.")
 		return
 	}
 	dir := h.opts.Backend.Directory()
@@ -468,10 +469,10 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 	g, err := h.signIn.CheckMain(dir, ip, in.Address, in.Password)
 	switch {
 	case errors.Is(err, signin.ErrThrottled):
-		writeError(w, http.StatusTooManyRequests, "Too many failed sign-ins. Try again in 15 minutes.")
+		writeCoded(w, http.StatusTooManyRequests, "too_many_sign_ins", "Too many failed sign-ins. Try again in 15 minutes.")
 		return
 	case err != nil:
-		writeError(w, http.StatusUnauthorized, "Wrong address or password.")
+		writeCoded(w, http.StatusUnauthorized, "wrong_credentials", "Wrong address or password.")
 		return
 	}
 	token, sess, u, err := h.startSession(r.Context(), &g.Mailbox, sesam.SessionMeta{IP: ip.String(), UserAgent: r.UserAgent()})
@@ -480,7 +481,7 @@ func (h *Handler) createSession(w http.ResponseWriter, r *http.Request) {
 	var step *sesam.StepRequiredError
 	if errors.As(err, &step) {
 		h.setPendingCookie(w, step.Token, step.TTL)
-		writeErrorCode(w, http.StatusAccepted, msgCodeNeeded, codeTwoFactorRequired)
+		writeCoded(w, http.StatusAccepted, codeTwoFactorRequired, msgCodeNeeded)
 		return
 	}
 	if err != nil {
@@ -711,7 +712,7 @@ func (h *Handler) refreshed(w http.ResponseWriter, r *http.Request, s *session) 
 	m, ok := h.opts.Backend.Directory().MailboxByStorageID(s.mailbox.StorageID)
 	if !ok {
 		h.clearCookie(w)
-		writeError(w, http.StatusUnauthorized, errEnded)
+		writeCoded(w, http.StatusUnauthorized, "session_ended", errEnded)
 		return
 	}
 	s.mailbox = *m
@@ -722,13 +723,13 @@ func (h *Handler) changeFailed(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, server.ErrUnknownMailbox):
 		h.clearCookie(w)
-		writeError(w, http.StatusUnauthorized, errEnded)
+		writeCoded(w, http.StatusUnauthorized, "session_ended", errEnded)
 	case errors.Is(err, server.ErrTooManyAppPasswords):
-		writeError(w, http.StatusConflict, "You have as many app passwords as there can be ("+strconv.Itoa(config.MaxAppPasswords)+"). Revoke one you no longer use first.")
+		writeCoded(w, http.StatusConflict, "app_passwords_max", "You have as many app passwords as there can be ({max}). Revoke one you no longer use first.", "max", strconv.Itoa(config.MaxAppPasswords))
 	case errors.Is(err, server.ErrNoAppPasswordKey):
-		writeError(w, http.StatusConflict, "App passwords can't be created on this server yet. Ask the people who manage it.")
+		writeCoded(w, http.StatusConflict, "app_passwords_unavailable", "App passwords can't be created on this server yet. Ask the people who manage it.")
 	case errors.Is(err, server.ErrInvalidChange):
-		writeError(w, http.StatusBadRequest, "That change isn't possible.")
+		writeCoded(w, http.StatusBadRequest, "change_impossible", "That change isn't possible.")
 	default:
 		h.fail(w, err)
 	}
@@ -744,10 +745,18 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request, s *sess
 		return
 	}
 	if in.CurrentPassword == "" {
-		writeError(w, http.StatusBadRequest, "Enter your current password.")
+		writeCoded(w, http.StatusBadRequest, "current_password_needed", "Enter your current password.")
 		return
 	}
-	if err := config.CheckNewPassword(in.NewPassword); err != nil {
+	switch err := config.CheckNewPassword(in.NewPassword); {
+	case errors.Is(err, passwd.ErrLength):
+		writeCoded(w, http.StatusBadRequest, "password_length", "The password must be between {min} and {max} characters long.",
+			"min", strconv.Itoa(passwd.MinLength), "max", strconv.Itoa(passwd.MaxLength))
+		return
+	case errors.Is(err, config.ErrLooksLikeAppPassword):
+		writeCoded(w, http.StatusBadRequest, "password_like_app_password", "This looks like an app password; choose another password.")
+		return
+	case err != nil:
 		writeError(w, http.StatusBadRequest, sentence(err.Error()))
 		return
 	}
@@ -755,10 +764,10 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request, s *sess
 	g, err := h.signIn.CheckMain(dir, clientIP(r), s.mailbox.Address, in.CurrentPassword)
 	switch {
 	case errors.Is(err, signin.ErrThrottled):
-		writeError(w, http.StatusTooManyRequests, "Too many wrong passwords. Try again in 15 minutes.")
+		writeCoded(w, http.StatusTooManyRequests, "too_many_wrong_passwords", "Too many wrong passwords. Try again in 15 minutes.")
 		return
 	case err != nil || g.StorageID != s.mailbox.StorageID:
-		writeError(w, http.StatusBadRequest, "Your current password isn't right.")
+		writeCoded(w, http.StatusBadRequest, "current_password_wrong", "Your current password isn't right.")
 		return
 	}
 	hash, err := h.opts.Slots.Hash(in.NewPassword)
@@ -804,7 +813,7 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request, s *sess
 	m, ok := h.opts.Backend.Directory().MailboxByStorageID(s.mailbox.StorageID)
 	if !ok {
 		h.clearCookie(w)
-		writeError(w, http.StatusUnauthorized, errEnded)
+		writeCoded(w, http.StatusUnauthorized, "session_ended", errEnded)
 		return
 	}
 	s.mailbox = *m
@@ -837,7 +846,7 @@ func (h *Handler) setDisplayName(w http.ResponseWriter, r *http.Request, s *sess
 	}
 	name := strings.TrimSpace(in.DisplayName)
 	if !config.ValidDisplayName(name) {
-		writeError(w, http.StatusBadRequest, "Use one line of at most "+strconv.Itoa(config.MaxDisplayName)+` characters, without < > and ".`)
+		writeCoded(w, http.StatusBadRequest, "name_invalid", `Use one line of at most {max} characters, without < > and ".`, "max", strconv.Itoa(config.MaxDisplayName))
 		return
 	}
 	if name != s.mailbox.DisplayName && !h.apply(w, r, s, config.AccountChange{DisplayName: &name}) {
@@ -859,7 +868,7 @@ func (h *Handler) setDelegations(w http.ResponseWriter, r *http.Request, s *sess
 		return
 	}
 	if len(in.Grants) > config.MaxGrants {
-		writeError(w, http.StatusBadRequest, "Your mailbox can be shared with at most "+strconv.Itoa(config.MaxGrants)+" people.")
+		writeCoded(w, http.StatusBadRequest, "shares_max", "Your mailbox can be shared with at most {max} people.", "max", strconv.Itoa(config.MaxGrants))
 		return
 	}
 	dir := h.opts.Backend.Directory()
@@ -873,22 +882,22 @@ func (h *Handler) setDelegations(w http.ResponseWriter, r *http.Request, s *sess
 		org, _ := dir.Organisation(d)
 		switch {
 		case addr == s.mailbox.Address:
-			writeError(w, http.StatusBadRequest, "You can't share your mailbox with yourself.")
+			writeCoded(w, http.StatusBadRequest, "share_with_self", "You can't share your mailbox with yourself.")
 			return
 		case !ok || org != ownOrg:
-			writeError(w, http.StatusBadRequest, "There is no mailbox "+addr+" in your organisation.")
+			writeCoded(w, http.StatusBadRequest, "mailbox_unknown", "There is no mailbox {address} in your organisation.", "address", addr)
 			return
 		case other.NoSignIn():
-			writeError(w, http.StatusBadRequest, addr+" is a shared mailbox; share with the people who use it instead.")
+			writeCoded(w, http.StatusBadRequest, "share_with_shared", "{address} is a shared mailbox; share with the people who use it instead.", "address", addr)
 			return
 		}
 		r, err := config.ParseRights(g.Rights)
 		if err != nil {
-			writeError(w, http.StatusBadRequest, "Choose what "+addr+" may do.")
+			writeCoded(w, http.StatusBadRequest, "rights_needed", "Choose what {address} may do.", "address", addr)
 			return
 		}
 		if slices.ContainsFunc(grants, func(x config.Grant) bool { return x.StorageID == other.StorageID }) {
-			writeError(w, http.StatusBadRequest, addr+" is listed twice.")
+			writeCoded(w, http.StatusBadRequest, "listed_twice", "{address} is listed twice.", "address", addr)
 			return
 		}
 		grants = append(grants, config.Grant{StorageID: other.StorageID, Rights: r.Names()})
@@ -927,7 +936,7 @@ func (h *Handler) setAppPasswordsOnly(w http.ResponseWriter, r *http.Request, s 
 		return
 	}
 	if in.AppPasswordsOnly == nil {
-		writeError(w, http.StatusBadRequest, "Say whether only app passwords may be used.")
+		writeCoded(w, http.StatusBadRequest, "say_app_passwords_only", "Say whether only app passwords may be used.")
 		return
 	}
 	on := *in.AppPasswordsOnly
@@ -948,7 +957,7 @@ func (h *Handler) setFreeBusy(w http.ResponseWriter, r *http.Request, s *session
 		return
 	}
 	if in.Shown == nil {
-		writeError(w, http.StatusBadRequest, "Say whether others may see when you're busy.")
+		writeCoded(w, http.StatusBadRequest, "say_free_busy", "Say whether others may see when you're busy.")
 		return
 	}
 	if err := h.opts.Backend.Store().SetFreeBusyHidden(r.Context(), s.mailbox.StorageID, !*in.Shown); err != nil {
@@ -969,7 +978,7 @@ func (h *Handler) setInvitationMail(w http.ResponseWriter, r *http.Request, s *s
 		return
 	}
 	if in.On == nil {
-		writeError(w, http.StatusBadRequest, "Say whether you want a message about invitations.")
+		writeCoded(w, http.StatusBadRequest, "say_notify_invitations", "Say whether you want a message about invitations.")
 		return
 	}
 	if err := h.opts.Backend.Store().SetInvitationMail(r.Context(), s.mailbox.StorageID, *in.On); err != nil {
@@ -988,11 +997,11 @@ func (h *Handler) createAppPassword(w http.ResponseWriter, r *http.Request, s *s
 	}
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
-		writeError(w, http.StatusBadRequest, `Enter the device or program, for example "Phone".`)
+		writeCoded(w, http.StatusBadRequest, "app_password_name_needed", `Enter the device or program, for example "Phone".`)
 		return
 	}
 	if !config.ValidDisplayName(name) {
-		writeError(w, http.StatusBadRequest, "Use one line of at most "+strconv.Itoa(config.MaxDisplayName)+` characters, without < > and ".`)
+		writeCoded(w, http.StatusBadRequest, "name_invalid", `Use one line of at most {max} characters, without < > and ".`, "max", strconv.Itoa(config.MaxDisplayName))
 		return
 	}
 	key := h.opts.Backend.Directory().Config().AppPasswordKey
@@ -1021,7 +1030,7 @@ func (h *Handler) revokeAppPassword(w http.ResponseWriter, r *http.Request, s *s
 		found = found || ap.ID == id
 	}
 	if !config.ValidAppPasswordID(id) || !found {
-		writeError(w, http.StatusNotFound, "That app password doesn't exist (anymore).")
+		writeCoded(w, http.StatusNotFound, "app_password_gone", "That app password doesn't exist (anymore).")
 		return
 	}
 	if !h.apply(w, r, s, config.AccountChange{AppPasswordID: id}) {
@@ -1046,7 +1055,7 @@ func (h *Handler) appleSetup(w http.ResponseWriter, r *http.Request, s *session)
 // has answered.
 func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	if ct := r.Header.Get("Content-Type"); ct != "" && !strings.HasPrefix(ct, "application/json") {
-		writeError(w, http.StatusUnsupportedMediaType, "Send the request as JSON.")
+		writeCoded(w, http.StatusUnsupportedMediaType, "request_not_json", "Send the request as JSON.")
 		return false
 	}
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
@@ -1054,14 +1063,14 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	if err := d.Decode(v); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			writeError(w, http.StatusRequestEntityTooLarge, "The request is too large.")
+			writeCoded(w, http.StatusRequestEntityTooLarge, "request_too_large", "The request is too large.")
 		} else {
-			writeError(w, http.StatusBadRequest, "The request isn't valid.")
+			writeCoded(w, http.StatusBadRequest, "request_invalid", "The request isn't valid.")
 		}
 		return false
 	}
 	if _, err := d.Token(); !errors.Is(err, io.EOF) {
-		writeError(w, http.StatusBadRequest, "The request isn't valid.")
+		writeCoded(w, http.StatusBadRequest, "request_invalid", "The request isn't valid.")
 		return false
 	}
 	return true
@@ -1087,14 +1096,27 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
 }
 
-// writeErrorCode is writeError with a code the page tells apart.
-func writeErrorCode(w http.ResponseWriter, status int, msg, code string) {
-	writeJSON(w, status, map[string]string{"error": msg, "code": code})
+// errorBody is an error answer: the message in English, and for most a
+// "code" with the message's named values in "params", so the page can word
+// it in the person's language.
+type errorBody struct {
+	Error  string            `json:"error"`
+	Code   string            `json:"code,omitempty"`
+	Params map[string]string `json:"params,omitempty"`
+}
+
+// writeCoded is writeError with a code: text is the English message with
+// values as {name}, params the names and values (name, value, …). The test
+// TestServerTexts writes the texts to the page's list
+// (web/src/shared/servertexts/account.json).
+func writeCoded(w http.ResponseWriter, status int, code, text string, params ...string) {
+	msg, m := textcode.Fill(text, params...)
+	writeJSON(w, status, errorBody{Error: msg, Code: code, Params: m})
 }
 
 // fail answers 500; the error goes to the log (store errors carry no
 // secrets).
 func (h *Handler) fail(w http.ResponseWriter, err error) {
 	h.log.Error("mail: self-service request failed", "err", err)
-	writeError(w, http.StatusInternalServerError, "Something went wrong on the server. Try again in a moment.")
+	writeCoded(w, http.StatusInternalServerError, "server_failed", "Something went wrong on the server. Try again in a moment.")
 }

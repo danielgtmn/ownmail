@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import de from '../shared/i18n/lang/de.json'
+import { setCurrentIntl, toMessages, type Catalog } from '../shared/i18n/messages.ts'
 import {
   AccountError,
   changePassword,
@@ -22,6 +24,21 @@ afterEach(() => {
 })
 
 describe('account API', () => {
+  it("words an error with a code in the chosen language, else keeps the server's text", async () => {
+    setCurrentIntl('de', toMessages(de as Catalog))
+    try {
+      vi.stubGlobal('fetch', respond(400, { error: 'The password must be …', code: 'password_length', params: { min: '10', max: '200' } }))
+      await expect(changePassword('old-password', 'short', true)).rejects.toMatchObject({
+        message: 'Das Passwort muss zwischen 10 und 200 Zeichen lang sein.',
+        code: 'password_length',
+      })
+      vi.stubGlobal('fetch', respond(400, { error: 'Something new.', code: 'something_new' }))
+      await expect(changePassword('old-password', 'short', true)).rejects.toMatchObject({ message: 'Something new.' })
+    } finally {
+      setCurrentIntl('en', {})
+    }
+  })
+
   it('talks only to the mail server’s own API and marks changes', async () => {
     const fetch = respond(200, { address: 'anna@example.com' })
     vi.stubGlobal('fetch', fetch)

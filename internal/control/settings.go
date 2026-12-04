@@ -320,22 +320,22 @@ func (s *Service) Settings(ctx context.Context, a Actor) (Settings, error) {
 }
 
 func lockedError(flag string) error {
-	return errorf(Conflict, "This value is set when the server is started (%s) and cannot be changed here.", flag)
+	return coded(Conflict, "set_at_start", "This value is set when the server is started ({flag}) and cannot be changed here.", "flag", flag)
 }
 
 // validMailHost normalizes a mail host: a plain host name with a dot, not
 // an address and not a mail domain.
 func (s *Service) validMailHost(ctx context.Context, domain string) (string, error) {
 	if _, err := netip.ParseAddr(strings.Trim(strings.TrimSpace(domain), "[]")); err == nil {
-		return "", errorf(Invalid, "the mail server needs a name like mail.example.com, not an IP address")
+		return "", coded(Invalid, "server_name_ip", "the mail server needs a name like mail.example.com, not an IP address")
 	}
 	d, err := store.NormalizeDomain(domain)
 	labels := strings.Split(d, ".")
 	if err != nil || strings.Trim(labels[len(labels)-1], "0123456789") == "" {
-		return "", errorf(Invalid, "%q is not a valid name; enter one like mail.example.com", strings.TrimSpace(domain))
+		return "", coded(Invalid, "server_name_invalid", `"{name}" is not a valid name; enter one like mail.example.com`, "name", strings.TrimSpace(domain))
 	}
 	if _, err := s.store.MailDomain(ctx, d); err == nil {
-		return "", errorf(Conflict, "e-mail is enabled for %s as a mail domain; the mail server needs a name of its own, like mail.%s", d, d)
+		return "", coded(Conflict, "server_name_is_domain", "e-mail is enabled for {domain} as a mail domain; the mail server needs a name of its own, like mail.{domain}", "domain", d)
 	}
 	return d, nil
 }
@@ -344,7 +344,7 @@ func validACMEEmail(v string) (string, error) {
 	v = strings.TrimSpace(v)
 	a, err := mail.ParseAddress(v)
 	if err != nil || a.Address != v || a.Name != "" || len(v) > 254 || !strings.Contains(v[strings.LastIndex(v, "@")+1:], ".") {
-		return "", errorf(Invalid, "%q is not a valid e-mail address", v)
+		return "", coded(Invalid, "address_invalid", `"{address}" is not a valid e-mail address`, "address", v)
 	}
 	return v, nil
 }
@@ -417,7 +417,7 @@ func (s *Service) UpdateSettings(ctx context.Context, a Actor, u SettingsUpdate)
 	if u.PostmasterAddress != nil {
 		e := strings.ToLower(strings.TrimSpace(*u.PostmasterAddress))
 		if e != "" && !config.ValidAddress(e) {
-			return Settings{}, errorf(Invalid, "%q is not a valid e-mail address", strings.TrimSpace(*u.PostmasterAddress))
+			return Settings{}, coded(Invalid, "address_invalid", `"{address}" is not a valid e-mail address`, "address", strings.TrimSpace(*u.PostmasterAddress))
 		}
 		if e != cur.postmasterAddress {
 			next.postmasterAddress, values[keyPostmaster] = e, e

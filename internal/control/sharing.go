@@ -64,7 +64,7 @@ func mailboxKind(k string) (string, error) {
 	case config.KindShared, config.KindResource:
 		return v, nil
 	}
-	return "", errorf(Invalid, "a mailbox is personal, shared or a room or equipment")
+	return "", coded(Invalid, "mailbox_kind", "a mailbox is personal, shared or a room or equipment")
 }
 
 // senderPolicy normalizes a sender policy; "" is anyone.
@@ -75,7 +75,7 @@ func senderPolicy(p string) (string, error) {
 	case config.SenderOrganisation, config.SenderMembers:
 		return v, nil
 	}
-	return "", errorf(Invalid, "who may write to the address is anyone, the organisation or the members")
+	return "", coded(Invalid, "who_may_write", "who may write to the address is anyone, the organisation or the members")
 }
 
 // grantRights checks and normalizes the rights of a grant.
@@ -89,7 +89,7 @@ func grantRights(names []string) ([]string, error) {
 	}
 	r, err := config.ParseRights(clean)
 	if err != nil {
-		return nil, errorf(Invalid, "choose what the mailbox may do: read, write, manage, send-as, send-on-behalf")
+		return nil, coded(Invalid, "rights_needed", "choose what the mailbox may do: read, write, manage, send-as, send-on-behalf")
 	}
 	return r.Names(), nil
 }
@@ -195,7 +195,7 @@ func (s *Service) SetMailboxKind(ctx context.Context, a Actor, id string, kind, 
 	switch k {
 	case config.KindShared, config.KindResource:
 		if password != "" {
-			return Mailbox{}, errorf(Invalid, "nobody signs in to a shared mailbox or a room or equipment, so it has no password")
+			return Mailbox{}, coded(Invalid, "shared_has_no_password", "nobody signs in to a shared mailbox or a room or equipment, so it has no password")
 		}
 		booking := ""
 		if k == config.KindResource {
@@ -254,7 +254,7 @@ func (s *Service) SetMailboxKeepSentCopy(ctx context.Context, a Actor, id string
 		return Mailbox{}, err
 	}
 	if m.Kind != config.KindShared {
-		return Mailbox{}, errorf(Invalid, "only shared mailboxes keep copies of the mail sent for them")
+		return Mailbox{}, coded(Invalid, "sent_copy_shared_only", "only shared mailboxes keep copies of the mail sent for them")
 	}
 	if m.KeepSentCopy != on {
 		if err := s.store.SetMailboxKeepSentCopy(ctx, m.ID, on); err != nil {
@@ -288,7 +288,7 @@ func (s *Service) SetMailboxGrant(ctx context.Context, a Actor, id string, grant
 	// Shared mailboxes and resources (whose Write holders approve
 	// bookings) get their grants here.
 	if !store.NoSignInKind(m.Kind) {
-		return Mailbox{}, errorf(Invalid, "people share a personal mailbox themselves, in their own settings; make the mailbox shared to give access to it here")
+		return Mailbox{}, coded(Invalid, "share_personal_self", "people share a personal mailbox themselves, in their own settings; make the mailbox shared to give access to it here")
 	}
 	r, err := grantRights(rights)
 	if err != nil {
@@ -319,10 +319,10 @@ func (s *Service) SetMailboxGrant(ctx context.Context, a Actor, id string, grant
 // nothing outside the organisation or the actor's domains shows.
 func (s *Service) granteeFor(ctx context.Context, a Actor, m store.Mailbox, address string) (store.Mailbox, error) {
 	addr := strings.ToLower(strings.TrimSpace(address))
-	notHere := errorf(Invalid, "there is no personal mailbox %s in this organisation", strings.TrimSpace(address))
+	notHere := coded(Invalid, "personal_mailbox_unknown", "there is no personal mailbox {address} in this organisation", "address", strings.TrimSpace(address))
 	local, domain, ok := config.SplitAddress(addr)
 	if !ok || !config.ValidAddress(addr) {
-		return store.Mailbox{}, errorf(Invalid, "%q is not a valid e-mail address", strings.TrimSpace(address))
+		return store.Mailbox{}, coded(Invalid, "address_invalid", `"{address}" is not a valid e-mail address`, "address", strings.TrimSpace(address))
 	}
 	g, err := s.store.MailboxByAddress(ctx, domain, local)
 	if errors.Is(err, store.ErrNotFound) {
@@ -339,10 +339,10 @@ func (s *Service) granteeFor(ctx context.Context, a Actor, m store.Mailbox, addr
 		return store.Mailbox{}, notHere
 	}
 	if g.ID == m.ID {
-		return store.Mailbox{}, errorf(Invalid, "a mailbox cannot be given access to itself")
+		return store.Mailbox{}, coded(Invalid, "access_to_self", "a mailbox cannot be given access to itself")
 	}
 	if store.NoSignInKind(g.Kind) {
-		return store.Mailbox{}, errorf(Invalid, "nobody signs in to %s; give access to the people themselves instead", addr)
+		return store.Mailbox{}, coded(Invalid, "access_to_shared", "nobody signs in to {address}; give access to the people themselves instead", "address", addr)
 	}
 	return g, nil
 }
@@ -368,7 +368,7 @@ func (s *Service) RemoveMailboxGrant(ctx context.Context, a Actor, id, granteeID
 		}
 	}
 	if found == nil {
-		return Mailbox{}, errorf(NotFound, "this mailbox has no such access")
+		return Mailbox{}, coded(NotFound, "access_not_found", "this mailbox has no such access")
 	}
 	if !store.NoSignInKind(m.Kind) {
 		// Recorded first, so a change the person made meanwhile is not
