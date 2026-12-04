@@ -51,7 +51,10 @@ desktop and 375 px. Say explicitly what could not be tested end to end.[^agents]
 
 # CI
 
-Jobs `go`, `web` and `okf` in `ci.yml`; the image workflow also runs the
+Jobs `go`, `web` and `okf` in `ci.yml`, and `backup-targets` for changes to
+`internal/backup` or the dependencies: the S3 and SFTP backup targets
+against MinIO and OpenSSH, started by depot's `scripts/test-services.sh`
+from the depot version in `go.mod` (it fails if a test skipped); the image workflow also runs the
 Coolify certificate helper's test against broken and good stores.[^ci-yml] [^certs-test]
 The workflow `upgrade` proves the update from the previous release with
 Docker (#81): the previous release's image by digest gets data through
@@ -67,6 +70,12 @@ that every release has.[^upgrade-yml]
 
 * Parsers of untrusted input get fuzz tests (for example Sieve scripts and
   ManageSieve commands).[^sieve-test]
+* Password hashes stay cheap in tests. Under the race detector one argon2id
+  hash with the real parameters (64 MiB) takes seconds; `internal/passwd`
+  uses the smallest parameters in test binaries (`testing.Testing()`), and
+  fixtures use `mailtest.Hash` or `mailtest.CheapHash`. Never write a
+  fixture hash with `m=65536` that a test verifies. sesam does the same
+  for admin passwords since v2.5.1.
 * A client of a local API is tested as it is, against a fake server: the
   Docker Engine client (`updater.NewEngine`) talks to an `httptest` server
   on a unix socket that records method, path, query and body, so the
