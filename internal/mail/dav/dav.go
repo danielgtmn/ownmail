@@ -101,6 +101,10 @@ type Options struct {
 	QueryBudget time.Duration
 	// Now is the clock (tests); nil means time.Now.
 	Now func() time.Time
+	// BookInline is how long a PUT runs its booking jobs before it
+	// answers; 0 means sched.BookInline. Tests running side by side set
+	// more, so a busy machine does not hand the booking to the worker.
+	BookInline time.Duration
 }
 
 // Handler serves /dav/… and /.well-known/caldav|carddav.

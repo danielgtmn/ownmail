@@ -26,6 +26,7 @@ func unixClient(path string) *http.Client {
 // the web routes; the account handler plugs in and sees the client's
 // address that Caddy recorded.
 func TestWebSocket(t *testing.T) {
+	t.Parallel()
 	sock := socketDir(t)
 	webDir := filepath.Join(sock, "web")
 	if err := os.Mkdir(webDir, 0o750); err != nil {
@@ -80,6 +81,7 @@ func TestWebSocket(t *testing.T) {
 // A web socket that cannot be set up never takes mail down: the service
 // runs without it and its status says why.
 func TestWebSocketRefusesOtherFiles(t *testing.T) {
+	t.Parallel()
 	sock := socketDir(t)
 	path := filepath.Join(sock, "web.sock")
 	os.WriteFile(path, []byte("x"), 0o600)
@@ -98,6 +100,7 @@ func TestWebSocketRefusesOtherFiles(t *testing.T) {
 }
 
 func TestWebSocketGroup(t *testing.T) {
+	t.Parallel()
 	g, err := user.LookupGroupId(strconv.Itoa(os.Getgid()))
 	if err != nil {
 		t.Skip(err)

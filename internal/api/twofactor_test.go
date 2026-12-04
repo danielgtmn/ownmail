@@ -47,6 +47,7 @@ func pendingCookie(t *testing.T, rec *httptest.ResponseRecorder) *http.Cookie {
 // password and then a code (kept in a short-lived cookie in between), a
 // backup code, access tokens untouched, and turning it off.
 func TestTwoFactor(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	e.setUp()
 	signIn := jsonOf("email", e.email, "password", e.password)

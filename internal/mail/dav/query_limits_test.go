@@ -22,6 +22,7 @@ func rangesQuery(n int) string {
 // object's recurrence once whatever the number of time ranges, and stops
 // with 507 when its work budget is used up.
 func TestQueryLimits(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t)
 	expect(t, e.as("REPORT", calPath, map[string]string{"Depth": "1"}, rangesQuery(40)), http.StatusForbidden, "supported-filter")
 	for i := range 40 {

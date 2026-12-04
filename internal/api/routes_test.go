@@ -156,6 +156,7 @@ var (
 // credentials, a session without the CSRF header, a read-only token
 // (writes) and the admin of another domain (not found).
 func TestMailboxRoutes(t *testing.T) {
+	t.Parallel()
 	e := newRoutesEnv(t)
 	box := func(id string) string { return "/api/mail/mailboxes/" + id }
 	mailbox := func(check func(t *testing.T, m control.Mailbox)) func(t *testing.T, rec *httptest.ResponseRecorder) {
@@ -344,6 +345,7 @@ func TestMailboxRoutes(t *testing.T) {
 // TestNewBackupCodesRoute: new backup codes need the password session and
 // a current code; the old codes stop working.
 func TestNewBackupCodesRoute(t *testing.T) {
+	t.Parallel()
 	e := newEnv(t, nil)
 	e.setUp()
 	const path = "/api/session/two-factor/backup-codes"
@@ -382,6 +384,7 @@ func TestNewBackupCodesRoute(t *testing.T) {
 // password given; nothing is saved; only an admin of everything with a
 // password may.
 func TestTestMailRelayRoute(t *testing.T) {
+	t.Parallel()
 	e := newRoutesEnv(t)
 	const path = "/api/settings/relay/test"
 	rec := e.as("POST", path, `{"host":"smtp.relay.example","port":587,"username":"me","password":"right"}`)

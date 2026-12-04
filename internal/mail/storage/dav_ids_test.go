@@ -12,6 +12,7 @@ import (
 // (the default one comes back by itself) gets a new id, so ETags and sync
 // tokens of the old one never match the new one.
 func TestDAVCollectionIDsNeverReused(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	if err := s.EnsureDefaultDAVCollections(ctx, idA); err != nil {

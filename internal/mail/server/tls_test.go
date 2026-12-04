@@ -40,6 +40,7 @@ func testCert(t *testing.T, name string) config.Certificate {
 }
 
 func TestPickBySNI(t *testing.T) {
+	t.Parallel()
 	set, err := parseCerts(
 		[]config.Certificate{testCert(t, "mail.example.net")},
 		[]config.Certificate{testCert(t, "mail.example.com"), testCert(t, "imap.example.org")},

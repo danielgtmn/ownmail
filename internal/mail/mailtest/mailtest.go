@@ -12,6 +12,7 @@ import (
 	"encoding/pem"
 	"fmt"
 	"math/big"
+	"sync"
 	"testing"
 	"time"
 
@@ -82,22 +83,53 @@ func CheapHash(pw string) string {
 	return fmt.Sprintf("$argon2id$v=%d$m=8,t=1,p=1$%s$%s", argon2.Version, b64.EncodeToString(salt), b64.EncodeToString(key))
 }
 
-// DKIMKey returns a new 2048-bit RSA key as PKCS#8 PEM and its DNS TXT
-// record (v=DKIM1; k=rsa; p=...).
+// DKIMKey returns a 2048-bit RSA key as PKCS#8 PEM and its DNS TXT
+// record (v=DKIM1; k=rsa; p=...). It is the same key on every call of a
+// test binary: generating one costs a noticeable fraction of a second
+// under -race. Use NewDKIMKey for a key that must differ from it.
 func DKIMKey(t testing.TB) (keyPEM, record string) {
 	t.Helper()
-	k, err := rsa.GenerateKey(rand.Reader, 2048)
+	k := sharedDKIMKey()
+	if k.err != nil {
+		t.Fatal(k.err)
+	}
+	return k.pem, k.record
+}
+
+type dkimKey struct {
+	pem, record string
+	err         error
+}
+
+var sharedDKIMKey = sync.OnceValue(func() dkimKey {
+	pem, record, err := newDKIMKey()
+	return dkimKey{pem, record, err}
+})
+
+// NewDKIMKey returns a new 2048-bit RSA key, different from DKIMKey's,
+// as PKCS#8 PEM and its DNS TXT record.
+func NewDKIMKey(t testing.TB) (keyPEM, record string) {
+	t.Helper()
+	keyPEM, record, err := newDKIMKey()
 	if err != nil {
 		t.Fatal(err)
+	}
+	return keyPEM, record
+}
+
+func newDKIMKey() (keyPEM, record string, err error) {
+	k, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return "", "", err
 	}
 	der, err := x509.MarshalPKCS8PrivateKey(k)
 	if err != nil {
-		t.Fatal(err)
+		return "", "", err
 	}
 	pub, err := x509.MarshalPKIXPublicKey(&k.PublicKey)
 	if err != nil {
-		t.Fatal(err)
+		return "", "", err
 	}
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der})),
-		"v=DKIM1; k=rsa; p=" + base64.StdEncoding.EncodeToString(pub)
+		"v=DKIM1; k=rsa; p=" + base64.StdEncoding.EncodeToString(pub), nil
 }

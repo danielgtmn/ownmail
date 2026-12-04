@@ -14,6 +14,7 @@ import (
 // the entry out of the directory; this fails if the field is renamed in
 // a way the lookup misses, or ignored.
 func TestHideFromDirectory(t *testing.T) {
+	t.Parallel()
 	type withField struct{ HideFromDirectory bool }
 	if !hidden(&withField{true}) || hidden(&withField{false}) || hidden(&struct{ HideFromDirectory string }{"yes"}) {
 		t.Fatal("hidden() does not read the field")

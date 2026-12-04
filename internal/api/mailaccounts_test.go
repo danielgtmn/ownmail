@@ -18,6 +18,7 @@ func wantBody(t *testing.T, rec *httptest.ResponseRecorder, status int, s string
 }
 
 func TestMailAccountRoutes(t *testing.T) {
+	t.Parallel()
 	e, _ := newMailEnv(t)
 	wantStatus(t, e.as("PUT", "/api/settings", `{"mail_host":"mail.example.net"}`), 200, "")
 	wantStatus(t, e.as("POST", "/api/mail/domains", `{"domain":"example.com"}`), 201, "")

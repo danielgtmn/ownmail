@@ -247,6 +247,7 @@ func inbox(t *testing.T, e *env, id string) []string {
 const body = "From: a@sender.test\r\nSubject: hi\r\n\r\nHello.\r\n"
 
 func TestDeliverWithStartTLS(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	c := dial(t, e.addr, true)
 	if err := send(c, "a@sender.test", []string{"Alice@Example.org"}, body); err != nil {
@@ -266,6 +267,7 @@ func TestDeliverWithStartTLS(t *testing.T) {
 }
 
 func TestGreetingAndPlainDelivery(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	conn, err := net.Dial("tcp", e.addr)
 	if err != nil {
@@ -290,6 +292,7 @@ func TestGreetingAndPlainDelivery(t *testing.T) {
 }
 
 func TestRecipients(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig(t)
 	cfg.PostmasterAddress = "alice@example.org"
 	e := start(t, cfg)
@@ -321,6 +324,7 @@ func TestRecipients(t *testing.T) {
 }
 
 func TestPostmasterUnset(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	c := dial(t, e.addr, false)
 	c.Mail("x@sender.test", nil)
@@ -330,6 +334,7 @@ func TestPostmasterUnset(t *testing.T) {
 }
 
 func TestAliasDelivery(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	c := dial(t, e.addr, false)
 	// alice twice (directly and through the alias) gets one copy.
@@ -354,6 +359,7 @@ func TestAliasDelivery(t *testing.T) {
 }
 
 func TestQuota(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	ctx := context.Background()
 	// full@ is already over its quota of 10 bytes.
@@ -392,6 +398,7 @@ func TestQuota(t *testing.T) {
 }
 
 func TestSizeLimit(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	c := dial(t, e.addr, false)
 	if ok, p := c.Extension("SIZE"); !ok || p != "2000" {
@@ -407,6 +414,7 @@ func TestSizeLimit(t *testing.T) {
 }
 
 func TestLowDisk(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	e.free.Store(100 << 20)
 	c := dial(t, e.addr, false)
@@ -419,6 +427,7 @@ func TestLowDisk(t *testing.T) {
 }
 
 func TestConnectionLimit(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	for i := 0; i < 3; i++ {
 		dial(t, e.addr, false)
@@ -436,6 +445,7 @@ func TestConnectionLimit(t *testing.T) {
 }
 
 func TestReconfigure(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	old := dial(t, e.addr, false)
 	cfg := testConfig(t)
@@ -457,6 +467,7 @@ func TestReconfigure(t *testing.T) {
 }
 
 func TestGracefulShutdown(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	c := dial(t, e.addr, false)
 	if err := c.Mail("x@sender.test", nil); err != nil {
@@ -509,6 +520,7 @@ func TestGracefulShutdown(t *testing.T) {
 // A generation started by a configuration change and retired before its
 // Serve registered the listener must not keep Shutdown waiting.
 func TestShutdownRightAfterReconfigure(t *testing.T) {
+	t.Parallel()
 	for i := 0; i < 50; i++ {
 		e := start(t, testConfig(t))
 		// Serving: the first generation answers.
@@ -530,6 +542,7 @@ func TestShutdownRightAfterReconfigure(t *testing.T) {
 // Shutdown before Serve got going: Serve returns at once instead of
 // accepting for ever.
 func TestServeAfterShutdown(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	dial(t, e.addr, false).Close()
 	srv := New(e.srv.opts)
@@ -551,6 +564,7 @@ func TestServeAfterShutdown(t *testing.T) {
 }
 
 func TestTrafficCounts(t *testing.T) {
+	t.Parallel()
 	e := start(t, testConfig(t))
 	c := dial(t, e.addr, false)
 	if err := c.Mail("x@sender.test", nil); err != nil {

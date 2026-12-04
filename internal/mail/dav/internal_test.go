@@ -46,6 +46,7 @@ func line(s, suffix string) string {
 }
 
 func TestInternalInvitation(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "plan.ics"
 	ev := invite("in-1", "Planning", withBob+withFriend+
@@ -115,6 +116,7 @@ func TestInternalInvitation(t *testing.T) {
 }
 
 func TestInternalUpdatesKeepAttendeeData(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "u.ics"
 	expect(t, e.as("PUT", path, putHdr, invite("up-1", "Weekly", withBob)), http.StatusCreated)
@@ -158,6 +160,7 @@ func TestInternalUpdatesKeepAttendeeData(t *testing.T) {
 }
 
 func TestForeignObjectWithSameUIDNotOverwritten(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	// Bob's own event and an invitation from carol share UIDs alice uses.
 	own := strings.ReplaceAll(invite("dup-1", "Bob's own", ""), "alice@example.org", bob)
@@ -183,6 +186,7 @@ func TestForeignObjectWithSameUIDNotOverwritten(t *testing.T) {
 }
 
 func TestOrganiserOwnAddressNotDelivered(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	ev := invite("self-1", "Me", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:info@example.org\r\n")
 	expect(t, e.as("PUT", calPath+"self.ics", putHdr, ev), http.StatusCreated)
@@ -204,6 +208,7 @@ func TestOrganiserOwnAddressNotDelivered(t *testing.T) {
 }
 
 func TestStaleOrganiserPutDoesNotReinvite(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "s.ics"
 	expect(t, e.as("PUT", path, putHdr, invite("st-1", "Stale", withBob)), http.StatusCreated)
@@ -230,6 +235,7 @@ func TestStaleOrganiserPutDoesNotReinvite(t *testing.T) {
 }
 
 func TestAttendeeRaisedSequenceIsReset(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"q.ics", putHdr, invite("seq-1", "Seq", withBob)), http.StatusCreated)
 	e.runJobs()
@@ -258,6 +264,7 @@ func TestAttendeeRaisedSequenceIsReset(t *testing.T) {
 }
 
 func TestOtherAttendeesAnswersKept(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	withCarol := "ATTENDEE;CN=Carol;PARTSTAT=NEEDS-ACTION:mailto:carol@example.de\r\n"
 	expect(t, e.as("PUT", calPath+"r.ics", putHdr, invite("ref-1", "Refresh", withBob+withCarol)), http.StatusCreated)
@@ -309,6 +316,7 @@ func TestOtherAttendeesAnswersKept(t *testing.T) {
 }
 
 func TestDeletedCopyAndRecreate(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "d.ics"
 	expect(t, e.as("PUT", path, putHdr, invite("del-1", "Gone", withBob)), http.StatusCreated)
@@ -348,6 +356,7 @@ func TestDeletedCopyAndRecreate(t *testing.T) {
 }
 
 func TestCancellationKeepsCopies(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "c.ics"
 	withCarol := "ATTENDEE;CN=Carol;PARTSTAT=NEEDS-ACTION:mailto:carol@example.de\r\n"
@@ -387,6 +396,7 @@ func TestCancellationKeepsCopies(t *testing.T) {
 }
 
 func TestQuotaFullIsPermanent(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, func(c *config.Config) { c.Mailboxes[1].QuotaBytes = 100 })
 	expect(t, e.as("PUT", calPath+"f.ics", putHdr, invite("full-1", "Full", withBob)), http.StatusCreated)
 	e.runJobs()
@@ -400,6 +410,7 @@ func TestQuotaFullIsPermanent(t *testing.T) {
 }
 
 func TestJobResumesAfterLease(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"l.ics", putHdr, invite("lease-1", "Lease", withBob)), http.StatusCreated)
 	st := e.srv.Store()
@@ -418,6 +429,7 @@ func TestJobResumesAfterLease(t *testing.T) {
 }
 
 func TestAttendeeWritesDuringJob(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "w.ics"
 	expect(t, e.as("PUT", path, putHdr, invite("race-1", "Race", withBob)), http.StatusCreated)
@@ -447,6 +459,7 @@ func TestAttendeeWritesDuringJob(t *testing.T) {
 }
 
 func TestInternalLimits(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, func(c *config.Config) { c.Mailboxes[0].SendPerHour = 1 })
 	expect(t, e.as("PUT", calPath+"a.ics", putHdr, invite("lim-a", "A", withBob)), http.StatusCreated)
 	expect(t, e.as("PUT", calPath+"b.ics", putHdr, invite("lim-b", "B", withBob)), http.StatusCreated)
@@ -465,6 +478,7 @@ func TestInternalLimits(t *testing.T) {
 }
 
 func TestBlockedOrganiserRefusedAtOnce(t *testing.T) {
+	t.Parallel()
 	// Far from any sending limit: only the block refuses.
 	e := schedEnv(t, nil)
 	if err := e.srv.Store().SetBlocked(context.Background(), mailtest.ID('a'), "test"); err != nil {
@@ -478,6 +492,7 @@ func TestBlockedOrganiserRefusedAtOnce(t *testing.T) {
 }
 
 func TestAnswerFlippingCostsConstantStorage(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"flip.ics", putHdr, invite("flip-1", "Flip", withBob)), http.StatusCreated)
 	e.runJobs()
@@ -510,6 +525,7 @@ func TestAnswerFlippingCostsConstantStorage(t *testing.T) {
 }
 
 func TestTooManyWaitingJobs(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	var many []storage.SchedJob
 	for i := 0; i < storage.MaxPendingSchedJobs; i++ {
@@ -527,6 +543,7 @@ func TestTooManyWaitingJobs(t *testing.T) {
 }
 
 func TestNewCopyNameTaken(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	// Bob has an unrelated entry under the name the copy would get.
 	expect(t, e.bob("PUT", bobCal+"name-1.ics", putHdr, event("something-else", "")), http.StatusCreated)
@@ -542,6 +559,7 @@ func TestNewCopyNameTaken(t *testing.T) {
 }
 
 func TestNewCopyCountedOncePerJob(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"o.ics", putHdr, invite("once-1", "Once", withBob)), http.StatusCreated)
 	// The first try fails: bob's program stores its own entry of the UID
@@ -572,6 +590,7 @@ func TestNewCopyCountedOncePerJob(t *testing.T) {
 }
 
 func TestCopyNotMovedIntoCalendarForOtherComponents(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"k.ics", putHdr, invite("kind-1", "Kind", withBob)), http.StatusCreated)
 	e.runJobs()
@@ -592,6 +611,7 @@ func TestCopyNotMovedIntoCalendarForOtherComponents(t *testing.T) {
 }
 
 func TestNewCopiesPerDay(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	ctx := context.Background()
 	key := "schedcopy:" + mailtest.ID('a') + ":" + mailtest.ID('b')
@@ -607,6 +627,7 @@ func TestNewCopiesPerDay(t *testing.T) {
 }
 
 func TestBlockedOrganiserAtRunTime(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"b.ics", putHdr, invite("blk-1", "Blocked", withBob)), http.StatusCreated)
 	if err := e.srv.Store().SetBlocked(context.Background(), mailtest.ID('a'), "test"); err != nil {
@@ -620,6 +641,7 @@ func TestBlockedOrganiserAtRunTime(t *testing.T) {
 }
 
 func TestRecipientGoneAtRunTime(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"g.ics", putHdr, invite("gone-1", "Gone", withBob)), http.StatusCreated)
 	// Bob's mailbox is removed before the job runs.
@@ -640,6 +662,7 @@ func TestRecipientGoneAtRunTime(t *testing.T) {
 }
 
 func TestTeamCalendarAnswersWithSentBy(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"o.ics", putHdr, invite("team-a", "With office", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:"+office+"\r\n")), http.StatusCreated)
 	e.runJobs()
@@ -659,6 +682,7 @@ func TestTeamCalendarAnswersWithSentBy(t *testing.T) {
 }
 
 func TestOtherOrganisationStaysMail(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	expect(t, e.as("PUT", calPath+"x.ics", putHdr, invite("org-1", "Across", "ATTENDEE:mailto:"+dave+"\r\n")), http.StatusCreated)
 	if len(e.jobs("org-1")) != 0 {
@@ -670,6 +694,7 @@ func TestOtherOrganisationStaysMail(t *testing.T) {
 }
 
 func TestScheduleReplyFOnMailReply(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "theirs.ics"
 	expect(t, e.as("PUT", path, putHdr, outsideInvitation("ACCEPTED", "")), http.StatusCreated)

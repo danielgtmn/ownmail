@@ -129,6 +129,7 @@ func mustContain(t *testing.T, s string, want ...string) {
 func unfold(s string) string { return strings.ReplaceAll(s, "\r\n ", "") }
 
 func TestSchedulingAnnounced(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	r := e.do(http.MethodOptions, "/dav/", "", "", nil, "")
 	if !strings.Contains(r.hdr.Get("DAV"), "calendar-auto-schedule") {
@@ -147,6 +148,7 @@ func TestSchedulingAnnounced(t *testing.T) {
 }
 
 func TestOrganizerInvites(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "plan.ics"
 	r := e.as("PUT", path, putHdr, invite("plan-1", "Planning", withBob+withFriend))
@@ -216,6 +218,7 @@ func TestOrganizerInvites(t *testing.T) {
 }
 
 func TestMoveAndBulkDeleteSendNothing(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	data := invite("move-1", "Moving", withFriend)
 	expect(t, e.as("PUT", calPath+"m.ics", putHdr, data), http.StatusCreated)
@@ -245,6 +248,7 @@ func TestMoveAndBulkDeleteSendNothing(t *testing.T) {
 }
 
 func TestShareHolderSchedulesNothing(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	e.share(map[byte]string{'b': storage.ShareReadWrite})
 	path := e.receivedPath('b', bobCalHome) + "s.ics"
@@ -274,6 +278,7 @@ func TestShareHolderSchedulesNothing(t *testing.T) {
 }
 
 func TestFailedChangesNotCounted(t *testing.T) {
+	// Not parallel: it overwrites maxChangeKeys.
 	e := schedEnv(t, nil)
 	path := calPath + "c.ics"
 	for i := 0; i < 10; i++ {
@@ -297,6 +302,7 @@ func TestFailedChangesNotCounted(t *testing.T) {
 }
 
 func TestStalePutKeepsReplies(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "stale.ics"
 	expect(t, e.as("PUT", path, putHdr, invite("plan-2", "Planning", withFriend)), http.StatusCreated)
@@ -322,6 +328,7 @@ func TestStalePutKeepsReplies(t *testing.T) {
 }
 
 func TestGroupAddresses(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, func(c *config.Config) {
 		c.Aliases = append(slices.Clone(c.Aliases), config.Alias{Address: "secret@example.org", Targets: []string{alice}, HideFromDirectory: true})
 	})
@@ -360,6 +367,7 @@ func TestGroupAddresses(t *testing.T) {
 }
 
 func TestFreeBusyLimits(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	fb := map[string]string{"Content-Type": icalType}
 	// Bob declined one event and has not answered another.
@@ -391,6 +399,7 @@ func TestFreeBusyLimits(t *testing.T) {
 }
 
 func TestTeamCalendarOnBehalf(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	team := bobCalHome + TeamName(mailtest.ID('9'), "calendar") + "/"
 	ev := strings.ReplaceAll(invite("team-1", "Team day", withFriend), "alice@example.org", office)
@@ -410,6 +419,7 @@ func outsideInvitation(partstat, extra string) string {
 }
 
 func TestAttendeeReplies(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "theirs.ics"
 	// Stored as it came (the program offers to answer): nothing sent.
@@ -450,6 +460,7 @@ func replyMail(from, attendee, partstat string, seq int, stamp string) string {
 func stampAgo(d time.Duration) string { return time.Now().Add(-d).UTC().Format("20060102T150405Z") }
 
 func TestIncomingReply(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "plan2.ics"
 	expect(t, e.as("PUT", path, putHdr, invite("plan-2", "Planning", withBob+withFriend)), http.StatusCreated)
@@ -517,6 +528,7 @@ func TestIncomingReply(t *testing.T) {
 }
 
 func TestSchedulingLimits(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, func(c *config.Config) { c.Mailboxes[0].SendPerHour = 3 })
 	var many strings.Builder
 	for i := 0; i <= 100; i++ {
@@ -536,6 +548,7 @@ func TestSchedulingLimits(t *testing.T) {
 }
 
 func TestChangesPerEventLimited(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	path := calPath + "busy.ics"
 	for i := 0; i < 6; i++ {
@@ -575,6 +588,7 @@ func fbResponse(t *testing.T, body string) map[string]string {
 }
 
 func TestFreeBusy(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	// Bob is busy with something private.
 	expect(t, e.bob("PUT", bobCalHome+"calendar/secret.ics", putHdr,
@@ -631,6 +645,7 @@ func TestFreeBusy(t *testing.T) {
 }
 
 func TestPrincipalSearch(t *testing.T) {
+	t.Parallel()
 	e := schedEnv(t, nil)
 	body := `<d:principal-property-search xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" test="anyof">` +
 		`<d:property-search><d:prop><d:displayname/></d:prop><d:match match-type="starts-with">%s</d:match></d:property-search>` +

@@ -240,6 +240,7 @@ func simple(subject string) string {
 }
 
 func TestLogin(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 
 	// TLS from the first byte; LOGIN with the address in any case.
@@ -276,6 +277,7 @@ func TestLogin(t *testing.T) {
 }
 
 func TestThrottle(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	c, _ := e.dial()
 	for i := 0; i < signin.PairLimit; i++ {
@@ -290,6 +292,7 @@ func TestThrottle(t *testing.T) {
 }
 
 func TestFetch(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	e.deliver("INBOX", msg1)
 	e.deliver("INBOX", msg2)
@@ -390,6 +393,7 @@ func flagsOf(t *testing.T, e *env, folder string, uid uint32) []string {
 }
 
 func TestStore(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	e.deliver("INBOX", simple("a"))
 	e.deliver("INBOX", simple("b"))
@@ -417,6 +421,7 @@ func TestStore(t *testing.T) {
 }
 
 func TestTwoSessions(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	for _, s := range []string{"a", "b", "c", "d"} {
 		e.deliver("INBOX", simple(s))
@@ -533,6 +538,7 @@ func TestTwoSessions(t *testing.T) {
 }
 
 func TestIdle(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	c, u := e.login()
 	if _, err := c.Select("INBOX", nil).Wait(); err != nil {
@@ -561,6 +567,7 @@ func TestIdle(t *testing.T) {
 }
 
 func TestAppend(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	c, _ := e.login()
 	appendMsg := func(folder, msg string) (*imap.AppendData, error) {
@@ -625,6 +632,7 @@ func TestAppend(t *testing.T) {
 }
 
 func TestSearch(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	e.deliver("INBOX", msg1)
 	e.deliver("INBOX", msg2, storage.FlagSeen)
@@ -676,6 +684,7 @@ func TestSearch(t *testing.T) {
 // SEARCH reads at most msgtext.MaxHeaderBytes of a message's header: a longer
 // header matches no header criterion.
 func TestSearchHeaderLimit(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	pad := "X-Pad: " + strings.Repeat("a", 1000) + "\r\n"
 	big := func(n int, subject string) string {
@@ -710,6 +719,7 @@ func TestSearchHeaderLimit(t *testing.T) {
 }
 
 func TestFolders(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	c, _ := e.login()
 	list := func(opts *imap.ListOptions, pattern string) map[string][]imap.MailboxAttr {
@@ -793,6 +803,7 @@ func TestFolders(t *testing.T) {
 }
 
 func TestConfigChangeEndsSession(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	c, _ := e.login()
 	if _, err := c.Select("INBOX", nil).Wait(); err != nil {
@@ -824,6 +835,7 @@ func TestConfigChangeEndsSession(t *testing.T) {
 }
 
 func TestConnectionLimit(t *testing.T) {
+	t.Parallel()
 	e := start(t)
 	cfg := testConfig(t)
 	cfg.Limits.ConnectionsPerIP = 2

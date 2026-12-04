@@ -44,6 +44,7 @@ func defaultCalendar(t *testing.T, s *Store, id string) DAVCollection {
 }
 
 func TestDAVDeletionsPruned(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	now := time.Now()
 	s, err := Open(t.TempDir(), Options{Now: func() time.Time { return now }})
@@ -80,6 +81,7 @@ func TestDAVDeletionsPruned(t *testing.T) {
 }
 
 func TestDAVReconcileAndDelete(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
 	s := open(t, dir, 0)
@@ -136,6 +138,7 @@ func TestDAVReconcileAndDelete(t *testing.T) {
 }
 
 func TestDAVLimits(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	s := open(t, t.TempDir(), 0)
 	for i := 0; i < MaxDAVCollections; i++ {

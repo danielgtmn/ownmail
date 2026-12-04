@@ -32,6 +32,7 @@ func public(h http.Handler, method, host, path, body string) *httptest.ResponseR
 }
 
 func TestAutoconfig(t *testing.T) {
+	t.Parallel()
 	_, h, _ := newSetupEnv(t)
 	for _, c := range []struct{ host, path string }{
 		{"autoconfig.example.com", "/mail/config-v1.1.xml?emailaddress=info%40example.com"},
@@ -96,6 +97,7 @@ func adRequestBody(addr, schema string) string {
 }
 
 func TestAutodiscover(t *testing.T) {
+	t.Parallel()
 	_, h, _ := newSetupEnv(t)
 	rec := public(h, "POST", "autodiscover.example.com", "/Autodiscover/Autodiscover.xml", adRequestBody("Someone@Example.com", outlookSchema))
 	if rec.Code != 200 {
@@ -143,6 +145,7 @@ func TestAutodiscover(t *testing.T) {
 }
 
 func TestAppleMailProfile(t *testing.T) {
+	t.Parallel()
 	e, _, id := newSetupEnv(t)
 	path := "/api/mail/mailboxes/" + id + "/apple-profile"
 	rec := e.as("GET", path, "")
@@ -181,6 +184,7 @@ func TestAppleMailProfile(t *testing.T) {
 }
 
 func TestProxyCertificate(t *testing.T) {
+	t.Parallel()
 	e, _, _ := newSetupEnv(t)
 	for name, code := range map[string]int{
 		"autoconfig.example.com":      200,
@@ -199,6 +203,7 @@ func TestProxyCertificate(t *testing.T) {
 }
 
 func TestMailDomainClientHost(t *testing.T) {
+	t.Parallel()
 	e, _, _ := newSetupEnv(t)
 	rec := e.as("PUT", "/api/mail/domains/example.com/client-host", `{"name":"mail.example.com","record":"address"}`)
 	wantStatus(t, rec, 200, "")
@@ -220,6 +225,7 @@ func TestMailDomainClientHost(t *testing.T) {
 // https://mta-sts.<domain>/.well-known/mta-sts.txt; other names, domains
 // and methods get nothing.
 func TestMTASTSPolicyServed(t *testing.T) {
+	t.Parallel()
 	_, h, _ := newSetupEnv(t)
 	rec := public(h, "GET", "MTA-STS.example.com:443", "/.well-known/mta-sts.txt", "")
 	if rec.Code != 200 || rec.Header().Get("Content-Type") != "text/plain; charset=utf-8" ||

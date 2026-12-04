@@ -33,6 +33,7 @@ func readOnly(t *testing.T, e *env, id string) func() {
 // A message refused with a temporary error (mailbox full) must not count
 // as seen by "duplicate": its retry is delivered.
 func TestSieveDuplicateOnlyAfterDelivery(t *testing.T) {
+	t.Parallel()
 	cfg := bigConfig(t)
 	cfg.Mailboxes[0].QuotaBytes = 10
 	e := start(t, cfg)
@@ -61,6 +62,7 @@ func TestSieveDuplicateOnlyAfterDelivery(t *testing.T) {
 // A local forward target that cannot store makes the whole delivery fail
 // temporarily, so the message is not lost there.
 func TestSieveLocalForwardFailureRetries(t *testing.T) {
+	t.Parallel()
 	e := start(t, bigConfig(t))
 	sendIt := goodSender(t, e)
 	setScript(t, e, idAlice, `redirect "bob@example.org";`)
@@ -80,6 +82,7 @@ func TestSieveLocalForwardFailureRetries(t *testing.T) {
 // Forwards and replies of filters leave only once every mailbox stored
 // the message: a retry after another mailbox failed does not repeat them.
 func TestSieveSideEffectsAfterAllStores(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	sendIt := goodSender(t, e)
 	setScript(t, e, idAlice, `require ["copy", "vacation"]; redirect :copy "far@elsewhere.test"; vacation "away";`)
@@ -108,6 +111,7 @@ func TestSieveSideEffectsAfterAllStores(t *testing.T) {
 
 // Header lines other parsers refuse do not hide the fields after them.
 func TestSieveSeesWholeHeader(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	sendIt := goodSender(t, e)
 	setScript(t, e, idAlice, vacationScript)
@@ -125,6 +129,7 @@ func TestSieveSeesWholeHeader(t *testing.T) {
 // A blocked mailbox forwards nothing and sends no replies; forwards count
 // against the mailbox's own limits.
 func TestSieveBlockedAndLimitedMailbox(t *testing.T) {
+	t.Parallel()
 	cfg := fwdConfig(t)
 	cfg.Mailboxes[0].SendPerHour = 1
 	e := start(t, cfg)
@@ -170,6 +175,7 @@ func TestSieveBlockedAndLimitedMailbox(t *testing.T) {
 
 // vacation :mime cannot add header fields to the signed reply.
 func TestSieveVacationMimeHeaders(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	sendIt := goodSender(t, e)
 	setScript(t, e, idAlice, "require \"vacation\";\nvacation :mime text:\nFrom: boss@example.org\nBcc: victim@elsewhere.test\nReply-To: evil@elsewhere.test\nContent-Type: text/plain; charset=utf-8\n\nAway.\n.\n;")
@@ -191,6 +197,7 @@ func TestSieveVacationMimeHeaders(t *testing.T) {
 // Out-of-office replies go only to confirmed senders: SPF "none" and no
 // signature is no reply (no backscatter to forged senders).
 func TestSieveVacationNeedsConfirmedSender(t *testing.T) {
+	t.Parallel()
 	e := start(t, fwdConfig(t))
 	senderDNS(t, e, "")
 	e.from("192.0.2.10") // reverse DNS, but nospf.test publishes nothing

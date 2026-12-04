@@ -11,6 +11,7 @@ import (
 // Shared/<address>; own folders of such names from before (an import,
 // another server) stay reachable when no shared mailbox has the address.
 func TestReservedSharedNames(t *testing.T) {
+	t.Parallel()
 	se := startShared(t)
 	a, _ := se.as(alice)
 	for _, n := range []string{"Foo", "Foo/someone@example.org", "Foo/someone@example.org/Notes"} {

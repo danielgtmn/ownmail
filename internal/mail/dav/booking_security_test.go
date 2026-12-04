@@ -22,6 +22,7 @@ func zoned(uid, offset string) string {
 
 // 1. Changing only the zone definition moves a booking: it is checked again.
 func TestBookingZoneChangeChecksAgain(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	expect(t, e.carol("PUT", carolCal+"c.ics", putHdr, roomEvent("tz-c", carol, "20261210T120000Z", "20261210T130000Z", "")), http.StatusCreated)
 	path := calPath + "z.ics"
@@ -47,6 +48,7 @@ func TestBookingZoneChangeChecksAgain(t *testing.T) {
 
 // 2-4, floating: shapes a room declines whatever the calendar holds.
 func TestBookingDeclinedShapes(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	for _, c := range []struct{ name, uid, start, end, extra string }{
 		{"period rdate", "sh-p", "20261210T090000Z", "20261210T100000Z", "RDATE;VALUE=PERIOD:20261211T090000Z/20261211T220000Z\r\n"},
@@ -73,6 +75,7 @@ func TestBookingDeclinedShapes(t *testing.T) {
 // 4 and floating: blocked times that are never expanded, or have no zone,
 // still block.
 func TestBookingUnexpandedAndFloatingBlocksCount(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, nil, nil)
 	block := func(uid, start, end, extra string) string {
 		return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//test//EN\r\nBEGIN:VEVENT\r\nUID:" + uid + "\r\nDTSTAMP:20261101T000000Z\r\n" +
@@ -96,6 +99,7 @@ func TestBookingUnexpandedAndFloatingBlocksCount(t *testing.T) {
 
 // 5. A holder accepting a waiting booking that now collides is refused.
 func TestBookingHolderAcceptChecksConflicts(t *testing.T) {
+	t.Parallel()
 	e := roomEnv(t, &config.BookingPolicy{Type: config.ResourceRoom, Auto: config.BookManual}, nil)
 	expect(t, e.as("PUT", calPath+"w.ics", putHdr, roomEvent("ha-1", alice, "20261210T090000Z", "20261210T100000Z", "")), http.StatusCreated)
 	got := e.bob("GET", roomCal+"ha-1.ics", nil, "")
