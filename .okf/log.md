@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: the setup profile for Apple devices is signed (CMS SignedData written with `encoding/asn1`, no new dependency) with the mail host's certificate when it is valid and not self-signed, RSA preferred; both the administration and the mailbox area deliver it signed, unsigned as before otherwise — [Control plane](/subsystems/control-plane.md).
 * **Update**: mails follow the language stored per admin (`Language` on the admin row) and per mailbox (`mail.db`), saved by the web; Go catalogs in `internal/lang` for notices, the nearly-full mail, invitation notices, bounces and the out-of-office subject (#111, last part) — [Languages of the web interface](/conventions/languages.md), [Mails to administrators](/concepts/notifications.md), [Nearly full mailboxes](/concepts/nearly-full-mailboxes.md).
 * **Update**: notes on DNS records and details of health checks carry codes (`note_words`, `detail_words`) the web words in the chosen language (#111, second part) — [Languages of the web interface](/conventions/languages.md).
 * **Update**: error answers of the API and the mailbox area's API carry a stable `code` and `params`, and the web words them in the chosen language (#111, first part); `internal/textcode`, `web/src/shared/servertexts` — [Languages of the web interface](/conventions/languages.md).
