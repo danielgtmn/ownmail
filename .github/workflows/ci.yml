@@ -27,6 +27,7 @@ jobs:
     outputs:
       go: ${{ steps.changes.outputs.go }}
       web: ${{ steps.changes.outputs.web }}
+      backup: ${{ steps.changes.outputs.backup }}
     steps:
       # A pull request checks out the merge commit: its first parent is the
       # base branch, so two commits are enough for the diff.
@@ -147,3 +148,62 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       - name: Check the knowledge bundle
         run: uv run .claude/skills/okf-validate/scripts/okf_validate.py .okf --strict
+
+  # Backups to S3 and SFTP against real servers: MinIO and OpenSSH, started
+  # by depot's scripts/test-services.sh from the depot version in go.mod
+  # (the same servers depot's own CI uses). Without them the tests in
+  # internal/backup/target skip, so this job fails if any of them skipped.
+  # Not a required check: it runs only for changes to the backups or the
+  # dependencies, and on main.
+  backup-targets:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.backup != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: depot's test services
+        id: depot
+        run: |
+          set -euo pipefail
+          dir=$(go list -m -f '{{.Dir}}' github.com/ownlabs-dev/depot)
+          echo "script=$dir/scripts/test-services.sh" >> "$GITHUB_OUTPUT"
+          echo "hash=$(sha256sum "$dir/scripts/test-services.sh" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      # MinIO is built from source once per pinned version.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/depot-test/minio-*
+          key: minio-${{ runner.os }}-${{ steps.depot.outputs.hash }}
+      - name: Start MinIO and the SFTP server
+        env:
+          SCRIPT: ${{ steps.depot.outputs.script }}
+        run: |
+          set -euo pipefail
+          vars=$(bash "$SCRIPT" start)
+          eval "$vars"
+          sed 's/^export //; s/'"'"'//g' <<<"$vars" >> "$GITHUB_ENV"
+          # The tests expect the bucket to exist (as with a real provider).
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
+            --aws-sigv4 "aws:amz:${DEPOT_TEST_S3_REGION}:s3" \
+            --user "${DEPOT_TEST_S3_ACCESS_KEY}:${DEPOT_TEST_S3_SECRET_KEY}" \
+            "${DEPOT_TEST_S3_ENDPOINT}/${DEPOT_TEST_S3_BUCKET}/")
+          case $code in 200 | 409) ;; *) echo "::error::Creating the bucket answered $code."; exit 1 ;; esac
+      - name: Backups to S3 and SFTP
+        run: |
+          set -euo pipefail
+          go test -race -count=1 -v -run '^TestService' ./internal/backup/target/ | tee test.log
+          if grep -q -- '--- SKIP' test.log; then
+            echo "::error::A backup target test was skipped: a test server is missing."
+            exit 1
+          fi
+          grep -q -- '--- PASS: TestServiceS3' test.log && grep -q -- '--- PASS: TestServiceSFTP' test.log
+      - name: Stop the servers
+        if: always()
+        env:
+          SCRIPT: ${{ steps.depot.outputs.script }}
+        run: bash "$SCRIPT" stop || true
