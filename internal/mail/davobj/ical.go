@@ -233,9 +233,13 @@ func (t timing) endOf(v time.Time) time.Time {
 // sub-daily rules with BYHOUR, BYMINUTE or BYSECOND loop for ever there
 // when the interval never reaches them (FREQ=HOURLY;INTERVAL=2;BYHOUR=1),
 // without looking at UNTIL or COUNT; MINUTELY and SECONDLY rules produce
-// too many occurrences to be worth expanding at all. Such rules count as
-// happening at any time from their start on (until UNTIL, if given).
+// too many occurrences to be worth expanding at all. Rules starting before
+// minRuleYear are not expanded either. Such rules count as happening at any
+// time from their start on (until UNTIL, if given).
 func unsafeRule(o *rrule.ROption) bool {
+	if o.Dtstart.Year() < minRuleYear {
+		return true
+	}
 	switch o.Freq {
 	case rrule.MINUTELY, rrule.SECONDLY:
 		return true
@@ -244,6 +248,13 @@ func unsafeRule(o *rrule.ROption) bool {
 	}
 	return false
 }
+
+// minRuleYear is the first year of a start that rrule-go expands. It
+// panics on weekly and monthly rules starting in the year 0 (an index out
+// of range), and misses occurrences of rules starting in the year 1;
+// DTSTART:00000101T000000Z is valid iCalendar, and a time zone can move a
+// start in the year 1 into the year 0.
+const minRuleYear = 2
 
 // horizonYears bounds recurrence expansion: occurrences more than this
 // after the start are never computed. Rules that may go on beyond count as
