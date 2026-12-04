@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: "Update now" is tested end to end (`scripts/update-e2e-test.sh`, workflow `update-e2e`): `e2etest` images, a local registry, a fake release list, the update container from `docker-compose.yml`, one update rolled back and one done — [Updates](/subsystems/updates.md), [Testing](/conventions/testing.md).
 * **Creation**: nearly full mailboxes (#82) — at 90 % of its quota a mailbox gets one mail from `no-reply@<mail host>` into its inbox, again only after it fell below 85 %; new table `quota_warnings` in `mail.db`; `nearly_full` in the administration's mailbox usage, the account API and the MCP mailbox tools; notice in the mailbox area, Nearly full/Full in the administration — [Nearly full mailboxes](/concepts/nearly-full-mailboxes.md), [Mail service](/subsystems/mail-service.md).
 * **Update**: backups, administrators, access tokens and the activity log speak German (#26, last part); the whole web interface is translated, only texts from the server stay English — [Languages of the web interface](/conventions/languages.md).
 * **Update**: the domains, mailboxes, forwarding and organisations pages speak German (#26, third part); words for screen readers and whole sentences as messages — [Languages of the web interface](/conventions/languages.md).

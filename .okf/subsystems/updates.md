@@ -4,7 +4,7 @@ title: Updates
 description: The check for new releases every 6 hours, the notice and Settings page, and the three ways a click updates (the update container, a deploy hook, by hand).
 resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/updates.go
 tags: [updates, docker, releases, security]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T12:00:00Z }
 sources:
   - id: issue-28
     resource: https://github.com/ownlabs-dev/ownmail/issues/28
@@ -24,6 +24,9 @@ sources:
   - id: docs-updates
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/docs/Updates.md
     title: docs/Updates.md
+  - id: update-e2e
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/scripts/update-e2e-test.sh
+    title: scripts/update-e2e-test.sh and .github/workflows/update-e2e.yml (the update end to end)
 ---
 
 # What it does
@@ -70,8 +73,22 @@ new image so Docker Compose keeps it; `com.docker.compose.image` is updated
 so `docker compose up` sees no change.[^updater-pkg]
 
 The release source and the image repository are constants; only a build
-with the tag `e2etest` reads them from the environment, for end-to-end
+with the tag `e2etest` reads them from the environment
+(`OWNMAIL_E2E_RELEASES_API`, `OWNMAIL_E2E_IMAGE_REPO`), for end-to-end
 tests with a fake release list and a local registry.[^updates-pkg]
+
+`scripts/update-e2e-test.sh` (workflow `update-e2e`) is that test: images
+of 1.0.0 and 1.0.2 built with `GO_TAGS=e2etest`, 1.0.2 and a 1.0.1 whose
+health check always fails pushed to `registry:2` on a loopback port and
+removed locally, a busybox `httpd` answering `releases/latest` and
+`releases/tags/v…` with the `Image:` line, OwnMail and the updater from
+`docker-compose.yml` plus an override (environment, the web port on
+loopback; Caddy is not started). An admin made with the setup code from
+the log updates over the API: 1.0.1 ends `rolled_back` with the same
+container and tag, 1.0.2 ends `done` with a new container, the old one
+removed, `latest` on the pulled digest and the domain and mailbox still
+there. It does not cover a moving tag `X`/`X.Y`, a pinned digest, the
+updater stopping mid-update, or the deploy hook.[^update-e2e]
 
 The shared volume is `/updates` in the image, owned by OwnMail's user with
 group root and setgid (2770), so the updater (root without capabilities)
@@ -88,3 +105,4 @@ See [Update container decision](/decisions/update-container.md) and
 [^updater-pkg]: internal/updater (ownmail updater)
 [^compose]: docker-compose.yml (updater service)
 [^docs-updates]: docs/Updates.md
+[^update-e2e]: scripts/update-e2e-test.sh and .github/workflows/update-e2e.yml (the update end to end)

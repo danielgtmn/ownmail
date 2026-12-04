@@ -3,7 +3,7 @@ type: Convention
 title: Testing and "done means tested"
 description: What has to run before a change counts as done, what CI runs, and the habits for tests.
 tags: [testing, ci, process]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-05T12:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -24,6 +24,9 @@ sources:
   - id: sieve-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/sieve/sieve_test.go
     title: internal/mail/sieve/sieve_test.go (fuzz test)
+  - id: update-e2e
+    resource: https://github.com/ownlabs-dev/ownmail/blob/main/.github/workflows/update-e2e.yml
+    title: .github/workflows/update-e2e.yml and scripts/update-e2e-test.sh ("Update now" end to end)
   - id: engine-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/updater/docker_test.go
     title: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
@@ -68,6 +71,14 @@ backup of the previous release is restored with this build and checked
 and the release workflow runs it before anything is published, in both
 modes. Its first phase talks to the previous release: it may only use API
 that every release has.[^upgrade-yml]
+The workflow `update-e2e` proves "Update now" with Docker: images built
+here with the build tag `e2etest`, a local registry and a fake release
+list, the update container from `docker-compose.yml`, one update that is
+rolled back and one that succeeds (`scripts/update-e2e-test.sh`, see
+[Updates](/subsystems/updates.md)). It runs on pull requests that touch
+the updater, the update check, the start, the image or the compose files.
+The `e2etest` tag is for such tests only; production code gets no other
+switch for them.[^update-e2e]
 
 # Habits
 
@@ -127,3 +138,4 @@ those libraries but fuzz OwnMail's own code around them.
 [^fuzz-tests]: internal/mail/*/fuzz_test.go (fuzz tests of the parsers of network input and uploads)
 [^upgrade-yml]: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)
 [^engine-test]: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
+[^update-e2e]: .github/workflows/update-e2e.yml and scripts/update-e2e-test.sh ("Update now" end to end)
