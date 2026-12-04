@@ -230,7 +230,9 @@ func WriteMboxMessage(w *bufio.Writer, body io.Reader, date time.Time, flags []s
 			}
 			complete := chunk[len(chunk)-1] == '\n'
 			if complete {
-				body := bytes.TrimRight(chunk, "\r\n")
+				// Only the line ending: a CR before it is part of the
+				// line, and the import keeps it.
+				body := bytes.TrimSuffix(bytes.TrimSuffix(chunk, []byte("\n")), []byte("\r"))
 				w.Write(body)
 				w.WriteString("\r\n")
 			} else {

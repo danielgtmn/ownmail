@@ -27,6 +27,9 @@ sources:
   - id: engine-test
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/updater/docker_test.go
     title: internal/updater/docker_test.go (the Docker Engine client against a fake engine)
+  - id: fuzz-tests
+    resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
+    title: internal/mail/*/fuzz_test.go (fuzz tests of the parsers of network input and uploads)
 ---
 
 # Commands
@@ -68,8 +71,17 @@ that every release has.[^upgrade-yml]
 
 # Habits
 
-* Parsers of untrusted input get fuzz tests (for example Sieve scripts and
-  ManageSieve commands).[^sieve-test]
+* Parsers of untrusted input get fuzz tests (native Go, `func FuzzXxx(f
+  *testing.F)`, in `fuzz_test.go` next to the parser). A target seeds its
+  corpus from real-looking input (the package's test data) and checks more
+  than "does not panic" where that is cheap: limits kept, a round trip
+  (parse, write, parse), what is returned being what the next step
+  accepts.[^sieve-test] [^fuzz-tests]
+* The seeds run in every `go test`, so keep each target fast. Fuzz one
+  target locally with
+  `go test -run='^$' -fuzz='^FuzzX$' -fuzztime=60s ./internal/mail/<pkg>`;
+  a failing input lands in `testdata/fuzz/FuzzX/` and is committed with
+  the fix, so it stays a regression test.[^fuzz-tests]
 * Password hashes stay cheap in tests. Under the race detector one argon2id
   hash with the real parameters (64 MiB) takes seconds; `internal/passwd`
   uses the smallest parameters in test binaries (`testing.Testing()`), and
@@ -86,10 +98,32 @@ that every release has.[^upgrade-yml]
   Waiting loops take `Now` and short intervals from their struct, so tests
   move a fake clock instead of sleeping.[^engine-test]
 
+# Fuzzed parsers
+
+By exposure, unauthenticated network input first:[^fuzz-tests]
+
+| Input | Package | Targets |
+| --- | --- | --- |
+| Header of incoming mail (port 25) | `header` | `FuzzRead` |
+| Header checks and attachment scan of incoming mail | `filter` | `FuzzCheckHeader`, `FuzzDangerousAttachment` |
+| TLS reports by mail (RFC 8460) | `tlsrpt` | `FuzzParse`, `FuzzFromMessage` |
+| Answers to the deliverability check | `checkreply` | `FuzzParse`, `FuzzFromMessage` |
+| Invitation replies by mail (iMIP) | `sched` | `FuzzFindReply` |
+| OAuth return addresses and program names (`/authorize`, registration) | `oauth` | `FuzzRedirect`, `FuzzCleanName` |
+| ManageSieve commands, Sieve scripts | `managesieve`, `sieve` | `FuzzParseCommand`, `FuzzCompile` |
+| CalDAV/CardDAV objects and uploaded .ics/.vcf files | `davobj` | `FuzzParseCalendar`, `FuzzParseCard`, `FuzzSplitCalendars`, `FuzzSplitCards` |
+| CalDAV/CardDAV request bodies (XML) | `dav` | `FuzzParseXML` |
+| Mail import: uploaded mbox files, messages from other servers | `transfer` | `FuzzMbox`, `FuzzPrepare` (with export and import again) |
+
+SMTP commands themselves are parsed by go-smtp, IMAP by go-imap, iCalendar
+and vCard syntax by go-ical and go-vcard; the targets above go through
+those libraries but fuzz OwnMail's own code around them.
+
 [^agents]: AGENTS.md, Commands and Git
 [^contributing]: CONTRIBUTING.md, Run it locally
 [^ci-yml]: .github/workflows/ci.yml
 [^certs-test]: deploy/traefik-certs_test.sh (Coolify certificate helper test; moves with the deployment restructure)
 [^sieve-test]: internal/mail/sieve/sieve_test.go (fuzz test)
+[^fuzz-tests]: internal/mail/*/fuzz_test.go (fuzz tests of the parsers of network input and uploads)
 [^upgrade-yml]: .github/workflows/upgrade.yml and scripts/upgrade-test.sh (the update from the previous release)
 [^engine-test]: internal/updater/docker_test.go (the Docker Engine client against a fake engine)

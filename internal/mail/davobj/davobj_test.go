@@ -192,3 +192,22 @@ func TestSplitAndJoin(t *testing.T) {
 		t.Fatalf("%q", cards)
 	}
 }
+
+// Rules starting in the year 0 or 1 are not expanded: rrule-go panics on
+// some of them and misses occurrences of others. They count as going on
+// from their start.
+func TestRuleInYearZero(t *testing.T) {
+	for _, props := range []string{
+		"DTSTART:00000101T000000Z\r\nRRULE:FREQ=MONTHLY;BYDAY=FR;COUNT=3\r\n",
+		"DTSTART:00000101T000000Z\r\nRRULE:FREQ=WEEKLY\r\n",
+		"DTSTART;TZID=Europe/Berlin:00010101T000000\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\n",
+		"DTSTART:00010101T000000Z\r\nRRULE:FREQ=MONTHLY;BYDAY=FR;COUNT=3\r\n",
+	} {
+		info, c, err := ParseCalendar(cal(ev(props)), nil)
+		if err != nil || info.End != NoEnd {
+			t.Fatalf("%q: %+v %v", props, info, err)
+		}
+		// Free/busy looks at the rule again; it must not expand it either.
+		BusyPeriods(c, time.Time{}, time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC), BusyOptions{})
+	}
+}
