@@ -1,7 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../shared/api/index.ts'
+import de from '../../shared/i18n/lang/de.json'
+import { setCurrentIntl, toMessages, type Catalog } from '../../shared/i18n/messages.ts'
 import { createTestQueryClient, withQuery } from '../../shared/query/testing.tsx'
 import { SessionContext } from '../../shared/session/context.ts'
 import type { Admin } from '../../shared/session/index.ts'
@@ -212,7 +214,7 @@ describe('what an administrator manages', () => {
     const client = createTestQueryClient()
     client.setQueryData(domainChoicesKey, ['example.com', 'shop.example', 'other.example'])
     const html = renderToStaticMarkup(withQuery(<AccessDialog admin={ben} onOpenChange={() => {}} onSubmit={() => Promise.resolve()} />, client))
-    expect(textOf(html)).toContain('ben@example.com')
+    expect(textOf(html)).toContain('What ben@example.com manages')
     expect(textOf(html)).toContain('The change applies at once, also to their access tokens.')
     expect(textOf(html)).toContain('Domains example.com other.example shop.example')
     expect(ticks(html)).toEqual([true, false, true])
@@ -232,7 +234,9 @@ describe('what an administrator manages', () => {
 
   it('says what they manage once it is saved', async () => {
     await changeAccess(ben, () => Promise.resolve({ all_domains: true, domains: [] }))
-    expect(ui.toast.success).toHaveBeenCalledWith('ben@example.com: manages the whole server.')
+    expect(ui.toast.success).toHaveBeenCalledWith('ben@example.com manages the whole server now.')
+    await changeAccess(ben, () => Promise.resolve({ all_domains: false, domains: ['example.com', 'shop.example'] }))
+    expect(ui.toast.success).toHaveBeenLastCalledWith('ben@example.com manages example.com and shop.example now.')
   })
 
   it('leaves a failed change to the dialog', async () => {
@@ -269,5 +273,25 @@ describe('removing an administrator', () => {
     ui.confirm.mockResolvedValue(true)
     expect(await removeAdmin(ben, () => Promise.reject(new ApiError(409, 'last administrator')))).toBe(false)
     expect(ui.toast.success).not.toHaveBeenCalled()
+  })
+})
+
+describe('in German', () => {
+  beforeEach(() => {
+    setCurrentIntl('de', toMessages(de as Catalog))
+  })
+  afterEach(() => {
+    setCurrentIntl('en', {})
+  })
+
+  it('names whose access is changed in German', () => {
+    const html = renderToStaticMarkup(withQuery(<AccessDialog admin={ben} onOpenChange={() => {}} onSubmit={() => Promise.resolve()} />))
+    expect(textOf(html)).toContain('ben@example.com')
+    expect(textOf(html)).toContain('Was ben@example.com verwaltet')
+  })
+
+  it('says in a whole German sentence what they manage now, nouns capitalised', async () => {
+    await changeAccess(ben, () => Promise.resolve({ all_domains: true, domains: [] }))
+    expect(ui.toast.success).toHaveBeenCalledWith('ben@example.com verwaltet jetzt den ganzen Server.')
   })
 })

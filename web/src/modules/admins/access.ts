@@ -10,6 +10,13 @@ export function accessText(admin: Pick<Admin, 'all_domains' | 'domains'>): strin
   return t({ defaultMessage: 'Manages {domains}' }, { domains: currentIntl().formatList(admin.domains, { type: 'conjunction' }) })
 }
 
+// What the toast says once the change is saved: a whole sentence, so every language can phrase it.
+export function accessSavedText(email: string, admin: Pick<Admin, 'all_domains' | 'domains'>): string {
+  if (admin.all_domains) return t({ defaultMessage: '{email} manages the whole server now.' }, { email })
+  if (admin.domains.length === 0) return t({ defaultMessage: '{email} manages no domain now.' }, { email })
+  return t({ defaultMessage: '{email} manages {domains} now.' }, { email, domains: currentIntl().formatList(admin.domains, { type: 'conjunction' }) })
+}
+
 // What is wrong with the choice, or null.
 export function accessProblem(access: AdminAccess): string | null {
   if (!access.all_domains && access.domains.length === 0) return t({ defaultMessage: 'Choose at least one domain, or let them manage the whole server.' })

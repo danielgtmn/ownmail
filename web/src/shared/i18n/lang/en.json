@@ -128,6 +128,9 @@
   "/9/gTR": {
     "defaultMessage": "No backup there has worked yet."
   },
+  "/AgDPu": {
+    "defaultMessage": "{email} manages the whole server now."
+  },
   "/BZsy6": {
     "defaultMessage": "Change its filters and its out-of-office reply."
   },
@@ -234,6 +237,9 @@
   },
   "0EzuJS": {
     "defaultMessage": "Optional, for information. Bookings are not checked against it."
+  },
+  "0HDxYm": {
+    "defaultMessage": "{email} manages no domain now."
   },
   "0HnZAt": {
     "defaultMessage": "On from {from} until {to}"
@@ -1438,6 +1444,9 @@
   },
   "BY343C": {
     "defaultMessage": "Change"
+  },
+  "BYLRhQ": {
+    "defaultMessage": "What {email} manages"
   },
   "BegYoS": {
     "defaultMessage": "Enter the region."
@@ -6581,6 +6590,9 @@
   },
   "w/Fm5f": {
     "defaultMessage": "Let AI assistants and your own scripts manage this mail server for you, without your password."
+  },
+  "w/eSlO": {
+    "defaultMessage": "{email} manages {domains} now."
   },
   "w9pX3z": {
     "defaultMessage": "{who} started importing mail into {target}"

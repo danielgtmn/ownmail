@@ -71,7 +71,7 @@ export function AccessDialog({
     <FormDialog
       open={admin !== null}
       onOpenChange={onOpenChange}
-      title={admin ? `What ${admin.email} manages` : t({ defaultMessage: 'What they manage' })}
+      title={admin ? t({ defaultMessage: 'What {email} manages' }, { email: admin.email }) : t({ defaultMessage: 'What they manage' })}
       description={t({ defaultMessage: 'The change applies at once, also to their access tokens.' })}
     >
       {admin ? <AccessForm key={admin.id} admin={admin} onSubmit={(access) => onSubmit(admin, access)} /> : null}

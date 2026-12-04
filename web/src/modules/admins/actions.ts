@@ -2,7 +2,7 @@ import { confirm } from '@ui-sdk/react/alert-dialog'
 import { toast } from '@ui-sdk/react/toast'
 import { wentThrough } from '../../shared/query/index.ts'
 import type { Admin } from '../../shared/session/index.ts'
-import { accessText } from './access.ts'
+import { accessSavedText } from './access.ts'
 import { t } from '../../shared/i18n/index.ts'
 
 // The actions on another administrator's row. Each takes the page's mutation (`save`), which shows a
@@ -25,5 +25,5 @@ export async function removeAdmin(admin: Pick<Admin, 'id' | 'email'>, save: (id:
 // changeAccess saves what they manage and says so. A failure is thrown on, for the dialog to show it.
 export async function changeAccess(admin: Pick<Admin, 'email'>, save: () => Promise<Pick<Admin, 'all_domains' | 'domains'>>): Promise<void> {
   const next = await save()
-  toast.success(`${admin.email}: ${accessText(next).toLowerCase()}.`)
+  toast.success(accessSavedText(admin.email, next))
 }
