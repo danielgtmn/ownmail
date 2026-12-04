@@ -58,7 +58,8 @@ Releases are made by hand from `main`, when the maintainer decides:
 Actions → **release** → Run workflow.
 
 - `dry-run` (the default) shows the next version and its notes in the
-  run's summary and publishes nothing. Locally the same comes from
+  run's summary, proves the update from the previous release (below) and
+  publishes nothing. Locally the notes come from
   `scripts/next-version.sh notes.md`.
 - `release` builds and pushes the image (`X.Y.Z`, `X.Y`, `X`, `latest`),
   then pushes the tag `vX.Y.Z` and publishes the GitHub release with the
@@ -68,6 +69,36 @@ Actions → **release** → Run workflow.
   workflow **mcp-registry**), see below.
 
 A failed run can simply be re-run.
+
+## Proving the update
+
+Before anything is published, both modes run the workflow **upgrade**: it
+starts the previous release's image (pinned by its digest) with an empty
+data directory and fills it through the real interfaces (the first
+administrator with two-factor sign-in, a domain, a mailbox with an app
+password, mail over port 25, an event over CalDAV, a backup to a folder).
+Then it starts the image built from this version on the same data and
+checks all of it: sign-in with password and code, the mailbox, the mail
+over IMAP with the password and the app password, the event, the earlier
+backup listed and a new one made to the same place, new mail arriving.
+Last, it restores the previous release's backup with `ownmail restore`
+into a new data directory, starts this version on it and checks the same
+again. If any of it fails, the release stops.
+
+The same workflow runs on pull requests that change stored data
+(`internal/store`, `internal/mail/storage`, `internal/backup`), how the
+server starts (`cmd/ownmail`, the `Dockerfile`, `go.mod`) or the test, and
+by hand (Actions → **upgrade**, optionally with the release to start
+from). Locally, with Docker and Go:
+
+```sh
+docker build -t ownmail:test .
+scripts/upgrade-test.sh ghcr.io/ownlabs-dev/ownmail:0.5.1 ownmail:test
+```
+
+The first part talks to the previous release, so it uses only parts of the
+API that every release has; the test (`internal/upgradetest`, build tag
+`upgrade`) says so where it matters.
 
 ## The MCP Registry
 

@@ -1,0 +1,82 @@
+name: upgrade
+
+# Proves an update from the previous release to this build
+# (scripts/upgrade-test.sh, internal/upgradetest): the previous release's
+# image, pinned by its digest, gets data through its real interfaces; the
+# image built here runs on the same data and checks it; a backup the
+# previous release made is restored with it and checked.
+#
+# Runs on pull requests that touch stored data or how the server starts,
+# by hand (Actions -> upgrade), and before every release (release.yml calls
+# it in dry-run and release mode; a failure stops the release).
+
+on:
+  pull_request:
+    paths:
+      - internal/store/**
+      - internal/mail/storage/**
+      - internal/backup/**
+      - cmd/ownmail/**
+      - Dockerfile
+      - go.mod
+      - go.sum
+      - internal/upgradetest/**
+      - scripts/upgrade-test.sh
+      - .github/workflows/upgrade.yml
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: "The release to update from (X.Y.Z); empty: the latest release."
+        type: string
+        required: false
+  workflow_call:
+    inputs:
+      previous:
+        description: "The release to update from (X.Y.Z); empty: the latest release."
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upgrade-${{ github.ref }}-${{ inputs.previous }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: The previous release's image
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PREVIOUS" ]; then
+            PREVIOUS=$(gh release view --json tagName --jq .tagName)
+          fi
+          PREVIOUS=${PREVIOUS#v}
+          if ! [[ "$PREVIOUS" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Not a release version: $PREVIOUS"
+            exit 1
+          fi
+          docker pull "ghcr.io/ownlabs-dev/ownmail:$PREVIOUS"
+          image=$(docker inspect --format '{{index .RepoDigests 0}}' "ghcr.io/ownlabs-dev/ownmail:$PREVIOUS")
+          echo "Updating from $PREVIOUS ($image)." >> "$GITHUB_STEP_SUMMARY"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Build this version's image
+        run: docker build -t ownmail:upgrade-new .
+      - name: Update and check
+        env:
+          OLD: ${{ steps.previous.outputs.image }}
+        run: scripts/upgrade-test.sh "$OLD" ownmail:upgrade-new

@@ -3,7 +3,7 @@ type: Decision
 title: Releases by hand from main, versions from Conventional Commits
 description: A release is a manual workflow run on main (dry run first); the version is computed from the Conventional Commits since the last tag, the image is pushed before the release is published and the release notes carry its digest.
 tags: [decision, releases, ci, versions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T15:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T20:00:00Z }
 sources:
   - id: issue-23
     resource: https://github.com/ownlabs-dev/ownmail/issues/23
@@ -40,7 +40,9 @@ version comes from the Conventional Commits since the last tag `vX.Y.Z`
 the first release is `0.1.0`), computed by `scripts/next-version.sh`, which
 also writes the notes.[^release-yml] [^next-version] [^issue-23]
 
-The run builds and pushes the image first (`X.Y.Z`, `X.Y`, `X`, `latest`;
+Before anything else, both modes prove the update from the previous
+release (`upgrade.yml`, see [Testing](/conventions/testing.md)); if it
+fails, nothing is published. The run builds and pushes the image first (`X.Y.Z`, `X.Y`, `X`, `latest`;
 `image.yml` called as a reusable workflow), then pushes the tag and
 publishes the GitHub release; the notes end with a line
 `Image: ghcr.io/ownlabs-dev/ownmail@sha256:…`.[^image-yml] `edge` keeps
