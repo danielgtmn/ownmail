@@ -1,4 +1,5 @@
 import type { ServerSettings, SettingsChange } from '../../shared/settings/index.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 export type ListMode = 'default' | 'own' | 'off'
 
@@ -53,14 +54,14 @@ export function validateSpamDraft(draft: SpamDraft): SpamErrors {
     const names = parseLists(draft.lists)
     const bad = names.find((name) => !validName(name))
     const twice = names.find((name, index) => names.indexOf(name) !== index && !name.startsWith(HIDDEN_KEY))
-    if (names.length === 0) errors.lists = 'Enter at least one list, or choose not to check.'
-    else if (bad) errors.lists = `“${bad}” isn't a list name. Enter names like zen.spamhaus.org, one per line.`
-    else if (twice) errors.lists = `${twice} is in the list twice.`
-    else if (names.length > MAX_LISTS) errors.lists = `Use at most ${MAX_LISTS} lists.`
+    if (names.length === 0) errors.lists = t({ defaultMessage: 'Enter at least one list, or choose not to check.' })
+    else if (bad) errors.lists = t({ defaultMessage: "“{name}” isn't a list name. Enter names like zen.spamhaus.org, one per line." }, { name: bad })
+    else if (twice) errors.lists = t({ defaultMessage: '{name} is in the list twice.' }, { name: twice })
+    else if (names.length > MAX_LISTS) errors.lists = t({ defaultMessage: 'Use at most {count} lists.' }, { count: MAX_LISTS })
   }
   const score = draft.junkScore
-  if (score === null || !Number.isFinite(score)) errors.junkScore = 'Enter a number.'
-  else if (score < JUNK_MIN || score > JUNK_MAX) errors.junkScore = `Enter a number from ${JUNK_MIN} to ${JUNK_MAX}.`
+  if (score === null || !Number.isFinite(score)) errors.junkScore = t({ defaultMessage: 'Enter a number.' })
+  else if (score < JUNK_MIN || score > JUNK_MAX) errors.junkScore = t({ defaultMessage: 'Enter a number from {min} to {max}.' }, { min: JUNK_MIN, max: JUNK_MAX })
   return errors
 }
 

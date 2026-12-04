@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import type { NavRow, PanelModule } from '../../modules/types.ts'
 import { hrefFor, type Route } from '../../shared/routing/index.ts'
 import { OverviewIcon } from '../../shared/ui/index.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 // The rail's first tile: the whole server. Every other tile is a domain.
 export const ALL = 'all'
@@ -24,7 +25,7 @@ const startsWith = (segments: string[], prefix: string[]) => prefix.every((segme
 export function overviewRows(modules: PanelModule[]): NavRow[] {
   const start: NavRow = {
     key: 'overview',
-    label: 'Overview',
+    label: t({ defaultMessage: 'Overview' }),
     href: hrefFor(),
     icon: OverviewIcon,
     isCurrent: (route) => route.segments.length === 0,

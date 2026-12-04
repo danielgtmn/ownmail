@@ -14,6 +14,7 @@ import {
 } from '../shared/session/index.ts'
 import { PasswordField } from '../shared/ui/index.ts'
 import { Brand } from './Brand.tsx'
+import { FormattedMessage, LanguageSwitch, t } from '../shared/i18n/index.ts'
 
 type Errors = { code?: string; email?: string; password?: string; repeat?: string; form?: string }
 
@@ -28,7 +29,7 @@ export function SetupScreen() {
     mutationFn: (input: { code: string; email: string; password: string }) =>
       completeSetup(input.code, input.email, input.password),
   })
-  usePageTitle('Set up')
+  usePageTitle(t({ defaultMessage: 'Set up' }))
 
   function clear(field: keyof Errors) {
     setErrors((current) => ({ ...current, [field]: undefined, form: undefined }))
@@ -37,7 +38,7 @@ export function SetupScreen() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const next: Errors = {}
-    if (!code.trim()) next.code = 'Enter the setup code.'
+    if (!code.trim()) next.code = t({ defaultMessage: 'Enter the setup code.' })
     const emailError = validateEmail(email)
     if (emailError) next.email = emailError
     Object.assign(next, validatePasswordPair(password, repeat))
@@ -51,7 +52,7 @@ export function SetupScreen() {
       await createAdmin.mutateAsync({ code: code.trim(), email: email.trim(), password })
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 409) {
-        await loadSession('This mail server is already set up. Sign in to continue.')
+        await loadSession(t({ defaultMessage: 'This mail server is already set up. Sign in to continue.' }))
         return
       }
       setErrors({ form: errorMessage(caught) })
@@ -64,15 +65,17 @@ export function SetupScreen() {
       <form className="gate-card" onSubmit={submit} noValidate>
         <div className="gate-head">
           <Brand />
-          <h1>Set up your mail server</h1>
+          <h1>{t({ defaultMessage: 'Set up your mail server' })}</h1>
           <p className="muted">
-            Create the first administrator. The one-time setup code was written to the server's log when it started:
-            look for it next to <code>setup_code</code> in the log.
+            <FormattedMessage
+              defaultMessage="Create the first administrator. The one-time setup code was written to the server's log when it started: look for it next to <code>setup_code</code> in the log."
+              values={{ code: (chunks) => <code>{chunks}</code> }}
+            />
           </p>
         </div>
         <div className="form">
           <Field name="setup-code" invalid={errors.code ? true : undefined}>
-            <FieldLabel>Setup code</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Setup code' })}</FieldLabel>
             <Input
               value={code}
               autoComplete="off"
@@ -87,7 +90,7 @@ export function SetupScreen() {
             {errors.code ? <FieldError match>{errors.code}</FieldError> : null}
           </Field>
           <Field name="email" invalid={errors.email ? true : undefined}>
-            <FieldLabel>Your e-mail address</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Your e-mail address' })}</FieldLabel>
             <Input
               type="email"
               value={email}
@@ -99,15 +102,15 @@ export function SetupScreen() {
                 clear('email')
               }}
             />
-            <FieldDescription>You sign in with this. It can be an address somewhere else.</FieldDescription>
+            <FieldDescription>{t({ defaultMessage: 'You sign in with this. It can be an address somewhere else.' })}</FieldDescription>
             {errors.email ? <FieldError match>{errors.email}</FieldError> : null}
           </Field>
           <PasswordField
             name="password"
-            label="Password"
+            label={t({ defaultMessage: 'Password' })}
             autoComplete="new-password"
             value={password}
-            description={`At least ${PASSWORD_MIN} characters.`}
+            description={t({ defaultMessage: 'At least {count} characters.' }, { count: PASSWORD_MIN })}
             error={errors.password}
             onValueChange={(value) => {
               setPassword(value)
@@ -116,7 +119,7 @@ export function SetupScreen() {
           />
           <PasswordField
             name="repeat"
-            label="Repeat password"
+            label={t({ defaultMessage: 'Repeat password' })}
             autoComplete="new-password"
             value={repeat}
             error={errors.repeat}
@@ -131,8 +134,11 @@ export function SetupScreen() {
             </p>
           ) : null}
           <Button type="submit" data-variant="solid" disabled={busy}>
-            {busy ? 'Setting up…' : 'Create administrator'}
+            {busy ? t({ defaultMessage: 'Setting up…' }) : t({ defaultMessage: 'Create administrator' })}
           </Button>
+        </div>
+        <div className="gate-language">
+          <LanguageSwitch />
         </div>
       </form>
     </div>

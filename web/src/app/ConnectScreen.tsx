@@ -10,11 +10,12 @@ import { ErrorState, LoadingState } from '../shared/ui/index.ts'
 import { decideConnectRequest, getConnectRequest, type ConnectRequest } from '../modules/tokens/connect.ts'
 import type { TokenAccess } from '../modules/tokens/types.ts'
 import { Brand } from './Brand.tsx'
+import { FormattedMessage, t } from '../shared/i18n/index.ts'
 
 // ConnectScreen asks the signed-in administrator whether a program may manage the server for them, and what it
 // may do, like an access token. The answer sends the browser back to the program.
 export function ConnectScreen({ id }: { id: string }) {
-  usePageTitle('Connect a program')
+  usePageTitle(t({ defaultMessage: 'Connect a program' }))
   const pending = useQuery({ queryKey: ['connect-request', id], queryFn: () => getConnectRequest(id), retry: false })
   return (
     <div className="gate">
@@ -22,9 +23,9 @@ export function ConnectScreen({ id }: { id: string }) {
         <div className="gate-head">
           <Brand />
         </div>
-        {pending.status === 'pending' ? <LoadingState label="Loading the request…" /> : null}
+        {pending.status === 'pending' ? <LoadingState label={t({ defaultMessage: 'Loading the request…' })} /> : null}
         {pending.status === 'error' ? (
-          <ErrorState title="This request can't be answered" message={errorMessage(pending.error)} />
+          <ErrorState title={t({ defaultMessage: "This request can't be answered" })} message={errorMessage(pending.error)} />
         ) : null}
         {pending.status === 'success' ? <ConnectForm id={id} request={pending.data} /> : null}
       </div>
@@ -57,32 +58,40 @@ function ConnectForm({ id, request }: { id: string; request: ConnectRequest }) {
   return (
     <div className="form">
       <div className="gate-head">
-        <h1>Connect {program.name}?</h1>
+        <h1>{t({ defaultMessage: 'Connect {name}?' }, { name: program.name })}</h1>
         <p className="muted">
-          It will manage this mail server for you, as you, until you disconnect it under Access tokens. It can't read mail,
-          see or set passwords, or add administrators.
+          {t({ defaultMessage: "It will manage this mail server for you, as you, until you disconnect it under Access tokens. It can't read mail, see or set passwords, or add administrators." })}
         </p>
       </div>
       <ul className="connect-facts">
         <li>
-          The program calls itself <strong>{program.name}</strong>
-          {program.site ? ` (${program.site})` : ''}.
-          {program.self_registered ? ' It registered itself, so this name is not checked.' : ''}
+          {program.site ? (
+            <FormattedMessage
+              defaultMessage="The program calls itself <b>{name}</b> ({site})."
+              values={{ name: program.name, site: program.site, b: (chunks) => <strong>{chunks}</strong> }}
+            />
+          ) : (
+            <FormattedMessage defaultMessage="The program calls itself <b>{name}</b>." values={{ name: program.name, b: (chunks) => <strong>{chunks}</strong> }} />
+          )}
+          {program.self_registered ? ' ' + t({ defaultMessage: 'It registered itself, so this name is not checked.' }) : ''}
         </li>
         <li>
-          After you answer, you go back to <strong>{request.return_to}</strong>.
+          <FormattedMessage
+            defaultMessage="After you answer, you go back to <b>{host}</b>."
+            values={{ host: request.return_to, b: (chunks) => <strong>{chunks}</strong> }}
+          />
         </li>
       </ul>
       <Field>
-        <FieldLabel>What it may do</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'What it may do' })}</FieldLabel>
         <RadioGroup value={access} onValueChange={(value) => value && setAccess(value as TokenAccess)}>
           <Field>
             <Radio value="read">
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Read only</FieldLabel>
-              <FieldDescription>Can look at domains, mailboxes, settings and the activity, but can't change anything.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Read only' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: "Can look at domains, mailboxes, settings and the activity, but can't change anything." })}</FieldDescription>
             </div>
           </Field>
           <Field>
@@ -90,8 +99,8 @@ function ConnectForm({ id, request }: { id: string; request: ConnectRequest }) {
               <RadioIndicator />
             </Radio>
             <div className="choice-text">
-              <FieldLabel>Read and change</FieldLabel>
-              <FieldDescription>Can also add and delete domains and mailboxes and change settings, like you.</FieldDescription>
+              <FieldLabel>{t({ defaultMessage: 'Read and change' })}</FieldLabel>
+              <FieldDescription>{t({ defaultMessage: 'Can also add and delete domains and mailboxes and change settings, like you.' })}</FieldDescription>
             </div>
           </Field>
         </RadioGroup>
@@ -102,10 +111,9 @@ function ConnectForm({ id, request }: { id: string; request: ConnectRequest }) {
             <CheckboxIndicator />
           </Checkbox>
           <div className="choice-text">
-            <FieldLabel>May forward mail to outside addresses</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'May forward mail to outside addresses' })}</FieldLabel>
             <FieldDescription>
-              Lets it make mailboxes and forwarding addresses send mail on to addresses outside this server. Leave this off
-              unless the program needs it.
+              {t({ defaultMessage: 'Lets it make mailboxes and forwarding addresses send mail on to addresses outside this server. Leave this off unless the program needs it.' })}
             </FieldDescription>
           </div>
         </Field>
@@ -117,10 +125,10 @@ function ConnectForm({ id, request }: { id: string; request: ConnectRequest }) {
       ) : null}
       <div className="form-actions">
         <Button disabled={busy} onClick={() => void answer(false)}>
-          Don't connect
+          {t({ defaultMessage: "Don't connect" })}
         </Button>
         <Button data-variant="solid" disabled={busy} onClick={() => void answer(true)}>
-          {busy ? 'Connecting…' : 'Connect'}
+          {busy ? t({ defaultMessage: 'Connecting…' }) : t({ defaultMessage: 'Connect' })}
         </Button>
       </div>
     </div>
@@ -130,14 +138,14 @@ function ConnectForm({ id, request }: { id: string; request: ConnectRequest }) {
 // ConnectError is shown when a program's request can't even go back to it (an unknown program or a wrong return
 // address).
 export function ConnectError({ message }: { message: string }) {
-  usePageTitle('Connect a program')
+  usePageTitle(t({ defaultMessage: 'Connect a program' }))
   return (
     <div className="gate">
       <div className="gate-card">
         <div className="gate-head">
           <Brand />
         </div>
-        <ErrorState title="The program can't be connected" message={message} />
+        <ErrorState title={t({ defaultMessage: "The program can't be connected" })} message={message} />
       </div>
     </div>
   )

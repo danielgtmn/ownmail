@@ -1,3 +1,5 @@
+import { t } from '../shared/i18n/index.ts'
+
 // OwnMail's mark: a rounded square with a round cut-out holding two bars (server slots). The same
 // shapes as docs/images/ownmail-icon-*.svg and public/favicon.svg, drawn in the text colour so it
 // follows the theme.
@@ -19,7 +21,7 @@ export function Brand({ href }: { href?: string }) {
   const content = (
     <>
       <BrandMark />
-      <span className="brand-name">OwnMail</span>
+      <span className="brand-name">{t({ defaultMessage: 'OwnMail' })}</span>
     </>
   )
   return href ? (

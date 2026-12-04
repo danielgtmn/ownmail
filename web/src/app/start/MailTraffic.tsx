@@ -11,7 +11,6 @@ import {
   CHART_WIDTH,
   chartMax,
   chartSummary,
-  count,
   getTraffic,
   junkShare,
   linePath,
@@ -20,6 +19,7 @@ import {
   type TrafficPoint,
   type TrafficRange,
 } from './traffic.ts'
+import { currentIntl, t } from '../../shared/i18n/index.ts'
 
 // How much mail came in and went out: totals and one small chart of received and sent mail per hour.
 export function MailTraffic() {
@@ -28,24 +28,24 @@ export function MailTraffic() {
   const traffic = useQuery({ queryKey: trafficKey(range), queryFn: () => getTraffic(range), meta: { slow: true }, refetchInterval: 60_000 })
   return (
     <Section
-      title="Mail traffic"
-      description={range === '24h' ? 'The last 24 hours.' : 'The last 7 days.'}
+      title={t({ defaultMessage: 'Mail traffic' })}
+      description={range === '24h' ? t({ defaultMessage: 'The last 24 hours.' }) : t({ defaultMessage: 'The last 7 days.' })}
       actions={
         <SegmentedControl
-          aria-label="Time span"
+          aria-label={t({ defaultMessage: 'Time span' })}
           value={range}
           onValueChange={(next) => {
             if (next === '24h' || next === '7d') setRange(next)
           }}
         >
           <SegmentedControlIndicator />
-          <SegmentedControlItem value="24h">24 hours</SegmentedControlItem>
-          <SegmentedControlItem value="7d">7 days</SegmentedControlItem>
+          <SegmentedControlItem value="24h">{t({ defaultMessage: '24 hours' })}</SegmentedControlItem>
+          <SegmentedControlItem value="7d">{t({ defaultMessage: '7 days' })}</SegmentedControlItem>
         </SegmentedControl>
       }
     >
       {traffic.status === 'error' ? (
-        <ErrorState title="Couldn't load the mail traffic" message={errorMessage(traffic.error)} onRetry={() => traffic.refetch()} />
+        <ErrorState title={t({ defaultMessage: "Couldn't load the mail traffic" })} message={errorMessage(traffic.error)} onRetry={() => traffic.refetch()} />
       ) : (
         <TrafficBody traffic={traffic.data} />
       )}
@@ -56,33 +56,33 @@ export function MailTraffic() {
 function TrafficBody({ traffic }: { traffic: Traffic | undefined }) {
   const totals = traffic?.totals
   const number = (value: number | undefined) =>
-    value === undefined ? <span className="start-tile-value start-tile-pending" aria-hidden="true" /> : <span className="start-traffic-value">{value.toLocaleString('en')}</span>
+    value === undefined ? <span className="start-tile-value start-tile-pending" aria-hidden="true" /> : <span className="start-traffic-value">{value.toLocaleString(currentIntl().locale)}</span>
   return (
     <div className="start-traffic">
       <dl className="start-traffic-totals" aria-busy={traffic ? undefined : true}>
         <div data-kind="received">
           <dt>
             <span className="start-traffic-swatch" aria-hidden="true" />
-            Received
+            {t({ defaultMessage: 'Received', description: 'Mail received, next to a number' })}
           </dt>
           <dd>{number(totals?.received)}</dd>
         </div>
         <div data-kind="sent">
           <dt>
             <span className="start-traffic-swatch" aria-hidden="true" />
-            Sent
+            {t({ defaultMessage: 'Sent', description: 'Mail sent, next to a number' })}
           </dt>
           <dd>
             {number(totals?.sent)}
-            {totals && totals.bounced > 0 ? <span className="start-traffic-detail">{count(totals.bounced, 'recipient')} not reached</span> : null}
+            {totals && totals.bounced > 0 ? <span className="start-traffic-detail">{t({ defaultMessage: '{count, plural, one {# recipient not reached} other {# recipients not reached}}' }, { count: totals.bounced })}</span> : null}
           </dd>
         </div>
         <div>
-          <dt>Turned away</dt>
+          <dt>{t({ defaultMessage: 'Turned away' })}</dt>
           <dd>{number(totals?.rejected)}</dd>
         </div>
         <div>
-          <dt>Junk</dt>
+          <dt>{t({ defaultMessage: 'Junk' })}</dt>
           <dd>
             {number(totals?.junk)}
             {totals && junkShare(totals) ? <span className="start-traffic-detail">{junkShare(totals)}</span> : null}
@@ -90,7 +90,7 @@ function TrafficBody({ traffic }: { traffic: Traffic | undefined }) {
         </div>
       </dl>
       {traffic ? <Chart traffic={traffic} /> : <div className="start-traffic-chart start-traffic-chart-pending" aria-hidden="true" />}
-      {!traffic ? <span className="visually-hidden">Loading</span> : null}
+      {!traffic ? <span className="visually-hidden">{t({ defaultMessage: 'Loading' })}</span> : null}
     </div>
   )
 }
@@ -115,8 +115,8 @@ function Chart({ traffic }: { traffic: Traffic }) {
     <figure className="start-traffic-figure">
       <p className="start-traffic-readout muted" aria-hidden="true">
         {point
-          ? `${formatWeekdayTime(point.at)}: ${point.received.toLocaleString('en')} received, ${point.sent.toLocaleString('en')} sent`
-          : `Up to ${max.toLocaleString('en')} ${max === 1 ? 'message' : 'messages'} an hour`}
+          ? t({ defaultMessage: '{when}: {received, number} received, {sent, number} sent' }, { when: formatWeekdayTime(point.at), received: point.received, sent: point.sent })
+          : t({ defaultMessage: '{count, plural, one {Up to # message an hour} other {Up to # messages an hour}}' }, { count: max })}
       </p>
       <div className="start-traffic-chart" onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`} preserveAspectRatio="none" role="img" aria-labelledby={summaryId}>

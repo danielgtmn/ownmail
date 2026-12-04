@@ -1,6 +1,7 @@
 # Update Log
 
 ## 2026-12-05
+* **Update**: the administration's sign-in, setup, start page, sidebar, settings, updates and server status speak German (#26, second part); the language is chosen in the account menu; `AREA`/`ADD` and module labels became getters — [Languages of the web interface](/conventions/languages.md).
 * **Creation**: languages of the web interface (#26, first part) — react-intl with ids from the build, English source, German catalog by hand (du), the switch and the browser's language, the mailbox area translated — [Languages of the web interface](/conventions/languages.md).
 
 ## 2026-12-04

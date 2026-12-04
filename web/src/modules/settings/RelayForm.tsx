@@ -8,6 +8,7 @@ import { announceSaved, saveSettings, testRelay, type RelayCheck, type RelayInpu
 import { PasswordField } from '../../shared/ui/index.ts'
 import { cancelOnEscape } from './inline.ts'
 import { relayDraftErrors, relayInput, type RelayDraft, type RelayErrors } from './relay.ts'
+import { t } from '../../shared/i18n/index.ts'
 
 type Props = { settings: ServerSettings; onSaved: (settings: ServerSettings) => void; onDone: () => void }
 
@@ -57,7 +58,7 @@ export function RelayForm({ settings, onSaved, onDone }: Props) {
     try {
       const result = await save.mutateAsync({ mail_relay: relay })
       onSaved(result.settings)
-      announceSaved(result, `Mail to other servers now goes through ${relay.host}.`)
+      announceSaved(result, t({ defaultMessage: 'Mail to other servers now goes through {host}.' }, { host: relay.host }))
       onDone()
     } catch (caught) {
       setErrors({ form: errorMessage(caught) })
@@ -68,7 +69,7 @@ export function RelayForm({ settings, onSaved, onDone }: Props) {
     try {
       const result = await save.mutateAsync({ mail_relay: { host: '', port: 0, username: '' } })
       onSaved(result.settings)
-      announceSaved(result, 'Mail to other servers is sent directly again.')
+      announceSaved(result, t({ defaultMessage: 'Mail to other servers is sent directly again.' }))
       onDone()
     } catch (caught) {
       setErrors({ form: errorMessage(caught) })
@@ -79,44 +80,46 @@ export function RelayForm({ settings, onSaved, onDone }: Props) {
   return (
     <form className="form setting-form" onSubmit={submit} onKeyDown={cancelOnEscape(onDone)} noValidate>
       <Field invalid={errors.host ? true : undefined}>
-        <FieldLabel>Server</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Server' })}</FieldLabel>
         <Input
           value={draft.host}
-          placeholder="smtp.example.com"
+          placeholder={t({ defaultMessage: 'smtp.example.com' })}
           autoComplete="off"
           spellCheck={false}
           autoFocus
           onValueChange={(host) => change({ host })}
         />
-        <FieldDescription>The server name your mail provider gives for sending.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'The server name your mail provider gives for sending.' })}</FieldDescription>
         {errors.host ? <FieldError match>{errors.host}</FieldError> : null}
       </Field>
       <Field invalid={errors.port ? true : undefined}>
-        <FieldLabel>Port</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Port' })}</FieldLabel>
         <Input inputMode="numeric" value={draft.port} onValueChange={(port) => change({ port })} />
-        <FieldDescription>465 is encrypted from the start; on 587 and others the server must offer encryption.</FieldDescription>
+        <FieldDescription>
+          {t({ defaultMessage: '465 is encrypted from the start; on 587 and others the server must offer encryption.' })}
+        </FieldDescription>
         {errors.port ? <FieldError match>{errors.port}</FieldError> : null}
       </Field>
       <Field>
-        <FieldLabel>User name</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'User name' })}</FieldLabel>
         <Input value={draft.username} autoComplete="off" spellCheck={false} onValueChange={(username) => change({ username })} />
       </Field>
       <PasswordField
         name="relay-password"
-        label="Password"
+        label={t({ defaultMessage: 'Password' })}
         value={draft.password}
         onValueChange={(password) => change({ password })}
         autoComplete="new-password"
         description={
           saved?.password_set && draft.host.trim().toLowerCase() === saved.host && draft.username.trim() === saved.username
-            ? 'Leave it empty to keep the saved password.'
+            ? t({ defaultMessage: 'Leave it empty to keep the saved password.' })
             : undefined
         }
         error={errors.password}
       />
       {check ? (
         <p className={check.ok ? 'notice' : 'form-error'} role="status">
-          {check.ok ? 'The server accepted the connection and the sign-in.' : `It did not work: ${check.error}`}
+          {check.ok ? t({ defaultMessage: 'The server accepted the connection and the sign-in.' }) : t({ defaultMessage: 'It did not work: {error}' }, { error: check.error })}
         </p>
       ) : null}
       {errors.form ? (
@@ -127,17 +130,17 @@ export function RelayForm({ settings, onSaved, onDone }: Props) {
       <div className="form-actions">
         {saved ? (
           <Button data-variant="destructive" disabled={busy} onClick={remove}>
-            Send directly
+            {t({ defaultMessage: 'Send directly' })}
           </Button>
         ) : null}
-        <Button disabled={busy} pendingAnnouncement="Testing" onClick={runTest}>
-          {test.isPending ? 'Testing…' : 'Test connection'}
+        <Button disabled={busy} pendingAnnouncement={t({ defaultMessage: 'Testing' })} onClick={runTest}>
+          {test.isPending ? t({ defaultMessage: 'Testing…' }) : t({ defaultMessage: 'Test connection' })}
         </Button>
         <Button onClick={onDone} disabled={busy}>
-          Cancel
+          {t({ defaultMessage: 'Cancel' })}
         </Button>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {save.isPending ? 'Saving…' : 'Save'}
+          {save.isPending ? t({ defaultMessage: 'Saving…' }) : 'Save'}
         </Button>
       </div>
     </form>

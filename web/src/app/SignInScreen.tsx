@@ -8,6 +8,7 @@ import { useMutation } from '../shared/query/index.ts'
 import { codeErrorMessage, signIn, signInErrorMessage, verifySignIn } from '../shared/session/index.ts'
 import { PasswordField } from '../shared/ui/index.ts'
 import { Brand } from './Brand.tsx'
+import { FormattedMessage, LanguageSwitch, t } from '../shared/i18n/index.ts'
 
 export function SignInScreen({ notice }: { notice: string | null }) {
   // Set once the password was right and a code is needed next.
@@ -49,14 +50,14 @@ function PasswordForm({ notice, onCodeNeeded }: PasswordFormProps) {
   const signInWithPassword = useMutation({
     mutationFn: (input: { email: string; password: string }) => signIn(input.email, input.password),
   })
-  usePageTitle('Sign in')
+  usePageTitle(t({ defaultMessage: 'Sign in' }))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const trimmed = email.trim()
     if (!trimmed || !password) {
       setMissing(!trimmed ? 'email' : 'password')
-      setError(!trimmed ? 'Enter your e-mail address.' : 'Enter your password.')
+      setError(!trimmed ? t({ defaultMessage: 'Enter your e-mail address.' }) : t({ defaultMessage: 'Enter your password.' }))
       return
     }
     setMissing(null)
@@ -75,8 +76,8 @@ function PasswordForm({ notice, onCodeNeeded }: PasswordFormProps) {
       <form className="gate-card" onSubmit={submit} noValidate>
         <div className="gate-head">
           <Brand />
-          <h1>Sign in</h1>
-          <p className="muted">Manage the domains, mailboxes and settings of this mail server.</p>
+          <h1>{t({ defaultMessage: 'Sign in' })}</h1>
+          <p className="muted">{t({ defaultMessage: 'Manage the domains, mailboxes and settings of this mail server.' })}</p>
         </div>
         {notice ? (
           <p className="notice" role="status">
@@ -85,7 +86,7 @@ function PasswordForm({ notice, onCodeNeeded }: PasswordFormProps) {
         ) : null}
         <div className="form">
           <Field name="email" invalid={missing === 'email' ? true : undefined}>
-            <FieldLabel>E-mail address</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'E-mail address' })}</FieldLabel>
             <Input
               type="email"
               value={email}
@@ -102,7 +103,7 @@ function PasswordForm({ notice, onCodeNeeded }: PasswordFormProps) {
           </Field>
           <PasswordField
             name="password"
-            label="Password"
+            label={t({ defaultMessage: 'Password' })}
             autoComplete="current-password"
             value={password}
             error={missing === 'password' && error ? error : undefined}
@@ -117,16 +118,21 @@ function PasswordForm({ notice, onCodeNeeded }: PasswordFormProps) {
             </p>
           ) : null}
           <Button type="submit" data-variant="solid" disabled={busy}>
-            {busy ? 'Signing in…' : 'Sign in'}
+            {busy ? t({ defaultMessage: 'Signing in…' }) : t({ defaultMessage: 'Sign in' })}
           </Button>
         </div>
         <p className="gate-foot muted">
-          Forgot your password? Someone with access to the server can set a new one with{' '}
-          <code>ownmail admin reset-password</code>.
+          <FormattedMessage
+            defaultMessage="Forgot your password? Someone with access to the server can set a new one with <code>ownmail admin reset-password</code>."
+            values={{ code: (chunks) => <code>{chunks}</code> }}
+          />
         </p>
         <p className="gate-foot muted">
-          Looking for your own mailbox? <a href="/">Sign in to your mailbox</a>
+          {t({ defaultMessage: 'Looking for your own mailbox?' })} <a href="/">{t({ defaultMessage: 'Sign in to your mailbox' })}</a>
         </p>
+        <div className="gate-language">
+          <LanguageSwitch />
+        </div>
       </form>
     </div>
   )
@@ -143,12 +149,12 @@ function CodeForm({ onExpired, onBack }: CodeFormProps) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const checkCode = useMutation({ mutationFn: verifySignIn })
-  usePageTitle('Enter your code')
+  usePageTitle(t({ defaultMessage: 'Enter your code' }))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!code.trim()) {
-      setError('Enter the code from your app or one of your backup codes.')
+      setError(t({ defaultMessage: 'Enter the code from your app or one of your backup codes.' }))
       return
     }
     setBusy(true)
@@ -170,12 +176,12 @@ function CodeForm({ onExpired, onBack }: CodeFormProps) {
       <form className="gate-card" onSubmit={submit} noValidate>
         <div className="gate-head">
           <Brand />
-          <h1>Enter your code</h1>
-          <p className="muted">Open your authenticator app and enter the 6-digit code it shows for OwnMail.</p>
+          <h1>{t({ defaultMessage: 'Enter your code' })}</h1>
+          <p className="muted">{t({ defaultMessage: 'Open your authenticator app and enter the 6-digit code it shows for OwnMail.' })}</p>
         </div>
         <div className="form">
           <Field name="code" invalid={error ? true : undefined}>
-            <FieldLabel>Code</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Code' })}</FieldLabel>
             <Input
               value={code}
               autoComplete="one-time-code"
@@ -187,20 +193,22 @@ function CodeForm({ onExpired, onBack }: CodeFormProps) {
                 setError(null)
               }}
             />
-            <FieldDescription>No phone at hand? Enter one of your backup codes instead.</FieldDescription>
+            <FieldDescription>{t({ defaultMessage: 'No phone at hand? Enter one of your backup codes instead.' })}</FieldDescription>
             {error ? <FieldError match>{error}</FieldError> : null}
           </Field>
           <Button type="submit" data-variant="solid" disabled={busy}>
-            {busy ? 'Checking…' : 'Sign in'}
+            {busy ? t({ defaultMessage: 'Checking…' }) : t({ defaultMessage: 'Sign in' })}
           </Button>
         </div>
         <p className="gate-foot muted">
-          Lost your phone and your backup codes? Someone with access to the server can set a new password with{' '}
-          <code>ownmail admin reset-password</code>; that also turns this step off.
+          <FormattedMessage
+            defaultMessage="Lost your phone and your backup codes? Someone with access to the server can set a new password with <code>ownmail admin reset-password</code>; that also turns this step off."
+            values={{ code: (chunks) => <code>{chunks}</code> }}
+          />
         </p>
         <p className="gate-foot">
           <button type="button" className="link-button" onClick={onBack}>
-            Back to sign in
+            {t({ defaultMessage: 'Back to sign in' })}
           </button>
         </p>
       </form>

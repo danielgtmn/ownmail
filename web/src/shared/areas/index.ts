@@ -1,22 +1,52 @@
+import { t } from '../i18n/index.ts'
+
 // The names of OwnMail's areas. The sidebar, page titles and links in text all use these, so an area is
-// called the same everywhere (rules in web/AGENTS.md).
+// called the same everywhere (rules in web/AGENTS.md). Getters, so each read is in the current language.
 export const AREA = {
-  domains: 'Domains',
-  organisations: 'Organisations',
-  status: 'Server status',
-  activity: 'Activity',
-  settings: 'Settings',
-  backups: 'Backups',
-  admins: 'Administrators',
-  tokens: 'Access tokens',
-} as const
+  get domains() {
+    return t({ defaultMessage: 'Domains' })
+  },
+  get organisations() {
+    return t({ defaultMessage: 'Organisations' })
+  },
+  get status() {
+    return t({ defaultMessage: 'Server status' })
+  },
+  get activity() {
+    return t({ defaultMessage: 'Activity' })
+  },
+  get settings() {
+    return t({ defaultMessage: 'Settings' })
+  },
+  get backups() {
+    return t({ defaultMessage: 'Backups' })
+  },
+  get admins() {
+    return t({ defaultMessage: 'Administrators' })
+  },
+  get tokens() {
+    return t({ defaultMessage: 'Access tokens' })
+  },
+}
 
 // What the header buttons of the lists say. "Add …" creates something.
 export const ADD = {
-  domain: 'Add domain',
-  mailbox: 'Add mailbox',
-  forwarding: 'Add forwarding',
-  organisation: 'Add organisation',
-  admin: 'Add administrator',
-  token: 'Add access token',
-} as const
+  get domain() {
+    return t({ defaultMessage: 'Add domain' })
+  },
+  get mailbox() {
+    return t({ defaultMessage: 'Add mailbox' })
+  },
+  get forwarding() {
+    return t({ defaultMessage: 'Add forwarding' })
+  },
+  get organisation() {
+    return t({ defaultMessage: 'Add organisation' })
+  },
+  get admin() {
+    return t({ defaultMessage: 'Add administrator' })
+  },
+  get token() {
+    return t({ defaultMessage: 'Add access token' })
+  },
+}

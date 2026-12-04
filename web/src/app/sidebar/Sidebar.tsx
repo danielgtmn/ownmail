@@ -8,6 +8,9 @@ import {
   MenuGroupLabel,
   MenuItem,
   MenuItemIcon,
+  MenuItemIndicator,
+  MenuRadioGroup,
+  MenuRadioItem,
   MenuSeparator,
   MenuTrigger,
 } from '@ui-sdk/react/menu'
@@ -53,6 +56,7 @@ import {
 import { BrandMark } from '../Brand.tsx'
 import { updatePrefs, useRailPrefs, withExpanded } from './railPrefs.ts'
 import { accountInitials, ALL, familyHref, hueOf, initialsOf, type RailEntry } from './selection.ts'
+import { isLocale, LOCALE_LABELS, LOCALES, t, useLanguage } from '../../shared/i18n/index.ts'
 
 type Tip = { title: string; detail?: string; shortcut?: string }
 
@@ -76,7 +80,7 @@ const EXPAND_SHORTCUT = '['
 
 // The shared tooltip keeps the payload it opened with, so the names toggle passes this marker and the
 // content shows the toggle's current text: it changes on a click or the shortcut while the tooltip is open.
-const NAMES_TOGGLE: Tip = { title: 'Show or hide names' }
+const NAMES_TOGGLE: Tip = { title: t({ defaultMessage: 'Show or hide names' }) }
 
 function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1)
@@ -161,7 +165,7 @@ function TileMenu({ family }: { family: Family }) {
           <MenuItemIcon>
             <RecordsIcon />
           </MenuItemIcon>
-          Show the records
+          {t({ defaultMessage: 'Show the records' })}
         </MenuItem>
       </MenuGroup>
       <MenuSeparator />
@@ -169,7 +173,7 @@ function TileMenu({ family }: { family: Family }) {
         <MenuItemIcon>
           <CopyIcon />
         </MenuItemIcon>
-        Copy domain
+        {t({ defaultMessage: 'Copy domain' })}
       </MenuItem>
     </>
   )
@@ -179,13 +183,14 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
   const [tips] = useState(() => createTooltipController<Tip>())
   const [tileMenu] = useState(() => createMenuController<Family>())
   const { admin, signOut } = useSession()
+  const { locale, setLocale } = useLanguage()
   const prefs = useRailPrefs()
   const railId = useId()
   const expanded = inDrawer || prefs.expanded
   const toggle = useCallback(() => updatePrefs((current) => withExpanded(current, !current.expanded)), [])
-  useShortcut(inDrawer ? null : EXPAND_SHORTCUT, toggle, { description: 'Show or hide names in the sidebar' })
+  useShortcut(inDrawer ? null : EXPAND_SHORTCUT, toggle, { description: t({ defaultMessage: 'Show or hide names in the sidebar' }) })
   const hint = useShortcutHint(EXPAND_SHORTCUT)
-  const namesTip: Tip = { title: expanded ? 'Hide names' : 'Show names', shortcut: hint.text }
+  const namesTip: Tip = { title: expanded ? t({ defaultMessage: 'Hide names' }) : t({ defaultMessage: 'Show names' }), shortcut: hint.text }
   const scrollRef = useRef<HTMLDivElement>(null)
   const { edges, measure } = useScrollEdges(scrollRef, families.length > 0)
   // Keep the selected domain in view, e.g. after opening its page by its address.
@@ -200,27 +205,27 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
     <div className="rail" id={railId} data-expanded={expanded ? '' : undefined}>
       {/* The phone shows the brand in its top bar, above the drawer. */}
       {inDrawer ? null : (
-        <a className="rail-brand" href={allHref} aria-label="OwnMail, start page">
+        <a className="rail-brand" href={allHref} aria-label={t({ defaultMessage: 'OwnMail, start page' })}>
           <span className="rail-brand-face">
             <BrandMark />
           </span>
           <span className="brand-name rail-brand-name" aria-hidden="true">
-            OwnMail
+            {t({ defaultMessage: 'OwnMail' })}
           </span>
         </a>
       )}
       <div className="rail-top">
-        <NavigationMenu aria-label="Overview" orientation="vertical" className="rail-nav">
+        <NavigationMenu aria-label={t({ defaultMessage: 'Overview' })} orientation="vertical" className="rail-nav">
           <NavigationMenuList>
             <NavigationMenuItem>
               <TipTrigger
                 tips={tips}
-                tip={{ title: 'All domains', detail: addsDomains ? 'Overview of the mail server' : 'Overview of your domains' }}
+                tip={{ title: t({ defaultMessage: 'All domains' }), detail: addsDomains ? t({ defaultMessage: 'Overview of the mail server' }) : t({ defaultMessage: 'Overview of your domains' }) }}
                 render={
                   <NavigationMenuLink
                     href={allHref}
                     current={tile === ALL}
-                    aria-label="All domains"
+                    aria-label={t({ defaultMessage: 'All domains' })}
                     className="tile"
                     data-kind="all"
                     onClick={tile === ALL ? undefined : onTile}
@@ -230,7 +235,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
                 <span className="tile-face">
                   <OverviewIcon />
                 </span>
-                <TileLabel>All domains</TileLabel>
+                <TileLabel>{t({ defaultMessage: 'All domains' })}</TileLabel>
               </TipTrigger>
             </NavigationMenuItem>
           </NavigationMenuList>
@@ -241,21 +246,21 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
             <TipTrigger
               tips={tips}
               tip={{
-                title: 'Add',
-                detail: !addsDomains && selected ? `An address on ${selected.domain}` : selected ? `A domain, or an address on ${selected.domain}` : 'A domain',
+                title: t({ defaultMessage: 'Add' }),
+                detail: !addsDomains && selected ? t({ defaultMessage: 'An address on {domain}' }, { domain: selected.domain }) : selected ? t({ defaultMessage: 'A domain, or an address on {domain}' }, { domain: selected.domain }) : t({ defaultMessage: 'A domain' }),
               }}
               render={
                 <MenuTrigger
                   className="tile"
                   data-kind="add"
-                  aria-label={addsDomains ? 'Add a domain, mailbox or forwarding' : 'Add a mailbox or forwarding'}
+                  aria-label={addsDomains ? t({ defaultMessage: 'Add a domain, mailbox or forwarding' }) : t({ defaultMessage: 'Add a mailbox or forwarding' })}
                 />
               }
             >
               <span className="tile-face">
                 <PlusIcon />
               </span>
-              <TileLabel>Add</TileLabel>
+              <TileLabel>{t({ defaultMessage: 'Add' })}</TileLabel>
             </TipTrigger>
             <MenuContent side="right" align="start">
               {addsDomains ? <MenuItem render={<a href={hrefWithQuery(['domains'], { new: '1' })} />}>{ADD.domain}</MenuItem> : null}
@@ -263,7 +268,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
                 <>
                   {addsDomains ? <MenuSeparator /> : null}
                   <MenuGroup>
-                    <MenuGroupLabel>On {selected.domain}</MenuGroupLabel>
+                    <MenuGroupLabel>{t({ defaultMessage: 'On {domain}', description: 'Menu group: things to add on a domain' }, { domain: selected.domain })}</MenuGroupLabel>
                     <MenuItem render={<a href={hrefWithQuery(['domains', selected.domain], { new: 'mailbox' })} />}>
                       {ADD.mailbox}
                     </MenuItem>
@@ -286,7 +291,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
         onScroll={measure}
       >
         {families.length > 0 ? (
-          <NavigationMenu aria-label="Domains" orientation="vertical" className="rail-nav">
+          <NavigationMenu aria-label={t({ defaultMessage: 'Domains' })} orientation="vertical" className="rail-nav">
             <NavigationMenuList>
               {families.map(({ family, status }) => (
                 <NavigationMenuItem key={family.domain}>
@@ -334,7 +339,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
       </Menu>
 
       <div className="rail-bottom">
-        <NavigationMenu aria-label="Server" orientation="vertical" className="rail-nav">
+        <NavigationMenu aria-label={t({ defaultMessage: 'Server' })} orientation="vertical" className="rail-nav">
           <NavigationMenuList>
             {railEntries.map((entry) => (
               <NavigationMenuItem key={entry.key}>
@@ -364,8 +369,8 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
         <Menu>
           <TipTrigger
             tips={tips}
-            tip={{ title: admin.email, detail: 'Account' }}
-            render={<MenuTrigger className="tile" data-kind="account" aria-label={`Account of ${admin.email}`} />}
+            tip={{ title: admin.email, detail: t({ defaultMessage: 'Account' }) }}
+            render={<MenuTrigger className="tile" data-kind="account" aria-label={t({ defaultMessage: "Account of {email}" }, { email: admin.email })} />}
           >
             <span className="tile-face">
               <span aria-hidden="true">{accountInitials(admin.email)}</span>
@@ -379,27 +384,37 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
                 <MenuItemIcon>
                   <KeyIcon />
                 </MenuItemIcon>
-                Change password
+                {t({ defaultMessage: 'Change password' })}
               </MenuItem>
               <MenuItem render={<a href={hrefFor('admins', 'two-factor')} />}>
                 <MenuItemIcon>
                   <ShieldIcon />
                 </MenuItemIcon>
-                Two-factor sign-in
+                {t({ defaultMessage: 'Two-factor sign-in' })}
               </MenuItem>
               <MenuItem render={<a href={hrefFor('admins', 'notices')} />}>
                 <MenuItemIcon>
                   <MailIcon />
                 </MenuItemIcon>
-                Mails about problems
+                {t({ defaultMessage: 'Mails about problems' })}
               </MenuItem>
             </MenuGroup>
+            <MenuSeparator />
+            <MenuRadioGroup name="language" value={locale} onValueChange={(value) => isLocale(value) && setLocale(value)}>
+              <MenuGroupLabel>{t({ defaultMessage: 'Language' })}</MenuGroupLabel>
+              {LOCALES.map((l) => (
+                <MenuRadioItem key={l} value={l} lang={l}>
+                  <MenuItemIndicator />
+                  {LOCALE_LABELS[l]}
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
             <MenuSeparator />
             <MenuItem onSelect={signOut}>
               <MenuItemIcon>
                 <SignOutIcon />
               </MenuItemIcon>
-              Sign out
+              {t({ defaultMessage: 'Sign out' })}
             </MenuItem>
           </MenuContent>
         </Menu>
@@ -420,7 +435,7 @@ function Rail({ tile, families, railEntries, allHref, onChangePassword, onTile, 
             }
           >
             <span className="tile-face">{expanded ? <PanelCollapseIcon /> : <PanelExpandIcon />}</span>
-            <span className="tile-label">{expanded ? 'Hide names' : 'Show names'}</span>
+            <span className="tile-label">{expanded ? t({ defaultMessage: 'Hide names' }) : t({ defaultMessage: 'Show names' })}</span>
           </TipTrigger>
         )}
       </div>
@@ -502,7 +517,7 @@ function Column({ column }: SidebarProps) {
       </header>
       <div className="column-scroll">
         {sections.map((section, index) => {
-          const label = section.name ? `${section.name} of ${column.title}` : `Pages of ${column.title}`
+          const label = section.name ? `${section.name} of ${column.title}` : t({ defaultMessage: 'Pages of {title}' }, { title: column.title })
           return (
             <Fragment key={section.name ?? `pages-${index}`}>
               {section.name ? (
@@ -523,7 +538,7 @@ function Column({ column }: SidebarProps) {
       </div>
       <footer className="column-status">
         <span className="column-status-dot" aria-hidden="true" />
-        <span>Signed in as {admin.email}</span>
+        <span>{t({ defaultMessage: 'Signed in as {email}' }, { email: admin.email })}</span>
       </footer>
     </div>
   )

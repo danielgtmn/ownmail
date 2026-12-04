@@ -19,7 +19,9 @@ export {
 
 export const mailModule: PanelModule = {
   id: 'domains',
-  label: AREA.domains,
+  get label() {
+    return AREA.domains
+  },
   basePath: '/domains',
   icon: GlobeIcon,
   group: 'main',
@@ -30,7 +32,9 @@ export const mailModule: PanelModule = {
 // Organisations group domains whose mailboxes may share; they are part of e-mail, but an area of their own.
 export const organisationsModule: PanelModule = {
   id: 'organisations',
-  label: AREA.organisations,
+  get label() {
+    return AREA.organisations
+  },
   basePath: '/organisations',
   icon: StackIcon,
   group: 'main',

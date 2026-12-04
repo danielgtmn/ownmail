@@ -1,40 +1,43 @@
 import type { UpdateInfo, UpdateMethod, UpdateResult, UpdateSettingsChange } from '../../shared/updates/index.ts'
-
-const METHOD_TEXT: Record<UpdateMethod, string> = {
-  container:
-    'A second container on this server replaces OwnMail with the new version, keeps all settings and mail, and goes back to the old version if the new one doesn’t start properly.',
-  hook: 'OwnMail calls an address of your hosting platform, such as Coolify, which downloads the newest version and restarts the server.',
-  manual: 'OwnMail tells you when a new version is out; you install it yourself.',
-}
+import { t } from '../../shared/i18n/index.ts'
 
 export function describeMethod(method: UpdateMethod): string {
-  return METHOD_TEXT[method]
+  switch (method) {
+    case 'container':
+      return t({
+        defaultMessage:
+          'A second container on this server replaces OwnMail with the new version, keeps all settings and mail, and goes back to the old version if the new one doesn’t start properly.',
+      })
+    case 'hook':
+      return t({ defaultMessage: 'OwnMail calls an address of your hosting platform, such as Coolify, which downloads the newest version and restarts the server.' })
+  }
+  return t({ defaultMessage: 'OwnMail tells you when a new version is out; you install it yourself.' })
 }
 
-const RESULT: Record<UpdateResult['state'], { tone: 'positive' | 'warning' | 'neutral'; label: string }> = {
-  requested: { tone: 'neutral', label: 'Waiting' },
-  running: { tone: 'neutral', label: 'Updating' },
-  done: { tone: 'positive', label: 'Updated' },
-  failed: { tone: 'warning', label: 'Not updated' },
-  rolled_back: { tone: 'warning', label: 'Went back' },
-}
+const RESULT = (): Record<UpdateResult['state'], { tone: 'positive' | 'warning' | 'neutral'; label: string }> => ({
+  requested: { tone: 'neutral', label: t({ defaultMessage: 'Waiting' }) },
+  running: { tone: 'neutral', label: t({ defaultMessage: 'Updating' }) },
+  done: { tone: 'positive', label: t({ defaultMessage: 'Updated' }) },
+  failed: { tone: 'warning', label: t({ defaultMessage: 'Not updated' }) },
+  rolled_back: { tone: 'warning', label: t({ defaultMessage: 'Went back' }) },
+})
 
 export function resultBadge(state: UpdateResult['state']): { tone: 'positive' | 'warning' | 'neutral'; label: string } {
-  return RESULT[state] ?? { tone: 'neutral', label: state }
+  return RESULT()[state] ?? { tone: 'neutral', label: state }
 }
 
 // The deploy hook's address: a full web address without a user name or password.
 export function validateHookUrl(value: string): string | null {
-  if (!value) return 'Enter the address of the deploy hook.'
+  if (!value) return t({ defaultMessage: 'Enter the address of the deploy hook.' })
   let url: URL
   try {
     url = new URL(value)
   } catch {
-    return 'Enter the full address, starting with https://.'
+    return t({ defaultMessage: 'Enter the full address, starting with https://.' })
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return 'Enter the full address, starting with https://.'
-  if (url.username || url.password) return 'Leave the user name and password out; put a token in its own field.'
-  if (url.hash) return 'Leave out the part after #.'
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return t({ defaultMessage: 'Enter the full address, starting with https://.' })
+  if (url.username || url.password) return t({ defaultMessage: 'Leave the user name and password out; put a token in its own field.' })
+  if (url.hash) return t({ defaultMessage: 'Leave out the part after #.' })
   return null
 }
 

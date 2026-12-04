@@ -22,6 +22,7 @@ import { ModulePage, PageFrame } from './ModulePage.tsx'
 import { ALL, currentRow, overviewRows, railEntries, selectTile } from './sidebar/selection.ts'
 import { Sidebar, type ColumnRow, type SidebarProps } from './sidebar/Sidebar.tsx'
 import { UpdateNotice } from './UpdateNotice.tsx'
+import { t } from '../shared/i18n/index.ts'
 import './sidebar/sidebar.css'
 
 // The start page at #/: what needs attention, the server at a glance and the first steps.
@@ -52,9 +53,9 @@ function focusHeading(main: HTMLElement): () => void {
 }
 
 function NotFound() {
-  usePageTitle('Page not found')
+  usePageTitle(t({ defaultMessage: 'Page not found' }))
   return (
-    <EmptyState title="Page not found" description="This page doesn't exist." action={<a href={hrefFor()}>Go to the start page</a>} />
+    <EmptyState title={t({ defaultMessage: 'Page not found' })} description={t({ defaultMessage: "This page doesn't exist." })} action={<a href={hrefFor()}>{t({ defaultMessage: 'Go to the start page' })}</a>} />
   )
 }
 
@@ -138,19 +139,19 @@ export function Shell() {
     // A domain's tile is not a server page: only the open area's tile is current.
     railEntries: railEntries(shown, match?.module.id ?? null),
     column: {
-      title: tile === ALL ? 'All domains' : tile,
+      title: tile === ALL ? t({ defaultMessage: 'All domains' }) : tile,
       summary:
         tile === ALL
           ? domains.status === 'success'
             ? overviewSummary(families)
             : domains.status === 'error'
-              ? "Couldn't load the domains"
-              : 'Loading…'
+              ? t({ defaultMessage: "Couldn't load the domains" })
+              : t({ defaultMessage: 'Loading…' })
           : selected
             ? familySummary(selected)
             : domains.status === 'pending'
-              ? 'Loading…'
-              : 'Not on this server',
+              ? t({ defaultMessage: 'Loading…' })
+              : t({ defaultMessage: 'Not on this server' }),
       rows,
       currentRow: rowKey,
     },
@@ -174,12 +175,12 @@ export function Shell() {
       {phone ? (
         <header className="topbar">
           <Drawer side="left" open={menuOpen} onOpenChange={setMenuOpen}>
-            <DrawerTrigger className="topbar-menu" aria-label="Open navigation">
+            <DrawerTrigger className="topbar-menu" aria-label={t({ defaultMessage: 'Open navigation' })}>
               <MenuIcon />
             </DrawerTrigger>
             <DrawerBackdrop className="nav-drawer-backdrop" />
             <DrawerContent className="nav-drawer">
-              <DrawerTitle className="visually-hidden">Navigation</DrawerTitle>
+              <DrawerTitle className="visually-hidden">{t({ defaultMessage: 'Navigation' })}</DrawerTitle>
               <Sidebar {...sidebar} inDrawer />
             </DrawerContent>
           </Drawer>
