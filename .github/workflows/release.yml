@@ -7,7 +7,8 @@
 #   dry-run  computes the version and the notes and shows them in the run's
 #            summary; publishes nothing (the default).
 #   release  builds and pushes the image, then pushes the tag and publishes
-#            the release (as "latest").
+#            the release (as "latest"), then lists it in the MCP Registry
+#            (mcp-registry.yml).
 #
 # The version comes from the Conventional Commits since the last tag
 # vX.Y.Z (scripts/next-version.sh: fix:/perf: patch, feat: minor, "!" or
@@ -149,3 +150,15 @@ jobs:
           esac
           gh release create "$tag" "${flags[@]}"
           echo "Released $tag (image $DIGEST)." >> "$GITHUB_STEP_SUMMARY"
+
+  # Lists the published release in the MCP Registry. Runs after the release
+  # and changes nothing in it; if it fails, run mcp-registry by hand.
+  mcp-registry:
+    needs: [plan, publish]
+    if: inputs.mode == 'release' && needs.plan.outputs.version != ''
+    permissions:
+      contents: read
+      id-token: write # sign in to the MCP Registry
+    uses: ./.github/workflows/mcp-registry.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
