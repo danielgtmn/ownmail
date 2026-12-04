@@ -8,7 +8,7 @@ import {
   signIn,
   verifySignIn,
   signOutNow,
-  SIGNED_OUT_NOTICE,
+  signedOutNotice,
   toSessionState,
 } from './store.ts'
 import type { Admin } from './types.ts'
@@ -91,7 +91,7 @@ describe('session', () => {
     mockFetch(json(anna), json({ error: 'Sign in first' }, 401))
     await signIn('anna@example.com', 'a long password')
     await expect(request('/mail/domains')).rejects.toThrow()
-    expect(getSessionState()).toEqual({ status: 'signedOut', notice: SIGNED_OUT_NOTICE })
+    expect(getSessionState()).toEqual({ status: 'signedOut', notice: signedOutNotice() })
   })
 
   it('keeps the session when only the current password was wrong', async () => {

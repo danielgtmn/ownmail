@@ -9,6 +9,7 @@ import { normaliseRights, RightsChoice, validatePersonAddress, validateRights } 
 import { copyText, FormDialog, PasswordField } from '../shared/ui/index.ts'
 import { accountErrorMessage, isSessionEnded } from './api.ts'
 import { NAME_MAX, passwordErrors, validateAppPasswordName, type PasswordErrors } from './rules.ts'
+import { t } from '../shared/i18n/index.ts'
 
 function FormError({ message }: { message?: string }) {
   return message ? (
@@ -71,7 +72,7 @@ export function ChangePasswordForm({
     <form className="form" onSubmit={submit} noValidate>
       <PasswordField
         name="current"
-        label="Current password"
+        label={t({ defaultMessage: 'Current password' })}
         autoComplete="current-password"
         value={current}
         error={errors.current}
@@ -83,10 +84,10 @@ export function ChangePasswordForm({
       />
       <PasswordField
         name="new"
-        label="New password"
+        label={t({ defaultMessage: 'New password' })}
         autoComplete="new-password"
         value={password}
-        description={`At least ${PASSWORD_MIN} characters.`}
+        description={t({ defaultMessage: 'At least {count} characters.' }, { count: PASSWORD_MIN })}
         error={errors.password}
         onValueChange={(value) => {
           setPassword(value)
@@ -95,7 +96,7 @@ export function ChangePasswordForm({
       />
       <PasswordField
         name="repeat"
-        label="Repeat new password"
+        label={t({ defaultMessage: 'Repeat new password' })}
         autoComplete="new-password"
         value={repeat}
         error={errors.repeat}
@@ -110,22 +111,21 @@ export function ChangePasswordForm({
             <CheckboxIndicator />
           </Checkbox>
           <div className="choice-text">
-            <FieldLabel>Also sign out mail programs that use app passwords</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'Also sign out mail programs that use app passwords' })}</FieldLabel>
             <FieldDescription>
-              All your app passwords stop working. Use this if a device was lost or someone else may know one.
+              {t({ defaultMessage: 'All your app passwords stop working. Use this if a device was lost or someone else may know one.' })}
             </FieldDescription>
           </div>
         </Field>
       ) : null}
       <p className="muted account-dialog-note">
-        Mail programs and phones that use your mailbox password need the new one. You stay signed in here and are
-        signed out of this page in other browsers.
+        {t({ defaultMessage: 'Mail programs and phones that use your mailbox password need the new one. You stay signed in here and are signed out of this page in other browsers.' })}
       </p>
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Change password'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Change password' })}
         </Button>
       </div>
     </form>
@@ -147,8 +147,8 @@ export function ChangePasswordDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Change password"
-      description="Choose a new password for your mailbox."
+      title={t({ defaultMessage: 'Change password' })}
+      description={t({ defaultMessage: 'Choose a new password for your mailbox.' })}
     >
       <ChangePasswordForm hasAppPasswords={hasAppPasswords} onSubmit={onSubmit} />
     </FormDialog>
@@ -183,10 +183,10 @@ function AppPasswordForm({ onSubmit }: { onSubmit: (name: string) => Promise<voi
   return (
     <form className="form" onSubmit={submit} noValidate>
       <Field name="name" invalid={errors.name ? true : undefined}>
-        <FieldLabel>Device or program</FieldLabel>
+        <FieldLabel>{t({ defaultMessage: 'Device or program' })}</FieldLabel>
         <Input
           value={name}
-          placeholder="Phone"
+          placeholder={t({ defaultMessage: 'Phone' })}
           maxLength={NAME_MAX}
           autoComplete="off"
           autoFocus
@@ -195,14 +195,14 @@ function AppPasswordForm({ onSubmit }: { onSubmit: (name: string) => Promise<voi
             setErrors({})
           }}
         />
-        <FieldDescription>Where you will use it, so you can tell your app passwords apart later.</FieldDescription>
+        <FieldDescription>{t({ defaultMessage: 'Where you will use it, so you can tell your app passwords apart later.' })}</FieldDescription>
         {errors.name ? <FieldError match>{errors.name}</FieldError> : null}
       </Field>
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Adding…' : 'Add app password'}
+          {busy ? t({ defaultMessage: 'Adding…' }) : t({ defaultMessage: 'Add app password' })}
         </Button>
       </div>
     </form>
@@ -222,8 +222,8 @@ export function CreateAppPasswordDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add app password"
-      description="A password of its own for one phone or mail program. If the device is lost, delete just this one."
+      title={t({ defaultMessage: 'Add app password' })}
+      description={t({ defaultMessage: 'A password of its own for one phone or mail program. If the device is lost, delete just this one.' })}
     >
       <AppPasswordForm onSubmit={onSubmit} />
     </FormDialog>
@@ -249,15 +249,20 @@ export function NewAppPasswordDialog({ created, onClose }: { created: CreatedApp
       <DialogBackdrop />
       <DialogContent>
         <div className="dialog-head">
-          <DialogTitle>Your new app password</DialogTitle>
+          <DialogTitle>{t({ defaultMessage: 'Your new app password' })}</DialogTitle>
           <DialogDescription>
-            Enter it in “{created?.name}” as the password for {created?.address}. Copy it now: it won't be shown again.
-            If you lose it, delete it and add a new one.
+            {t(
+              {
+                defaultMessage:
+                  "Enter it in “{name}” as the password for {address}. Copy it now: it won't be shown again. If you lose it, delete it and add a new one.",
+              },
+              { name: created?.name, address: created?.address },
+            )}
           </DialogDescription>
         </div>
         <div className="form">
           <Field name="app_password">
-            <FieldLabel>App password</FieldLabel>
+            <FieldLabel>{t({ defaultMessage: 'App password' })}</FieldLabel>
             <Input
               readOnly
               value={created?.password ?? ''}
@@ -268,8 +273,8 @@ export function NewAppPasswordDialog({ created, onClose }: { created: CreatedApp
             />
           </Field>
           <div className="form-actions">
-            <Button onClick={() => (created ? copyText(created.password) : undefined)}>Copy password</Button>
-            <DialogClose data-variant="solid">I’ve entered it</DialogClose>
+            <Button onClick={() => (created ? copyText(created.password) : undefined)}>{t({ defaultMessage: 'Copy password' })}</Button>
+            <DialogClose data-variant="solid">{t({ defaultMessage: 'I’ve entered it' })}</DialogClose>
           </div>
         </div>
       </DialogContent>
@@ -304,7 +309,7 @@ export function ShareForm({
     if (!existing) {
       const problem = validatePersonAddress(address)
       if (problem) found.address = problem
-      else if (address.trim().toLowerCase() === own.toLowerCase()) found.address = 'Enter the address of someone else.'
+      else if (address.trim().toLowerCase() === own.toLowerCase()) found.address = t({ defaultMessage: 'Enter the address of someone else.' })
     }
     const rightsProblem = validateRights(rights)
     if (rightsProblem) found.rights = rightsProblem
@@ -331,7 +336,7 @@ export function ShareForm({
         </p>
       ) : (
         <Field name="address" invalid={errors.address ? true : undefined}>
-          <FieldLabel>Their e-mail address</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Their e-mail address' })}</FieldLabel>
           <Input
             value={address}
             type="email"
@@ -345,7 +350,7 @@ export function ShareForm({
               setErrors((current) => ({ ...current, address: undefined, form: undefined }))
             }}
           />
-          <FieldDescription>Someone with a mailbox in your organisation. They use their own sign-in.</FieldDescription>
+          <FieldDescription>{t({ defaultMessage: 'Someone with a mailbox in your organisation. They use their own sign-in.' })}</FieldDescription>
           {errors.address ? <FieldError match>{errors.address}</FieldError> : null}
         </Field>
       )}
@@ -353,7 +358,7 @@ export function ShareForm({
         value={rights}
         error={errors.rights}
         disabled={busy}
-        legend="What they may do with your mailbox"
+        legend={t({ defaultMessage: 'What they may do with your mailbox' })}
         onChange={(next) => {
           setRights(next)
           setErrors((current) => ({ ...current, rights: undefined, form: undefined }))
@@ -361,9 +366,9 @@ export function ShareForm({
       />
       <FormError message={errors.form} />
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : existing ? 'Save' : 'Share'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : existing ? 'Save' : 'Share'}
         </Button>
       </div>
     </form>
@@ -387,11 +392,11 @@ export function ShareDialog({
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={existing ? 'Change what they may do' : 'Share your mailbox'}
+      title={existing ? t({ defaultMessage: 'Change what they may do' }) : t({ defaultMessage: 'Share your mailbox' })}
       description={
         existing
-          ? `What ${existing.address} may do with your mailbox.`
-          : 'Your mailbox shows up in their mail program next to their own, for example for an assistant.'
+          ? t({ defaultMessage: 'What {address} may do with your mailbox.' }, { address: existing.address })
+          : t({ defaultMessage: 'Your mailbox shows up in their mail program next to their own, for example for an assistant.' })
       }
     >
       <ShareForm own={own} existing={existing} onSubmit={onSubmit} />

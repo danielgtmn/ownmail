@@ -1,23 +1,26 @@
 import type { ProgramRight } from './api.ts'
+import { t } from '../shared/i18n/index.ts'
 
 // The choices on the page where a program is connected, in the order shown. Read is always included.
-export const PROGRAM_RIGHTS: { right: ProgramRight; label: string; description: string }[] = [
-  { right: 'read', label: 'Read your mail', description: 'Search and read your messages and attachments. Always included.' },
+export const programRights = (): { right: ProgramRight; label: string; description: string }[] => [
+  { right: 'read', label: t({ defaultMessage: 'Read your mail' }), description: t({ defaultMessage: 'Search and read your messages and attachments. Always included.' }) },
   {
     right: 'organise',
-    label: 'Organise your mail',
-    description: 'Mark messages, move and delete them, manage folders and drafts, and turn your out-of-office reply off.',
+    label: t({ defaultMessage: 'Organise your mail' }),
+    description: t({ defaultMessage: 'Mark messages, move and delete them, manage folders and drafts, and turn your out-of-office reply off.' }),
   },
   {
     right: 'send-inside',
-    label: 'Send mail within your organisation',
-    description: 'Send, reply and forward to addresses of your organisation.',
+    label: t({ defaultMessage: 'Send mail within your organisation' }),
+    description: t({ defaultMessage: 'Send, reply and forward to addresses of your organisation.' }),
   },
   {
     right: 'send-outside',
-    label: 'Send mail to anyone',
-    description:
-      'Send, reply and forward to any address, also outside your organisation, and turn on your out-of-office reply, which answers every sender.',
+    label: t({ defaultMessage: 'Send mail to anyone' }),
+    description: t({
+      defaultMessage:
+        'Send, reply and forward to any address, also outside your organisation, and turn on your out-of-office reply, which answers every sender.',
+    }),
   },
 ]
 
@@ -34,7 +37,7 @@ export function toggleRight(current: ProgramRight[], right: ProgramRight, on: bo
   if (on) next.add(right)
   else next.delete(right)
   if (next.has('send-outside')) next.add('send-inside')
-  return PROGRAM_RIGHTS.map((r) => r.right).filter((r) => next.has(r))
+  return programRights().map((r) => r.right).filter((r) => next.has(r))
 }
 
 // Whether a choice is fixed (can't be changed by the person right now).
@@ -44,18 +47,21 @@ export function rightLocked(current: ProgramRight[], right: ProgramRight): boole
 
 // The rights of a connected program in words, for the list.
 export function rightsText(rights: string[]): string {
-  const has = (r: string) => rights.includes(r)
-  const parts = ['read']
-  if (has('organise')) parts.push('organise')
-  if (has('send-outside')) parts.push('send to anyone')
-  else if (has('send-inside')) parts.push('send within your organisation')
-  const text = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
-  return 'May ' + text
+  const organise = rights.includes('organise')
+  const send = rights.includes('send-outside') ? 'anyone' : rights.includes('send-inside') ? 'inside' : 'none'
+  return t(
+    {
+      defaultMessage:
+        '{organise, select, yes {{send, select, anyone {May read, organise and send to anyone} inside {May read, organise and send within your organisation} other {May read and organise}}} other {{send, select, anyone {May read and send to anyone} inside {May read and send within your organisation} other {May read}}}}',
+      description: 'What a connected program may do',
+    },
+    { organise: organise ? 'yes' : 'no', send },
+  )
 }
 
 // A program's name, marked when the program gave it itself.
 export function programName(program: { name: string; self_reported: boolean }): string {
-  return program.self_reported ? `${program.name} (name given by the program)` : program.name
+  return program.self_reported ? t({ defaultMessage: '{name} (name given by the program)' }, { name: program.name }) : program.name
 }
 
 // The request id in the page's address (?connect=…), or null.

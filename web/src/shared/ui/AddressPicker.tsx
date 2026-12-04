@@ -13,6 +13,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import { addAddresses, limitMessage, matchSuggestions, SEPARATOR_KEYS, type AddressSuggestion } from './addressPicker.ts'
+import { t } from '../i18n/index.ts'
 
 const SHOWN_SUGGESTIONS = 50
 
@@ -114,12 +115,12 @@ export function AddressPicker({
         itemToLabel={(address) => address}
         announcement={(change) =>
           change.type === 'removed'
-            ? `${change.label} removed`
+            ? t({ defaultMessage: '{address} removed', description: 'Announced when an address was removed from a list' }, { address: change.label })
             : change.loading
               ? null
               : change.count === 0
                 ? null
-                : `${change.count} suggestions`
+                : t({ defaultMessage: '{count, plural, one {# suggestion} other {# suggestions}}' }, { count: change.count })
         }
       >
         <ComboboxChips className="address-picker">
@@ -128,7 +129,7 @@ export function AddressPicker({
               (state.value as string[]).map((address) => (
                 <ComboboxChip key={address} value={address}>
                   {address}
-                  <ComboboxChipRemove aria-label={`Remove ${address}`}>
+                  <ComboboxChipRemove aria-label={t({ defaultMessage: 'Remove {address}' }, { address })}>
                     <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
                       <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                     </svg>

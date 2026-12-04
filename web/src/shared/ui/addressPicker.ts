@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.ts'
+
 // What the address picker (AddressPicker.tsx) does with typed or pasted text, kept apart from the component so
 // it can be tested on its own.
 
@@ -23,11 +25,13 @@ export function splitAddresses(text: string): string[] {
 }
 
 export function limitMessage(max: number): string {
-  return max === 1 ? 'Only one address fits here. Remove it first to choose another.' : `Add at most ${max} addresses.`
+  return max === 1
+    ? t({ defaultMessage: 'Only one address fits here. Remove it first to choose another.' })
+    : t({ defaultMessage: 'Add at most {max} addresses.' }, { max })
 }
 
 export function notAnAddressMessage(text: string): string {
-  return `“${text}” is not a complete e-mail address. Write it like anna@example.com.`
+  return t({ defaultMessage: '“{text}” is not a complete e-mail address. Write it like anna@example.com.' }, { text })
 }
 
 export type AddResult = {

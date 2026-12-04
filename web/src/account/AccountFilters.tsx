@@ -44,6 +44,7 @@ import { confirmReplace } from './confirmReplace.ts'
 import { chosenMailbox, FILTERS_SECTION, openPage, replaceAllowed, revealRules, ruleHref, RULES_GROUP } from './router.ts'
 import { usePeopleSuggestions } from './usePeopleSuggestions.ts'
 import { describeRule, moveRule, RULES_MAX, ruleTitle } from './filters.ts'
+import { t } from '../shared/i18n/index.ts'
 
 function FormError({ message }: { message?: string | null }) {
   return message ? (
@@ -54,9 +55,10 @@ function FormError({ message }: { message?: string | null }) {
 }
 
 // Resolves with the server's answer, or null when the failure was already shown; throws what the form shows.
-// "Your" for the person's own mailbox, else the address of the mailbox they manage ("team@example.com's").
-function whose(data: Filters, own: 'Your' | 'your'): string {
-  return data.mailbox ? `${data.mailbox}'s` : own
+// The mailbox a text is about: "none" for the person's own (ICU select: "Your …"), else the address of the mailbox
+// they manage.
+function whose(data: Filters): string {
+  return data.mailbox ?? 'none'
 }
 
 export type Save = (run: () => Promise<Filters>) => Promise<Filters | null>
@@ -100,32 +102,38 @@ export function OutOfOfficeSection({ data, locked, save }: { data: Filters; lock
     setDraft(outOfOfficeDraft(now))
     toast.success(
       now.enabled
-        ? `${whose(data, 'Your')} out-of-office reply is on. ${outOfOfficeWhen(draft, formatDay)}.`
-        : `${whose(data, 'Your')} out-of-office reply is off.`,
+        ? t(
+            { defaultMessage: "{mailbox, select, none {Your out-of-office reply is on.} other {The out-of-office reply of {mailbox} is on.}} {when}." },
+            { mailbox: whose(data), when: outOfOfficeWhen(draft, formatDay) },
+          )
+        : t({ defaultMessage: '{mailbox, select, none {Your out-of-office reply is off.} other {The out-of-office reply of {mailbox} is off.}}' }, { mailbox: whose(data) }),
     )
   }
 
   return (
     <Section
-      title="Out-of-office reply"
+      title={t({ defaultMessage: 'Out-of-office reply' })}
       description={
         data.mailbox
-          ? `Answers mail to ${data.mailbox} automatically, for example during holidays.`
-          : "Answers mail automatically while you're away, for example on holiday."
+          ? t({ defaultMessage: 'Answers mail to {mailbox} automatically, for example during holidays.' }, { mailbox: data.mailbox })
+          : t({ defaultMessage: "Answers mail automatically while you're away, for example on holiday." })
       }
     >
       <form className="form" onSubmit={submit} noValidate>
         {setBy ? (
           <p className="mailrules-set-by">
-            {setBy}.{data.mailbox ? null : ' Saving here makes it yours.'}
+            {setBy}.{data.mailbox ? null : ' ' + t({ defaultMessage: 'Saving here makes it yours.' })}
           </p>
         ) : null}
         <fieldset className="mailrules-fieldset" disabled={locked || busy}>
           <OutOfOfficeFields
             draft={draft}
             errors={errors}
-            switchLabel="Reply automatically"
-            switchDescription={`People who write to ${data.mailbox ?? 'you'} get this reply, each of them once in the period set below.`}
+            switchLabel={t({ defaultMessage: 'Reply automatically' })}
+            switchDescription={t(
+              { defaultMessage: 'People who write to {mailbox, select, none {you} other {{mailbox}}} get this reply, each of them once in the period set below.' },
+              { mailbox: whose(data) },
+            )}
             onChange={(change) => {
               setDraft((current) => ({ ...current, ...change }))
               setErrors({})
@@ -136,7 +144,7 @@ export function OutOfOfficeSection({ data, locked, save }: { data: Filters; lock
         <FormError message={form} />
         <div className="record-actions">
           <Button type="submit" data-variant="solid" disabled={locked || busy}>
-            {busy ? 'Saving…' : 'Save reply'}
+            {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save reply' })}
           </Button>
         </div>
       </form>
@@ -180,35 +188,39 @@ export function ForwardingSection({ data, locked, save }: { data: Filters; locke
     if (!next) return
     const now = next.rules.forwarding
     setDraft(forwardingDraft(now))
-    const mail = `${whose(data, 'Your')} mail`
-    toast.success(now.enabled ? `${mail} is now forwarded to ${now.to}.` : `${mail} is no longer forwarded.`)
+    const mailbox = whose(data)
+    toast.success(
+      now.enabled
+        ? t({ defaultMessage: '{mailbox, select, none {Your mail} other {Mail to {mailbox}}} is now forwarded to {to}.' }, { mailbox, to: now.to })
+        : t({ defaultMessage: '{mailbox, select, none {Your mail} other {Mail to {mailbox}}} is no longer forwarded.' }, { mailbox }),
+    )
   }
 
   return (
     <Section
-      title="Forwarding"
+      title={t({ defaultMessage: 'Forwarding' })}
       description={
         data.mailbox
-          ? `Sends all new mail of ${data.mailbox} on to another address.`
-          : 'Sends all your new mail on to another address.'
+          ? t({ defaultMessage: 'Sends all new mail of {mailbox} on to another address.' }, { mailbox: data.mailbox })
+          : t({ defaultMessage: 'Sends all your new mail on to another address.' })
       }
     >
       <form className="form" onSubmit={submit} noValidate>
         {off ? (
           <p className="notice account-notice-first">
-            Forwarding is turned off for this mailbox by the people who manage it.
+            {t({ defaultMessage: 'Forwarding is turned off for this mailbox by the people who manage it.' })}
           </p>
         ) : null}
         {setBy ? (
           <p className="mailrules-set-by">
-            {setBy}.{data.mailbox ? null : ' Saving here makes it yours.'}
+            {setBy}.{data.mailbox ? null : ' ' + t({ defaultMessage: 'Saving here makes it yours.' })}
           </p>
         ) : null}
         <fieldset className="mailrules-fieldset" disabled={locked || off || busy}>
           <ForwardingFields
             draft={draft}
             error={error}
-            switchLabel={data.mailbox ? 'Forward its mail' : 'Forward my mail'}
+            switchLabel={data.mailbox ? t({ defaultMessage: 'Forward its mail' }) : t({ defaultMessage: 'Forward my mail' })}
             suggestions={suggestions}
             exclude={data.mailbox ? [data.mailbox] : []}
             onChange={(change) => {
@@ -221,7 +233,7 @@ export function ForwardingSection({ data, locked, save }: { data: Filters; locke
         <FormError message={form} />
         <div className="record-actions">
           <Button type="submit" data-variant="solid" disabled={locked || off || busy}>
-            {busy ? 'Saving…' : 'Save forwarding'}
+            {busy ? t({ defaultMessage: 'Saving…' }) : t({ defaultMessage: 'Save forwarding' })}
           </Button>
         </div>
       </form>
@@ -276,18 +288,18 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
   async function remove(rule: FilterRule, index: number) {
     const title = ruleTitle(rule, index)
     const yes = await confirm({
-      title: `Delete “${title}”?`,
-      description: 'Mail is no longer sorted by this rule.',
-      confirmLabel: 'Delete rule',
-      cancelLabel: 'Keep it',
+      title: t({ defaultMessage: 'Delete “{title}”?' }, { title }),
+      description: t({ defaultMessage: 'Mail is no longer sorted by this rule.' }),
+      confirmLabel: t({ defaultMessage: 'Delete rule' }),
+      cancelLabel: t({ defaultMessage: 'Keep it' }),
     })
     if (!yes) return
     const next = rules.filter((_, at) => at !== index)
     const deleted = await store(
       next,
       next.length === 0
-        ? `The rule “${title}” was deleted. No rules sort ${whose(data, 'your')} mail now.`
-        : `The rule “${title}” was deleted.`,
+        ? t({ defaultMessage: 'The rule “{title}” was deleted. No rules sort {mailbox, select, none {your mail} other {mail to {mailbox}}} now.' }, { title, mailbox: whose(data) })
+        : t({ defaultMessage: 'The rule “{title}” was deleted.' }, { title }),
     )
     // The rule that took its place, else the one above it, else the button that adds one.
     if (deleted) {
@@ -300,32 +312,34 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
     // Rules without a name are called by their place, so the toast uses the new one.
     const title = ruleTitle(rules[index], index + by)
     const direction = by < 0 ? 'up' : 'down'
-    void store(moveRule(rules, index, by), `“${title}” was moved ${direction}.`).then((moved) => {
+    const message =
+      direction === 'up' ? t({ defaultMessage: '“{title}” was moved up.' }, { title }) : t({ defaultMessage: '“{title}” was moved down.' }, { title })
+    void store(moveRule(rules, index, by), message).then((moved) => {
       if (moved) focusRow(`[data-rule-move="${direction}-${index + by}"]`)
     })
   }
 
   const addRule = (
     <Button data-rule-add="" disabled={locked || busy || rules.length >= RULES_MAX} onClick={() => open(null)}>
-      Add rule
+      {t({ defaultMessage: 'Add rule' })}
     </Button>
   )
 
   return (
     <Section
       id={FILTERS_SECTION}
-      title="Filters"
-      description="Sort new mail as it arrives. Rules are tried from the top; only the first rule that fits is used."
+      title={t({ defaultMessage: 'Filters' })}
+      description={t({ defaultMessage: 'Sort new mail as it arrives. Rules are tried from the top; only the first rule that fits is used.' })}
       actions={rules.length > 0 ? addRule : null}
     >
       <div className="account-filters">
         {rules.length === 0 ? (
           <div className="account-sharing-empty">
-            <p className="muted account-empty">No rules yet. Add one to move newsletters into a folder, for example.</p>
+            <p className="muted account-empty">{t({ defaultMessage: 'No rules yet. Add one to move newsletters into a folder, for example.' })}</p>
             <div className="record-actions">{addRule}</div>
           </div>
         ) : (
-          <ol aria-label={data.mailbox ? `Filter rules of ${data.mailbox}` : 'Your filter rules'} className="account-rules">
+          <ol aria-label={data.mailbox ? `Filter rules of ${data.mailbox}` : t({ defaultMessage: 'Your filter rules' })} className="account-rules">
             {rules.map((rule, index) => {
               const title = ruleTitle(rule, index)
               const text = describeRule(rule)
@@ -343,7 +357,7 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
                       disabled={locked || busy || index === 0}
                       onClick={() => move(index, -1)}
                     >
-                      Up<span className="visually-hidden"> {title}</span>
+                      {t({ defaultMessage: 'Up' })}<span className="visually-hidden"> {title}</span>
                     </Button>
                     <Button
                       data-rule-move={`down-${index}`}
@@ -351,11 +365,11 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
                       disabled={locked || busy || index === rules.length - 1}
                       onClick={() => move(index, 1)}
                     >
-                      Down<span className="visually-hidden"> {title}</span>
+                      {t({ defaultMessage: 'Down' })}<span className="visually-hidden"> {title}</span>
                     </Button>
                     {locked ? (
                       <Button disabled>
-                        Change<span className="visually-hidden"> {title}</span>
+                        {t({ defaultMessage: 'Change' })}<span className="visually-hidden"> {title}</span>
                       </Button>
                     ) : (
                       <Button
@@ -372,7 +386,7 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
                         }
                         disabled={busy}
                       >
-                        Change<span className="visually-hidden"> {title}</span>
+                        {t({ defaultMessage: 'Change' })}<span className="visually-hidden"> {title}</span>
                       </Button>
                     )}
                     <Button
@@ -382,7 +396,7 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
                       disabled={locked || busy}
                       onClick={() => remove(rule, index)}
                     >
-                      Delete<span className="visually-hidden"> {title}</span>
+                      {t({ defaultMessage: 'Delete' })}<span className="visually-hidden"> {title}</span>
                     </Button>
                   </div>
                 </li>
@@ -393,12 +407,12 @@ export function FiltersSection({ data, locked, save }: { data: Filters; locked: 
         <FormError message={form} />
         {data.rules.script ? (
           <Collapsible className="account-advanced">
-            <CollapsibleTrigger>Advanced</CollapsibleTrigger>
+            <CollapsibleTrigger>{t({ defaultMessage: 'Advanced' })}</CollapsibleTrigger>
             <CollapsiblePanel>
               <p className="muted account-dialog-note">
                 {data.rules.managed
-                  ? `What this page sets up, as the mail server runs it. Mail programs that manage filters show it under the name “${data.rules.active_script}”.`
-                  : `The filters written in a mail program, saved there as “${data.rules.active_script}”, as the mail server runs them.`}
+                  ? t({ defaultMessage: 'What this page sets up, as the mail server runs it. Mail programs that manage filters show it under the name “{active_script}”.' }, { active_script: data.rules.active_script })
+                  : t({ defaultMessage: 'The filters written in a mail program, saved there as “{active_script}”, as the mail server runs them.' }, { active_script: data.rules.active_script })}
               </p>
               <pre className="mailrules-script">{data.rules.script}</pre>
             </CollapsiblePanel>
@@ -422,11 +436,11 @@ export function AccountFilters({ managed = [] }: { managed?: MailboxAccess[] }) 
     <>
       {managed.length > 0 ? (
         <Section
-          title="Out-of-office and filters of other mailboxes"
-          description="You may also change the out-of-office reply, forwarding and filters of these mailboxes."
+          title={t({ defaultMessage: 'Out-of-office and filters of other mailboxes' })}
+          description={t({ defaultMessage: 'You may also change the out-of-office reply, forwarding and filters of these mailboxes.' })}
         >
           <RadioGroup
-            aria-label="Whose settings to show"
+            aria-label={t({ defaultMessage: 'Whose settings to show' })}
             value={mailbox}
             onValueChange={(value) => setChosen(typeof value === 'string' ? value : '')}
           >
@@ -434,7 +448,7 @@ export function AccountFilters({ managed = [] }: { managed?: MailboxAccess[] }) 
               <Radio value="">
                 <RadioIndicator />
               </Radio>
-              <FieldLabel>Your mailbox</FieldLabel>
+              <FieldLabel>{t({ defaultMessage: 'Your mailbox' })}</FieldLabel>
             </Field>
             {managed.map((entry) => (
               <Field key={entry.address}>
@@ -443,15 +457,20 @@ export function AccountFilters({ managed = [] }: { managed?: MailboxAccess[] }) 
                 </Radio>
                 <FieldLabel>
                   {entry.address}
-                  {entry.shared ? <span className="muted"> · Shared mailbox</span> : null}
+                  {entry.shared ? <span className="muted"> {t({ defaultMessage: '· Shared mailbox' })}</span> : null}
                 </FieldLabel>
               </Field>
             ))}
           </RadioGroup>
           {mailbox ? (
             <p className="notice account-notice">
-              The settings below are those of {mailbox}. Changes apply to all mail it receives, and you are shown as
-              the person who set the out-of-office reply and forwarding.
+              {t(
+                {
+                  defaultMessage:
+                    'The settings below are those of {mailbox}. Changes apply to all mail it receives, and you are shown as the person who set the out-of-office reply and forwarding.',
+                },
+                { mailbox },
+              )}
             </p>
           ) : null}
         </Section>
@@ -477,9 +496,9 @@ function MailboxFilters({ mailbox }: { mailbox?: string }) {
     if (resource.status === 'error') {
       if (isSessionEnded(resource.error)) return null
       return (
-        <Section title="Out-of-office reply, forwarding and filters">
+        <Section title={t({ defaultMessage: 'Out-of-office reply, forwarding and filters' })}>
           <ErrorState
-            title="Couldn't load your filters"
+            title={t({ defaultMessage: "Couldn't load your filters" })}
             message={accountErrorMessage(resource.error)}
             onRetry={() => resource.refetch()}
           />
@@ -487,8 +506,8 @@ function MailboxFilters({ mailbox }: { mailbox?: string }) {
       )
     }
     return (
-      <Section title="Out-of-office reply, forwarding and filters">
-        <LoadingState label="Loading your filters…" />
+      <Section title={t({ defaultMessage: 'Out-of-office reply, forwarding and filters' })}>
+        <LoadingState label={t({ defaultMessage: 'Loading your filters…' })} />
       </Section>
     )
   }
@@ -527,16 +546,16 @@ function MailboxFilters({ mailbox }: { mailbox?: string }) {
     <>
       {!data.rules.managed ? (
         <Section
-          title="Filters from a mail program"
-          description="Your out-of-office reply, forwarding and filters were set up in a mail program, so they can't be changed here."
+          title={t({ defaultMessage: 'Filters from a mail program' })}
+          description={t({ defaultMessage: "Your out-of-office reply, forwarding and filters were set up in a mail program, so they can't be changed here." })}
         >
           {replace ? (
             <p className="notice account-notice-first">
-              You can change them below now. The filters from your mail program stop working when you save.
+              {t({ defaultMessage: 'You can change them below now. The filters from your mail program stop working when you save.' })}
             </p>
           ) : (
             <div className="record-actions">
-              <Button onClick={allowReplace}>Replace them</Button>
+              <Button onClick={allowReplace}>{t({ defaultMessage: 'Replace them' })}</Button>
             </div>
           )}
         </Section>

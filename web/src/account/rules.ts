@@ -1,5 +1,6 @@
 import { validatePasswordPair } from '../shared/session/validation.ts'
 import type { AppPassword, ClientSettings, Collection, ImportResult, MailboxAccess, Me } from './api.ts'
+import { currentIntl, t } from '../shared/i18n/index.ts'
 
 // The same limits as the mail server's (internal/mail/config, internal/passwd).
 export const NAME_MAX = 64
@@ -8,25 +9,25 @@ const ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validateAddress(value: string): string | null {
   const address = value.trim()
-  if (!address) return 'Enter your e-mail address.'
-  if (!ADDRESS.test(address)) return 'Enter your whole e-mail address, like anna@example.com.'
+  if (!address) return t({ defaultMessage: 'Enter your e-mail address.' })
+  if (!ADDRESS.test(address)) return t({ defaultMessage: 'Enter your whole e-mail address, like anna@example.com.' })
   return null
 }
 
 // One line, at most 64 characters, none of < > " (they would break the sender line). Empty removes the name.
 export function validateDisplayName(value: string): string | null {
   const name = value.trim()
-  if (/[\r\n]/.test(name)) return 'Use a single line.'
-  if ([...name].length > NAME_MAX) return `Use at most ${NAME_MAX} characters.`
-  if (/[<>"]/.test(name)) return 'Leave out < > and ".'
+  if (/[\r\n]/.test(name)) return t({ defaultMessage: 'Use a single line.' })
+  if ([...name].length > NAME_MAX) return t({ defaultMessage: 'Use at most {count} characters.' }, { count: NAME_MAX })
+  if (/[<>"]/.test(name)) return t({ defaultMessage: 'Leave out < > and ".' })
   return null
 }
 
 export function validateAppPasswordName(value: string): string | null {
   const name = value.trim()
-  if (!name) return 'Enter the device or program, for example "Phone".'
-  if ([...name].length > NAME_MAX) return `Use at most ${NAME_MAX} characters.`
-  if (/[<>"\r\n]/.test(name)) return 'Use a single line without < > and ".'
+  if (!name) return t({ defaultMessage: 'Enter the device or program, for example "Phone".' })
+  if ([...name].length > NAME_MAX) return t({ defaultMessage: 'Use at most {count} characters.' }, { count: NAME_MAX })
+  if (/[<>"\r\n]/.test(name)) return t({ defaultMessage: 'Use a single line without < > and ".' })
   return null
 }
 
@@ -41,20 +42,20 @@ const GB = 1024 ** 3
 const MB = 1024 ** 2
 
 function trim(value: number, digits: number): string {
-  return value.toLocaleString('en', { maximumFractionDigits: digits })
+  return currentIntl().formatNumber(value, { maximumFractionDigits: digits })
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes >= GB) return `${trim(bytes / GB, bytes >= 10 * GB ? 0 : 1)} GB`
-  if (bytes >= MB) return `${trim(bytes / MB, bytes >= 10 * MB ? 0 : 1)} MB`
-  if (bytes === 0) return '0 MB'
-  if (bytes >= 1024) return `${trim(bytes / 1024, 0)} KB`
-  return `${bytes} bytes`
+  if (bytes >= GB) return t({ defaultMessage: '{value} GB' }, { value: trim(bytes / GB, bytes >= 10 * GB ? 0 : 1) })
+  if (bytes >= MB) return t({ defaultMessage: '{value} MB' }, { value: trim(bytes / MB, bytes >= 10 * MB ? 0 : 1) })
+  if (bytes === 0) return t({ defaultMessage: '{value} MB' }, { value: '0' })
+  if (bytes >= 1024) return t({ defaultMessage: '{value} KB' }, { value: trim(bytes / 1024, 0) })
+  return t({ defaultMessage: '{count, plural, one {# byte} other {# bytes}}' }, { count: bytes })
 }
 
 export function usageText(me: Pick<Me, 'used_bytes' | 'quota_bytes'>): string {
   const used = formatBytes(me.used_bytes)
-  return me.quota_bytes > 0 ? `${used} of ${formatBytes(me.quota_bytes)} used` : `${used} used, no storage limit`
+  return me.quota_bytes > 0 ? t({ defaultMessage: '{used} of {limit} used' }, { used, limit: formatBytes(me.quota_bytes) }) : t({ defaultMessage: '{used} used, no storage limit' }, { used })
 }
 
 // Share of the storage limit in use, 0 to 1; null without a limit.
@@ -64,7 +65,7 @@ export function usageShare(me: Pick<Me, 'used_bytes' | 'quota_bytes'>): number |
 }
 
 export function messagesText(count: number): string {
-  return count === 1 ? '1 message' : `${count.toLocaleString('en')} messages`
+  return t({ defaultMessage: '{count, plural, one {# message} other {# messages}}' }, { count })
 }
 
 // "Last used 25 Nov 2026, 10:00 from 203.0.113.0/24", or when it wasn't used as far as the server remembers.
@@ -75,30 +76,32 @@ export function appPasswordUse(
   now: Date = new Date(),
 ): string {
   if (app.last_used_at) {
-    const where = app.last_used_network ? ` from ${app.last_used_network}` : ''
-    return `Last used ${formatDateTime(app.last_used_at)}${where}`
+    const when = formatDateTime(app.last_used_at)
+    return app.last_used_network
+      ? t({ defaultMessage: 'Last used {when} from {network}' }, { when, network: app.last_used_network })
+      : t({ defaultMessage: 'Last used {when}' }, { when })
   }
   const created = new Date(app.created_at).getTime()
   if (Number.isFinite(created) && now.getTime() - created > knownDays * 24 * 3600 * 1000) {
-    return `Not used in the last ${knownDays} days`
+    return t({ defaultMessage: 'Not used in the last {count, plural, one {day} other {# days}}' }, { count: knownDays })
   }
-  return 'Not used yet'
+  return t({ defaultMessage: 'Not used yet' })
 }
 
 export type ClientRow = { label: string; value: string; copy?: boolean }
 
 export function clientRows(client: ClientSettings, address: string, appPasswordsOnly: boolean): ClientRow[] {
   return [
-    { label: 'Server (incoming and outgoing)', value: client.server, copy: true },
-    { label: 'User name', value: client.user_name_is_address ? address : 'The mailbox name', copy: true },
+    { label: t({ defaultMessage: 'Server (incoming and outgoing)' }), value: client.server, copy: true },
+    { label: t({ defaultMessage: 'User name' }), value: client.user_name_is_address ? address : t({ defaultMessage: 'The mailbox name' }), copy: true },
     {
-      label: 'Password',
-      value: appPasswordsOnly ? 'An app password' : 'Your mailbox password, or better an app password',
+      label: t({ defaultMessage: 'Password' }),
+      value: appPasswordsOnly ? t({ defaultMessage: 'An app password' }) : t({ defaultMessage: 'Your mailbox password, or better an app password' }),
     },
-    { label: 'Incoming mail (IMAP)', value: `Port ${client.imap_port}, SSL/TLS` },
+    { label: t({ defaultMessage: 'Incoming mail (IMAP)' }), value: t({ defaultMessage: 'Port {port}, SSL/TLS' }, { port: client.imap_port }) },
     {
-      label: 'Outgoing mail (SMTP)',
-      value: `Port ${client.smtp_port}, SSL/TLS, or port ${client.smtp_starttls_port}, STARTTLS`,
+      label: t({ defaultMessage: 'Outgoing mail (SMTP)' }),
+      value: t({ defaultMessage: 'Port {smtp_port}, SSL/TLS, or port {smtp_starttls_port}, STARTTLS' }, { smtp_port: client.smtp_port, smtp_starttls_port: client.smtp_starttls_port }),
     },
   ]
 }
@@ -107,30 +110,52 @@ export function clientRows(client: ClientSettings, address: string, appPasswords
 export function calendarRows(client: ClientSettings, address: string, appPasswordsOnly: boolean): ClientRow[] {
   if (!client.dav_url) return []
   return [
-    { label: 'Server address', value: client.dav_url, copy: true },
-    { label: 'User name', value: address, copy: true },
+    { label: t({ defaultMessage: 'Server address' }), value: client.dav_url, copy: true },
+    { label: t({ defaultMessage: 'User name' }), value: address, copy: true },
     {
-      label: 'Password',
-      value: appPasswordsOnly ? 'An app password' : 'Your mailbox password, or better an app password',
+      label: t({ defaultMessage: 'Password' }),
+      value: appPasswordsOnly ? t({ defaultMessage: 'An app password' }) : t({ defaultMessage: 'Your mailbox password, or better an app password' }),
     },
   ]
 }
 
 export function entriesText(collection: Pick<Collection, 'kind' | 'objects'>): string {
   const n = collection.objects
-  if (collection.kind === 'calendar') return n === 1 ? '1 entry' : `${n.toLocaleString('en')} entries`
-  return n === 1 ? '1 contact' : `${n.toLocaleString('en')} contacts`
+  if (collection.kind === 'calendar') return t({ defaultMessage: '{count, plural, one {# entry} other {# entries}}' }, { count: n })
+  return t({ defaultMessage: '{count, plural, one {# contact} other {# contacts}}' }, { count: n })
 }
 
 // What the page says after a file was imported.
 export function importedText(result: ImportResult, kind: Collection['kind']): string {
-  const what = kind === 'calendar' ? ['entry', 'entries'] : ['contact', 'contacts']
-  const count = (n: number) => `${n.toLocaleString('en')} ${n === 1 ? what[0] : what[1]}`
+  const calendar = kind === 'calendar'
   const parts: string[] = []
-  if (result.added > 0) parts.push(`${count(result.added)} added`)
-  if (result.replaced > 0) parts.push(`${count(result.replaced)} updated`)
-  let text = parts.length > 0 ? `${parts.join(', ')}.` : `No ${what[1]} found in the file.`
-  if (result.skipped > 0) text += ` ${count(result.skipped)} couldn't be imported.`
+  if (result.added > 0) {
+    parts.push(
+      calendar
+        ? t({ defaultMessage: '{count, plural, one {# entry added} other {# entries added}}' }, { count: result.added })
+        : t({ defaultMessage: '{count, plural, one {# contact added} other {# contacts added}}' }, { count: result.added }),
+    )
+  }
+  if (result.replaced > 0) {
+    parts.push(
+      calendar
+        ? t({ defaultMessage: '{count, plural, one {# entry updated} other {# entries updated}}' }, { count: result.replaced })
+        : t({ defaultMessage: '{count, plural, one {# contact updated} other {# contacts updated}}' }, { count: result.replaced }),
+    )
+  }
+  let text =
+    parts.length > 0
+      ? `${parts.join(', ')}.`
+      : calendar
+        ? t({ defaultMessage: 'No entries found in the file.' })
+        : t({ defaultMessage: 'No contacts found in the file.' })
+  if (result.skipped > 0) {
+    text +=
+      ' ' +
+      (calendar
+        ? t({ defaultMessage: "{count, plural, one {# entry couldn't be imported.} other {# entries couldn't be imported.}}" }, { count: result.skipped })
+        : t({ defaultMessage: "{count, plural, one {# contact couldn't be imported.} other {# contacts couldn't be imported.}}" }, { count: result.skipped }))
+  }
   return text[0].toUpperCase() + text.slice(1)
 }
 
@@ -138,10 +163,10 @@ export function importedText(result: ImportResult, kind: Collection['kind']): st
 export function importFileError(file: Pick<File, 'name' | 'size'>, kind: Collection['kind'], maxBytes: number): string | null {
   const ext = kind === 'calendar' ? '.ics' : '.vcf'
   if (!file.name.toLowerCase().endsWith(ext)) {
-    return kind === 'calendar' ? 'Choose a calendar file ending in .ics.' : 'Choose a contacts file ending in .vcf.'
+    return kind === 'calendar' ? t({ defaultMessage: 'Choose a calendar file ending in .ics.' }) : t({ defaultMessage: 'Choose a contacts file ending in .vcf.' })
   }
-  if (file.size > maxBytes) return `The file is larger than ${formatBytes(maxBytes)}. Split it into smaller files.`
-  if (file.size === 0) return 'The file is empty.'
+  if (file.size > maxBytes) return t({ defaultMessage: 'The file is larger than {size}. Split it into smaller files.' }, { size: formatBytes(maxBytes) })
+  if (file.size === 0) return t({ defaultMessage: 'The file is empty.' })
   return null
 }
 
@@ -150,12 +175,12 @@ export type PasswordErrors = { current?: string; password?: string; repeat?: str
 // The checks of the password dialog before anything is sent: the same length rules as the administration's.
 export function passwordErrors(current: string, password: string, repeat: string): PasswordErrors {
   const errors: PasswordErrors = { ...validatePasswordPair(password, repeat) }
-  if (!current) errors.current = 'Enter your current password.'
+  if (!current) errors.current = t({ defaultMessage: 'Enter your current password.' })
   if (!errors.password && looksLikeAppPassword(password)) {
-    errors.password = 'This looks like an app password. Choose another password.'
+    errors.password = t({ defaultMessage: 'This looks like an app password. Choose another password.' })
   }
   if (!errors.password && current && password === current) {
-    errors.password = 'Choose a password different from the current one.'
+    errors.password = t({ defaultMessage: 'Choose a password different from the current one.' })
   }
   return errors
 }
@@ -166,7 +191,7 @@ export function signInErrors(address: string, password: string): SignInErrors {
   const errors: SignInErrors = {}
   const addressError = validateAddress(address)
   if (addressError) errors.address = addressError
-  if (!password) errors.password = 'Enter your password.'
+  if (!password) errors.password = t({ defaultMessage: 'Enter your password.' })
   return errors
 }
 
@@ -180,18 +205,18 @@ export function passwordChangedNotice(
   return {
     kind: 'success',
     text: revokeAppPasswords
-      ? 'Your password was changed and all app passwords were deleted.'
-      : 'Your password was changed.',
+      ? t({ defaultMessage: 'Your password was changed and all app passwords were deleted.' })
+      : t({ defaultMessage: 'Your password was changed.' }),
   }
 }
 
 // Where a mailbox the person may use shows up in mail programs.
 export function folderText(access: Pick<MailboxAccess, 'folder'>): string {
   return access.folder
-    ? `In your mail program: the folder ${access.folder}`
-    : 'In your mail program, next to your own mail'
+    ? t({ defaultMessage: 'In your mail program: the folder {folder}' }, { folder: access.folder })
+    : t({ defaultMessage: 'In your mail program, next to your own mail' })
 }
 
 export function accessKindText(access: Pick<MailboxAccess, 'shared'>): string {
-  return access.shared ? 'Shared mailbox' : 'Someone’s own mailbox, shared with you'
+  return access.shared ? t({ defaultMessage: 'Shared mailbox' }) : t({ defaultMessage: 'Someone’s own mailbox, shared with you' })
 }

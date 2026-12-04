@@ -7,14 +7,14 @@ import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { FormDialog, StatusBadge } from '../shared/ui/index.ts'
 import { accountErrorMessage, isSessionEnded, type Collection, type CollectionShare, type Person, type ShareAccess } from './api.ts'
 import {
-  ACCESS_LABEL,
+  accessLabel,
   ACCESSES,
   addShareError,
-  NOT_IN_EFFECT_HINT,
+  notInEffectHint,
   shareName,
   suggestions,
-  whatText,
 } from './collectionShares.ts'
+import { t } from '../shared/i18n/index.ts'
 
 export type ShareInput = { address: string; access: ShareAccess }
 
@@ -35,14 +35,16 @@ export function CollectionShareDialog({
   onOpenChange: (open: boolean) => void
   onSubmit: (collection: Collection, shares: ShareInput[]) => Promise<void>
 }) {
-  const what = collection ? whatText(collection.kind) : 'calendar'
-  const program = collection?.kind === 'addressbook' ? 'contacts program' : 'calendar program'
   return (
     <FormDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={collection ? `Share ${collection.display_name}` : 'Share'}
-      description={`People of your organisation see this ${what} in their ${program} next to their own, with their own sign-in.`}
+      title={collection ? t({ defaultMessage: 'Share {display_name}' }, { display_name: collection.display_name }) : t({ defaultMessage: 'Share' })}
+      description={
+        collection?.kind === 'addressbook'
+          ? t({ defaultMessage: 'People of your organisation see this address book in their contacts program next to their own, with their own sign-in.' })
+          : t({ defaultMessage: 'People of your organisation see this calendar in their calendar program next to their own, with their own sign-in.' })
+      }
     >
       {collection ? <CollectionShareForm own={own} collection={collection} people={people} onSubmit={onSubmit} /> : null}
     </FormDialog>
@@ -70,7 +72,7 @@ function AccessSelect({
         <SelectContent>
           {ACCESSES.map((access) => (
             <SelectItem key={access} value={access}>
-              {ACCESS_LABEL[access]}
+              {accessLabel(access)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -150,23 +152,23 @@ export function CollectionShareForm({
   return (
     <form className="form" onSubmit={submit} noValidate>
       {list.length === 0 ? (
-        <p className="muted share-empty">Not shared yet. Only you see it.</p>
+        <p className="muted share-empty">{t({ defaultMessage: 'Not shared yet. Only you see it.' })}</p>
       ) : (
-        <ul className="share-list" aria-label="People it is shared with">
+        <ul className="share-list" aria-label={t({ defaultMessage: 'People it is shared with' })}>
           {list.map((share, index) => (
             <li className="share-row" key={share.address || `removed-${index}`}>
               <div className="share-person">
                 <span className="share-person-name">{shareName(share)}</span>
                 {share.active ? null : (
                   <span className="share-inactive">
-                    <StatusBadge tone="warning">Not in effect</StatusBadge>
-                    <span className="muted">{NOT_IN_EFFECT_HINT}</span>
+                    <StatusBadge tone="warning">{t({ defaultMessage: 'Not in effect' })}</StatusBadge>
+                    <span className="muted">{notInEffectHint()}</span>
                   </span>
                 )}
               </div>
               <AccessSelect
                 value={share.access}
-                label={`What ${share.address || 'this mailbox'} may do`}
+                label={t({ defaultMessage: 'What {who} may do' }, { who: share.address || t({ defaultMessage: 'this mailbox' }) })}
                 disabled={busy || !share.address}
                 onChange={(next) => setList((current) => current.map((s, i) => (i === index ? { ...s, access: next } : s)))}
               />
@@ -175,7 +177,7 @@ export function CollectionShareForm({
                 disabled={busy}
                 onClick={() => setList((current) => current.filter((_, i) => i !== index))}
               >
-                Remove<span className="visually-hidden"> {share.address || 'the removed mailbox'}</span>
+                {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {share.address || t({ defaultMessage: 'the removed mailbox' })}</span>
               </Button>
             </li>
           ))}
@@ -183,7 +185,7 @@ export function CollectionShareForm({
       )}
       <div className="share-add">
         <Field name="address" className="share-add-address" invalid={addError ? true : undefined} disabled={busy}>
-          <FieldLabel>Add someone</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Add someone' })}</FieldLabel>
           <Input
             value={address}
             type="email"
@@ -206,12 +208,12 @@ export function CollectionShareForm({
               </option>
             ))}
           </datalist>
-          <FieldDescription>Someone with a mailbox in your organisation.</FieldDescription>
+          <FieldDescription>{t({ defaultMessage: 'Someone with a mailbox in your organisation.' })}</FieldDescription>
           {addError ? <FieldError match>{addError}</FieldError> : null}
         </Field>
-        <AccessSelect value={access} label="What they may do" disabled={busy} onChange={setAccess} />
+        <AccessSelect value={access} label={t({ defaultMessage: 'What they may do' })} disabled={busy} onChange={setAccess} />
         <Button disabled={busy} onClick={() => add()}>
-          Add
+          {t({ defaultMessage: 'Add' })}
         </Button>
       </div>
       {formError ? (
@@ -220,9 +222,9 @@ export function CollectionShareForm({
         </p>
       ) : null}
       <div className="form-actions">
-        <DialogClose disabled={busy}>Cancel</DialogClose>
+        <DialogClose disabled={busy}>{t({ defaultMessage: 'Cancel' })}</DialogClose>
         <Button type="submit" data-variant="solid" disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t({ defaultMessage: 'Saving…' }) : 'Save'}
         </Button>
       </div>
     </form>

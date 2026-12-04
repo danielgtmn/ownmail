@@ -414,7 +414,10 @@ The people who use a mailbox manage it themselves at
 **`https://<mail server name>/`**: they sign in with the full address and
 the mailbox password (never an app password). The same is available to
 programs through the mail service's account API at
-`https://<mail server name>/account/api/`. A mailbox can
+`https://<mail server name>/account/api/`. The page is in English or
+German: it follows the browser's language, and the switch on the sign-in
+and at the top of the page changes it for that browser (messages that come
+from the server stay English for now). A mailbox can
 
 - see how much room its mail takes and the storage limit;
 - set its **display name** (changed right at the top of the page);

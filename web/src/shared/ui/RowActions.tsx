@@ -2,6 +2,7 @@ import { Button } from '@ui-sdk/react/button'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@ui-sdk/react/menu'
 import { useRef, type ReactNode } from 'react'
 import { splitActions, type MoreAction } from './moreActions.ts'
+import { t } from '../i18n/index.ts'
 
 type Props = {
   // Names the row for screen readers, like the mailbox's address.
@@ -47,7 +48,8 @@ export function RowActions({ subject, children, more }: Props) {
       {more.length > 0 ? (
         <Menu>
           <MenuTrigger render={<Button ref={trigger} />}>
-            More<span className="visually-hidden"> for {subject}</span>
+            {t({ defaultMessage: 'More', description: 'Button opening a menu of more actions' })}
+            <span className="visually-hidden"> {t({ defaultMessage: 'for {subject}', description: 'Follows the More button for screen readers' }, { subject })}</span>
           </MenuTrigger>
           <MenuContent align="end" finalFocus={finalFocus}>
             {safe.map((action) => (

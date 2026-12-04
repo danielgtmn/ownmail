@@ -1,5 +1,6 @@
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from '@ui-sdk/react/password-input'
+import { inSentence, t } from '../i18n/index.ts'
 
 type PasswordFieldProps = {
   name: string
@@ -27,7 +28,7 @@ export function PasswordField({
       <FieldLabel>{label}</FieldLabel>
       <PasswordInput autoComplete={autoComplete} value={value} onValueChange={onValueChange}>
         <PasswordInputControl autoFocus={autoFocus} />
-        <PasswordInputToggle aria-label={`Show ${label.toLowerCase()}`} />
+        <PasswordInputToggle aria-label={t({ defaultMessage: 'Show {field}', description: 'Button that reveals a password field; field is its label (lower case in English)' }, { field: inSentence(label) })} />
       </PasswordInput>
       {description ? <FieldDescription>{description}</FieldDescription> : null}
       {error ? <FieldError match>{error}</FieldError> : null}

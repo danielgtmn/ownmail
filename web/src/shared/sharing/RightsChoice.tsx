@@ -1,6 +1,7 @@
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
-import { RIGHT_HINT, RIGHT_LABEL, RIGHTS, toggleRight, type Right } from './rights.ts'
+import { rightHint, rightLabel, RIGHTS, toggleRight, type Right } from './rights.ts'
+import { t } from '../i18n/index.ts'
 
 // The rights as checkboxes. Write includes Read: while Write is ticked, Read
 // stays ticked and can't be unticked.
@@ -8,7 +9,7 @@ export function RightsChoice({
   value,
   error,
   disabled,
-  legend = 'What the person may do',
+  legend = t({ defaultMessage: 'What the person may do' }),
   onChange,
 }: {
   value: readonly string[]
@@ -33,8 +34,8 @@ export function RightsChoice({
               <CheckboxIndicator />
             </Checkbox>
             <div className="choice-text">
-              <FieldLabel>{RIGHT_LABEL[right]}</FieldLabel>
-              <FieldDescription>{RIGHT_HINT[right]}</FieldDescription>
+              <FieldLabel>{rightLabel(right)}</FieldLabel>
+              <FieldDescription>{rightHint(right)}</FieldDescription>
             </div>
           </Field>
         )

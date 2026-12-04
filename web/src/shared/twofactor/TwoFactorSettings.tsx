@@ -7,6 +7,7 @@ import { holdReload } from '../api/index.ts'
 import { useMutation, useQuery } from '../query/index.ts'
 import { copyText, ErrorState, LoadingState, Section } from '../ui/index.ts'
 import { backupCodesLeft, groupSecret, qrPath } from './format.ts'
+import { FormattedMessage, t } from '../i18n/index.ts'
 import './twofactor.css'
 
 // Two-factor sign-in of whoever is signed in: an admin in the administration, a person in their mailbox's
@@ -92,11 +93,11 @@ export function TwoFactorSettings({ api }: { api: TwoFactorApi }) {
       />
     )
   }
-  if (status.status === 'pending') return <LoadingState label="Loading…" />
+  if (status.status === 'pending') return <LoadingState label={t({ defaultMessage: 'Loading…' })} />
   if (status.status === 'error') {
     return (
       <ErrorState
-        title="Couldn't load your two-factor sign-in"
+        title={t({ defaultMessage: "Couldn't load your two-factor sign-in" })}
         message={api.errorMessage(status.error)}
         onRetry={() => status.refetch()}
       />
@@ -132,11 +133,10 @@ function StartForm({ api, onStarted }: { api: TwoFactorApi; onStarted: (setup: T
   }
 
   return (
-    <Section title="Off" description="You sign in with your e-mail address and password alone.">
+    <Section title={t({ defaultMessage: 'Off' })} description={t({ defaultMessage: 'You sign in with your e-mail address and password alone.' })}>
       <div className="form twofactor-form">
         <p className="muted">
-          To turn it on you need an authenticator app on your phone, for example Google Authenticator, Microsoft
-          Authenticator, Aegis or a password manager that shows sign-in codes.
+          {t({ defaultMessage: 'To turn it on you need an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator, Aegis or a password manager that shows sign-in codes.' })}
         </p>
         {error ? (
           <p className="form-error" role="alert">
@@ -145,7 +145,7 @@ function StartForm({ api, onStarted }: { api: TwoFactorApi; onStarted: (setup: T
         ) : null}
         <div className="form-actions">
           <Button data-variant="solid" disabled={busy} onClick={() => void start()}>
-            {busy ? 'Preparing…' : 'Set up'}
+            {busy ? t({ defaultMessage: 'Preparing…' }) : t({ defaultMessage: 'Set up' })}
           </Button>
         </div>
       </div>
@@ -168,14 +168,14 @@ function ConfirmForm({ api, setup, onEnable, onCancel }: ConfirmFormProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!code.trim()) {
-      setError('Enter the 6-digit code your app shows.')
+      setError(t({ defaultMessage: 'Enter the 6-digit code your app shows.' }))
       return
     }
     setBusy(true)
     setError(null)
     try {
       await onEnable(code.trim())
-      toast.success('Two-factor sign-in is on.')
+      toast.success(t({ defaultMessage: 'Two-factor sign-in is on.' }))
     } catch (caught) {
       setError(api.codeErrorMessage(caught))
       setBusy(false)
@@ -183,25 +183,25 @@ function ConfirmForm({ api, setup, onEnable, onCancel }: ConfirmFormProps) {
   }
 
   return (
-    <Section title="Set up">
+    <Section title={t({ defaultMessage: 'Set up' })}>
       <form className="form twofactor-form" onSubmit={submit} noValidate>
         <ol className="twofactor-steps">
           <li>
-            <p>Scan this code with your authenticator app.</p>
+            <p>{t({ defaultMessage: 'Scan this code with your authenticator app.' })}</p>
             <QrCode rows={setup.qr} />
           </li>
           <li>
-            <p>Can't scan it? Add an account in the app by hand with this key:</p>
+            <p>{t({ defaultMessage: "Can't scan it? Add an account in the app by hand with this key:" })}</p>
             <p className="twofactor-secret">
               <code>{groupSecret(setup.secret)}</code>
               <Button data-variant="ghost" onClick={() => void copyText(setup.secret)}>
-                Copy key
+                {t({ defaultMessage: 'Copy key' })}
               </Button>
             </p>
           </li>
         </ol>
         <Field name="code" invalid={error ? true : undefined}>
-          <FieldLabel>Code from the app</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Code from the app' })}</FieldLabel>
           <Input
             value={code}
             inputMode="numeric"
@@ -212,15 +212,15 @@ function ConfirmForm({ api, setup, onEnable, onCancel }: ConfirmFormProps) {
               setError(null)
             }}
           />
-          <FieldDescription>Enter the 6-digit code the app shows for OwnMail, to confirm it's set up.</FieldDescription>
+          <FieldDescription>{t({ defaultMessage: "Enter the 6-digit code the app shows for OwnMail, to confirm it's set up." })}</FieldDescription>
           {error ? <FieldError match>{error}</FieldError> : null}
         </Field>
         <div className="form-actions">
           <Button disabled={busy} onClick={onCancel}>
-            Cancel
+            {t({ defaultMessage: 'Cancel' })}
           </Button>
           <Button type="submit" data-variant="solid" disabled={busy}>
-            {busy ? 'Checking…' : 'Turn on'}
+            {busy ? t({ defaultMessage: 'Checking…' }) : t({ defaultMessage: 'Turn on' })}
           </Button>
         </div>
       </form>
@@ -235,7 +235,7 @@ function QrCode({ rows }: { rows: string[] }) {
       className="twofactor-qr"
       viewBox={`-4 -4 ${size} ${size}`}
       role="img"
-      aria-label="Code to scan with your authenticator app"
+      aria-label={t({ defaultMessage: 'Code to scan with your authenticator app' })}
       shapeRendering="crispEdges"
     >
       <rect x={-4} y={-4} width={size} height={size} fill="#fff" />
@@ -258,7 +258,7 @@ function EnabledForm({ api, status, onNewCodes }: EnabledFormProps) {
 
   async function run(action: 'codes' | 'off') {
     if (!code.trim()) {
-      setError('Enter a code from your app or one of your backup codes.')
+      setError(t({ defaultMessage: 'Enter a code from your app or one of your backup codes.' }))
       return
     }
     setBusy(action)
@@ -268,7 +268,7 @@ function EnabledForm({ api, status, onNewCodes }: EnabledFormProps) {
         await onNewCodes(code.trim())
       } else {
         await turnOff.mutateAsync(code.trim())
-        toast.success('Two-factor sign-in is off. You sign in with your password alone.')
+        toast.success(t({ defaultMessage: 'Two-factor sign-in is off. You sign in with your password alone.' }))
       }
     } catch (caught) {
       setError(api.codeErrorMessage(caught))
@@ -277,11 +277,11 @@ function EnabledForm({ api, status, onNewCodes }: EnabledFormProps) {
   }
 
   return (
-    <Section title="On" description={backupCodesLeft(status.backup_codes_left)}>
+    <Section title={t({ defaultMessage: 'On' })} description={backupCodesLeft(status.backup_codes_left)}>
       {/* Enter picks neither action: the two do very different things with the same code. */}
       <form className="form twofactor-form" noValidate onSubmit={(event) => event.preventDefault()}>
         <Field name="code" invalid={error ? true : undefined}>
-          <FieldLabel>Code from your app or a backup code</FieldLabel>
+          <FieldLabel>{t({ defaultMessage: 'Code from your app or a backup code' })}</FieldLabel>
           <Input
             value={code}
             autoComplete="one-time-code"
@@ -292,15 +292,15 @@ function EnabledForm({ api, status, onNewCodes }: EnabledFormProps) {
               setError(null)
             }}
           />
-          <FieldDescription>Needed for these changes, so nobody else can make them at a computer you left signed in.</FieldDescription>
+          <FieldDescription>{t({ defaultMessage: 'Needed for these changes, so nobody else can make them at a computer you left signed in.' })}</FieldDescription>
           {error ? <FieldError match>{error}</FieldError> : null}
         </Field>
         <div className="form-actions">
           <Button data-variant="destructive" disabled={busy !== null} onClick={() => void run('off')}>
-            {busy === 'off' ? 'Turning off…' : 'Turn off'}
+            {busy === 'off' ? t({ defaultMessage: 'Turning off…' }) : t({ defaultMessage: 'Turn off' })}
           </Button>
           <Button data-variant="solid" disabled={busy !== null} onClick={() => void run('codes')}>
-            {busy === 'codes' ? 'Making codes…' : 'New backup codes'}
+            {busy === 'codes' ? t({ defaultMessage: 'Making codes…' }) : t({ defaultMessage: 'New backup codes' })}
           </Button>
         </div>
       </form>
@@ -310,25 +310,27 @@ function EnabledForm({ api, status, onNewCodes }: EnabledFormProps) {
 
 function BackupCodes({ codes, first, onDone }: { codes: string[]; first: boolean; onDone: () => void }) {
   return (
-    <Section title="Your backup codes">
+    <Section title={t({ defaultMessage: 'Your backup codes' })}>
       <div className="form twofactor-form">
         <p>
-          <strong>Save these backup codes now.</strong> They are shown only this once. If you lose your phone, each code
-          signs you in one time instead of a code from the app.
-          {first ? '' : ' Your old backup codes no longer work.'}
+          <FormattedMessage
+            defaultMessage="<b>Save these backup codes now.</b> They are shown only this once. If you lose your phone, each code signs you in one time instead of a code from the app."
+            values={{ b: (chunks) => <strong>{chunks}</strong> }}
+          />
+          {first ? '' : ' ' + t({ defaultMessage: 'Your old backup codes no longer work.' })}
         </p>
-        <ul className="twofactor-codes" aria-label="Backup codes">
+        <ul className="twofactor-codes" aria-label={t({ defaultMessage: 'Backup codes' })}>
           {codes.map((code) => (
             <li key={code}>
               <code>{code}</code>
             </li>
           ))}
         </ul>
-        <p className="muted">Keep them somewhere safe apart from your phone, for example in a password manager or printed out.</p>
+        <p className="muted">{t({ defaultMessage: 'Keep them somewhere safe apart from your phone, for example in a password manager or printed out.' })}</p>
         <div className="form-actions">
-          <Button onClick={() => void copyText(codes.join('\n'))}>Copy codes</Button>
+          <Button onClick={() => void copyText(codes.join('\n'))}>{t({ defaultMessage: 'Copy codes' })}</Button>
           <Button data-variant="solid" onClick={onDone}>
-            I've saved them
+            {t({ defaultMessage: "I've saved them" })}
           </Button>
         </div>
       </div>

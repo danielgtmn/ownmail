@@ -14,6 +14,7 @@ import {
   type ConnectedProgram,
 } from './api.ts'
 import { connectedProgramsKey } from './queries.ts'
+import { t } from '../shared/i18n/index.ts'
 
 // AI programs: those connected to the mailbox (with what they may do), and the address and example settings
 // for programs set up by hand with an app password.
@@ -34,9 +35,9 @@ export function AIProgramsSection({
 
   if (!ai.allowed) {
     return (
-      <Section title="Connected programs" description="Programs such as AI assistants that read and organise your mail.">
+      <Section title={t({ defaultMessage: 'Connected programs' })} description={t({ defaultMessage: 'Programs such as AI assistants that read and organise your mail.' })}>
         <p className="muted account-empty">
-          The people who manage your mail turned this off for your mailbox. Ask them if you need it.
+          {t({ defaultMessage: 'The people who manage your mail turned this off for your mailbox. Ask them if you need it.' })}
         </p>
       </Section>
     )
@@ -44,27 +45,27 @@ export function AIProgramsSection({
 
   async function disconnect(program: ConnectedProgram) {
     const yes = await confirm({
-      title: `Remove ${program.name}?`,
-      description: "It can't use your mailbox any more, at once. To use it again, connect it again from the program.",
-      confirmLabel: 'Remove program',
-      cancelLabel: 'Keep it',
+      title: t({ defaultMessage: 'Remove {name}?' }, { name: program.name }),
+      description: t({ defaultMessage: "It can't use your mailbox any more, at once. To use it again, connect it again from the program." }),
+      confirmLabel: t({ defaultMessage: 'Remove program' }),
+      cancelLabel: t({ defaultMessage: 'Keep it' }),
     })
     if (!yes) return
-    if (await wentThrough(remove.mutateAsync(program))) toast.success(`${program.name} was removed.`)
+    if (await wentThrough(remove.mutateAsync(program))) toast.success(t({ defaultMessage: '{name} was removed.' }, { name: program.name }))
   }
 
   const listError = programs.isError && !isSessionEnded(programs.error) ? accountErrorMessage(programs.error) : ''
   const examples = [
-    { label: 'Claude Code', value: claudeCommand(ai.url) },
-    { label: 'Other programs', value: programSettings(ai.url) },
+    { label: t({ defaultMessage: 'Claude Code' }), value: claudeCommand(ai.url) },
+    { label: t({ defaultMessage: 'Other programs' }), value: programSettings(ai.url) },
   ]
   return (
     <Section
-      title="Connected programs"
-      description="An AI assistant can search and read your mail, and that of mailboxes you have access to. What else it may do, you decide when you connect it."
+      title={t({ defaultMessage: 'Connected programs' })}
+      description={t({ defaultMessage: 'An AI assistant can search and read your mail, and that of mailboxes you have access to. What else it may do, you decide when you connect it.' })}
     >
       <div className="account-apps">
-        <h4 className="account-collection-title">Connected now</h4>
+        <h4 className="account-collection-title">{t({ defaultMessage: 'Connected now' })}</h4>
         {listError ? (
           <p className="form-error" role="alert">
             {listError}
@@ -72,33 +73,34 @@ export function AIProgramsSection({
         ) : programs.data ? (
           <ConnectedProgramsList programs={programs.data} onRemove={(program) => void disconnect(program)} />
         ) : (
-          <p className="muted account-empty">Loading…</p>
+          <p className="muted account-empty">{t({ defaultMessage: 'Loading…' })}</p>
         )}
       </div>
       <p className="muted">
-        To connect a program such as Claude or ChatGPT, give it the address below. It sends you here to sign in and
-        choose what it may do.
+        {t({ defaultMessage: 'To connect a program such as Claude or ChatGPT, give it the address below. It sends you here to sign in and choose what it may do.' })}
       </p>
       <dl className="account-client">
         <div>
-          <dt>Address</dt>
+          <dt>{t({ defaultMessage: 'Address' })}</dt>
           <dd>
             <code>{ai.url}</code>
             <Button className="copy-button" onClick={() => copyText(ai.url)}>
-              Copy<span className="visually-hidden"> address for programs</span>
+              {t({ defaultMessage: 'Copy' })}<span className="visually-hidden"> {t({ defaultMessage: 'address for programs' })}</span>
             </Button>
           </dd>
         </div>
         <div>
-          <dt>Set up by hand</dt>
+          <dt>{t({ defaultMessage: 'Set up by hand' })}</dt>
           <dd className="account-by-hand">
             <span>
-              Programs you set up yourself use an app password of their own; delete it to cut the program off. They may
-              do everything, including sending mail.
+              {t({
+                defaultMessage:
+                  'Programs you set up yourself use an app password of their own; delete it to cut the program off. They may do everything, including sending mail.',
+              })}
             </span>
             {onCreateAppPassword ? (
               <Button onClick={onCreateAppPassword}>
-                Add app password<span className="visually-hidden"> for a program</span>
+                {t({ defaultMessage: 'Add app password' })}<span className="visually-hidden"> {t({ defaultMessage: 'for a program' })}</span>
               </Button>
             ) : null}
           </dd>
@@ -109,7 +111,7 @@ export function AIProgramsSection({
           <div className="account-example-head">
             <strong>{example.label}</strong>
             <Button className="copy-button" onClick={() => copyText(example.value)}>
-              Copy<span className="visually-hidden"> setting for {example.label}</span>
+              {t({ defaultMessage: 'Copy' })}<span className="visually-hidden"> {t({ defaultMessage: 'setting for {label}' }, { label: example.label })}</span>
             </Button>
           </div>
           <pre>
@@ -118,8 +120,13 @@ export function AIProgramsSection({
         </div>
       ))}
       <p className="muted">
-        Replace {APP_PASSWORD_PLACEHOLDER} with the app password. Mail can contain text written to mislead an assistant:
-        check what it suggests before you let it move, delete or send mail.
+        {t(
+          {
+            defaultMessage:
+              'Replace {placeholder} with the app password. Mail can contain text written to mislead an assistant: check what it suggests before you let it move, delete or send mail.',
+          },
+          { placeholder: APP_PASSWORD_PLACEHOLDER },
+        )}
       </p>
     </Section>
   )
@@ -135,12 +142,12 @@ export function ConnectedProgramsList({
   if (programs.length === 0) {
     return (
       <p className="muted account-empty">
-        No programs connected yet. When you connect one, it shows up here and you can remove it again.
+        {t({ defaultMessage: 'No programs connected yet. When you connect one, it shows up here and you can remove it again.' })}
       </p>
     )
   }
   return (
-    <ul aria-label="Connected programs">
+    <ul aria-label={t({ defaultMessage: 'Connected programs' })}>
       {programs.map((program) => (
         <li className="account-app" key={program.id}>
           <div className="account-app-main">
@@ -148,12 +155,12 @@ export function ConnectedProgramsList({
             <ul className="record-facts">
               <li>{program.host}</li>
               <li>{rightsText(program.rights)}</li>
-              <li>Connected {formatDateTime(program.created_at)}</li>
-              <li>{program.last_used_at ? `Last used ${formatDateTime(program.last_used_at)}` : 'Not used yet'}</li>
+              <li>{t({ defaultMessage: 'Connected {when}' }, { when: formatDateTime(program.created_at) })}</li>
+              <li>{program.last_used_at ? `Last used ${formatDateTime(program.last_used_at)}` : t({ defaultMessage: 'Not used yet' })}</li>
             </ul>
           </div>
-          <Button data-variant="destructive" pendingAnnouncement="Removing" onClick={() => onRemove(program)}>
-            Remove<span className="visually-hidden"> {program.name}</span>
+          <Button data-variant="destructive" pendingAnnouncement={t({ defaultMessage: 'Removing' })} onClick={() => onRemove(program)}>
+            {t({ defaultMessage: 'Remove' })}<span className="visually-hidden"> {program.name}</span>
           </Button>
         </li>
       ))}

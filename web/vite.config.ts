@@ -1,11 +1,20 @@
+import formatjs from '@formatjs/unplugin/vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 
+// The id of a text: a hash of the text and its description (the same pattern in package.json's i18n:extract).
+const ID_PATTERN = '[sha512:contenthash:base64:6]'
+
 const page = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    // Gives every text written with t(), FormattedMessage or defineMessage(s) its id, the same one
+    // `npm run i18n:extract` writes to src/shared/i18n/lang/en.json (src/shared/i18n).
+    formatjs({ idInterpolationPattern: ID_PATTERN, additionalFunctionNames: ['t'], flatten: false }),
+    react(),
+  ],
   build: {
     outDir: '../internal/webui/dist',
     emptyOutDir: true,
