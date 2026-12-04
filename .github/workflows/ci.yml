@@ -72,6 +72,13 @@ jobs:
         run: go mod tidy -diff
       - if: env.RUN == 'true'
         run: go vet ./...
+      # Code behind build tags is not in ./... above. upgrade runs in
+      # upgrade.yml, live needs real storage accounts, e2etest is only for
+      # end-to-end builds of the updater: here they are at least compiled.
+      # (webui is built in the web job.)
+      - name: go vet with the build tags e2etest, live and upgrade
+        if: env.RUN == 'true'
+        run: go vet -tags e2etest,live,upgrade ./...
       - if: env.RUN == 'true'
         run: go test -race ./...
       # Known vulnerabilities in code OwnMail actually calls, from Go's
