@@ -274,6 +274,17 @@ type backupKeyRow struct {
 	CreatedAt time.Time
 }
 
+// noticeRow is a problem the admins were told about by mail (control,
+// notify.go). The id names the problem ("certificate", "disk",
+// "backup-failed:<target id>", ...); while it lasts the row stays, so the
+// next mail is a reminder after a while, and it is deleted once the
+// problem is gone. SentAt is when the last mail about it went out.
+type noticeRow struct {
+	ID     string
+	Since  time.Time
+	SentAt time.Time
+}
+
 type repos struct {
 	admins       *ablage.Repository[adminRow]
 	adminDomains *ablage.Repository[adminDomainRow]
@@ -293,6 +304,7 @@ type repos struct {
 	backupTgts   *ablage.Repository[backupTargetRow]
 	backupRuns   *ablage.Repository[backupRunRow]
 	backupKeys   *ablage.Repository[backupKeyRow]
+	notices      *ablage.Repository[noticeRow]
 }
 
 func newRepos(st ablage.Store) (repos, error) {
@@ -339,6 +351,8 @@ func newRepos(st ablage.Store) (repos, error) {
 	add(err)
 	r.backupKeys, err = ablage.NewRepository[backupKeyRow](st, "backup_keys")
 	add(err)
+	r.notices, err = ablage.NewRepository[noticeRow](st, "notices")
+	add(err)
 	return r, errors.Join(errs...)
 }
 
@@ -363,5 +377,6 @@ func (r repos) with(tx ablage.Store) repos {
 		backupTgts:   r.backupTgts.With(tx),
 		backupRuns:   r.backupRuns.With(tx),
 		backupKeys:   r.backupKeys.With(tx),
+		notices:      r.notices.With(tx),
 	}
 }

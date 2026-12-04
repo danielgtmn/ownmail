@@ -221,6 +221,13 @@ func runServe(args []string) error {
 		svc.RunBackups(ctx)
 	}()
 
+	// Mails to the admins when something needs them.
+	noticesDone := make(chan struct{})
+	go func() {
+		defer close(noticesDone)
+		svc.RunNotifications(ctx)
+	}()
+
 	apiSrv := &api.Server{Control: svc, Build: webui.Build(webui.FS()), TrustedProxies: trusted, InsecureHTTP: f.insecureHTTP}
 	h := handler(apiSrv, svc, web.Handler(web.Options{Account: acct, DAV: davH, MCP: mcpH, OAuth: oa}), webui.Handler(webui.FS()))
 	httpSrv := timeouts.Server(f.listen, h)
@@ -230,6 +237,7 @@ func runServe(args []string) error {
 		<-mailDone
 		<-controlDone
 		<-backupsDone
+		<-noticesDone
 		return fmt.Errorf("-listen: %w", err)
 	}
 	httpDone := make(chan error, 1)
@@ -254,6 +262,7 @@ func runServe(args []string) error {
 	}
 	<-controlDone
 	<-backupsDone
+	<-noticesDone
 	slog.Info("ownmail stopped")
 	return runErr
 }

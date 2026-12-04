@@ -70,8 +70,11 @@ the storage provider sees only scrambled data.
    files, bytes, uploaded), the recent runs with the size of each part and
    the files that had to be left out, and the backups stored there. A
    place that had no good backup for more than the set number of days
-   (default 3) is marked. A problem is described in plain words; the
-   technical detail is only in the server log, never with credentials.
+   (default 3) is marked, and the administrators of the whole server get
+   a mail about it, as they do when a backup fails (see
+   [Mails to administrators](Usage.md#mails-to-administrators)). A problem
+   is described in plain words; the technical detail is only in the server
+   log, never with credentials.
 
 A place that already holds backups made with this server's key (one that
 was removed and is added again) is taken as it is. One with backups of

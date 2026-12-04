@@ -315,11 +315,12 @@ type ImportJob struct {
 	Scans int `json:"-"`
 }
 
-// OutgoingMail is a message the panel itself sends (password reset links
-// and the like). The service writes the message, signs it for the domain
-// of From and delivers or queues it. From must be a plain address in a
-// configured domain; bounces are dropped, so it is typically a no-reply
-// address. Text is required; HTML, when set, is sent as an alternative.
+// OutgoingMail is a message the panel itself sends (password reset links,
+// notices to admins and the like). The service writes the message, signs
+// it for the domain of From and delivers or queues it. From must be a
+// plain address in a configured domain or at the mail host's name (then it
+// is not signed; the mail host's SPF record covers it); bounces are
+// dropped, so it is typically a no-reply address. Text is required; HTML, when set, is sent as an alternative.
 type OutgoingMail struct {
 	From     string `json:"from"`
 	FromName string `json:"from_name,omitempty"`
@@ -344,6 +345,11 @@ type Status struct {
 	CertificateExpires time.Time `json:"certificate_expires"`
 	// QueueLength is the number of messages waiting to be delivered.
 	QueueLength int `json:"queue_length"`
+	// DiskFreeBytes is the free space where the service keeps mail; nil
+	// when it could not be measured (or by a service from before it was
+	// reported). Below DiskMinFreeBytes the service refuses new mail.
+	DiskFreeBytes    *int64 `json:"disk_free_bytes,omitempty"`
+	DiskMinFreeBytes int64  `json:"disk_min_free_bytes,omitempty"`
 	// Mailboxes reports usage and block state of every configured mailbox.
 	Mailboxes []MailboxStatus `json:"mailboxes"`
 	// Orphans are storage ids that have data but are not configured.
