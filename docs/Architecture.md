@@ -3,10 +3,8 @@
 How OwnMail's mail service is built and why. How to use it is in
 [Usage.md](Usage.md); calendars, contacts, sharing, scheduling and AI
 access are in [Groupware.md](Groupware.md). The mail service was designed
-and built inside [ownpanel](https://github.com/danielgtmn/ownpanel)
-([ownpanel#22](https://github.com/danielgtmn/ownpanel/issues/22) and the
-issues linked below) and moved here unchanged; what OwnMail added around
-it is the control plane described first.
+and built in an earlier program and moved here unchanged; what OwnMail
+added around it is the control plane described first.
 
 ## Decision in one paragraph
 
@@ -79,8 +77,8 @@ are single-page apps embedded with the `webui` build tag
   routes those paths to it on the same listener as the administration API
   (`cmd/ownmail/http.go`).
 
-This split is the one ownpanel had, where the mail service was a separate
-system service with its own user and data directory, driven by the panel
+This split comes from the earlier program, where the mail service was a
+separate system service with its own user and data directory, driven by a panel
 over the same admin socket. OwnMail kept the boundary in the code (the
 control plane only talks to the mail service through `internal/mail/config`)
 but runs both in one process under one user, so there is one thing to
@@ -161,11 +159,14 @@ clients' caches: when the start-up check finds a difference, or the marker
 file `restored` exists, the service changes `UIDVALIDITY` of every folder,
 and calendars and contacts get a new sync epoch.
 
-**Names kept from ownpanel:** sealed values, HMAC labels, the Sieve script
-name `ownpanel` and similar strings are part of stored data and client
-caches, so they keep their old names; never rename them. Some names that
-are not stored, such as the account API's `X-Ownpanel-Request` header and
-the mailbox cookie, are kept too, so clients don't have to change.
+**Names kept from an earlier version:** sealed values, HMAC labels, the
+Sieve script name `ownpanel`, the mail headers `X-Ownpanel-Score` and
+`X-Ownpanel-Loop` and similar strings are part of stored data and client
+caches, so they keep their old names; never rename them (the list is in
+[AGENTS.md](../AGENTS.md#rules-that-are-easy-to-break)). Names that are not
+stored carry OwnMail's name: the account API's `X-Ownmail-Request` header
+(the same as the administration's) and the mailbox cookie
+`__Host-ownmail_mailbox`.
 
 ## Sync
 
@@ -227,8 +228,6 @@ says so.
 
 ## Receiving (port 25)
 
-Built in [ownpanel#23](https://github.com/danielgtmn/ownpanel/issues/23).
-
 - STARTTLS offered; plain allowed (server-to-server). No AUTH on port 25.
 - Own listener wrapper: connections per IP and in total; command and idle
   timeouts; message size limit (50 MB); at most 100 recipients.
@@ -249,8 +248,6 @@ Built in [ownpanel#23](https://github.com/danielgtmn/ownpanel/issues/23).
 - Filtering, see [Filtering](#filtering).
 
 ## Mailboxes and mail programs
-
-Built in [ownpanel#24](https://github.com/danielgtmn/ownpanel/issues/24).
 
 - Settings for programs: server `mail_host`, IMAP 993 (TLS), SMTP 465
   (TLS) or 587 (STARTTLS), user name = full address.
@@ -302,8 +299,6 @@ Built in [ownpanel#24](https://github.com/danielgtmn/ownpanel/issues/24).
 
 ## Forwarding
 
-Built in [ownpanel#25](https://github.com/danielgtmn/ownpanel/issues/25).
-
 Forwarding addresses deliver to mailboxes and/or outside addresses (at most
 50); `*` is the catch-all. Expansion stops at depth 10 and removes
 duplicates.
@@ -339,8 +334,6 @@ duplicates.
 
 ## Sending
 
-Built in [ownpanel#26](https://github.com/danielgtmn/ownpanel/issues/26).
-
 - A mailbox may send as its own address or a forwarding address that
   delivers to it (the catch-all does not count), and as or on behalf of a
   shared mailbox it has the right for, checked for the envelope and the
@@ -371,8 +364,8 @@ Built in [ownpanel#26](https://github.com/danielgtmn/ownpanel/issues/26).
 
 ## DNS records
 
-Built in [ownpanel#27](https://github.com/danielgtmn/ownpanel/issues/27);
-OwnMail only lists and checks them (`internal/control/mailrecords.go`). It
+OwnMail lists the records to enter and checks them
+(`internal/control/mailrecords.go`). It
 never writes DNS; `internal/dns` only looks things up at the authoritative
 nameservers.
 
@@ -421,8 +414,7 @@ MTA-STS policy hosting and TLS-RPT: not built.
 
 ## Filtering
 
-Built in [ownpanel#28](https://github.com/danielgtmn/ownpanel/issues/28)
-(`internal/mail/auth` and `internal/mail/filter`; all DNS goes through one
+In `internal/mail/auth` and `internal/mail/filter` (all DNS goes through one
 resolver interface, replaced in tests).
 
 - SPF, DKIM, DMARC (alignment with the organisational domain): an
@@ -492,7 +484,6 @@ at most 10 zones, `[]` turns them off; `filter.junk_score`;
 
 ## Deliverability
 
-Built in [ownpanel#29](https://github.com/danielgtmn/ownpanel/issues/29).
 Server status (`GET /api/mail/health`, `internal/control/mailhealth.go`)
 checks, each within a time limit and as "unknown" rather than an error when
 a lookup fails: the mail service runs the current configuration,
@@ -507,8 +498,6 @@ for a name that is not saved yet. Receiving and showing DMARC reports, and
 a daily blocklist check: not built.
 
 ## Limits and abuse
-
-Built in [ownpanel#31](https://github.com/danielgtmn/ownpanel/issues/31).
 
 - Per mailbox: messages per hour and per day (defaults 100 and 500, at most
   10 000 and 100 000). One accepted message counts once, whatever the
@@ -592,8 +581,7 @@ calendars and address books. OwnMail's own zip imports back without loss.
 
 ## Webmail
 
-Not built: people use mail programs
-([ownpanel#30](https://github.com/danielgtmn/ownpanel/issues/30)). A
+Not built: people use mail programs. A
 webmail would be a separate web app on top of the mail service; see
 [Groupware.md](Groupware.md#webmail-web-calendar-and-contacts).
 

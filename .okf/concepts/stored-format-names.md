@@ -1,9 +1,9 @@
 ---
 type: Core Concept
-title: Stored-format names that keep "ownpanel"
-description: Strings in stored data and client caches that still say ownpanel, why they stay, and which other ownpanel names are only cosmetic.
-tags: [storage-format, compatibility, ownpanel]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T19:00:00Z }
+title: Stored-format names kept from an earlier version
+description: Strings in stored data and client caches that keep the name of an earlier version, why they stay, and which names were changed.
+tags: [storage-format, compatibility]
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -11,7 +11,7 @@ sources:
     last_modified: 2026-11-30
   - id: commit-move
     resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
-    title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
+    title: "Commit 6bba17a: the mail service moves into this repository"
   - id: dav-storage
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/storage/dav.go
     title: internal/mail/storage/dav.go (sync tokens)
@@ -49,10 +49,13 @@ sources:
 
 # Rule
 
-The mail service was moved out of ownpanel unchanged, and its stored-format
-strings keep their ownpanel names so existing data stays readable.[^commit-move]
-**Never rename them**: mailboxes moved from ownpanel would break (app
-passwords stop working, calendar programs resync everything).[^agents]
+The mail service was moved into this repository unchanged, and its
+stored-format strings keep the names of that earlier version (they contain
+`ownpanel`) so existing data stays readable.[^commit-move] **Never rename
+them**: mailboxes moved from the earlier version would break (app passwords
+stop working, calendar programs resync everything).[^agents] Documentation
+and UI text call them "names kept from an earlier version" and do not name
+the earlier program otherwise.
 
 # Frozen
 
@@ -69,26 +72,36 @@ passwords stop working, calendar programs resync everything).[^agents]
 | `-//ownpanel//calendar//EN` | PRODID of generated calendar data | stored objects and client caches differ[^davobj-files] |
 | `"ownpanel self-service session\x00"` | session fingerprint of the mailbox's own account | every mailbox is signed out[^account-go] |
 | purpose strings | sealed secrets | see [Sealed secrets](/concepts/secrets.md) |
-| `ownpanel-backup`, `ownpanel-backup/v1/…`, PAX records `OWNPANEL.ctime`/`.ino`/`.skipped` | the backup format on a target | no backup can be read any more, and ownpanel's targets neither[^repo-go] |
+| `ownpanel-backup`, `ownpanel-backup/v1/…`, PAX records `OWNPANEL.ctime`/`.ino`/`.skipped` | the backup format on a target | no backup can be read any more, and the earlier version's targets neither[^repo-go] |
 
 The first nine rows (ten strings) and the purpose strings are listed in
 `AGENTS.md`; the self-service session fingerprint follows the same reasoning.[^agents]
 
-# Still named ownpanel, not stored
+Kept as well, because people or programs already depend on them:[^mailsetup-go]
 
-These names are visible to clients but are not part of stored data. Renaming
-them is possible, but check what it does first:[^account-go] [^mailsetup-go]
-
-* the self-service cookie `__Host-ownpanel_mailbox` and the header
-  `X-Ownpanel-Request` of the account API (renaming signs every mailbox
-  out and changes what a mailbox web page must send);
+* the mail headers `X-Ownpanel-Score` and `X-Ownpanel-Loop` and the
+  calendar values `X-OWNPANEL-*` (in stored mail and events; people filter
+  on the score);
 * Apple setup profile identifiers `ownpanel.mail.…` and the
   `"ownpanel mail profile\x00"` hash behind them (a renamed identifier makes
   an installed profile look like a different one);
-* the MCP server name `ownpanel-mail` and ManageSieve's `IMPLEMENTATION`
-  `ownpanel`.
+* the part name `ownpanel.db` recognised in other servers' backups
+  (`backup.OtherServerDBFile`).
 
-[^commit-move]: "Commit 6bba17a: feat: move the mail service out of ownpanel"
+# Renamed, not stored
+
+Names that were not part of stored data were renamed to OwnMail on
+2026-12-04:[^account-go]
+
+* the mailbox area's cookie `__Host-ownmail_mailbox` (mailbox owners sign
+  in once again after the update) and the account API's header
+  `X-Ownmail-Request` (now the same as the administration API's);
+* the mailbox MCP server name `ownmail-mailbox`, ManageSieve's
+  `IMPLEMENTATION` and greeting `OwnMail`, the `(OwnMail)` in `Received`
+  lines and the `@ownmail` suffix of generated calendar UIDs (only new
+  objects get it; stored ones keep theirs).
+
+[^commit-move]: "Commit 6bba17a: the mail service moves into this repository"
 [^agents]: AGENTS.md, "Stored formats keep their old names"
 [^dav-storage]: internal/mail/storage/dav.go (sync tokens)
 [^directory-go]: internal/mail/dav/directory.go

@@ -98,7 +98,7 @@ type Options = { method?: string; body?: unknown; quiet401?: boolean }
 export async function request<T>(path: string, options: Options = {}): Promise<T> {
   const method = options.method ?? 'GET'
   const headers: Record<string, string> = {}
-  if (method !== 'GET') headers['X-Ownpanel-Request'] = '1'
+  if (method !== 'GET') headers['X-Ownmail-Request'] = '1'
   let body: string | undefined
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
@@ -327,7 +327,7 @@ export async function importFile(collection: Pick<Collection, 'kind' | 'name'>, 
     response = await fetch(BASE_PATH + collectionPath(collection) + '/import', {
       method: 'POST',
       headers: {
-        'X-Ownpanel-Request': '1',
+        'X-Ownmail-Request': '1',
         'Content-Type': collection.kind === 'calendar' ? 'text/calendar' : 'text/vcard',
       },
       body: file,

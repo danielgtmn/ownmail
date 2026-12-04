@@ -87,7 +87,7 @@ func NewPipeline(o PipelineOptions) *Pipeline {
 }
 
 // Via describes how a message came in, for its Received header:
-// "Received: from <From> (authenticated) by <host> (ownpanel) with <With>".
+// "Received: from <From> (authenticated) by <host> (OwnMail) with <With>".
 type Via struct {
 	// From names the client, e.g. "[192.0.2.1]".
 	From string
@@ -534,7 +534,7 @@ func (tx *transaction) addedHeaders(hdr textproto.MIMEHeader, via Via) []byte {
 	id := make([]byte, 8)
 	rand.Read(id)
 	now := tx.p.o.Now()
-	fmt.Fprintf(&b, "Received: from %s (authenticated)\r\n\tby %s (ownpanel) with %s id %s;\r\n\t%s\r\n",
+	fmt.Fprintf(&b, "Received: from %s (authenticated)\r\n\tby %s (OwnMail) with %s id %s;\r\n\t%s\r\n",
 		via.From, tx.dir.Hostname(), via.With, hex.EncodeToString(id), now.Format(time.RFC1123Z))
 	if hdr.Get("Message-Id") == "" {
 		mid := make([]byte, 16)

@@ -27,10 +27,9 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/store"
 )
 
-// Scheduled backups to targets off the server (#9, ported from ownpanel's
-// #162). Admins add targets (S3-compatible storage, SFTP, a folder on this
+// Scheduled backups to targets off the server (#9). Admins add targets (S3-compatible storage, SFTP, a folder on this
 // server), set when backups run and which are kept, and can start one at
-// once. Unlike ownpanel, OwnMail backs up in its own process: RunBackups
+// once. OwnMail backs up in its own process: RunBackups
 // starts due backups, one at a time, and talks to the targets through
 // internal/backup/repo and internal/backup/target directly.
 //
@@ -39,7 +38,7 @@ import (
 // RecoveryKey) until an admin confirms it is kept safe
 // (ConfirmRecoveryKey); otherwise it is kept only sealed in the database.
 //
-// A target can also hold backups of another server (ownpanel's, say):
+// A target can also hold backups of another server in the same format:
 // added restore-only with that server's recovery key, it is never written
 // to, only read to restore single mailboxes (mailrestore.go).
 
@@ -221,8 +220,8 @@ type BackupRun struct {
 	Skipped      int64           `json:"skipped"`
 	SkippedFirst []BackupSkipped `json:"skipped_first"`
 	// Parts are the sizes of the parts it backed up (empty for a run that
-	// failed); ExcludedSites is always 0 (kept for the shape of
-	// ownpanel's answer); ExcludedMailboxes how many mailboxes were left
+	// failed); ExcludedSites is always 0 (kept so the answer keeps
+	// its shape); ExcludedMailboxes how many mailboxes were left
 	// out.
 	Parts             []BackupRunPart `json:"parts"`
 	ExcludedSites     int             `json:"excluded_sites"`
@@ -273,8 +272,8 @@ type BackupTarget struct {
 	// another backup to end.
 	Running   *BackupRunning `json:"running"`
 	Requested bool           `json:"requested"`
-	// RequestStuck is always false (kept for the shape of ownpanel's
-	// answer: OwnMail starts backups itself).
+	// RequestStuck is always false (kept so the answer keeps its
+	// shape: OwnMail starts backups itself).
 	RequestStuck bool       `json:"request_stuck"`
 	CheckedAt    *time.Time `json:"checked_at"`
 	CheckError   string     `json:"check_error"`

@@ -203,7 +203,7 @@ func TestLoadStatusResume(t *testing.T) {
 		}
 		n += k
 	}
-	if g := string(greet[:n]); !strings.Contains(g, `"STARTTLS"`) || !strings.Contains(g, `"IMPLEMENTATION" "ownpanel"`) {
+	if g := string(greet[:n]); !strings.Contains(g, `"STARTTLS"`) || !strings.Contains(g, `"IMPLEMENTATION" "OwnMail"`) {
 		t.Fatalf("managesieve greeting %q", g)
 	}
 	mc.Close()

@@ -4,7 +4,7 @@ title: Control plane
 description: "internal/control: the desired state, operations and permission checks, the push and the sync loop, events, the mail host's certificate and the DNS records to enter."
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/control
 tags: [control, sync, tls, dns, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T12:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: control-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/control.go
@@ -30,7 +30,7 @@ defined, including who may do what. It keeps the desired state of the mail
 service (domains, mailboxes, aliases, DKIM keys, organisations, app
 passwords, sharing, filter settings) in `ownmail.db` and pushes the complete
 configuration over the admin socket on every change and in a background
-loop. It was ported from ownpanel's `internal/panel/mail*.go`.[^control-go] [^pr-2]
+loop. It keeps the shape of the panel code it came from.[^control-go] [^pr-2]
 
 # Files
 

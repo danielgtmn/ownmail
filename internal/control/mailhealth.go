@@ -68,7 +68,7 @@ type MailHealthCheck struct {
 	// proxy (it passes only web pages, not mail).
 	Cause string `json:"cause,omitempty"`
 	// CanApply is always false: OwnMail never changes DNS records (kept so
-	// the answer has the same shape as ownpanel's).
+	// the answer keeps its shape).
 	CanApply bool `json:"can_apply"`
 }
 

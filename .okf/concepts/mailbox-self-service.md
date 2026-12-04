@@ -3,7 +3,7 @@ type: Core Concept
 title: Mailbox self-service, app passwords and AI access
 description: Mailbox owners never use the admin API; the mail service authenticates them itself for their account, DAV and MCP, and reports their changes back as events.
 tags: [mail, self-service, app-passwords, mcp, oauth]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T19:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: actor-go
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/actor.go
@@ -26,12 +26,6 @@ sources:
   - id: mailai
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/control/mailai.go
     title: internal/control/mailai.go
-  - id: op-pr-209
-    resource: https://github.com/danielgtmn/ownpanel/pull/209
-    title: "ownpanel PR #209: MCP access per mailbox (G7a)"
-  - id: op-pr-211
-    resource: https://github.com/danielgtmn/ownpanel/pull/211
-    title: "ownpanel PR #211: connect AI programs by address and send from them (G7b)"
   - id: account-twofactor
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/account/twofactor.go
     title: internal/mail/account/twofactor.go (two-factor sign-in of mailboxes)
@@ -68,7 +62,7 @@ plane stores them, so the next push keeps them; an admin's later change to
 the same field wins (`Admin…At` per field).[^account-go] [^docs-groupware]
 
 In the browser this is the mailbox area at `https://<mail host>/`
-(`web/src/account/`, ported from ownpanel), which talks only to
+(`web/src/account/`), which talks only to
 `/account/api/`. See [Web paths](/decisions/web-paths-admin-and-mailbox.md).[^web-account] [^docs-usage]
 
 # Two-factor sign-in
@@ -119,7 +113,7 @@ own OAuth 2.1 server (`internal/mail/oauth`); rights read, organise, send
 inside the organisation, send to anyone. An app password works as a bearer
 token. Grants are bound to the password hash and end on a password change,
 a conversion to shared or deletion. Admins switch AI access per mailbox or
-per domain (`may-use-ai`).[^mailai] [^op-pr-209] [^op-pr-211] [^docs-groupware]
+per domain (`may-use-ai`).[^mailai] [^docs-groupware]
 
 Connecting by address (OAuth) sends the browser to `/?connect=<request>`;
 the mailbox area shows its connect page there, where the person signs in
@@ -130,8 +124,6 @@ and chooses the rights (`web/src/account/ConnectScreen.tsx`).[^connect-screen] [
 [^docs-groupware]: docs/Groupware.md (mailbox accounts, AI programs)
 [^docs-usage]: docs/Usage.md (app passwords, AI programs)
 [^mailai]: internal/control/mailai.go
-[^op-pr-209]: "ownpanel PR #209: MCP access per mailbox (G7a)"
-[^op-pr-211]: "ownpanel PR #211: connect AI programs by address and send from them (G7b)"
 [^web-account]: web/src/account (the mailbox area)
 [^connect-screen]: web/src/account/ConnectScreen.tsx
 [^account-twofactor]: internal/mail/account/twofactor.go (two-factor sign-in of mailboxes)

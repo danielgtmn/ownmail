@@ -174,7 +174,7 @@ func (s *servers) get(r oauth.Rights) *sdk.Server {
 	if srv := s.m[r]; srv != nil {
 		return srv
 	}
-	srv := sdk.NewServer(&sdk.Implementation{Name: "ownpanel-mail", Version: s.o.Version}, &sdk.ServerOptions{Instructions: instructions})
+	srv := sdk.NewServer(&sdk.Implementation{Name: "ownmail-mailbox", Version: s.o.Version}, &sdk.ServerOptions{Instructions: instructions})
 	t := &tools{log: s.o.Logger, rights: r, o: s.o}
 	t.register(srv)
 	s.m[r] = srv

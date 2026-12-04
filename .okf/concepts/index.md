@@ -5,7 +5,7 @@
 * [Domains, mailboxes, forwarding addresses and organisations](domains-and-mailboxes.md) - The administered state: mail domains with DKIM keys, mailboxes of three kinds, aliases and distribution groups, and organisations as the sharing boundary.
 * [DNS records to enter](dns-records-to-enter.md) - OwnMail lists every record a domain needs, checks it at the authoritative nameservers and shows its state, but never writes DNS.
 * [A domain's own name for mail programs](own-name-for-mail-programs.md) - Optional per domain, a name below the domain that mail programs connect to instead of the mail host, used only while its certificate is valid; the MX stays on the mail host.
-* [Sealed secrets and frozen purposes](secrets.md) - Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings are kept from ownpanel and must never change.
-* [Stored-format names that keep "ownpanel"](stored-format-names.md) - Strings in stored data and client caches that still say ownpanel, why they stay, and which other ownpanel names are only cosmetic.
+* [Sealed secrets and frozen purposes](secrets.md) - Secrets in ownmail.db are sealed with panzerschrank and <data>/secret.key; the purpose strings keep the names of an earlier version and must never change.
+* [Stored-format names kept from an earlier version](stored-format-names.md) - Strings in stored data and client caches that keep the name of an earlier version, why they stay, and which names were changed.
 * [Mailbox self-service, app passwords and AI access](mailbox-self-service.md) - Mailbox owners never use the admin API; the mail service authenticates them itself for their account, DAV and MCP, and reports their changes back as events.
 * [Typed errors and the activity log](errors-and-activity.md) - Control errors carry a Kind that the API maps to a status; every change becomes an activity entry without secrets.

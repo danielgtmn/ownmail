@@ -541,7 +541,7 @@ func (c *IdleConn) Write(b []byte) (int, error) {
 }
 
 // base is ignored for Unix sockets except as the Host header.
-const base = "http://ownpanel-mail"
+const base = "http://ownmail-mail"
 
 // Error is an answer of the service that is not a success.
 type Error struct {

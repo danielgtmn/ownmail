@@ -4,7 +4,7 @@ Thanks for wanting to help. A few things make it easier for everyone:
 
 - **Open an issue first** for anything bigger than a small fix, so we can
   agree on the approach before you spend time on it. Changes to stored
-  formats (the backup format, sealed secrets, names kept from ownpanel)
+  formats (the backup format, sealed secrets, names kept from an earlier version)
   always need a design discussion on an issue first.
 - **Read [AGENTS.md](AGENTS.md).** It has the rules that are easy to break
   (where permissions are checked, what must never be renamed, how untrusted

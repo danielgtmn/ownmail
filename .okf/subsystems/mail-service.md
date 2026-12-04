@@ -4,7 +4,7 @@ title: Mail service and groupware
 description: OwnMail's own mail server for receiving, sending, filtering and sharing mail plus calendars, contacts, scheduling and MCP per mailbox, configured by the control plane over the admin socket.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/internal/mail
 tags: [mail, groupware, caldav, sieve, mcp, scheduling]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T15:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: config-api
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/internal/mail/config/api.go
@@ -23,28 +23,7 @@ sources:
     title: docs/Groupware.md
   - id: commit-move
     resource: https://github.com/ownlabs-dev/ownmail/commit/6bba17a
-    title: "Commit 6bba17a: feat: move the mail service out of ownpanel"
-  - id: op-mail-service
-    resource: https://github.com/danielgtmn/ownpanel/blob/main/.okf/subsystems/mail-service.md
-    title: ownpanel .okf/subsystems/mail-service.md
-  - id: op-commit-field-wins
-    resource: https://github.com/danielgtmn/ownpanel/commit/dc65d8c
-    title: "ownpanel commit dc65d8c: fix(email): admin changes win only over the same field"
-  - id: op-commit-push-continues
-    resource: https://github.com/danielgtmn/ownpanel/commit/d907abe
-    title: "ownpanel commit d907abe: fix(email): one mailbox's data never stops the push for everyone"
-  - id: op-commit-delegate-private
-    resource: https://github.com/danielgtmn/ownpanel/commit/7cb6066
-    title: "ownpanel commit 7cb6066: fix(email): keep out-of-office and forwarding set by a delegate private from the panel"
-  - id: op-pr-225
-    resource: https://github.com/danielgtmn/ownpanel/pull/225
-    title: "ownpanel PR #225: scheduling between mailboxes of one organisation (G5b-1a)"
-  - id: op-pr-230
-    resource: https://github.com/danielgtmn/ownpanel/pull/230
-    title: "ownpanel PR #230: rooms and equipment (G5b-2)"
-  - id: op-issue-84
-    resource: https://github.com/danielgtmn/ownpanel/issues/84
-    title: "ownpanel issue #84: groupware"
+    title: "Commit 6bba17a: the mail service moves into this repository"
 ---
 
 # Boundary
@@ -56,7 +35,7 @@ control plane over the admin socket `<data>/run/admin.sock` (directory
 `/events`, `/mailboxes/{id}/unblock`, `DELETE /mailboxes/{id}`,
 `/checks/outbound`, `/send`, `/traffic`.[^config-api]
 
-In ownpanel it ran as its own process and user; in OwnMail it runs inside
+Before the move it ran as its own process and user; in OwnMail it runs inside
 `ownmail serve`, and its web handler (account API, DAV, MCP, OAuth) is
 mounted in process instead of on a separate socket. The admin socket stays
 the only way the control plane changes it.[^serve-go] [^commit-move]
@@ -84,11 +63,11 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
 * Late events: the control plane records when an admin last changed a
   mailbox's password, display name, app-passwords switch or grants (one
   timestamp per field) and ignores older events, so a stale event never
-  undoes a newer admin change.[^op-commit-field-wins]
+  undoes a newer admin change.
 * One bad record never blocks the whole push: the control plane leaves out
-  or trims what the mail service would reject.[^op-commit-push-continues]
+  or trims what the mail service would reject.
 * Out-of-office and forwarding set by a delegate stay private from the
-  administration.[^op-commit-delegate-private]
+  administration.
 * Mail traffic is counted per hour in memory (`Store.CountTraffic`, never
   a write per message, so a flood of refusals costs nothing) and written to
   the `traffic` table of `mail.db` every minute and on shutdown; 8 days are
@@ -98,25 +77,18 @@ the only way the control plane changes it.[^serve-go] [^commit-move]
   to a recipient or message; greylisting answers are a counter of their
   own, not "turned away", since most senders retry.[^traffic-go]
 * Scheduling writes into other mailboxes only through jobs that re-check
-  the organisation at run time.[^op-pr-225]
+  the organisation at run time.
 * `Mailbox.NoSignIn()` (shared mailboxes and resources), not `Shared()`, is
-  the question for sign-in, grants and per-reader read state.[^op-pr-230]
+  the question for sign-in, grants and per-reader read state.
 
 # History
 
-Built in ownpanel (groupware phases G0–G5b and G7, issue #84) and moved here
-as of ownpanel `d1ecc10c`. Webmail (G6) is next; in OwnMail it will live at
-`/` (see [Web paths](/decisions/web-paths-admin-and-mailbox.md)).[^op-issue-84] [^commit-move] [^op-mail-service]
+Built in the program it came from (groupware phases G0–G5b and G7) and
+moved here unchanged. Webmail (G6) is next; in OwnMail it will live at
+`/` (see [Web paths](/decisions/web-paths-admin-and-mailbox.md)). [^commit-move]
 
 [^config-api]: internal/mail/config/api.go
 [^serve-go]: cmd/ownmail/serve.go
-[^commit-move]: "Commit 6bba17a: feat: move the mail service out of ownpanel"
+[^commit-move]: "Commit 6bba17a: the mail service moves into this repository"
 [^docs-arch]: docs/Architecture.md
 [^docs-groupware]: docs/Groupware.md
-[^op-commit-field-wins]: "ownpanel commit dc65d8c: fix(email): admin changes win only over the same field"
-[^op-commit-push-continues]: "ownpanel commit d907abe: fix(email): one mailbox's data never stops the push for everyone"
-[^op-commit-delegate-private]: "ownpanel commit 7cb6066: fix(email): keep out-of-office and forwarding set by a delegate private from the panel"
-[^op-pr-225]: "ownpanel PR #225: scheduling between mailboxes of one organisation (G5b-1a)"
-[^op-pr-230]: "ownpanel PR #230: rooms and equipment (G5b-2)"
-[^op-issue-84]: "ownpanel issue #84: groupware"
-[^op-mail-service]: ownpanel .okf/subsystems/mail-service.md

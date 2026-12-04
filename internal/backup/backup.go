@@ -9,7 +9,8 @@
 //
 //	ownmail.db   a consistent copy of the database (VACUUM INTO)
 //	secret.key   the panzerschrank key
-//	mail/        the mail service's data, as in ownpanel's part "mail"
+//	mail/        the mail service's data, in the same form as the part "mail"
+//	             of other servers' backups in this format
 //	tls/         the mail host's certificates and ACME account
 package backup
 
@@ -44,9 +45,11 @@ const (
 	MailDir = "mail"
 	// TLSDir holds the mail host's certificates and ACME account.
 	TLSDir = "tls"
-	// OwnpanelDBFile is the database of an ownpanel snapshot: a snapshot
-	// with it instead of DBFile was made by ownpanel.
-	OwnpanelDBFile = "ownpanel.db"
+	// OtherServerDBFile is the database in the snapshots of the program
+	// OwnMail came from, which uses the same backup format: a snapshot with
+	// it instead of DBFile was made by that program. The name is stored
+	// data in those backups; never change it.
+	OtherServerDBFile = "ownpanel.db"
 )
 
 // mailDB is the mail service's index inside its data directory.

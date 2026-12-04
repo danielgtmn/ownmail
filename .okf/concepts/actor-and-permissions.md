@@ -3,7 +3,7 @@ type: Core Concept
 title: Actor and permission checks
 description: Every operation takes the acting Actor, and permission checks exist only in internal/control; the API only translates.
 tags: [permissions, security, control]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -51,10 +51,10 @@ else, and lists leave the rest out. See
 [Admins of the whole server and admins of some domains](/decisions/domain-admins.md). Tokens are
 described in [Administration for AI programs](/subsystems/admin-mcp.md).[^tokens-go]
 
-# Why the checks kept ownpanel's shape
+# Why the checks kept their shape
 
 While there was one role the checks cost little and kept the shape of
-ownpanel's code the operations came from; access tokens and then admins of
+the code the operations came from; access tokens and then admins of
 some domains only needed the helpers and the `visible…` functions changed,
 not every operation ([One admin role](/decisions/one-admin-role.md), now
 deprecated).[^actor-go]

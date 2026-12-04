@@ -3,7 +3,7 @@ type: Decision
 title: Admins of the whole server and admins of some domains
 description: An admin manages the whole server or only chosen mail domains; for the latter everything else answers "not found", and the server itself stays with admins of the whole server.
 tags: [decision, auth, permissions]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T16:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: issue-15
     resource: https://github.com/ownlabs-dev/ownmail/issues/15
@@ -30,7 +30,7 @@ sources:
 
 # Decision
 
-There are two kinds of admins, like ownpanel's owners of domains: those
+There are two kinds of admins: those
 who manage the **whole server** (`Actor.Admin`) and those who manage only
 **some mail domains** (`Admin` false, the domains loaded with the actor).
 Existing admins stay admins of the whole server: `admins.domains_only` is
@@ -45,7 +45,7 @@ with the next request, also to that admin's access tokens.[^issue-15] [^actor-go
   are `visibleMailDomain`, `visibleMailbox` and `visibleAlias` (via
   `Actor.seesDomain`) and the filtered lists.[^actor-go]
 * Not: adding or deleting domains, turning on receiving before the MX
-  points here, raising limits or removing the quota (ownpanel's
+  points here, raising limits or removing the quota (the
   `checkLimits` rules for non-admins), unblocking, restoring from backups,
   and everything of the server itself (admins, settings, health, status,
   activity, backups, updates); these answer `Forbidden`

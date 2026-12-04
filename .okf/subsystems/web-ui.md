@@ -1,10 +1,10 @@
 ---
 type: Subsystem
 title: Web UI
-description: Two React apps ported from ownpanel (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
+description: Two React apps (the administration at /admin/ and the mailbox area at /), embedded with the webui build tag, with a strict CSP and a reload after an update.
 resource: https://github.com/ownlabs-dev/ownmail/tree/main/web
 tags: [web, react, ui]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T00:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T12:00:00Z }
 sources:
   - id: web-agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/web/AGENTS.md
@@ -55,8 +55,8 @@ sources:
 
 # Stack and layout
 
-React 19, TypeScript, Vite, ui-sdk and TanStack Query, the same stack and
-conventions as ownpanel's web app, which it was ported from. One Vite build
+React 19, TypeScript, Vite, ui-sdk and TanStack Query, one stack and
+one set of conventions. One Vite build
 has two entries:[^web-agents] [^pr-4] [^pr-6]
 
 | Entry | Served at | Code | Talks to |
@@ -69,14 +69,13 @@ imports from `src/modules/` and the reverse. Admin pages load on demand.[^web-ag
 
 # Navigation and start page
 
-The administration's sidebar is ownpanel's, with the mail domains as its
-families: a rail of tiles ("All domains", "Add", one tile per domain with a
+The administration's sidebar has the mail domains as its families: a rail of tiles ("All domains", "Add", one tile per domain with a
 dot for whether it receives mail yet, then the server's own areas, the
 account and a toggle for names, remembered per browser) and a column with
 the rows of the selected tile. For "All" these are the start page and the
 areas of the `main` group with their counts; for a domain its pages, its
-mailboxes and its forwarding. ownpanel's grouping of subdomains under their
-registrable domain, site icons and its separate family page are left out: a
+mailboxes and its forwarding. Grouping subdomains under their registrable domain, site icons and a
+separate family page are left out: a
 mail domain stands on its own and its page already is its overview.[^sidebar] [^web-agents]
 The start page at `#/` (`src/app/start/`) shows what needs attention, the
 server at a glance, the mail traffic of the last 24 hours or 7 days

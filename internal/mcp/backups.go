@@ -9,7 +9,7 @@ import (
 	"github.com/ownlabs-dev/ownmail/internal/control"
 )
 
-// Backups (#9, as ownpanel's backup tools): a program can see the state of
+// Backups (#9): a program can see the state of
 // backups, their runs and the backups on a target, start a backup, list
 // the backups a mailbox can be restored from and follow a restore.
 // internal/control decides who may: reading works with a read-only token,

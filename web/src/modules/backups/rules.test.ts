@@ -57,7 +57,7 @@ describe('words', () => {
     expect(formatDuration('2026-11-28T03:00:00Z', '2026-11-28T04:05:00Z')).toBe('1 hour 5 min')
   })
 
-  it('names what a stored backup holds in plain words, also for backups of ownpanel', () => {
+  it('names what a stored backup holds in plain words, also for backups of another server', () => {
     expect(partsText(['ownmail.db', 'secret.key', 'mail', 'tls'])).toBe('Holds server settings and accounts, mail and certificates')
     expect(partsText(['ownpanel.db', 'secret.key', 'sites', 'caddy', 'mail-tls', 'mail'])).toBe(
       'Holds settings, sites, certificates and mail',
