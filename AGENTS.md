@@ -71,7 +71,8 @@ CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: report
   `<data>/secret.key`; their purposes (`"ownpanel dkim key"`,
   `"ownpanel mail app password key"`, `"ownpanel blocklist zone"`) are names
   kept from an earlier version so values sealed there can be taken over. The deploy hook's
-  token uses `"ownmail update hook token"`. Never change them.
+  token uses `"ownmail update hook token"`, the relay password
+  `"ownmail relay password"`. Never change them.
   Admins' authenticator app keys are sealed by sesam's `twofactor` plugin
   under its own name (`twofactor:<sesam user id>`); mailboxes' the same way
   in `mail.db`, but with the mail service's own key `<data>/mail/secret.key`

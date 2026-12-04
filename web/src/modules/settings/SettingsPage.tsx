@@ -35,6 +35,8 @@ import { ErrorState, LoadingState, PageHeader, PageTabs, Section } from '../../s
 import type { ModuleProps } from '../types.ts'
 import { cancelOnEscape } from './inline.ts'
 import { UpdatesSection } from './UpdatesPage.tsx'
+import { RelayForm } from './RelayForm.tsx'
+import { relayText } from './relay.ts'
 import {
   JUNK_MAX,
   JUNK_MIN,
@@ -531,6 +533,17 @@ function SettingsForms({ settings, onSaved }: FormProps) {
             form={(onDone) => <PostmasterForm settings={settings} onSaved={onSaved} onDone={onDone} />}
           >
             {settings.postmaster_address ? <span>{settings.postmaster_address}</span> : <span>Not set</span>}
+          </SettingRow>
+        </ul>
+      </Section>
+      <Section title="Sending" description="How mail from your domains reaches other mail servers.">
+        <ul className="mail-settings" aria-label="Sending">
+          <SettingRow
+            label="Relay for outgoing mail"
+            description="Some hosting providers block the port mail servers send on. Then a mail provider's server can send the mail on for this one. Add that provider's servers to the SPF record of each domain, as the provider describes."
+            form={(onDone) => <RelayForm settings={settings} onSaved={onSaved} onDone={onDone} />}
+          >
+            <span>{relayText(settings.mail_relay)}</span>
           </SettingRow>
         </ul>
       </Section>

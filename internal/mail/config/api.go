@@ -27,6 +27,7 @@ import (
 //	POST   /mailboxes/{storage_id}/unblock  204, 404 if unknown
 //	DELETE /mailboxes/{storage_id}          204 (also when there was no data), 409 while configured
 //	POST   /checks/outbound                 OutboundCheck
+//	POST   /checks/relay                    body Relay → RelayCheck (connects and signs in; sends nothing)
 //	POST   /send                            body OutgoingMail; 204 once the message is stored or queued, 400 with an error text
 //	GET    /traffic                         []TrafficHour of the last 8 days with any counts, oldest first
 //	GET    /tls-reports?since=<RFC 3339>    []TLSReport received since then (kept TLSReportKeep), oldest first
@@ -64,6 +65,7 @@ const (
 	PathEvents     = "/events"
 	PathMailbox    = "/mailboxes/"
 	PathOutbound   = "/checks/outbound"
+	PathRelay      = "/checks/relay"
 	PathSend       = "/send"
 	PathTraffic    = "/traffic"
 	PathTLSReports = "/tls-reports"
@@ -707,6 +709,20 @@ func (c *Client) Send(ctx context.Context, m OutgoingMail) error {
 }
 
 // CheckOutbound asks the service to try a connection to port 25 elsewhere.
+// RelayCheck is the result of connecting and signing in to a relay.
+type RelayCheck struct {
+	OK    bool   `json:"ok"`
+	Error string `json:"error,omitempty"`
+}
+
+// CheckRelay connects to r and signs in as delivery would; nothing is
+// sent. r holds a password: the request goes only over the admin socket.
+func (c *Client) CheckRelay(ctx context.Context, r Relay) (RelayCheck, error) {
+	var out RelayCheck
+	err := c.do(ctx, http.MethodPost, PathRelay, r, &out)
+	return out, err
+}
+
 func (c *Client) CheckOutbound(ctx context.Context) (OutboundCheck, error) {
 	var r OutboundCheck
 	err := c.do(ctx, http.MethodPost, PathOutbound, nil, &r)

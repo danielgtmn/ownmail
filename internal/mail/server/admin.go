@@ -22,6 +22,7 @@ func (s *Server) handler() http.Handler {
 	mux.HandleFunc("POST "+config.PathMailbox+"{id}/unblock", s.handleUnblock)
 	mux.HandleFunc("DELETE "+config.PathMailbox+"{id}", s.handleDelete)
 	mux.HandleFunc("POST "+config.PathOutbound, s.handleOutbound)
+	mux.HandleFunc("POST "+config.PathRelay, s.handleRelayCheck)
 	mux.HandleFunc("POST "+config.PathSend, s.handleSend)
 	mux.HandleFunc("GET "+config.PathTraffic, s.handleTraffic)
 	mux.HandleFunc("GET "+config.PathTLSReports, s.handleTLSReports)
@@ -163,6 +164,25 @@ func (s *Server) handleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	s.log.Info("mail: mailbox data deleted", "storage_id", id)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// handleRelayCheck connects to the relay in the body and signs in.
+func (s *Server) handleRelayCheck(w http.ResponseWriter, r *http.Request) {
+	var relay config.Relay
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&relay); err != nil {
+		http.Error(w, "invalid relay: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	if err := config.CheckRelay(&relay); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	res := config.RelayCheck{OK: true}
+	if err := s.queue.CheckRelay(r.Context(), relay); err != nil {
+		// The error names the relay's answer, never the password.
+		res = config.RelayCheck{Error: err.Error()}
+	}
+	writeJSON(w, res)
 }
 
 func (s *Server) handleOutbound(w http.ResponseWriter, r *http.Request) {

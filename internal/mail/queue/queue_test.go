@@ -2,6 +2,7 @@ package queue
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"io"
 	"log/slog"
@@ -49,6 +50,11 @@ type env struct {
 	// keepOpen makes connections ignore Close (the end of a running
 	// attempt on shutdown) until the test ends.
 	keepOpen atomic.Bool
+	// relay is pushed with the configuration when set (relay_test.go);
+	// relayCAs and relayImplicit go into the queue's options.
+	relay         *config.Relay
+	relayCAs      *x509.CertPool
+	relayImplicit int
 }
 
 // lingerConn ignores Close while its env's keepOpen is set.
@@ -104,6 +110,11 @@ func (e *env) open() {
 	}
 	e.store = st
 	d := testDir()
+	if e.relay != nil {
+		cfg := *d.Config()
+		cfg.Relay = e.relay
+		d = directory.New(&cfg)
+	}
 	var dialer net.Dialer
 	e.q = New(Options{
 		Store:     st,
@@ -113,6 +124,10 @@ func (e *env) open() {
 			e.dial.Add(1)
 			if e.down.Load() {
 				return nil, errors.New("connection refused")
+			}
+			// The test relay (relay_test.go) listens on 127.0.0.1.
+			if h, p, err := net.SplitHostPort(addr); err == nil && h == "relay.test" {
+				addr = net.JoinHostPort("127.0.0.1", p)
 			}
 			c, err := dialer.DialContext(ctx, network, addr)
 			if err != nil {
@@ -131,7 +146,9 @@ func (e *env) open() {
 			e.events = append(e.events, ev)
 			e.mu.Unlock()
 		},
-		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger:          slog.New(slog.NewTextHandler(io.Discard, nil)),
+		RelayRootCAs:    e.relayCAs,
+		implicitTLSPort: e.relayImplicit,
 	})
 	e.t.Cleanup(func() { e.close() })
 }

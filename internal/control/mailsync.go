@@ -52,6 +52,9 @@ func (s *Service) buildMailConfig(ctx context.Context) (*config.Config, error) {
 			return nil, err
 		}
 	}
+	if cfg.Relay, err = s.mailRelay(); err != nil {
+		return nil, err
+	}
 	domains, err := s.store.MailDomains(ctx)
 	if err != nil {
 		return nil, err

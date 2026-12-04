@@ -10,6 +10,7 @@ import (
 func (s *Server) settingsRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/settings", s.getSettings)
 	mux.HandleFunc("PUT /api/settings", s.putSettings)
+	mux.HandleFunc("POST /api/settings/relay/test", s.testMailRelay)
 	mux.HandleFunc("GET /api/status", s.status)
 }
 
@@ -53,13 +54,17 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		MailBlocklistsDefault *bool            `json:"mail_blocklists_default"`
 		MailJunkScore         *float64         `json:"mail_junk_score"`
 		MailGreylisting       *bool            `json:"mail_greylisting"`
+		// mail_relay: missing or null unchanged; {"host": ""} removes it;
+		// a password left out keeps the saved one for the same relay and user.
+		MailRelay *control.RelayInput `json:"mail_relay"`
 	}
 	example := `{"mail_host": "mail.example.com", "postmaster_address": "you@example.com", "server_ips": ["203.0.113.5"], "acme_email": "you@example.com"}`
 	if !decodeJSON(w, r, &body, example) {
 		return
 	}
 	u := control.SettingsUpdate{MailHost: body.MailHost, PostmasterAddress: body.PostmasterAddress, ACMEEmail: body.ACMEEmail,
-		MailBlocklistsDefault: body.MailBlocklistsDefault, MailJunkScore: body.MailJunkScore, MailGreylisting: body.MailGreylisting}
+		MailBlocklistsDefault: body.MailBlocklistsDefault, MailJunkScore: body.MailJunkScore, MailGreylisting: body.MailGreylisting,
+		MailRelay: body.MailRelay}
 	var ok bool
 	if u.MailBlocklists, ok = stringList(body.MailBlocklists); !ok {
 		writeError(w, http.StatusBadRequest, `the blocklists must be a list of names like ["zen.spamhaus.org"]`)
@@ -70,5 +75,17 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := s.Control.UpdateSettings(r.Context(), actorOf(r), u)
+	answer(w, http.StatusOK, v, err)
+}
+
+// testMailRelay connects to a relay and signs in, without saving:
+// {"host", "port", "username", "password"} (the password left out uses the
+// saved one for the same relay and user).
+func (s *Server) testMailRelay(w http.ResponseWriter, r *http.Request) {
+	var body control.RelayInput
+	if !decodeJSON(w, r, &body, `{"host": "smtp.example.com", "port": 465, "username": "…", "password": "…"}`) {
+		return
+	}
+	v, err := s.Control.TestMailRelay(r.Context(), actorOf(r), body)
 	answer(w, http.StatusOK, v, err)
 }
