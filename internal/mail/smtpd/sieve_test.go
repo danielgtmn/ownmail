@@ -428,3 +428,26 @@ func TestSieveVacationJunkAndSPF(t *testing.T) {
 		t.Fatalf("replied: %+v", got)
 	}
 }
+
+// TestSieveIncludeOldScriptName: a script written for an earlier version
+// that includes the generated script by its old name ("ownpanel") still
+// runs it after the rename to "ownmail".
+func TestSieveIncludeOldScriptName(t *testing.T) {
+	e := start(t, bigConfig(t))
+	ctx := context.Background()
+	e.store.EnsureMailbox(ctx, idAlice)
+	if err := e.store.CreateFolder(ctx, idAlice, "Work"); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.PutSieveScript(ctx, idAlice, "ownmail", `require "fileinto"; if header :contains "subject" "hi" { fileinto "Work"; }`, deliver.MaxScripts, false); err != nil {
+		t.Fatal(err)
+	}
+	setScript(t, e, idAlice, `require "include"; include :personal "ownpanel";`)
+	sendIt := goodSender(t, e)
+	if err := sendIt([]string{"alice@example.org"}, goodMsg); err != nil {
+		t.Fatal(err)
+	}
+	if got := folder(t, e, idAlice, "Work"); len(got) != 1 {
+		t.Fatalf("Work: %q, INBOX: %q", got, inbox(t, e, idAlice))
+	}
+}

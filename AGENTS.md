@@ -104,7 +104,8 @@ CONTRIBUTING.md       building, testing, running it locally; SECURITY.md: report
   `X-Ownpanel-Loop` still count, `X-OWNPANEL-*` values are read and
   written back under the new name (`sched.ownParam`, `isOwn`), and the mail
   service renames `ownpanel` scripts at start
-  (`Server.renameRulesScripts`, `rules.Upgrade`). Docs in `docs/` name only
+  (`Server.renameRulesScripts`, `rules.Upgrade`); `include "ownpanel"`
+  finds the renamed script (`deliver`). Docs in `docs/` name only
   the new names.
 - **Untrusted input** is everything from the network and every uploaded
   file. Keep size limits, strict parsing and `os.Root`; never shell out

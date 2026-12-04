@@ -3,7 +3,7 @@ type: Core Concept
 title: Stored-format names kept from an earlier version
 description: Strings in stored data and client caches that keep the name of an earlier version, why they stay, which visible names were renamed with the old ones still read, and which were simply changed.
 tags: [storage-format, compatibility]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T11:36:38Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-04T21:00:00Z }
 sources:
   - id: agents
     resource: https://github.com/ownlabs-dev/ownmail/blob/main/AGENTS.md
@@ -104,12 +104,12 @@ dropped:[^agents]
 |-----|-----|-----------------------------------|
 | header `X-Ownmail-Score` | `X-Ownpanel-Score` | incoming fields of both names are removed, so nobody fakes a score (`filter.IsScoreHeader`)[^filter-go] |
 | header `X-Ownmail-Loop` | `X-Ownpanel-Loop` | marks under both names count for loop detection; the mark's value (`"ownpanel loop\x00"`) is unchanged[^deliver-go] |
-| Sieve script `ownmail`, settings line `# ownmail:settings ` | `ownpanel`, `# ownpanel:settings ` | the mail service renames every `ownpanel` script at start; an unchanged generated one gets the new settings line (`rules.Upgrade`), an edited one keeps its content; a mailbox that already has a script `ownmail` keeps both and a warning is logged[^server-rules][^rules-go] |
+| Sieve script `ownmail`, settings line `# ownmail:settings ` | `ownpanel`, `# ownpanel:settings ` | the mail service renames every `ownpanel` script at start; an unchanged generated one gets the new settings line (`rules.Upgrade`), an edited one keeps its content; a mailbox that already has a script `ownmail` keeps both and a warning is logged; `include "ownpanel"` in an own script finds the renamed `ownmail` when there is no `ownpanel` (`deliver`, Include)[^server-rules][^rules-go] |
 | calendar values `X-OWNMAIL-*` | `X-OWNPANEL-*` | read under both names, written back under the new one (`ownParam`, `setOwnParam`, `isOwn`); both never leave the server[^sched-go] |
 
-People with their own filters on `X-Ownpanel-Score`, or own Sieve scripts
-that `include "ownpanel"`, have to change them; the release that brings
-the change says so.
+People with their own filters on `X-Ownpanel-Score` (in a mail program,
+for example) have to change them; the release that brings the change
+says so. Own Sieve scripts that `include "ownpanel"` keep working.
 
 # Renamed, not stored
 
