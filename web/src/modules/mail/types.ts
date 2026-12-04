@@ -69,6 +69,8 @@ export type MailboxUsage = {
   out_of_office?: boolean
   // The person signs in to their mailbox's page with a code from an app as well. Older servers don't send it.
   two_factor?: boolean
+  // It stores at least 90 % of its quota (never without one) and gets one mail about it. Older servers don't send it.
+  nearly_full?: boolean
 }
 
 export type Mailbox = {

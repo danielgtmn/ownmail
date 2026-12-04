@@ -238,8 +238,9 @@ func clearDir(dir string) error {
 	return nil
 }
 
-// DeleteMailbox removes all data of a mailbox: messages, folders, binding
-// and block state. It is not an error if there was none.
+// DeleteMailbox removes all data of a mailbox: messages, folders, binding,
+// block state and whether it was told it is nearly full. It is not an
+// error if there was none.
 func (s *Store) DeleteMailbox(ctx context.Context, id string) error {
 	if err := checkID(id); err != nil {
 		return err
@@ -268,6 +269,7 @@ func (s *Store) DeleteMailbox(ctx context.Context, id string) error {
 			func() (int64, error) { return tx.mailboxes.DeleteWhere(ctx, ablage.Eq("id", id)) },
 			func() (int64, error) { return tx.bindings.DeleteWhere(ctx, ablage.Eq("id", id)) },
 			func() (int64, error) { return tx.blocks.DeleteWhere(ctx, ablage.Eq("id", id)) },
+			func() (int64, error) { return tx.quotaWarnings.DeleteWhere(ctx, ablage.Eq("id", id)) },
 			func() (int64, error) { return tx.sharedSeen.DeleteWhere(ctx, ablage.Eq("reader", id)) },
 			func() (int64, error) { return tx.sieveScripts.DeleteWhere(ctx, ablage.Eq("storage_id", id)) },
 			func() (int64, error) { return tx.sieveReplies.DeleteWhere(ctx, ablage.Eq("storage_id", id)) },
